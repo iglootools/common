@@ -28,6 +28,8 @@ before any code change.
   - [Make operations idempotent, and leave state consistent when one fails partway](#make-operations-idempotent-and-leave-state-consistent-when-one-fails-partway)
 - [Encoding](#encoding)
   - [Use UTF-8 and UTC everywhere](#use-utf-8-and-utc-everywhere)
+- [Security](#security)
+  - [Never store a secret in cleartext; keep it in the environment's secret store](#never-store-a-secret-in-cleartext-keep-it-in-the-environments-secret-store)
 - [Testability](#testability)
   - [Give every new behaviour a test](#give-every-new-behaviour-a-test)
   - [Control what a test needs with a decider, a fake or a cheap real resource](#control-what-a-test-needs-with-a-decider-a-fake-or-a-cheap-real-resource)
@@ -250,6 +252,32 @@ platform's default, and store and compare times in UTC.
 
 **Why:** a default encoding differs between machines, and local times are
 ambiguous.
+
+## Security
+
+### Never store a secret in cleartext; keep it in the environment's secret store
+
+A tool never writes a password, token or key in cleartext: not in its code,
+its configuration, a file it creates, or its output. It keeps each secret in
+the store its environment provides, and its configuration holds only the
+secret's name.
+
+| Where the tool runs | Secret store |
+|---|---|
+| On AWS | AWS Secrets Manager, or an SSM Parameter Store `SecureString` |
+| On a desktop or a laptop | the system keyring (macOS Keychain, Secret Service, Windows Credential Manager), through [keyring](https://github.com/jaraco/keyring) in Python |
+| In GitHub Actions | Actions secrets, or no stored secret at all where OIDC replaces it ([pypi-publishing.md](../project-setup/pypi-publishing.md#publish-with-trusted-publishing-never-an-api-token)) |
+
+**Why:** a cleartext secret is copied by every backup, sync and `cat` of the
+file, and leaks without anything failing. A secret store encrypts it, controls
+who reads it, and records and rotates access. See
+[Security as a default](../philosophy.md#security-as-a-default-not-a-phase).
+
+- Read a secret the user types at a hidden prompt, and store it at once. Never
+  take one as a command-line argument: `ps` shows it to other users, and the
+  shell keeps it in its history.
+- An error or a log line names the secret, never its value.
+- ruff's `S105`, `S106` and `S107` flag a password written in the code.
 
 ## Testability
 
