@@ -23,6 +23,9 @@ before any code change.
   - [Return the errors a caller is expected to handle, and raise the rest](#return-the-errors-a-caller-is-expected-to-handle-and-raise-the-rest)
   - [Raise or return the most specific error that describes the condition](#raise-or-return-the-most-specific-error-that-describes-the-condition)
   - [Give an error every diagnostic needed to handle and report it](#give-an-error-every-diagnostic-needed-to-handle-and-report-it)
+- [Failure and Recovery](#failure-and-recovery)
+  - [Bound every network operation with a timeout, and retry only where the context calls for it](#bound-every-network-operation-with-a-timeout-and-retry-only-where-the-context-calls-for-it)
+  - [Make operations idempotent, and leave state consistent when one fails partway](#make-operations-idempotent-and-leave-state-consistent-when-one-fails-partway)
 - [Encoding](#encoding)
   - [Use UTF-8 and UTC everywhere](#use-utf-8-and-utc-everywhere)
 - [Testability](#testability)
@@ -199,6 +202,44 @@ precise failure into a guess.
   ([Return data from the core](#return-data-from-the-core-and-render-it-at-the-edge)).
 - The Python form of keeping the cause is
   [python.md › Chain the exceptions you translate](python.md#catch-only-the-exceptions-you-handle-and-chain-the-ones-you-translate).
+
+## Failure and Recovery
+
+### Bound every network operation with a timeout, and retry only where the context calls for it
+
+Give every call that leaves the process over a network a timeout: an HTTP
+request, a database query, a command run over SSH. Retry a failed call only
+where a retry is both safe and useful in that context.
+
+**Why:** a call without a timeout hangs for as long as the other side does. A
+blind retry repeats a change that was not idempotent, or adds load to a service
+that is already failing. See
+[Assume failure in distributed systems](../philosophy.md#assume-failure-in-distributed-systems).
+
+- Retry only a transient failure, such as a timeout, a refused connection, a 429
+  or a 503, and only for an idempotent operation.
+- Bound the retries in count or in total time, and back off between them, with
+  jitter.
+- Retry in one layer only, because retries at every layer multiply.
+- An interactive command may instead report the failure at once and let the
+  user run it again.
+
+### Make operations idempotent, and leave state consistent when one fails partway
+
+Write an operation so that running it twice, or again after it failed, gives the
+result of running it once. Order its steps so that a failure at any point leaves
+state consistent, or in a state that the next run brings back to consistent.
+
+**Why:** a failure partway through is the normal case, and an idempotent
+operation recovers by running again, with no cleanup by hand. See
+[Make processing idempotent](../philosophy.md#event-driven-append-only-replayable).
+
+- Replace a file by writing a temporary file in the same directory and renaming
+  it over the original, never by rewriting it in place.
+- Create what is referred to before what refers to it, and delete in the
+  reverse order.
+- Where a step cannot be made idempotent, record that it ran before moving on,
+  and check the record on the next run.
 
 ## Encoding
 
