@@ -22,7 +22,10 @@ Python project is [python-tooling.md](../project-setup/python-tooling.md)'s.
   - [Name a parameter by the word its CLI option or role uses](#name-a-parameter-by-the-word-its-cli-option-or-role-uses)
   - [Name a test after the behaviour it checks](#name-a-test-after-the-behaviour-it-checks)
 - [Errors](#errors)
+  - [Raise every error, and handle every kind a caller catches](#raise-every-error-and-handle-every-kind-a-caller-catches)
   - [Give an error a kind and its fields, and subclass what callers catch](#give-an-error-a-kind-and-its-fields-and-subclass-what-callers-catch)
+  - [Catch only the exceptions you handle, and chain the ones you translate](#catch-only-the-exceptions-you-handle-and-chain-the-ones-you-translate)
+  - [Never use `assert` for a check production depends on](#never-use-assert-for-a-check-production-depends-on)
 - [Imports](#imports)
   - [Import at module level, and defer with `lazy import`](#import-at-module-level-and-defer-with-lazy-import)
 - [Console Output](#console-output)
@@ -194,6 +197,25 @@ classes, and each name is `test_<subject>_<outcome>[_when_<condition>]`
 
 ## Errors
 
+### Raise every error, and handle every kind a caller catches
+
+Python has no idiom for returning an error, so a function raises every failure
+in
+[general.md's table](general.md#return-the-errors-a-caller-is-expected-to-handle-and-raise-the-rest),
+domain errors included, each as an exception specific to its condition. A
+caller that handles an exception handles each of its kinds: it matches on
+`kind` with no `case _`, so pyright's strict mode reports a kind added later
+that the caller does not handle.
+
+**Why:** a raised error is not in the signature. Only the exhaustive match and
+the docstring tell the caller what can fail, and a kind it misses falls through
+to a generic message or a crash.
+
+- Name the exceptions a function raises in its docstring
+  ([general.md](general.md#document-every-public-module-class-and-function)).
+- A result that reports problems without stopping, such as a `check_`
+  function's, still returns them, as the error values below.
+
 ### Give an error a kind and its fields, and subclass what callers catch
 
 The Python form of
@@ -206,6 +228,32 @@ message users see.
 
 **Why:** existing `except` clauses keep catching it, and tests assert on the
 kind and fields, not the wording.
+
+### Catch only the exceptions you handle, and chain the ones you translate
+
+Catch the specific exception classes the handler applies to. An `except` block
+that raises a more specific error raises it `from` the caught one. To add
+context while keeping the exception's type, call `add_note` and re-raise it.
+Never raise `from None`.
+
+**Why:** a broad `except` catches bugs along with the failure it meant to catch.
+`from` keeps the original error and its traceback under the new one, where
+`from None` hides it, and an implicit chain reads as a second bug in the
+handler.
+
+- ruff enforces the mechanics: `BLE001` (`except Exception`), `E722` (a bare
+  `except`), `S110` and `S112` (an `except` that only passes or continues), and
+  `B904` (a `raise` inside `except` without `from`).
+
+### Never use `assert` for a check production depends on
+
+Raise a specific exception instead. `assert` is for tests, and ruff's `S101`
+flags it everywhere else.
+
+**Why:** `python -O` removes every `assert`, so the check silently disappears.
+
+- To narrow a type for pyright, write
+  `if not isinstance(x, T): raise ...` with a specific exception.
 
 ## Imports
 

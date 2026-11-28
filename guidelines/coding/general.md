@@ -18,8 +18,15 @@ before any code change.
   - [Pass the clock, the environment and configuration in](#pass-the-clock-the-environment-and-configuration-in)
   - [Return data from the core, and render it at the edge](#return-data-from-the-core-and-render-it-at-the-edge)
   - [Escape interpolated text, or keep it apart from markup](#escape-interpolated-text-or-keep-it-apart-from-markup)
-- [Errors and Encoding](#errors-and-encoding)
-  - [Surface every error; never fail silently](#surface-every-error-never-fail-silently)
+- [Errors](#errors)
+  - [Surface every error; never swallow one](#surface-every-error-never-swallow-one)
+  - [Return the errors a caller is expected to handle, and raise the rest](#return-the-errors-a-caller-is-expected-to-handle-and-raise-the-rest)
+  - [Raise or return the most specific error that describes the condition](#raise-or-return-the-most-specific-error-that-describes-the-condition)
+  - [Give an error every diagnostic needed to handle and report it](#give-an-error-every-diagnostic-needed-to-handle-and-report-it)
+- [Failure and Recovery](#failure-and-recovery)
+  - [Bound every network operation with a timeout, and retry only where the context calls for it](#bound-every-network-operation-with-a-timeout-and-retry-only-where-the-context-calls-for-it)
+  - [Make operations idempotent, and leave state consistent when one fails partway](#make-operations-idempotent-and-leave-state-consistent-when-one-fails-partway)
+- [Encoding](#encoding)
   - [Use UTF-8 and UTC everywhere](#use-utf-8-and-utc-everywhere)
 - [Testability](#testability)
   - [Give every new behaviour a test](#give-every-new-behaviour-a-test)
@@ -38,6 +45,7 @@ before any code change.
   - [Expand `~` in every path a user writes](#expand--in-every-path-a-user-writes)
   - [Select the output format with `-o/--output`, and write a file with `-f/--file`](#select-the-output-format-with--o--output-and-write-a-file-with--f--file)
   - [Offer `--dry-run` on every command that changes data or runs long](#offer---dry-run-on-every-command-that-changes-data-or-runs-long)
+  - [Report errors and choose the exit code only at the CLI edge](#report-errors-and-choose-the-exit-code-only-at-the-cli-edge)
   - [Exit with 0, 1 or 2](#exit-with-0-1-or-2)
 - [Version Management](#version-management)
   - [Pin or lock every dependency, and have CI assert the lock](#pin-or-lock-every-dependency-and-have-ci-assert-the-lock)
@@ -132,15 +140,108 @@ parameterized query; a plain-text print.
 **Why:** unescaped text fails silently, losing characters or changing meaning
 for the inputs nobody tested.
 
-## Errors and Encoding
+## Errors
 
-### Surface every error; never fail silently
+### Surface every error; never swallow one
 
-Validate inputs and configuration early, and report every failure with a clear
-message.
+Validate inputs and configuration early, and let every failure reach someone
+who sees it. Catch an error only to handle it with a defined outcome, to
+translate it into a more specific one, or to report it at the
+[edge](#report-errors-and-choose-the-exit-code-only-at-the-cli-edge).
 
 **Why:** a silent failure surfaces later, far from its cause. See
 [Errors as first-class values](../philosophy.md#errors-as-first-class-values).
+
+- Catching an error and carrying on with a default, an empty result or only a
+  log line swallows it, unless that default is the documented outcome for the
+  case, such as a missing optional file.
+- Catch the narrowest error the handling applies to, never every error.
+
+### Return the errors a caller is expected to handle, and raise the rest
+
+What a failure is decides how it leaves a function:
+
+| Failure | Example | Leaves the function |
+|---|---|---|
+| A domain error: an expected outcome the caller handles | the album does not exist, the volume is locked, the configuration is invalid | returned as a value (`Either` in Scala, `Result` in Rust) where the language has an idiom for one, raised otherwise |
+| A broken invariant or inconsistent state: a bug to fix, not to handle | an impossible enum value, an index that disagrees with its files | raised |
+| A failed I/O or network operation | a timeout, a refused connection, a full disk | raised |
+
+**Why:** a returned error is in the signature, so the type checker makes the
+caller handle it. A bug halts rather than being handled. The caller of a
+failed I/O operation can only retry or give up.
+
+- Where the protocol tells the caller what to do, such as an HTTP 404 meaning
+  not found or a `Retry-After`, the I/O layer turns the failure into a domain
+  error.
+- Python raises all three:
+  [python.md › Raise every error](python.md#raise-every-error-and-handle-every-kind-a-caller-catches).
+
+### Raise or return the most specific error that describes the condition
+
+Give each condition that a caller or a user tells apart an error of its own.
+Never use a generic one, such as a bare `Exception`, a string, or one HTTP
+status for every failure.
+
+**Why:** a caller handles only what it can tell apart, and a generic error makes
+it parse the message. See
+[Task-driven interfaces](../philosophy.md#task-driven-interfaces-not-crud).
+
+### Give an error every diagnostic needed to handle and report it
+
+An error carries, as fields: what failed, the inputs and identifiers it failed
+on (the path, the volume, the command with its exit status and stderr), the
+underlying cause, and how to fix it where that is known. An error that wraps
+another keeps the original as its cause.
+
+**Why:** the code that handles the error, the message the user reads and the
+person debugging it have only what the error carries. A dropped cause turns a
+precise failure into a guess.
+
+- The fields are data, worded at the edge
+  ([Return data from the core](#return-data-from-the-core-and-render-it-at-the-edge)).
+- The Python form of keeping the cause is
+  [python.md › Chain the exceptions you translate](python.md#catch-only-the-exceptions-you-handle-and-chain-the-ones-you-translate).
+
+## Failure and Recovery
+
+### Bound every network operation with a timeout, and retry only where the context calls for it
+
+Give every call that leaves the process over a network a timeout: an HTTP
+request, a database query, a command run over SSH. Retry a failed call only
+where a retry is both safe and useful in that context.
+
+**Why:** a call without a timeout hangs for as long as the other side does. A
+blind retry repeats a change that was not idempotent, or adds load to a service
+that is already failing. See
+[Assume failure in distributed systems](../philosophy.md#assume-failure-in-distributed-systems).
+
+- Retry only a transient failure, such as a timeout, a refused connection, a 429
+  or a 503, and only for an idempotent operation.
+- Bound the retries in count or in total time, and back off between them, with
+  jitter.
+- Retry in one layer only, because retries at every layer multiply.
+- An interactive command may instead report the failure at once and let the
+  user run it again.
+
+### Make operations idempotent, and leave state consistent when one fails partway
+
+Write an operation so that running it twice, or again after it failed, gives the
+result of running it once. Order its steps so that a failure at any point leaves
+state consistent, or in a state that the next run brings back to consistent.
+
+**Why:** a failure partway through is the normal case, and an idempotent
+operation recovers by running again, with no cleanup by hand. See
+[Make processing idempotent](../philosophy.md#event-driven-append-only-replayable).
+
+- Replace a file by writing a temporary file in the same directory and renaming
+  it over the original, never by rewriting it in place.
+- Create what is referred to before what refers to it, and delete in the
+  reverse order.
+- Where a step cannot be made idempotent, record that it ran before moving on,
+  and check the record on the next run.
+
+## Encoding
 
 ### Use UTF-8 and UTC everywhere
 
@@ -326,6 +427,21 @@ does it, and a dry run's output is never mistaken for a real run's. See
 - A table, block or summary carries the label once, at the start of its title:
   `[dry-run] Sync results:`.
 - JSON output carries `"dry_run": true`.
+
+### Report errors and choose the exit code only at the CLI edge
+
+The command layer catches the errors the core raises or returns, renders each
+one as a message, and exits with the code
+[Exit with 0, 1 or 2](#exit-with-0-1-or-2) gives. The core never prints an
+error or exits the process.
+
+**Why:** the core stays usable from another command, a test or a library, and
+every error reaches the user worded and coded the same way.
+
+- An error the command layer does not expect is a bug: leave it uncaught, so it
+  halts the command with its traceback.
+- The Python helpers that exit are `_or_exit` and live in `cli/`
+  ([python.md](python.md#start-a-functions-name-with-the-verb-that-says-what-the-caller-gets)).
 
 ### Exit with 0, 1 or 2
 
