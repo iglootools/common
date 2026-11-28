@@ -292,10 +292,16 @@ logs as the fundamental abstraction:
 
 ### Errors as first-class values
 
-Treat errors as data, not as control flow. Return structured error values rather
-than throwing exceptions that propagate invisibly through the call stack. When
-errors are values, the type system and function signatures make it clear what
-can fail — nothing is hidden.
+Treat errors as data, not as control flow: a specific, typed value carrying
+everything known about what went wrong, whether it is returned or raised. Where
+the language has an idiom for it (`Either` in Scala, `Result` in Rust), return
+the errors a caller is expected to handle rather than throwing exceptions that
+propagate invisibly through the call stack. When errors are values, the type
+system and function signatures make it clear what can fail — nothing is hidden.
+A bug, a broken invariant, is different: it is raised, because it needs fixing,
+not handling. Where the language's idiom is to raise everything, as in Python,
+the errors stay just as specific, and handling them exhaustively is the
+caller's job.
 
 Unhandled errors should halt the system, not silently continue. A crash is a
 forcing function: it makes you deal with the problem explicitly instead of

@@ -11,7 +11,7 @@ gains a link.
 
 | Concern | Understand why | Know the rules so far |
 |---|---|---|
-| Error handling | [Errors as first-class values](philosophy.md#errors-as-first-class-values) | [general.md › Surface every error](coding/general.md#surface-every-error-never-fail-silently), [python.md › Errors](coding/python.md#errors) |
+| Error handling | [Errors as first-class values](philosophy.md#errors-as-first-class-values) | [general.md › Errors](coding/general.md#errors), [general.md › Report errors at the CLI edge](coding/general.md#report-errors-and-choose-the-exit-code-only-at-the-cli-edge), [python.md › Errors](coding/python.md#errors) |
 | Presentation and escaping | [Presentation at the edges](philosophy.md#presentation-at-the-edges) | [general.md › The Core and Its Edges](coding/general.md#the-core-and-its-edges), [python.md › Console Output](coding/python.md#console-output) |
 | Testing | [Test behavior, not implementation](philosophy.md#test-behavior-not-implementation) | [general.md › Testability](coding/general.md#testability), [general.md › Patch only in the three documented cases](coding/general.md#patch-only-in-the-three-documented-cases-and-list-each-one), [python.md › Tests](coding/python.md#tests) |
 | Time and ambient state | [Explicit over implicit](philosophy.md#explicit-over-implicit) | [general.md › Pass the clock, the environment and configuration in](coding/general.md#pass-the-clock-the-environment-and-configuration-in), [general.md › Use UTF-8 and UTC everywhere](coding/general.md#use-utf-8-and-utc-everywhere) |
