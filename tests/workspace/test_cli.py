@@ -61,6 +61,7 @@ class TestPrintSync:
             [],
             synced,
             PluginSync([], []),
+            verbose=True,
             dry_run=False,
         )
 
@@ -74,6 +75,56 @@ class TestPrintSync:
         ]
         assert err.splitlines() == ["  ⚠ left on feat/x", "  ✗ cannot fast-forward"]
 
+    def test_by_default_only_warnings_and_problems_follow_a_repository(
+        self,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        synced = [
+            SyncResult("pruned", done=["deleted feat/old"]),
+            SyncResult("warned", done=["fast-forwarded main"], warnings=["dirty"]),
+            SyncResult("broken", problems=["cannot fast-forward"]),
+        ]
+
+        ok = workspace_cli.print_sync(
+            SetupResult(done=["installed iglootools 4.1.0"]),
+            [CloneResult("new", CloneAction.CLONED)],
+            synced,
+            PluginSync([], []),
+            verbose=False,
+            dry_run=False,
+        )
+
+        out, err = capsys.readouterr()
+        assert not ok
+        assert out.splitlines() == [
+            "✓ pruned",
+            "⚠ warned:",
+            "✗ broken:",
+            (
+                "3 synced, 0 with branches kept, 1 warning(s), 1 problem(s). "
+                "Pass --verbose to list what was done."
+            ),
+        ]
+        assert err.splitlines() == ["  ⚠ dirty", "  ✗ cannot fast-forward"]
+
+    def test_by_default_nothing_done_needs_no_verbose_hint(
+        self,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        workspace_cli.print_sync(
+            SetupResult(),
+            [],
+            [SyncResult("quiet")],
+            PluginSync([], []),
+            verbose=False,
+            dry_run=False,
+        )
+
+        assert capsys.readouterr().out.splitlines() == [
+            "✓ quiet",
+            "1 synced, 0 with branches kept, 0 warning(s), 0 problem(s).",
+        ]
+
     def test_a_dry_run_labels_each_line_before_its_mark(
         self,
         capsys: pytest.CaptureFixture[str],
@@ -83,6 +134,7 @@ class TestPrintSync:
             [CloneResult("new", CloneAction.CLONED)],
             [],
             PluginSync([], []),
+            verbose=True,
             dry_run=True,
         )
 

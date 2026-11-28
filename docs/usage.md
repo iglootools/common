@@ -144,8 +144,9 @@ uv run --no-sync iglootools workspace renovate --merge
   ([setup](setup-development-environment.md#the-iglootools-workspace)).
 - **`sync`** leaves alone what holds someone's work: a checkout with
   uncommitted changes, one on a branch that has not merged (`--force` switches
-  it), and a branch with commits its default branch lacks. It names each, with
-  why, and every branch and worktree it kept. Restart Claude Code, or run
+  it), and a branch with commits its default branch lacks. It marks each
+  repository and prints only its warnings and problems; `-v` also lists what it
+  did, with every branch and worktree it kept. Restart Claude Code, or run
   `/reload-plugins`, in a project whose plugins it changed.
 - **`run`** runs the task in each project's own environment, writes each one's
   output to a log, and shows the end of a failing one.
