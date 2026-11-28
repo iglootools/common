@@ -295,6 +295,7 @@ def sync_cmd(
     Claude Code plugin each project enables. Lists the branches kept, the other
     worktrees, and every problem; fails if there was any problem.
     """
+    ensure(ctx, requirements.WORKSPACE_MISE)
     session = _session(ctx, cache_ttl=cache_ttl, refresh=refresh)
     if not (session.workspace / SENTINEL).is_dir():
         warn(
@@ -666,6 +667,7 @@ def run_cmd(
     its log. A repository that is not cloned, or has no such task, is skipped. The task
     runs in the project's own environment, not common's. Fails if it failed anywhere.
     """
+    ensure(ctx, requirements.WORKSPACE_MISE)
     session = _session(ctx, cache_ttl=cache_ttl, refresh=refresh)
     if dry_run:
         _preview_run(session, task, ctx.args)

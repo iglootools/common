@@ -66,12 +66,20 @@ COMMON = (GIT, GITHUB_TOKEN, MISE, CLAUDE)
 """What adopting or releasing iglootools/common needs."""
 BUILD = (MISE,)
 """What `iglootools repo run` needs."""
+WORKSPACE_MISE = (*GITHUB, MISE)
+"""
+What `iglootools workspace sync` and `run` need.
+
+Both run mise: sync to install the workspace's own iglootools, run to run each task.
+"""
 
 SUBSYSTEMS = {
     "github": GITHUB,
     "common": COMMON,
     "repo adopt-common": COMMON,
     "workspace": GITHUB,
+    "workspace sync": WORKSPACE_MISE,
+    "workspace run": WORKSPACE_MISE,
     "workspace adopt-common": COMMON,
     "repo run": BUILD,
 }
