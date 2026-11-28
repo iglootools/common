@@ -201,6 +201,7 @@ def sync_cmd(
     *,
     skip_plugins: Annotated[bool, workspace_cli.SKIP_PLUGINS_OPTION] = False,
     force: Annotated[bool, workspace_cli.FORCE_OPTION] = False,
+    verbose: Annotated[bool, workspace_cli.VERBOSE_OPTION] = False,
     dry_run: Annotated[bool, workspace_cli.DRY_RUN_OPTION] = False,
 ) -> None:
     """
@@ -210,9 +211,9 @@ def sync_cmd(
     merged (with --force, from any branch), never with uncommitted changes;
     fast-forwards it where safe and checks it matches origin's; deletes every branch
     whose latest pull request merged, on GitHub and locally; and installs or updates the
-    Claude Code
-    plugins the project enables. Lists the branches kept, the other worktrees and every
-    problem; fails if there was any problem.
+    Claude Code plugins the project enables. Marks the repository, with its warnings
+    and problems; with --verbose, also what was done, the branches kept and the other
+    worktrees. Fails if there was any problem.
     """
     github, repository, root = _this_repository(ctx)
     with spinning(f"Syncing {repository.name}"):
@@ -245,6 +246,7 @@ def sync_cmd(
         cloned,
         synced,
         plugin_sync,
+        verbose=verbose,
         dry_run=dry_run,
     ):
         raise typer.Exit(1)

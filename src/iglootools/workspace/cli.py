@@ -94,6 +94,12 @@ FORCE_OPTION = typer.Option(
     help="Switch a clean checkout to the default branch even from a branch "
     "that has not merged.",
 )
+VERBOSE_OPTION = typer.Option(
+    "--verbose",
+    "-v",
+    help="Also list what was done: what was cloned, switched, fast-forwarded, pruned "
+    "and installed, the branches kept and the other worktrees.",
+)
 FETCH_OPTION = typer.Option(
     "--fetch/--no-fetch",
     help="Fetch each checkout first, so it is compared with origin as it is.",
@@ -280,6 +286,7 @@ def sync_cmd(
     refresh: Annotated[bool, REFRESH_OPTION] = False,
     skip_plugins: Annotated[bool, SKIP_PLUGINS_OPTION] = False,
     force: Annotated[bool, FORCE_OPTION] = False,
+    verbose: Annotated[bool, VERBOSE_OPTION] = False,
     dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
 ) -> None:
     """
@@ -292,8 +299,9 @@ def sync_cmd(
     it matches origin's, and deletes every branch whose latest pull request merged, on
     GitHub and locally, as `github prune-branches` does; a local branch with commits
     the default branch lacks is kept. Then installs or updates, at project scope, every
-    Claude Code plugin each project enables. Lists the branches kept, the other
-    worktrees, and every problem; fails if there was any problem.
+    Claude Code plugin each project enables. Marks each repository, with its warnings
+    and problems; with --verbose, also what was done, the branches kept and the other
+    worktrees. Fails if there was any problem.
     """
     ensure(ctx, requirements.WORKSPACE_MISE)
     session = _session(ctx, cache_ttl=cache_ttl, refresh=refresh)
@@ -342,7 +350,14 @@ def sync_cmd(
             dry_run=dry_run,
         )
     )
-    ok = print_sync(setup, cloned, synced, plugin_sync, dry_run=dry_run)
+    ok = print_sync(
+        setup,
+        cloned,
+        synced,
+        plugin_sync,
+        verbose=verbose,
+        dry_run=dry_run,
+    )
     if not ok:
         raise typer.Exit(1)
 
@@ -374,11 +389,21 @@ def _set_up_workspace(
         )
 
 
-def _print_setup(setup: toolchain.SetupResult, label: str) -> None:
-    """Print what setting the workspace up did, under a `workspace:` header."""
-    if setup.done or setup.problems:
+def _print_setup(
+    setup: toolchain.SetupResult,
+    label: str,
+    *,
+    verbose: bool = True,
+) -> None:
+    """
+    Print what setting the workspace up did, under a `workspace:` header.
+
+    Unless *verbose*, only its problems: what went well is left out.
+    """
+    done = setup.done if verbose else []
+    if done or setup.problems:
         say(f"{label}workspace:")
-        for line in setup.done:
+        for line in done:
             say(marked(Mark.OK, line, indent=1))
         for problem in setup.problems:
             warn(marked(Mark.FAILED, problem, indent=1))
@@ -430,30 +455,38 @@ def print_sync(
     synced: Sequence[sync.SyncResult],
     plugin_sync: plugins.PluginSync,
     *,
+    verbose: bool,
     dry_run: bool,
 ) -> bool:
-    """Print each repository's block, then a summary; tell whether nothing failed."""
+    """
+    Print each repository's block, then a summary; tell whether nothing failed.
+
+    Each repository gets its marked header, with its warnings and problems. What was
+    done, cloned or added, the branches kept and the worktrees are printed only when
+    *verbose*; otherwise the summary says that --verbose lists them.
+    """
     label = "[dry-run] " if dry_run else ""
-    _print_setup(setup, label)
+    _print_setup(setup, label, verbose=verbose)
     clone_problems = [f"{r.name}: {r.problem}" for r in cloned if r.problem]
-    for result in cloned:
-        if result.action == clone.CloneAction.CLONED:
-            cloned_it = "Would clone" if dry_run else "Cloned"
-            say(Text.assemble(label, marked(Mark.OK, f"{cloned_it} {result.name}")))
-    for name in plugin_sync.added:
-        added = "Would add" if dry_run else "Added"
-        say(Text.assemble(label, marked(Mark.OK, f"{added} the marketplace {name}")))
+    done = _workspace_done(cloned, plugin_sync, dry_run=dry_run)
+    for line in done if verbose else []:
+        say(Text.assemble(label, marked(Mark.OK, line)))
     steps_by_project = {
         name: [step for step in plugin_sync.steps if step.project == name]
         for name in (result.name for result in synced)
     }
     blocks = [
-        _sync_block(result, steps_by_project[result.name], dry_run=dry_run)
+        _sync_block(
+            result,
+            steps_by_project[result.name],
+            verbose=verbose,
+            dry_run=dry_run,
+        )
         for result in synced
     ]
     for (header, lines, problems), result in zip(blocks, synced, strict=True):
         say(Text.assemble(label, header))
-        for line in lines:
+        for line in lines if verbose else []:
             say(f"  {line}")
         for warning in result.warnings:
             warn(marked(Mark.WARNING, warning, indent=1))
@@ -477,20 +510,46 @@ def print_sync(
             (len(everything), "problem(s)", Mark.FAILED),
         ],
     )
-    say(Text.assemble(label, summary, "."))
+    hidden = not verbose and bool(
+        setup.done or done or any(lines for _, lines, _ in blocks),
+    )
+    more = " Pass --verbose to list what was done." if hidden else ""
+    say(Text.assemble(label, summary, ".", more))
     return not everything
+
+
+def _workspace_done(
+    cloned: Sequence[clone.CloneResult],
+    plugin_sync: plugins.PluginSync,
+    *,
+    dry_run: bool,
+) -> list[str]:
+    """Return what sync did outside any one repository: clones, marketplaces added."""
+    cloned_it = "Would clone" if dry_run else "Cloned"
+    added = "Would add" if dry_run else "Added"
+    return [
+        *(
+            f"{cloned_it} {result.name}"
+            for result in cloned
+            if result.action == clone.CloneAction.CLONED
+        ),
+        *(f"{added} the marketplace {name}" for name in plugin_sync.added),
+    ]
 
 
 def _sync_block(
     result: sync.SyncResult,
     steps: Sequence[plugins.PluginStep],
     *,
+    verbose: bool,
     dry_run: bool,
 ) -> tuple[Text, list[str], list[str]]:
     """
     Return a repository's header, its lines, and its problems, ready to print.
 
     The header's mark is the worst the repository had: a problem, then a warning.
+    Unless *verbose*, the header is the name alone, with a colon when warnings or
+    problems follow it.
     """
     would = "would " if dry_run else ""
     plugin_lines = [
@@ -509,13 +568,31 @@ def _sync_block(
         *result.problems,
         *(f"{step.plugin}: {step.problem}" for step in steps if step.problem),
     ]
-    quiet = not (result.done or problems or result.kept or result.warnings)
     mark = Mark.FAILED if problems else Mark.WARNING if result.warnings else Mark.OK
     return (
-        marked(mark, f"{result.name}: up to date" if quiet else f"{result.name}:"),
+        marked(mark, _sync_header(result, problems, verbose=verbose)),
         lines,
         problems,
     )
+
+
+def _sync_header(
+    result: sync.SyncResult,
+    problems: Sequence[str],
+    *,
+    verbose: bool,
+) -> str:
+    """Return a repository's header, saying it is up to date when nothing follows."""
+    followed = bool(problems or result.warnings) or (
+        verbose and bool(result.done or result.kept)
+    )
+    match (followed, verbose):
+        case (True, _):
+            return f"{result.name}:"
+        case (False, True):
+            return f"{result.name}: up to date"
+        case (False, False):
+            return result.name
 
 
 @app.command("status")
