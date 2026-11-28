@@ -13,6 +13,7 @@ final change, not as a record of how the author got there.
 - [Fold rework into the commit it corrects](#fold-rework-into-the-commit-it-corrects)
 - [Merge with a merge commit, not a squash merge or a rebase merge](#merge-with-a-merge-commit-not-a-squash-merge-or-a-rebase-merge)
 - [Write the subject as a Conventional Commit, and the body as the why](#write-the-subject-as-a-conventional-commit-and-the-body-as-the-why)
+- [Mark no commit as breaking before 1.0.0](#mark-no-commit-as-breaking-before-100)
 - [Rebase and clean up before asking for review](#rebase-and-clean-up-before-asking-for-review)
 - [Work in the mode the person names](#work-in-the-mode-the-person-names)
   - [Exploratory: iterate in small steps, and publish only when asked](#exploratory-iterate-in-small-steps-and-publish-only-when-asked)
@@ -151,6 +152,26 @@ bump
 
 - The message describes the commit as it finally is: when a fold changes what a
   commit does, update the message too.
+
+## Mark no commit as breaking before 1.0.0
+
+While a project is at `0.x.y`, a commit that breaks its interface (a renamed or
+dropped command, option, function, endpoint or file format) takes a plain
+`feat:` or `fix:` subject, with no `!` and no `BREAKING CHANGE:` footer. Its
+body says what broke and what replaces it. Going to 1.0.0 is a deliberate
+decision that the interface is stable, released by hand. From then on, every
+break is marked, and releases a major.
+
+**Why:** [semantic versioning](https://semver.org/#spec-item-4) expects a 0.x
+interface to change at any time, so a break there needs no major. The release
+workflows cannot tell 0.x apart: they turn the first `!` into 1.0.0, declaring
+stable an interface nobody decided was.
+
+- **The body is the changelog's only notice of the break.** Without a `!`, the
+  release notes list the commit among the others, so its subject and body have
+  to say what a user must change.
+- How a Python package releases 1.0.0 by hand is in
+  [pypi-publishing.md](../project-setup/pypi-publishing.md#pick-the-bump-by-hand-when-the-commits-undersell-the-change).
 
 ## Rebase and clean up before asking for review
 

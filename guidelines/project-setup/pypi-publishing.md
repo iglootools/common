@@ -82,6 +82,10 @@ tag, and creates the GitHub release with the changelog.
 **Why:** the version follows from what the commits say they changed, with no
 one deciding it per release.
 
+- **Before 1.0.0, no commit is marked breaking**, as
+  [git.md › Mark no commit as breaking before 1.0.0](../coding/git.md#mark-no-commit-as-breaking-before-100)
+  explains, so the action never reaches 1.0.0 on its own: release it by hand,
+  as [below](#pick-the-bump-by-hand-when-the-commits-undersell-the-change).
 - **Commit messages are the input, and nothing checks them.** The action's
   `default_bump` is `patch`, so a range of `chore:` and `docs:` commits, or
   messages that are not conventional at all, still releases as a patch.
