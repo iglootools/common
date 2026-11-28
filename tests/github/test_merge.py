@@ -35,6 +35,7 @@ def _assess(
     *,
     settled: bool = False,
     block_settled: bool = True,
+    expected_head: str | None = None,
 ) -> merge.Verdict:
     return merge.assess(
         pull,
@@ -42,6 +43,7 @@ def _assess(
         required,
         settled=settled,
         block_settled=block_settled,
+        expected_head=expected_head,
     )
 
 
@@ -102,6 +104,25 @@ def test_an_already_merged_pull_request_is_done() -> None:
 
 def test_unknown_mergeability_is_waited_for() -> None:
     assert _assess(replace(OPEN, mergeable_state="unknown")).action == Action.WAIT
+
+
+def test_a_head_other_than_the_pushed_one_is_waited_for_until_settled() -> None:
+    # GitHub reports a force-pushed pull request with its previous head for a moment.
+    stale = _assess(checks=(RED,), expected_head="def456")
+    assert stale == merge.Verdict(
+        Action.WAIT,
+        "waiting for GitHub to report the pushed head def456",
+    )
+
+
+def test_once_settled_the_head_github_reports_stands() -> None:
+    verdict = _assess(checks=(RED,), settled=True, expected_head="def456")
+    assert verdict == merge.Verdict(Action.REFUSE, "failed: preflight")
+
+
+def test_the_pushed_head_once_reported_is_judged_by_its_checks() -> None:
+    verdict = _assess(expected_head="abc123")
+    assert verdict.action == Action.MERGE
 
 
 def test_check_runs_and_commit_statuses_both_count() -> None:
@@ -269,6 +290,13 @@ def test_a_failed_check_is_never_merged() -> None:
     assert not outcome.merged
     assert outcome.reason == "failed: preflight"
     assert not [call for call in fake.calls if call[0] in ("PUT", "DELETE")]
+
+
+def test_an_older_head_failing_is_refused_only_after_the_settling_period() -> None:
+    fake, clock = FakeGitHub([[RUN_FAILED]]), Clock()
+    outcome = _run(fake, clock, settle=60, expected_head="def456")
+    assert outcome.reason == "failed: preflight"
+    assert clock.time >= 60
 
 
 def test_gives_up_after_the_timeout_without_merging() -> None:

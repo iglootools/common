@@ -15,6 +15,10 @@ The decision is a pure function of what GitHub reports (`assess`); the loop arou
   so a poll in between still reads the block the missing check caused. Only a block that
   outlasts the grace, such as a required review, is refused. The grace starts once every
   check is green, so a long run of checks does not use it up.
+- The head commit the caller pushed is waited for during the settling period. GitHub
+  reports a force-pushed pull request with its previous head for a few seconds, and that
+  commit's failed checks would otherwise refuse the new one before its checks start.
+  Once settled, GitHub's head stands: the caller's may be stale, not GitHub's.
 - The merge names the head commit it assessed, so a push that lands in between is
   refused by GitHub rather than merged unchecked.
 - The branch is deleted only after GitHub reports the pull request merged, and only when
@@ -97,14 +101,16 @@ def assess(
     *,
     settled: bool,
     block_settled: bool = True,
+    expected_head: str | None = None,
 ) -> Verdict:
     """
     Decide what to do next, given the pull request and the checks on its head commit.
 
     *required* names the checks a ruleset requires. *settled* says whether the settling
     period has passed, after which a repository that requires no checks and reports none
-    is taken to have none. *block_settled* says whether a block that remains with every
-    check green has outlasted its grace period; until then it is waited on.
+    is taken to have none, and a head other than *expected_head* is taken as current.
+    *block_settled* says whether a block that remains with every check green has
+    outlasted its grace period; until then it is waited on.
     """
     names = {check.name for check in checks}
     failed = sorted({check.name for check in checks if check.failed})
@@ -119,6 +125,11 @@ def assess(
             return Verdict(Action.REFUSE, "still a draft")
         case _:
             pass  # open and ready for review: the checks decide
+    if expected_head and pull.head_sha != expected_head and not settled:
+        return Verdict(
+            Action.WAIT,
+            f"waiting for GitHub to report the pushed head {expected_head[:7]}",
+        )
     if failed:
         return Verdict(Action.REFUSE, f"failed: {', '.join(failed)}")
     if missing:
@@ -308,10 +319,13 @@ def merge_when_green(
     settle: float = 60,
     block_grace: float = 60,
     delete_branch: bool = True,
+    expected_head: str | None = None,
 ) -> Outcome:
     """
     Wait for *number*'s checks, merge it with a merge commit, and delete its branch.
 
+    *expected_head* is the commit the caller last pushed to the branch, when it knows
+    it: GitHub's head is not trusted until it matches, or the settling period passes.
     Returns without merging when a check fails, GitHub refuses, or *timeout* passes.
     Polls *first_interval* after the first look, then every *interval*: most checks take
     a minute or more, so polling faster only spends API requests, which several runs in
@@ -335,6 +349,7 @@ def merge_when_green(
             required,
             settled=now() - start >= settle,
             block_settled=block_settled,
+            expected_head=expected_head,
         )
         if verdict.reason != CLEARING_BLOCK:
             green_but_blocked_since = None

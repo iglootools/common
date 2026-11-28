@@ -114,8 +114,10 @@ def merge_when_green(
     Merge a pull request once every check has passed, then delete its branch.
 
     Waits until every check on the head commit has reported, including the ones a
-    ruleset requires that have not started yet. Refuses when a check fails or GitHub
-    blocks the merge for another reason. Merges with a merge commit, deletes the branch
+    ruleset requires that have not started yet. Run from a clone, it first waits for
+    GitHub to report the commit last pushed from it, so a run right after a force-push
+    never judges the previous head. Refuses when a check fails or GitHub blocks the
+    merge for another reason. Merges with a merge commit, deletes the branch
     on GitHub, and, when the checkout has it, locally too.
     """
     ensure(ctx, requirements.GITHUB)
@@ -134,6 +136,7 @@ def merge_when_green(
             report=lambda event: say(f"{repository.slug}#{pr}: {event.detail}"),
             timeout=timeout,
             delete_branch=not keep_branch,
+            expected_head=_pushed_head(ctx, github, repository, pr),
         )
     except GitHubError as error:
         warn(f"{repository.slug}#{pr}: {error.detail}")
@@ -156,6 +159,19 @@ def merge_when_green(
             say(f"Deleted the local {outcome.pull.head_ref}.")
         if cleanup.problem:
             warn(f"Local cleanup stopped: {cleanup.problem}")
+
+
+def _pushed_head(
+    ctx: typer.Context,
+    github: GitHub,
+    repository: Repository,
+    pr: int,
+) -> str | None:
+    """Return the commit this clone last pushed to *pr*'s branch; None from another."""
+    if not _is_origin(ctx, repository):
+        return None
+    branch = merge.fetch_pull(github, repository, pr).head_ref
+    return local.resolve_pushed_head(invocation(ctx).root, branch)
 
 
 @app.command("prune-branches")

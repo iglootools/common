@@ -155,6 +155,20 @@ def has_local_branch(root: Path, branch: str, *, run: Run = capture) -> bool:
     )
 
 
+def resolve_pushed_head(root: Path, branch: str, *, run: Run = capture) -> str | None:
+    """
+    Return the commit the checkout at *root* last saw on origin's *branch*, if any.
+
+    That is the remote-tracking ref, which a push or a fetch moves, so it names what was
+    just pushed without asking GitHub, whose answer can lag the push.
+    """
+    result = run(
+        ["git", "rev-parse", "--verify", "--quiet", f"refs/remotes/origin/{branch}"],
+        root,
+    )
+    return result.stdout.strip() if result.returncode == 0 else None
+
+
 def has_remote_branch(root: Path, branch: str, *, run: Run = capture) -> bool:
     """Tell whether origin has *branch*; raises GitStepError when it cannot be asked."""
     return bool(git(root, "ls-remote", "--heads", "origin", branch, run=run).strip())
