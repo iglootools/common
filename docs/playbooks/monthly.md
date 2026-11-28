@@ -2,12 +2,24 @@
 
 How whoever maintains the iglootools projects finds each month the upgrades
 that Renovate will never propose, because a hold, a pin or a version ceiling
-stops it. The weekly pass that merges what Renovate does propose is in
-[weekly.md](weekly.md).
+stops it, and moves what Claude Code has memorized about each project into the
+documents everyone reads. The weekly pass that merges what Renovate does
+propose is in [weekly.md](weekly.md).
 
 **Prerequisites:** the workspace synced, as
 [weekly.md](weekly.md#bring-the-workspace-up-to-date) does. Every command below
 runs from the workspace root.
+
+<!-- toc -->
+**On this page**
+
+- [List what is held back](#list-what-is-held-back)
+- [Look for majors nobody merged](#look-for-majors-nobody-merged)
+- [Retire the trust exemptions](#retire-the-trust-exemptions)
+- [Read the deprecation warnings](#read-the-deprecation-warnings)
+- [Empty the agents' memories into the guidelines](#empty-the-agents-memories-into-the-guidelines)
+- [Check the result](#check-the-result)
+<!-- tocstop -->
 
 ## List what is held back
 
@@ -53,7 +65,37 @@ Open the latest `preflight` run on `main` in each project and read its
 annotations. GitHub Actions warns there months ahead of removing a runner
 image or a Node runtime, and nothing else surfaces it.
 
+## Empty the agents' memories into the guidelines
+
+Claude Code keeps a memory for each checkout it has worked in, as one file per
+fact under `~/.claude/projects/<the checkout's path>/memory/`. A fact kept only
+there is invisible to people and to every other agent, and goes stale without
+anything failing.
+
+```bash
+for d in ~/.claude/projects/*iglootools*/memory; do
+  ls "$d"/*.md 2>/dev/null | grep -v '/MEMORY.md$'
+done
+```
+
+For each memory, in a session opened in its project:
+
+- **Still useful:** move it to where it belongs, then delete it. A rule goes in
+  common's guidelines, or the project's `docs/guidelines.md` when only that
+  project follows it, as
+  [writing-guidelines.md](../../guidelines/documentation/writing-guidelines.md)
+  describes. A procedure or a fact about the project goes in its `docs/`. A
+  mistake a check or the code could prevent is fixed there instead, by
+  autonomous pull requests as
+  [git.md](../../guidelines/coding/git.md#autonomous-merge-when-green-and-report-afterwards)
+  describes.
+- **Already covered, finished or stale:** delete it.
+
+Delete the memory file, and its line in that directory's `MEMORY.md`, only
+once the change that replaces it has merged.
+
 ## Check the result
 
 Every hold has a condition that is still unmet, every open major has a plan or
-a hold, and the latest `preflight` runs carry no deprecation warning.
+a hold, the latest `preflight` runs carry no deprecation warning, and the
+memory listing prints nothing.
