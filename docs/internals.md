@@ -95,8 +95,13 @@ the branch as its reviewer will and fold any rework first, as
 [git.md](../guidelines/coding/git.md#rebase-and-clean-up-before-asking-for-review)
 says. That pass is easiest to skip when adding commits to a pull request
 already open, since nothing else marks the moment. Common wires the same script
-in its own `.claude/settings.json`, as it does not load its own plugin; that
-file holds this hook and nothing else.
+in its own `.claude/settings.json`, as it does not load its own plugin. That
+wiring is generated from [hooks/hooks.json](../hooks/hooks.json) by
+`mise run project-hooks`, and `mise run lint-project-hooks` fails when the two
+disagree. Which of the plugin's scripts common wires is declared in
+[src/iglootools/common/hooks.py](../src/iglootools/common/hooks.py), which must
+name every script the plugin runs, so a new hook is wired or left out by
+decision.
 
 ## Auditing consistency across the projects
 

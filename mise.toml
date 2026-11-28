@@ -100,6 +100,12 @@ run = "rumdl fmt ."
 description = "Add and regenerate the tables of contents in the Markdown files"
 run = "uv run --no-sync iglootools docs toc --exclude 'agents/*.md' --exclude 'skills/**' --exclude 'audit/**' --exclude '.claude/**'"
 
+# Common does not load its own plugin, so the plugin hooks it uses are generated into
+# .claude/settings.json from hooks/hooks.json (docs/internals.md › Auditing).
+[tasks.project-hooks]
+description = "Generate the hooks in .claude/settings.json from the plugin's hooks/hooks.json"
+run = "uv run --no-sync iglootools common project-hooks"
+
 # Lints: each fails without writing anything.
 [tasks.lint]
 description = "Run every lint"
@@ -116,6 +122,7 @@ run = [
   { task = "lint-lock-uv" },
   { task = "lint-toc" },
   { task = "lint-guideline-indexes" },
+  { task = "lint-project-hooks" },
   { task = "lint-renovate" },
 ]
 
@@ -182,6 +189,10 @@ run = "uv run --no-sync iglootools docs toc --check --exclude 'agents/*.md' --ex
 [tasks.lint-guideline-indexes]
 description = "Check that every guideline is listed in its directory's index"
 run = "uv run --no-sync iglootools common check-indexes"
+
+[tasks.lint-project-hooks]
+description = "Check that the hooks in .claude/settings.json match the plugin's (fix with `mise run project-hooks`)"
+run = "uv run --no-sync iglootools common project-hooks --check"
 
 # --strict: guidelines/project-setup/dependency-automation.md › Validate and preview the config
 # with Renovate itself. Run with no argument it validates renovate.json as repository config; the
