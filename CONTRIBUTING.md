@@ -38,6 +38,11 @@ is the bar a documented exception has to meet.
 - [docs/architecture-decision-record.md](docs/architecture-decision-record.md):
   find out which decisions were taken on this repository, and why
 
+## Maintaining the projects
+
+- [docs/playbooks/README.md](docs/playbooks/README.md): find the weekly,
+  monthly and yearly maintenance playbooks
+
 ## Reference
 
 - [docs/installation.md](docs/installation.md): follow to install the plugin
