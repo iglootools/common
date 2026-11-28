@@ -15,6 +15,7 @@ it is in [installation.md](installation.md), and running the audits in
 - [How common applies its own guidelines](#how-common-applies-its-own-guidelines)
   - [Why common does not install its own plugin](#why-common-does-not-install-its-own-plugin)
 - [The `iglootools` command](#the-iglootools-command)
+  - [Why each command checks its own requirements](#why-each-command-checks-its-own-requirements)
 - [Checking the pins on common](#checking-the-pins-on-common)
   - [Why adopting renames commands](#why-adopting-renames-commands)
 - [Adopting a release everywhere](#adopting-a-release-everywhere)
@@ -195,6 +196,31 @@ prints, through the helpers in `cliwiring.py`. Its tests are under `tests/`. How
 projects install, configure and pin it, and how to try a change against one of
 them before releasing, is in
 [guidelines/project-setup/iglootools-cli.md](../guidelines/project-setup/iglootools-cli.md).
+
+### Why each command checks its own requirements
+
+Every program and credential a command depends on (git, a GitHub token, mise,
+`claude`) is declared once, with what it is for and how to get it, in
+[src/iglootools/preflight/requirements.py](../src/iglootools/preflight/requirements.py),
+which also groups them by the subsystem that needs them. A command calls
+`ensure` in `cliwiring.py` with its subsystem's group before its first change.
+Anything missing stops it with exit 1, how to fix each, and a pointer to
+`iglootools preflight`, which checks every requirement at once and says which
+commands need each one. No command runs `preflight` itself.
+
+- **Before the first change**, because a tool found missing halfway leaves work
+  half done: a release whose version bump has merged but whose tags could not
+  be made, or an adopt merged with the project's plugin left on the old
+  release for want of `claude`.
+- **Only its own group**, because checking everything would stop a command for
+  a tool it never uses: `repo run` for want of a GitHub token, or
+  `github prune-branches` for want of `claude`.
+- **A GitHub token** is found in `GH_TOKEN`, then `GITHUB_TOKEN`, then from
+  `gh auth token`; only that last runs anything.
+
+Sync's plugin step is the exception: it looks for `claude` only when it reaches
+that step, and reports a missing one as a problem rather than stopping, so the
+checkouts are still brought in line on a machine without Claude Code.
 
 ## Checking the pins on common
 
