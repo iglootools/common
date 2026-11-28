@@ -97,11 +97,15 @@ def test_each_requirement_names_the_subsystems_that_need_it() -> None:
         "common",
         "repo adopt-common",
         "workspace",
+        "workspace sync",
+        "workspace run",
         "workspace adopt-common",
     ]
     assert requirements.needed_by(MISE) == [
         "common",
         "repo adopt-common",
+        "workspace sync",
+        "workspace run",
         "workspace adopt-common",
         "repo run",
     ]
