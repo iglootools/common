@@ -9,11 +9,11 @@
 
 ## Lints and tests
 
-`mise run preflight` runs every lint and test, which is what the `test`
-workflow runs on each pull request, and `mise run preflight-quick` the same
-with only the fast tests (here, every test). `mise tasks` lists the rest. Tasks
-come in families: `fmt*` and `toc` rewrite files, `lint*` fail without writing,
-and `lint` runs every one of them.
+`mise run preflight` runs every lint and test, which is what the `test` workflow
+runs on each pull request, and `mise run preflight-quick` the same with only the
+fast tests (here, every test). `mise tasks` lists the rest. Tasks come in
+families: `fmt*`, `toc` and `project-hooks` rewrite files, `lint*` fail without
+writing, and `lint` runs every one of them.
 
 `mise run lint-renovate` validates `renovate.json` and the presets with
 Renovate's own validator, and `mise run renovate-dry-run` lists the updates

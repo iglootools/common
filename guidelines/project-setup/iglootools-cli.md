@@ -46,6 +46,7 @@ script in the project.
 | `iglootools repo lint-common-pins` | failing when the pins on common disagree, or `adopt` would miss one |
 | `iglootools common release <version>` | cutting a release of common: the version bump merged once green, then both tags, in temporary worktrees that leave the checkout as it is (in common only) |
 | `iglootools common check-indexes` | failing when a shared guideline is missing from its directory's index (in common only) |
+| `iglootools common project-hooks` | generating the hooks in `.claude/settings.json` from the plugin's `hooks/hooks.json`; `--check` fails when they disagree (in common only) |
 | `iglootools workspace adopt-common <version>` | adopting a release of common (`--latest` for the newest) in every project of the workspace, in parallel, each in a temporary worktree, after checking all of them, and in the workspace's own `iglootools` |
 | `iglootools workspace init` | setting the current directory up as the workspace: its `.iglootools-workspace/` marker and cache, and its own `iglootools` on common's newest release |
 | `iglootools workspace clone` | cloning every repository of the organization the workspace lacks, and fetching the rest |
