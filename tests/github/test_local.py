@@ -107,3 +107,36 @@ def test_a_checkout_on_another_branch_is_neither_committed_nor_pushed(
     assert raised.value.kind == local.GitStepFailureKind.SWITCHED_BRANCH
     assert raised.value.current == current
     assert git.commands == [["git", "branch", "--show-current"]]
+
+
+def _git(root: Path, *args: str) -> str:
+    return subprocess.run(
+        ["git", "-C", str(root), *args],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+
+
+def test_the_pushed_head_is_the_remote_tracking_ref(tmp_path: Path) -> None:
+    _git(tmp_path, "init", "-q")
+    _git(
+        tmp_path,
+        "-c",
+        "user.name=t",
+        "-c",
+        "user.email=t@t",
+        "commit",
+        "-q",
+        "--allow-empty",
+        "-m",
+        "c",
+    )
+    head = _git(tmp_path, "rev-parse", "HEAD")
+    _git(tmp_path, "update-ref", "refs/remotes/origin/docs/x", head)
+    assert local.resolve_pushed_head(tmp_path, "docs/x") == head
+
+
+def test_a_branch_never_pushed_has_no_pushed_head(tmp_path: Path) -> None:
+    _git(tmp_path, "init", "-q")
+    assert local.resolve_pushed_head(tmp_path, "docs/x") is None
