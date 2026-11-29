@@ -20,6 +20,7 @@ from iglootools.github import (
     releasetag,
     workflowfacts,
     workflowrules,
+    worktree,
 )
 from iglootools.github.actions import AnnotationLevel, append_outputs, format_annotation
 from iglootools.github.client import (
@@ -129,7 +130,9 @@ def merge_when_green(
     GitHub to report the commit last pushed from it, so a run right after a force-push
     never judges the previous head. Refuses when a check fails or GitHub blocks the
     merge for another reason. Merges with a merge commit, deletes the branch
-    on GitHub, and, when the checkout has it, locally too.
+    on GitHub, and, when the checkout has it, locally too. Run from a linked worktree
+    whose base another checkout has, it detaches the worktree, fast-forwards the base
+    there if safe, and prints the command that removes the worktree.
     """
     ensure(ctx, requirements.GITHUB)
     repository = _repository(ctx, repo)
@@ -159,17 +162,41 @@ def merge_when_green(
     if outcome.branch_deleted:
         say(f"Deleted {outcome.pull.head_ref} on GitHub.")
     if outcome.branch_deleted and _is_origin(ctx, repository):
-        cleanup = local.clean_local(
+        tidy_checkout(
             invocation(ctx).root,
             outcome.pull.head_ref,
             outcome.pull.base_ref,
         )
-        if cleanup.switched_to_base:
-            say(f"Switched to an up-to-date {outcome.pull.base_ref}.")
-        if cleanup.deleted:
-            say(f"Deleted the local {outcome.pull.head_ref}.")
-        if cleanup.problem:
-            warn(f"Local cleanup stopped: {cleanup.problem}")
+
+
+def tidy_checkout(root: Path, branch: str, base: str) -> None:
+    """
+    Leave and delete the merged *branch* in the checkout at *root*, saying so.
+
+    In a linked worktree whose *base* another checkout has, the worktree is detached
+    instead, *base* is fast-forwarded where that checkout has it, if safe, and the
+    command that removes the worktree is printed: it has nothing left to work on.
+    """
+    cleanup = local.clean_local(root, branch, base)
+    match cleanup.left:
+        case local.LeaveAction.SWITCHED:
+            say(f"Switched to an up-to-date {base}.")
+        case local.LeaveAction.DETACHED:
+            say(
+                f"Detached this worktree at origin/{base}:"
+                f" {cleanup.base_checkout} has {base} checked out.",
+            )
+        case local.LeaveAction.NOT_ON_BRANCH | local.LeaveAction.FAILED:
+            pass
+    if cleanup.deleted:
+        say(f"Deleted the local {branch}.")
+    if cleanup.problem:
+        warn(f"Local cleanup stopped: {cleanup.problem}")
+    if cleanup.left is local.LeaveAction.DETACHED:
+        said = worktree.fast_forward_where_safe(root, base)
+        say(f"In {cleanup.base_checkout}: {said}.")
+        top = local.git(root, "rev-parse", "--show-toplevel").strip()
+        say(f"Remove this worktree with: git worktree remove {top}")
 
 
 def _pushed_head(
