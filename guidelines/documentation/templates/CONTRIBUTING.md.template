@@ -35,3 +35,5 @@ describes.
 - [docs/cli-reference.md](docs/cli-reference.md) — look up every command and option (generated
   by `mise run clidocs`)
 - [docs/config-reference.md](docs/config-reference.md) — look up every configuration field
+- [iglootools-usage.md](https://github.com/iglootools/common/blob/main/guidelines/iglootools-usage.md)
+  — look up what the shared `iglootools` command does, run here as `uv run --no-sync iglootools`
