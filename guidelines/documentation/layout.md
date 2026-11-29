@@ -188,8 +188,9 @@ same name, and an empty placeholder is a promise nobody keeps.
 | Path | Holds | Write it when |
 |---|---|---|
 | `docs/setup-development-environment.md` (not `project-setup.md`, which collides with the shared guidelines' `project-setup/` about configuring a repository) | how to get the project running: the toolchain, the editor, installing the plugin | always |
-| `docs/building-and-testing.md` (not `build-test.md`) | the task reference, testing strategy, the checks CI runs, and the [GitHub settings](#record-repository-settings-as-commands-in-one-place) | always |
-| `docs/releasing-and-publishing.md` (not `release-publish.md`) | how a release is cut, what triggers what, and the publishing target's configuration | the project releases anything |
+| `docs/building-and-testing.md` (not `build-test.md`) | the task reference and the testing strategy | always |
+| `docs/continuous-integration.md` (not `ci.md`) | every workflow, what triggers it and what it runs, and the [GitHub settings](#record-repository-settings-as-commands-in-one-place) the workflows and the merges depend on | the repository has a workflow or a setting to record |
+| `docs/releasing-and-publishing.md` (not `release-publish.md`) | how a release is cut and re-run, and the publishing target's configuration; what each release workflow runs is in `continuous-integration.md` | the project releases anything |
 | `docs/architecture.md` | how the code is organized: modules or layers, what depends on what, the reasoning behind the import contracts, and where a new piece of code goes | there is more than one module |
 | `docs/internals.md` | runtime behavior and the reasoning behind it: algorithms, on-disk formats, the external commands invoked, and design decisions as `Why …` subsections next to the behavior they explain | the behavior is not obvious from the code, or a decision would otherwise be relitigated |
 | `docs/architecture-decision-record.md` (not `adr/`, `decisions.md`) | the [decision log](#record-architectural-decisions-in-an-append-only-log) | a choice worth arguing has been made |
@@ -253,11 +254,18 @@ reargues it from scratch, or reverses it without knowing what it was protecting.
 Record each setting that lives outside the repository's files, such as
 rulesets, Dependabot alerts and security updates, Actions secrets, the Pages
 source and the dependency graph, in the `## GitHub Config` section of
-`docs/building-and-testing.md` (`CONTRIBUTING.md` in a repository with no
+`docs/continuous-integration.md` (`CONTRIBUTING.md` in a repository with no
 `docs/`).
 
 **Why:** none of these settings live in a file, so none are reviewed, and a
 repository recreated from its contents comes back without them.
+
+- One section, beside the workflows, although some settings are not CI's, such
+  as Dependabot alerts or private vulnerability reporting: most exist for a
+  workflow to run or decide what its results gate, and recreating a repository
+  is then one checklist.
+- Setting up Renovate's access to the repository, where it needs any, goes
+  there too.
 
 Record each one as:
 
