@@ -48,3 +48,17 @@ def test_composed_config_extends_only_the_shared_one_without_a_project_config() 
 
 def test_shared_config_ships_with_the_package() -> None:
     assert lint.SHARED_CONFIG.is_file()
+
+
+def test_project_lists_its_workflows_in_continuous_integration(tmp_path: Path) -> None:
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs/continuous-integration.md").write_text("", encoding="utf-8")
+    (tmp_path / "CONTRIBUTING.md").write_text("", encoding="utf-8")
+    assert lint.listing_document(tmp_path) == Path("docs/continuous-integration.md")
+
+
+def test_project_without_docs_lists_its_workflows_in_contributing(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "CONTRIBUTING.md").write_text("", encoding="utf-8")
+    assert lint.listing_document(tmp_path) == Path("CONTRIBUTING.md")

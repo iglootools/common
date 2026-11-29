@@ -1,0 +1,365 @@
+from pathlib import Path
+from textwrap import dedent
+
+from iglootools.github import workflowfacts
+from iglootools.github.workflowrules import (
+    WorkflowFinding,
+    WorkflowRule,
+    check_listing,
+    check_workflow,
+)
+
+MARKER = "# renovate: datasource=github-releases depName=jdx/mise"
+CHECKOUT = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7"
+MISE = "jdx/mise-action@7a4e45a543138629540c9a1616d08632b893e492 # v5"
+
+
+def _load(
+    tmp_path: Path,
+    text: str,
+    name: str = "preflight.yml",
+) -> workflowfacts.Workflow:
+    """Write one workflow and read its facts with the real jactionlint."""
+    path = Path(".github/workflows", name)
+    (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+    (tmp_path / path).write_text(dedent(text), encoding="utf-8")
+    [workflow] = workflowfacts.load_workflows(tmp_path, [path])
+    return workflow
+
+
+def _rules(
+    tmp_path: Path,
+    text: str,
+    name: str = "preflight.yml",
+) -> list[WorkflowRule]:
+    return [f.rule for f in check_workflow(_load(tmp_path, text, name))]
+
+
+def _drop(text: str, *fragments: str) -> str:
+    """Remove every line of *text* holding one of *fragments*."""
+    return "".join(
+        line
+        for line in text.splitlines(keepends=True)
+        if not any(fragment in line for fragment in fragments)
+    )
+
+
+def _compliant(*, job: str = "preflight", task: str = "ci-preflight") -> str:
+    return f"""\
+        name: preflight
+
+        # Runs every lint and test on each pull request.
+
+        on:
+          # gh workflow run preflight.yml --ref <branch>
+          workflow_dispatch:
+          repository_dispatch:
+          pull_request:
+
+        concurrency:
+          group: ${{{{ github.workflow }}}}-${{{{ github.ref }}}}
+          cancel-in-progress: true
+
+        jobs:
+          {job}:
+            runs-on: ubuntu-latest
+            timeout-minutes: 10
+            permissions:
+              contents: read
+            steps:
+              - uses: {CHECKOUT}
+              - uses: {MISE}
+                with:
+                  {MARKER}
+                  version: 2026.11.12
+              - run: mise run {task}
+        """
+
+
+class TestCheckWorkflow:
+    def test_compliant_workflow_has_no_findings(self, tmp_path: Path) -> None:
+        assert _rules(tmp_path, _compliant()) == []
+
+    def test_name_other_than_the_file_stem_is_reported(self, tmp_path: Path) -> None:
+        text = _compliant().replace("name: preflight", "name: checks", 1)
+        [finding] = check_workflow(_load(tmp_path, text))
+        assert finding == WorkflowFinding(
+            Path(".github/workflows/preflight.yml"),
+            1,
+            WorkflowRule.WORKFLOW_NAME,
+            subject="checks",
+            expected="preflight",
+        )
+
+    def test_missing_description_is_reported(self, tmp_path: Path) -> None:
+        text = _drop(_compliant(), "# Runs every lint")
+        assert _rules(tmp_path, text) == [WorkflowRule.WORKFLOW_DESCRIPTION]
+
+    def test_each_missing_dispatch_trigger_is_reported(self, tmp_path: Path) -> None:
+        text = _drop(_compliant(), "_dispatch:", "gh workflow run")
+        assert [(f.rule, f.subject) for f in check_workflow(_load(tmp_path, text))] == [
+            (WorkflowRule.MANUAL_DISPATCH, "workflow_dispatch"),
+            (WorkflowRule.MANUAL_DISPATCH, "repository_dispatch"),
+        ]
+
+    def test_dispatch_without_a_usage_comment_is_reported(self, tmp_path: Path) -> None:
+        text = _drop(_compliant(), "gh workflow run")
+        assert _rules(tmp_path, text) == [WorkflowRule.DISPATCH_HINT]
+
+    def test_reusable_workflow_needs_no_dispatch(self, tmp_path: Path) -> None:
+        text = """\
+            name: reusable-check
+
+            # Checks a caller's repository.
+
+            on:
+              workflow_call:
+
+            jobs:
+              check:
+                runs-on: ubuntu-latest
+                timeout-minutes: 10
+                permissions:
+                  contents: read
+                steps:
+                  - run: echo checked
+            """
+        assert _rules(tmp_path, text, "reusable-check.yml") == []
+
+    def test_lock_regenerator_caller_needs_no_dispatch(self, tmp_path: Path) -> None:
+        text = """\
+            name: renovate-mise-lock
+
+            # Regenerates mise.lock on Renovate's branches.
+
+            on:
+              push:
+                branches: ["renovate/**"]
+
+            concurrency:
+              group: renovate-mise-lock-${{ github.ref }}
+              cancel-in-progress: true
+
+            jobs:
+              mise-lock:
+                permissions:
+                  contents: write # pushes the regenerated lock
+                uses: ./.github/workflows/reusable-renovate-mise-lock.yml
+                with:
+                  # renovate: datasource=github-releases depName=jdx/mise
+                  version: 2026.11.12
+            """
+        assert _rules(tmp_path, text, "renovate-mise-lock.yml") == []
+
+    def test_job_not_named_after_its_task_is_reported(self, tmp_path: Path) -> None:
+        [finding] = check_workflow(_load(tmp_path, _compliant(job="checks")))
+        assert (finding.rule, finding.subject, finding.expected) == (
+            WorkflowRule.JOB_NAME,
+            "checks",
+            "preflight",
+        )
+
+    def test_job_ending_in_an_action_is_named_after_what_it_delivers(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        text = _compliant(job="publish", task="ci-build").replace(
+            "      - run: mise run ci-build\n",
+            f"      - run: mise run ci-build\n              - uses: {CHECKOUT}\n",
+        )
+        assert _rules(tmp_path, text) == []
+
+    def test_job_running_several_ci_tasks_is_reported(self, tmp_path: Path) -> None:
+        text = _compliant().replace(
+            "- run: mise run ci-preflight",
+            "- run: mise run ci-build\n              - run: mise run ci-preflight",
+        )
+        assert _rules(tmp_path, text) == [WorkflowRule.ONE_CI_TASK]
+
+    def test_ci_task_named_in_a_comment_is_not_run(self, tmp_path: Path) -> None:
+        text = _compliant().replace(
+            "- run: mise run ci-preflight",
+            "- run: |\n                  # was mise run ci-build\n"
+            "                  mise run ci-preflight",
+        )
+        assert _rules(tmp_path, text) == []
+
+    def test_mise_version_without_the_marker_is_reported(self, tmp_path: Path) -> None:
+        text = _drop(_compliant(), MARKER)
+        [finding] = check_workflow(_load(tmp_path, text))
+        assert (finding.rule, finding.subject) == (
+            WorkflowRule.MISE_VERSION_PIN,
+            "2026.11.12",
+        )
+
+    def test_mise_step_without_a_version_is_reported(self, tmp_path: Path) -> None:
+        text = _drop(_compliant(), "with:", MARKER, "version:")
+        assert _rules(tmp_path, text) == [WorkflowRule.MISE_VERSION_PIN]
+
+    def test_version_passed_on_from_an_input_is_not_checked(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        text = _compliant().replace(
+            f"{MARKER}\n                  version: 2026.11.12",
+            "version: ${{ github.event.inputs.version }}",
+        )
+        assert _rules(tmp_path, text) == []
+
+    def test_install_false_without_env_false_is_reported(self, tmp_path: Path) -> None:
+        text = _compliant().replace(
+            "version: 2026.11.12",
+            "version: 2026.11.12\n                  install: false",
+        )
+        assert _rules(tmp_path, text) == [WorkflowRule.MISE_INSTALL_ENV]
+
+    def test_install_false_with_env_false_passes(self, tmp_path: Path) -> None:
+        text = _compliant().replace(
+            "version: 2026.11.12",
+            "version: 2026.11.12\n                  install: false\n"
+            "                  env: false",
+        )
+        assert _rules(tmp_path, text) == []
+
+
+class TestIgnoreComments:
+    def test_trailing_comment_silences_its_line(self, tmp_path: Path) -> None:
+        text = _compliant(job="checks").replace(
+            "  checks:",
+            "  checks: # iglootools: ignore=job-name the name a ruleset requires",
+        )
+        assert _rules(tmp_path, text) == []
+
+    def test_comment_alone_silences_the_line_under_it(self, tmp_path: Path) -> None:
+        text = _compliant(job="checks").replace(
+            "  checks:",
+            "  # iglootools: ignore=job-name the name a ruleset requires\n"
+            "          checks:",
+        )
+        assert _rules(tmp_path, text) == []
+
+    def test_comment_silences_only_the_rule_it_names(self, tmp_path: Path) -> None:
+        text = _compliant(job="checks").replace(
+            "  checks:",
+            "  checks: # iglootools: ignore=one-ci-task not this one",
+        )
+        assert _rules(tmp_path, text) == [WorkflowRule.JOB_NAME]
+
+    def test_comment_without_a_reason_is_reported_and_silences_nothing(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        text = _compliant(job="checks").replace(
+            "  checks:",
+            "  checks: # iglootools: ignore=job-name",
+        )
+        assert _rules(tmp_path, text) == [
+            WorkflowRule.JOB_NAME,
+            WorkflowRule.INVALID_IGNORE,
+        ]
+
+    def test_comment_naming_an_unknown_rule_is_reported(self, tmp_path: Path) -> None:
+        text = _compliant().replace(
+            "name: preflight",
+            "name: preflight # iglootools: ignore=no-such-rule why",
+            1,
+        )
+        [finding] = check_workflow(_load(tmp_path, text))
+        assert (finding.rule, finding.subject) == (
+            WorkflowRule.INVALID_IGNORE,
+            "no-such-rule",
+        )
+
+
+DOC = Path("docs/continuous-integration.md")
+PREFLIGHT = Path(".github/workflows/preflight.yml")
+RELEASE = Path(".github/workflows/release.yml")
+
+
+def _doc(rows: str) -> str:
+    return dedent(f"""\
+        # Continuous Integration
+
+        ## Workflows
+
+        | Workflow | Runs on | What it runs |
+        |---|---|---|
+        {rows}
+
+        ## GitHub Config
+
+        | `elsewhere.yml` | not in the section | ignored |
+        """)
+
+
+class TestCheckListing:
+    def test_every_workflow_listed_passes(self) -> None:
+        doc = _doc(
+            "| `preflight.yml` | pull requests | ci-preflight |\n"
+            "        | `release.yml` | a dispatch | the release |",
+        )
+        assert check_listing([PREFLIGHT, RELEASE], DOC, doc) == []
+
+    def test_several_workflows_in_one_row_are_listed(self) -> None:
+        doc = _doc("| `preflight.yml`, `release.yml` | both | both |")
+        assert check_listing([PREFLIGHT, RELEASE], DOC, doc) == []
+
+    def test_unlisted_workflow_is_reported(self) -> None:
+        doc = _doc("| `preflight.yml` | pull requests | ci-preflight |")
+        assert check_listing([PREFLIGHT, RELEASE], DOC, doc) == [
+            WorkflowFinding(
+                RELEASE,
+                1,
+                WorkflowRule.WORKFLOW_UNLISTED,
+                "release.yml",
+                str(DOC),
+            ),
+        ]
+
+    def test_listed_workflow_that_does_not_exist_is_reported(self) -> None:
+        doc = _doc(
+            "| `preflight.yml` | pull requests | ci-preflight |\n"
+            "        | `gone.yml` | never | nothing |",
+        )
+        assert check_listing([PREFLIGHT], DOC, doc) == [
+            WorkflowFinding(DOC, 8, WorkflowRule.LISTED_WORKFLOW_MISSING, "gone.yml"),
+        ]
+
+    def test_file_named_outside_the_first_cell_is_not_listed(self) -> None:
+        doc = _doc("| the preflight | pull requests | `preflight.yml` |")
+        assert [f.rule for f in check_listing([PREFLIGHT], DOC, doc)] == [
+            WorkflowRule.WORKFLOW_UNLISTED,
+        ]
+
+    def test_section_at_a_deeper_level_ends_at_the_next_heading_above_it(
+        self,
+    ) -> None:
+        doc = dedent("""\
+            # Contributing
+
+            ## Continuous Integration
+
+            ### Workflows
+
+            | `preflight.yml` | pull requests | ci-preflight |
+
+            ## Guidelines
+
+            | `elsewhere.yml` | not in the section | ignored |
+            """)
+        assert check_listing([PREFLIGHT], Path("CONTRIBUTING.md"), doc) == []
+
+    def test_document_without_the_section_is_reported(self) -> None:
+        assert check_listing([PREFLIGHT], DOC, "# Building and Testing\n") == [
+            WorkflowFinding(
+                DOC,
+                1,
+                WorkflowRule.CI_SECTION_MISSING,
+                "Workflows",
+            ),
+        ]
+
+    def test_missing_document_is_reported(self) -> None:
+        assert [f.rule for f in check_listing([PREFLIGHT], DOC, None)] == [
+            WorkflowRule.CI_SECTION_MISSING,
+        ]

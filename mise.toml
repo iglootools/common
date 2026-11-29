@@ -151,7 +151,7 @@ description = "Lint the tracked shell scripts with shellcheck"
 run = "uv run --no-sync iglootools shell lint"
 
 [tasks.lint-github-actions]
-description = "Lint the tracked GitHub Actions workflows with jactionlint"
+description = "Lint the tracked GitHub Actions workflows"
 run = "uv run --no-sync iglootools github lint"
 
 [tasks.lint-markdown]

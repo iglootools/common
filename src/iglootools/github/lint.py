@@ -2,7 +2,7 @@
 Linting the GitHub Actions workflows git tracks with jactionlint.
 
 jactionlint runs with the settings every project shares (jactionlint.yaml, beside this
-module) under the project's own.
+module) under the project's own; the rules it has no check for are workflowrules.py's.
 
 jactionlint checks a workflow's syntax, expressions, action inputs and job graph, its
 security posture (script injection, token permissions, dangerous triggers, cache
@@ -77,6 +77,18 @@ def jactionlint_command(
         f"--config-file={config}",
         *map(str, workflows),
     ]
+
+
+LISTING_DOCUMENTS = (Path("docs/continuous-integration.md"), Path("CONTRIBUTING.md"))
+"""Where a project lists its workflows: the first, or the second without a docs/."""
+
+
+def listing_document(root: Path) -> Path:
+    """Return the document that lists *root*'s workflows, relative to *root*."""
+    return next(
+        (doc for doc in LISTING_DOCUMENTS if (root / doc).is_file()),
+        LISTING_DOCUMENTS[0],
+    )
 
 
 def run_in(command: Sequence[str], directory: Path) -> int:

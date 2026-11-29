@@ -16,6 +16,7 @@ it is in [installation.md](installation.md), and running the audits in
   - [Why common does not install its own plugin](#why-common-does-not-install-its-own-plugin)
 - [The `iglootools` command](#the-iglootools-command)
   - [Why each command checks its own requirements](#why-each-command-checks-its-own-requirements)
+  - [Why the workflow rules read jactionlint's facts](#why-the-workflow-rules-read-jactionlints-facts)
 - [Checking the pins on common](#checking-the-pins-on-common)
   - [Why adopting renames commands](#why-adopting-renames-commands)
 - [Adopting a release everywhere](#adopting-a-release-everywhere)
@@ -221,6 +222,27 @@ commands need each one. No command runs `preflight` itself.
 Sync's plugin step is the exception: it looks for `claude` only when it reaches
 that step, and reports a missing one as a problem rather than stopping, so the
 checkouts are still brought in line on a machine without Claude Code.
+
+### Why the workflow rules read jactionlint's facts
+
+`iglootools github lint` checks the rules of
+[workflows.md](../guidelines/project-setup/workflows.md#lint-every-workflow-with-jactionlint-and-the-iglootools-rules)
+that jactionlint has no rule for, such as a workflow's name matching its file.
+It reads the workflows through `jactionlint --export-facts`, a versioned JSON
+of each workflow's triggers, jobs, steps and inputs with their lines, rather
+than parsing the YAML itself.
+
+- **One parser.** The facts come from the parser that lints the same files, so
+  a rule never sees a workflow differently from jactionlint, and the package
+  needs no YAML library.
+- **The comments come from the text.** The facts leave comments out, and the
+  script of a `run:` step, so the rules read those from the file's lines, at
+  the lines the facts give.
+- **The shared jactionlint settings ship in the package** (`jactionlint.yaml`
+  beside `lint.py`), and the command passes jactionlint a config that extends
+  them and then the project's own `.github/jactionlint.yaml`. jactionlint reads
+  the project's file only when no config is given, and a project still on an
+  older `iglootools` keeps its own settings alone.
 
 ## Checking the pins on common
 
