@@ -162,12 +162,54 @@ def test_a_merged_branch_with_local_commits_is_kept_locally(clone: Path) -> None
     assert "feat/x" in git(clone, "branch")
 
 
+def _ignore_agent_worktrees(clone: Path) -> None:
+    (clone / ".git" / "info" / "exclude").write_text(
+        ".claude/worktrees/\n",
+        encoding="utf-8",
+    )
+
+
 def test_other_worktrees_are_listed_relative_to_the_checkout(clone: Path) -> None:
+    _ignore_agent_worktrees(clone)
     git(clone, "worktree", "add", "-q", "-b", "agent", ".claude/worktrees/a")
     git(clone, "worktree", "lock", ".claude/worktrees/a")
     result = _sync(clone, FakeGitHub([], {}))
-    assert result.worktrees == [".claude/worktrees/a on agent (locked)"]
+    assert result.worktrees == [
+        (
+            ".claude/worktrees/a on agent (locked), kept: locked, so an agent may"
+            " still be using it"
+        ),
+    ]
     assert result.kept == [KeptBranch("agent", "local", "no pull request")]
+
+
+def test_an_agent_s_merged_worktree_and_branch_are_removed(clone: Path) -> None:
+    _ignore_agent_worktrees(clone)
+    path = ".claude/worktrees/agent-a1"
+    git(clone, "worktree", "add", "-q", "-b", "worktree-agent-a1", path)
+    result = _sync(clone, FakeGitHub([], {}))
+    assert result.done == [
+        f"removed the worktree {path} (nothing main lacks)",
+        "deleted the local worktree-agent-a1 (Claude Code's, nothing main lacks)",
+    ]
+    assert result.problems == []
+    assert result.worktrees == []
+    assert "worktree-agent-a1" not in git(clone, "branch")
+
+
+def test_an_agent_s_unmerged_worktree_and_branch_are_kept(clone: Path) -> None:
+    _ignore_agent_worktrees(clone)
+    path = ".claude/worktrees/agent-a1"
+    git(clone, "worktree", "add", "-q", "-b", "worktree-agent-a1", path)
+    commit(clone / path, "work")
+    result = _sync(clone, FakeGitHub([], {}))
+    assert result.done == []
+    assert result.worktrees == [
+        f"{path} on worktree-agent-a1, kept: 1 commit(s) main lacks",
+    ]
+    assert result.kept == [
+        KeptBranch("worktree-agent-a1", "local", "1 commit(s) main lacks"),
+    ]
 
 
 def test_a_clean_checkout_on_unmerged_work_stays_with_a_warning(clone: Path) -> None:

@@ -4,9 +4,11 @@ Bring one checkout in line with GitHub: its default branch current, merged ones 
 A checkout with uncommitted changes is never switched, one on a branch that has not
 merged is switched only when forced, and a branch with commits its default branch lacks
 is never deleted: each is someone's work, and is reported instead. Which branches go
-follows prune-branches: those whose latest pull request merged, on GitHub and locally.
+follows prune-branches: those whose latest pull request merged, on GitHub and locally,
+and the worktrees and branches Claude Code's agents left with nothing unmerged.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -59,9 +61,10 @@ def sync_one(
     Switches a clean checkout to the default branch when the branch it is on merged,
     or whatever it is on when *force*, and warns of one it leaves on unmerged work.
     Fast-forwards the default branch where safe and checks it matches origin's,
-    deletes the branches whose pull request merged, and lists the branches kept and
-    the other worktrees. A dry run changes nothing and says what it would do. Each
-    failure is a problem of its result, never an exception.
+    removes the agents' worktrees with nothing unmerged, deletes the branches whose
+    pull request merged and the agents' with nothing unmerged, and lists the branches
+    kept and the other worktrees. A dry run changes nothing and says what it would do.
+    Each failure is a problem of its result, never an exception.
     """
     base = repository.default_branch
     try:
@@ -70,6 +73,7 @@ def sync_one(
             repository.repository,
             local.local_branches(path, run=run),
         )
+        branches = prune.count_local_work(path, default_branch, branches, run=run)
         decisions = prune.plan(branches, default_branch)
         switched = _switch_to_base(
             path,
@@ -80,6 +84,8 @@ def sync_one(
             run=run,
         )
         moved = _fast_forward(path, base, dry_run=dry_run, run=run)
+        # Before the branches: git deletes none a worktree has checked out.
+        removed = prune.prune_worktrees(path, base, dry_run=dry_run, run=run)
         # In a dry run the switch has not happened, so delete from where it would
         # leave the checkout, not from where it still is.
         current = (
@@ -98,11 +104,24 @@ def sync_one(
         )
         return SyncResult(
             repository.name,
-            done=[*switched.done, *moved.done, *pruned.done],
+            done=[*switched.done, *moved.done, *removed.done, *pruned.done],
             kept=pruned.kept,
-            worktrees=other_worktrees(path, run=run),
+            worktrees=other_worktrees(
+                path,
+                kept_because={
+                    decision.worktree.path: decision.reason
+                    for decision in removed.decisions
+                    if not decision.remove
+                },
+                run=run,
+            ),
             warnings=switched.warnings,
-            problems=[*switched.problems, *moved.problems, *pruned.problems],
+            problems=[
+                *switched.problems,
+                *moved.problems,
+                *removed.problems,
+                *pruned.problems,
+            ],
         )
     except (GitStepError, GitHubError) as error:
         return SyncResult(
@@ -224,23 +243,34 @@ def _prune(
     )
 
 
-def other_worktrees(path: Path, *, run: Run = capture) -> list[str]:
+def other_worktrees(
+    path: Path,
+    *,
+    kept_because: Mapping[Path, str] | None = None,
+    run: Run = capture,
+) -> list[str]:
     """
     Describe each worktree of *path*'s repository other than *path* itself.
 
     A worktree inside the checkout, as an agent's under `.claude/worktrees/` is, shows
-    relative to it.
+    relative to it, followed by why prune kept it when *kept_because*, keyed by that
+    relative path, says.
     """
     entries = local.git(path, "worktree", "list", "--porcelain", run=run).split("\n\n")
     here = path.resolve()
+    reasons = kept_because or {}
     return [
-        _describe_worktree(lines, here)
+        _describe_worktree(lines, here, reasons)
         for lines in map(str.splitlines, entries)
         if lines and Path(lines[0].removeprefix("worktree ")).resolve() != here
     ]
 
 
-def _describe_worktree(lines: list[str], here: Path) -> str:
+def _describe_worktree(
+    lines: list[str],
+    here: Path,
+    reasons: Mapping[Path, str],
+) -> str:
     where = Path(lines[0].removeprefix("worktree ")).resolve()
     shown = where.relative_to(here) if where.is_relative_to(here) else where
     branch = next(
@@ -252,4 +282,5 @@ def _describe_worktree(lines: list[str], here: Path) -> str:
         "a detached HEAD",
     )
     locked = " (locked)" if any(line.startswith("locked") for line in lines) else ""
-    return f"{shown} on {branch}{locked}"
+    kept = f", kept: {reasons[shown]}" if shown in reasons else ""
+    return f"{shown} on {branch}{locked}{kept}"

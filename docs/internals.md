@@ -377,6 +377,17 @@ whose latest pull request merged, on GitHub and locally, except one pushed to
 after the merge, as Renovate does when it reuses a branch name, and a local one
 `git branch -d` refuses because it holds commits the default branch lacks.
 
+The worktrees Claude Code's agents leave under `.claude/worktrees/` go too,
+first, since git deletes no branch a worktree has checked out, and so do their
+local `worktree-<name>` branches, which never have a pull request to go by.
+Claude Code removes such a worktree itself only when the agent changed nothing,
+and an agent that committed leaves both behind. Each goes once origin's default
+branch holds every commit in it, judged by ancestry, so work restaged onto
+another branch is kept until a person deletes it. A locked worktree stays,
+because Claude Code locks one while its agent runs, and so does one with
+uncommitted changes, which `git worktree remove` refuses without `--force`
+anyway.
+
 ### Why sync installs plugins, not only updates them
 
 A project commits which Claude Code plugins it enables, but whether each is
