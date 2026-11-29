@@ -26,6 +26,7 @@ before any code change.
 - [Failure and Recovery](#failure-and-recovery)
   - [Bound every network operation with a timeout, and retry only where the context calls for it](#bound-every-network-operation-with-a-timeout-and-retry-only-where-the-context-calls-for-it)
   - [Make operations idempotent, and leave state consistent when one fails partway](#make-operations-idempotent-and-leave-state-consistent-when-one-fails-partway)
+  - [Mark a batch in progress, and offer the command that recovers it](#mark-a-batch-in-progress-and-offer-the-command-that-recovers-it)
 - [Encoding](#encoding)
   - [Use UTF-8 and UTC everywhere](#use-utf-8-and-utc-everywhere)
 - [Security](#security)
@@ -43,6 +44,7 @@ before any code change.
   - [Make the CLI navigable from its own output](#make-the-cli-navigable-from-its-own-output)
   - [Provide preflight checks and troubleshooting commands](#provide-preflight-checks-and-troubleshooting-commands)
   - [Treat a file that exists but cannot be read as an error, never as absent](#treat-a-file-that-exists-but-cannot-be-read-as-an-error-never-as-absent)
+  - [Check every item of a batch before changing any](#check-every-item-of-a-batch-before-changing-any)
   - [Report every failure in a batch, apart from the skips](#report-every-failure-in-a-batch-apart-from-the-skips)
   - [Expand `~` in every path a user writes](#expand--in-every-path-a-user-writes)
   - [Select the output format with `-o/--output`, and write a file with `-f/--file`](#select-the-output-format-with--o--output-and-write-a-file-with--f--file)
@@ -243,6 +245,45 @@ operation recovers by running again, with no cleanup by hand. See
 - Where a step cannot be made idempotent, record that it ran before moving on,
   and check the record on the next run.
 
+### Mark a batch in progress, and offer the command that recovers it
+
+Before a batch makes its first change, write a marker recording its plan, and
+remove the marker only once every change is in place. While a marker exists,
+every command that would take the half-done state for real refuses and names
+the command that recovers it, which completes the batch or reverts it.
+
+**Why:** a batch can still fail partway (a full disk, Ctrl-C, a crash) after
+[every check passed](#check-every-item-of-a-batch-before-changing-any). Without
+a marker, the next command cannot tell a half-done batch from a finished one,
+and acts on missing files as if the user had deleted them.
+
+- **The marker holds the plan**: the operation, its inputs and its steps, as
+  the core [decided them](#return-data-from-the-core-and-render-it-at-the-edge).
+  Recovery needs the plan to finish or undo the work. An empty file would only
+  block.
+- **It lives in the tool's own metadata directory**, such as photree's
+  `.photree/`, never among the user's files, and is written to a temporary file
+  renamed into place
+  ([above](#make-operations-idempotent-and-leave-state-consistent-when-one-fails-partway)),
+  so an interruption never leaves half a marker.
+- **Recovery completes the batch by default**, since that is what the user
+  asked for. It reverts instead when completing cannot work, such as when an
+  input is gone, or when the user asks it to with an option. It has `--dry-run`,
+  and an interrupted recovery runs again from the same marker.
+- **A batch that is idempotent** recovers by running again: the recovery
+  command can be the batch itself, and the marker still blocks the other
+  commands until it finishes.
+- **The refusal holds even with `--force`**: the files missing from a half-done
+  batch were never written, not deleted, and forcing a command through would
+  act on that difference.
+- **The check command lists unfinished batches**
+  ([below](#provide-preflight-checks-and-troubleshooting-commands)).
+- photree does part of this: `album refresh` marks a directory incomplete in
+  `.photree/incomplete/` until every file is in place, and `album fix
+  --rm-upstream` refuses a marked one, even with `--force`. Its marks record
+  only which directory is incomplete, enough because a refresh rebuilds it
+  from scratch.
+
 ## Encoding
 
 ### Use UTF-8 and UTC everywhere
@@ -416,6 +457,30 @@ empty, truncated or invalid raises an error that says so.
 values, silently orphaning whatever referred to the old ones, as photree learned
 when a truncated `album.yaml` lost its album ID.
 
+### Check every item of a batch before changing any
+
+A command that works on many items (albums, files, repositories) first checks
+all of them, and changes nothing when any check fails: it reports every failed
+check, not only the first, and exits 1.
+
+**Why:** a batch that stops at its tenth item leaves nine changed and the rest
+not, and the user has to work out which before running it again. Checked up
+front, a bad item costs nothing.
+
+- **The check covers what can be known without changing anything**: each
+  item's inputs exist and are valid, the configuration is complete, and the
+  preconditions hold, such as a free destination, no
+  [unfinished batch](#mark-a-batch-in-progress-and-offer-the-command-that-recovers-it)
+  in the way, and the programs and credentials it needs
+  ([above](#provide-preflight-checks-and-troubleshooting-commands)).
+- **What can only fail during the work**, such as a full disk or a refused
+  push, is reported as it happens
+  ([next rule](#report-every-failure-in-a-batch-apart-from-the-skips)).
+- **A dry run runs the same check**, reports the same failures and exits the
+  same way, so it tells whether the real run would start.
+- `iglootools workspace adopt-common` checks every project before it changes
+  any.
+
 ### Report every failure in a batch, apart from the skips
 
 Print each item that failed, with its reason, count failures separately from
@@ -423,6 +488,10 @@ skipped items, and exit non-zero if any item failed.
 
 **Why:** a failure counted as a skip, or summed into a total, reads as success
 in a script and on the screen alike.
+
+- This covers the failures the
+  [up-front check](#check-every-item-of-a-batch-before-changing-any) could not
+  foresee.
 
 ### Expand `~` in every path a user writes
 
