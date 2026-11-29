@@ -478,7 +478,7 @@ def tidy_after_merge(
     is fast-forwarded where safe unless *skip_fast_forward*. Returns the sentence
     saying what happened to *base*, or "" when nothing was tried.
     """
-    kept_by = worktree.checkout_of(root, branch, run=run)
+    kept_by = local.checkout_of(root, branch, run=run)
     if branch_deleted and kept_by is None:
         local.clean_local(root, branch, base, run=run)
     if workplace.skip_fast_forward:

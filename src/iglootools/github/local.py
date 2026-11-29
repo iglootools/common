@@ -138,6 +138,19 @@ def git(root: Path, *args: str, run: Run = capture) -> str:
     return result.stdout
 
 
+def checkout_of(root: Path, branch: str, *, run: Run = capture) -> Path | None:
+    """Return the worktree of *root*'s repository that has *branch* checked out."""
+    entries = git(root, "worktree", "list", "--porcelain", run=run).split("\n\n")
+    return next(
+        (
+            Path(lines[0].removeprefix("worktree "))
+            for lines in map(str.splitlines, entries)
+            if f"branch refs/heads/{branch}" in lines
+        ),
+        None,
+    )
+
+
 def sync(root: Path, base: str, *, run: Run = capture) -> None:
     """Switch to *base* and bring it up to date with the remote, fast-forward only."""
     for command in update_commands(base):

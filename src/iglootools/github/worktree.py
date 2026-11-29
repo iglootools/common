@@ -140,7 +140,7 @@ def fast_forward(
     behind_only = (
         run(["git", "merge-base", "--is-ancestor", ours, theirs], root).returncode == 0
     )
-    checkout = checkout_of(root, base, run=run)
+    checkout = local.checkout_of(root, base, run=run)
     clean = checkout is not None and not local.git(
         checkout,
         "status",
@@ -185,16 +185,3 @@ def fast_forward_where_safe(root: Path, base: str, *, run: Run = capture) -> str
             return f"{base} left alone: it has commits GitHub lacks"
         case FastForwardAction.HAS_CHANGES:
             return f"{base} left alone: {done.checkout} has changes"
-
-
-def checkout_of(root: Path, branch: str, *, run: Run = capture) -> Path | None:
-    """Return the worktree of *root*'s repository that has *branch* checked out."""
-    entries = local.git(root, "worktree", "list", "--porcelain", run=run).split("\n\n")
-    return next(
-        (
-            Path(lines[0].removeprefix("worktree "))
-            for lines in map(str.splitlines, entries)
-            if f"branch refs/heads/{branch}" in lines
-        ),
-        None,
-    )
