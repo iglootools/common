@@ -43,6 +43,7 @@ before any code change.
   - [Make the CLI navigable from its own output](#make-the-cli-navigable-from-its-own-output)
   - [Provide preflight checks and troubleshooting commands](#provide-preflight-checks-and-troubleshooting-commands)
   - [Treat a file that exists but cannot be read as an error, never as absent](#treat-a-file-that-exists-but-cannot-be-read-as-an-error-never-as-absent)
+  - [Check every item of a batch before changing any](#check-every-item-of-a-batch-before-changing-any)
   - [Report every failure in a batch, apart from the skips](#report-every-failure-in-a-batch-apart-from-the-skips)
   - [Expand `~` in every path a user writes](#expand--in-every-path-a-user-writes)
   - [Select the output format with `-o/--output`, and write a file with `-f/--file`](#select-the-output-format-with--o--output-and-write-a-file-with--f--file)
@@ -416,6 +417,29 @@ empty, truncated or invalid raises an error that says so.
 values, silently orphaning whatever referred to the old ones, as photree learned
 when a truncated `album.yaml` lost its album ID.
 
+### Check every item of a batch before changing any
+
+A command that works on many items (albums, files, repositories) first checks
+all of them, and changes nothing when any check fails: it reports every failed
+check, not only the first, and exits 1.
+
+**Why:** a batch that stops at its tenth item leaves nine changed and the rest
+not, and the user has to work out which before running it again. Checked up
+front, a bad item costs nothing.
+
+- **The check covers what can be known without changing anything**: each
+  item's inputs exist and are valid, the configuration is complete, and the
+  preconditions hold, such as a free destination and the programs and
+  credentials it needs
+  ([above](#provide-preflight-checks-and-troubleshooting-commands)).
+- **What can only fail during the work**, such as a full disk or a refused
+  push, is reported as it happens
+  ([next rule](#report-every-failure-in-a-batch-apart-from-the-skips)).
+- **A dry run runs the same check**, reports the same failures and exits the
+  same way, so it tells whether the real run would start.
+- `iglootools workspace adopt-common` checks every project before it changes
+  any.
+
 ### Report every failure in a batch, apart from the skips
 
 Print each item that failed, with its reason, count failures separately from
@@ -423,6 +447,10 @@ skipped items, and exit non-zero if any item failed.
 
 **Why:** a failure counted as a skip, or summed into a total, reads as success
 in a script and on the screen alike.
+
+- This covers the failures the
+  [up-front check](#check-every-item-of-a-batch-before-changing-any) could not
+  foresee.
 
 ### Expand `~` in every path a user writes
 
