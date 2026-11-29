@@ -251,6 +251,14 @@ instead of leaving it to be guessed change by change.
   and remove its worktree (`git worktree remove <path>`). A merged branch left
   behind looks like work in progress. `iglootools github prune-branches`
   deletes every one left over.
+- The session that starts an agent in a worktree of its own removes that
+  worktree, and deletes the agent's branches, once the agent's work has landed
+  elsewhere or been dropped: cherry-picked or restaged onto another branch,
+  merged under another name, or abandoned. Claude Code removes an agent's
+  worktree only when the agent changed nothing, and
+  `iglootools github prune-branches` only one whose commits all reached the
+  default branch unchanged, so restaged work would otherwise stay behind
+  forever, looking unmerged.
 - When the modes apply is refined as they are used.
 
 ### Exploratory: iterate in small steps, and publish only when asked

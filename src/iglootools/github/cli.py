@@ -229,6 +229,11 @@ def prune_branches(
     branches whose latest pull request was closed without merging, and branches that
     never had one, such as gh-pages. Local branches are deleted with `git branch -d`, so
     one carrying commits the default branch lacks is kept and reported.
+
+    In a clone of the repository, also removes the worktrees Claude Code's agents left
+    under .claude/worktrees/, and deletes their local worktree-* branches, once origin's
+    default branch has every commit in them: never one that is locked, as an agent's is
+    while it runs, or that has uncommitted changes.
     """
     ensure(ctx, requirements.GITHUB)
     repository = _repository(ctx, repo)
@@ -238,12 +243,11 @@ def prune_branches(
     locals_ = local.local_branches(root) if on_origin else []
     try:
         default_branch, branches = prune.gather(github, repository, locals_)
-        decisions = prune.plan(branches, default_branch)
         # With --repo naming another repository, the checkout here is not its own.
-        current = (
-            _leave_doomed_branch(root, decisions, default_branch, dry_run=dry_run)
+        decisions, current = (
+            _prepare_checkout(root, default_branch, branches, dry_run=dry_run)
             if on_origin
-            else ""
+            else (prune.plan(branches, default_branch), "")
         )
         for decision in decisions:
             if not decision.delete:
@@ -257,14 +261,50 @@ def prune_branches(
                 current=current,
                 dry_run=dry_run,
             )
-            label = "[dry-run] " if dry_run else ""
-            for line in pruned.done:
-                say(f"{label}{line[0].upper()}{line[1:]}.")
-            for problem in pruned.problems:
-                warn(f"{problem[0].upper()}{problem[1:]}")
+            _say_pruned(pruned.done, pruned.problems, dry_run=dry_run)
     except GitHubError as error:
         warn(f"{repository.slug}: {error.detail}")
         raise typer.Exit(1) from None
+    except local.GitStepError as error:
+        warn(f"{repository.slug}: {error}")
+        raise typer.Exit(1) from None
+
+
+def _prepare_checkout(
+    root: Path,
+    default_branch: str,
+    branches: list[prune.Branch],
+    *,
+    dry_run: bool,
+) -> tuple[list[prune.Decision], str]:
+    """
+    Decide for *branches*, and ready the checkout at *root* for their deletion.
+
+    Counts the agents' branches' work against an up-to-date origin, leaves a branch
+    about to go, and removes the agents' worktrees, which would hold their branches.
+    Returns the decisions and the branch the checkout is then on.
+    """
+    if not dry_run:
+        local.git(root, "fetch", "-q", "origin", default_branch)
+    counted = prune.count_local_work(root, default_branch, branches)
+    decisions = prune.plan(counted, default_branch)
+    current = _leave_doomed_branch(root, decisions, default_branch, dry_run=dry_run)
+    worktrees = prune.prune_worktrees(root, default_branch, dry_run=dry_run)
+    for decision in worktrees.decisions:
+        if not decision.remove:
+            on = decision.worktree.branch or "a detached HEAD"
+            path = decision.worktree.path
+            say(f"Keep the worktree {path} on {on}: {decision.reason}.")
+    _say_pruned(worktrees.done, worktrees.problems, dry_run=dry_run)
+    return decisions, current
+
+
+def _say_pruned(done: list[str], problems: list[str], *, dry_run: bool) -> None:
+    label = "[dry-run] " if dry_run else ""
+    for line in done:
+        say(f"{label}{line[0].upper()}{line[1:]}.")
+    for problem in problems:
+        warn(f"{problem[0].upper()}{problem[1:]}")
 
 
 def _leave_doomed_branch(
