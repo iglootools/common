@@ -255,7 +255,7 @@ def release(
         )
         if not merged.merged:
             return Outcome(number, released=False, reason=merged.reason)
-        if worktree.checkout_of(root, branch, run=run) is None:
+        if local.checkout_of(root, branch, run=run) is None:
             local.clean_local(root, branch, base, run=run)
     tag_release(
         root,

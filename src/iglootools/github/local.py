@@ -8,13 +8,28 @@ from pathlib import Path
 from iglootools.github.client import Run, capture
 
 
+class LeaveAction(StrEnum):
+    """How tidying the checkout left the merged branch."""
+
+    NOT_ON_BRANCH = "not-on-branch"
+    SWITCHED = "switched"
+    DETACHED = "detached"
+    FAILED = "failed"
+
+
 @dataclass(frozen=True)
 class LocalCleanup:
-    """What tidying the checkout did, and git's message for what it could not do."""
+    """
+    What tidying the checkout did, and git's message for what it could not do.
 
-    switched_to_base: bool
+    *base_checkout* is the other worktree that has the base checked out, set when the
+    checkout was detached at origin's base because of it.
+    """
+
+    left: LeaveAction
     deleted: bool
     problem: str = ""
+    base_checkout: Path | None = None
 
 
 def update_commands(base: str) -> list[list[str]]:
@@ -34,6 +49,19 @@ def update_commands(base: str) -> list[list[str]]:
     ]
 
 
+def detach_commands(base: str) -> list[list[str]]:
+    """
+    Detach the checkout at origin's *base*, fetched first.
+
+    For a linked worktree whose base another worktree has checked out: git checks a
+    branch out in one worktree at a time, so switching to *base* there fails.
+    """
+    return [
+        ["git", "fetch", "-q", "origin", base],
+        ["git", "switch", "-q", "--detach", f"origin/{base}"],
+    ]
+
+
 def clean_local(
     root: Path,
     branch: str,
@@ -44,21 +72,22 @@ def clean_local(
     """
     Leave *branch* for an up-to-date *base*, then delete *branch* and stale remote refs.
 
+    When another worktree has *base* checked out, the checkout is detached at origin's
+    *base* instead, and that worktree is left for the caller to fast-forward. Never
+    raises: what git refused is the result's *problem*.
+
     `git branch -d`, not `-D`: git refuses to delete a branch whose commits the updated
     base does not contain, which catches a local commit that never reached the pull
     request.
     """
-    current = run(["git", "branch", "--show-current"], root).stdout.strip()
-    switched = current == branch
-    if switched:
-        for command in update_commands(base):
-            result = run(command, root)
-            if result.returncode != 0:
-                return LocalCleanup(
-                    switched_to_base=False,
-                    deleted=False,
-                    problem=result.stderr.strip(),
-                )
+    try:
+        left, base_checkout = _leave_branch(root, branch, base, run=run)
+    except GitStepError as error:
+        return LocalCleanup(
+            left=LeaveAction.FAILED,
+            deleted=False,
+            problem=error.output,
+        )
     exists = run(["git", "show-ref", "-q", "--verify", f"refs/heads/{branch}"], root)
     deleted = False
     problem = ""
@@ -67,7 +96,33 @@ def clean_local(
         deleted = result.returncode == 0
         problem = "" if deleted else result.stderr.strip()
     run(["git", "fetch", "-q", "--prune"], root)
-    return LocalCleanup(switched_to_base=switched, deleted=deleted, problem=problem)
+    return LocalCleanup(
+        left=left,
+        deleted=deleted,
+        problem=problem,
+        base_checkout=base_checkout,
+    )
+
+
+def _leave_branch(
+    root: Path,
+    branch: str,
+    base: str,
+    *,
+    run: Run,
+) -> tuple[LeaveAction, Path | None]:
+    if git(root, "branch", "--show-current", run=run).strip() != branch:
+        return LeaveAction.NOT_ON_BRANCH, None
+    # This checkout has *branch*, so a checkout that has *base* is another worktree.
+    base_checkout = checkout_of(root, base, run=run)
+    left, commands = (
+        (LeaveAction.SWITCHED, update_commands(base))
+        if base_checkout is None
+        else (LeaveAction.DETACHED, detach_commands(base))
+    )
+    for command in commands:
+        git(root, *command[1:], run=run)
+    return left, base_checkout
 
 
 def local_branches(root: Path, *, run: Run = capture) -> list[str]:
@@ -136,6 +191,19 @@ def git(root: Path, *args: str, run: Run = capture) -> str:
             result.stderr.strip(),
         )
     return result.stdout
+
+
+def checkout_of(root: Path, branch: str, *, run: Run = capture) -> Path | None:
+    """Return the worktree of *root*'s repository that has *branch* checked out."""
+    entries = git(root, "worktree", "list", "--porcelain", run=run).split("\n\n")
+    return next(
+        (
+            Path(lines[0].removeprefix("worktree "))
+            for lines in map(str.splitlines, entries)
+            if f"branch refs/heads/{branch}" in lines
+        ),
+        None,
+    )
 
 
 def sync(root: Path, base: str, *, run: Run = capture) -> None:
