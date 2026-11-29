@@ -6,7 +6,8 @@ run by CI on every release, and embedded at the top of the README. Read it
 before adding a demo to a CLI or changing `demo/`, the `demo-*` tasks or
 `demo.yml`. The workflow is the shared one in
 [shared-workflows.md](shared-workflows.md#call-the-shared-demo-recorder), and
-the `iglootools demo` commands are in [iglootools-cli.md](iglootools-cli.md).
+the `iglootools demo` commands are in
+[iglootools-usage.md](../iglootools-usage.md).
 
 The pieces, as `nbkp` and `photree` lay them out:
 
@@ -17,8 +18,8 @@ The pieces, as `nbkp` and `photree` lay them out:
 | `<tool> demo seed` | a command the tool itself ships, which creates the data the demo runs against |
 | `mise.toml` | the `demo-*` tasks and the `asciinema`/`agg` pins |
 | `.github/workflows/demo.yml` | a stub calling the shared `reusable-demo.yml`, which records the demo on every release and keeps the cast as an artifact |
-| [`iglootools demo record`](iglootools-cli.md) | runs `demo.sh` under `asciinema rec` and writes `demo/demo.cast` |
-| [`iglootools demo upload`](iglootools-cli.md) | publishes the newest CI recording and repoints the README at it |
+| [`iglootools demo record`](../iglootools-usage.md) | runs `demo.sh` under `asciinema rec` and writes `demo/demo.cast` |
+| [`iglootools demo upload`](../iglootools-usage.md) | publishes the newest CI recording and repoints the README at it |
 
 <!-- toc -->
 **On this page**
