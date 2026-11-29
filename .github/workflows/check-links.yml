@@ -1,5 +1,8 @@
 name: check-links
 
+# Checks every link in the guidelines and documentation each week, through the shared link
+# checker, which keeps one issue open listing the broken ones.
+
 on:
   # Manually trigger the workflow using
   # gh workflow run check-links.yml # --ref <branch>

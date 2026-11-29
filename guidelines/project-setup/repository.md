@@ -62,7 +62,7 @@ branches and are readable through the API.
 **The default branch**: no deletion, no force-push, changes only through a pull
 request merged with a merge commit, and the `preflight` job green first, with
 the `build` job too in a project that builds a package.
-Common's [GitHub Config](../../docs/building-and-testing.md#github-config)
+Common's [GitHub Config](../../docs/continuous-integration.md#github-config)
 applies it, and shows how to verify it.
 
 - `~DEFAULT_BRANCH`, not `refs/heads/main`, so a rename does not leave the

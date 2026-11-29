@@ -1,5 +1,7 @@
 name: preflight
 
+# Runs every lint and test (mise run ci-preflight) on each pull request and push to main.
+
 on:
   # Manually trigger the workflow using
   # gh workflow run preflight.yml # --ref <branch>

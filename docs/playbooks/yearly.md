@@ -66,7 +66,7 @@ raise the floor past any version at its end of life
 - Rotate or renew every credential that expires: fine-grained tokens, the
   GitHub App keys behind the organization secrets, and anything the
   `## GitHub Config` sections name.
-- Run the verify commands each project's `docs/building-and-testing.md` gives
+- Run the verify commands each project's `docs/continuous-integration.md` gives
   under `## GitHub Config`, and re-apply any setting that drifted.
 
 ## Rerun the tutorials

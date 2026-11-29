@@ -12,8 +12,10 @@ are in [shared-workflows.md](shared-workflows.md), releasing to PyPI is in
 - [Structure](#structure)
   - [Keep workflows thin: set up the toolchain, then run one `ci-*` task](#keep-workflows-thin-set-up-the-toolchain-then-run-one-ci--task)
   - [Name every workflow after its own file](#name-every-workflow-after-its-own-file)
+  - [Say what each workflow does in a comment under `name:`](#say-what-each-workflow-does-in-a-comment-under-name)
+  - [List every workflow in `docs/continuous-integration.md`](#list-every-workflow-in-docscontinuous-integrationmd)
   - [Name each job after the task it runs, without `ci-`](#name-each-job-after-the-task-it-runs-without-ci-)
-  - [Lint every workflow with jactionlint](#lint-every-workflow-with-jactionlint)
+  - [Lint every workflow with jactionlint and the iglootools rules](#lint-every-workflow-with-jactionlint-and-the-iglootools-rules)
 - [Security](#security)
   - [Declare `permissions` on every job, at least privilege](#declare-permissions-on-every-job-at-least-privilege)
   - [Pin every action to a commit SHA, with the tag in a trailing comment](#pin-every-action-to-a-commit-sha-with-the-tag-in-a-trailing-comment)
@@ -82,6 +84,50 @@ each other. [Rationale](#name-every-workflow-after-its-own-file-1)
 - By name: the Actions UI, the `workflows:` list of a `workflow_run` trigger,
   and `${{ github.workflow }}`.
 
+### Say what each workflow does in a comment under `name:`
+
+Follow `name:` with a comment saying what the workflow does and when it runs,
+before `on:`:
+
+```yaml
+name: preflight
+
+# Runs every lint and test on each pull request, push to main and tag, and
+# checks that the package builds.
+
+on:
+```
+
+**Why:** a workflow's file says how it runs, never what it is for, and the
+trigger alone does not tell a reader whether a failed run matters.
+
+- Say why the workflow exists where that is not obvious: what breaks without
+  it, as the header of `reusable-uv-dependency-submission.yml` does.
+
+### List every workflow in `docs/continuous-integration.md`
+
+Give `docs/continuous-integration.md` (`CONTRIBUTING.md` in a repository with no
+`docs/`) a `## Workflows` section with one table row per workflow:
+what triggers it and what it runs, a `ci-*` task or a shared workflow. Name the
+file in the first cell, in backticks. Workflows that run together, such as the
+release chain, may share a row.
+
+```markdown
+| Workflow | Runs on | What it runs |
+|---|---|---|
+| `preflight.yml` | every pull request, pushes to `main`, every tag | job `preflight`: `mise run ci-preflight`; job `build`: `mise run ci-build` |
+| `check-links.yml` | weekly | the shared link checker, which files an issue with what it finds |
+```
+
+**Why:** a contributor looking up which checks CI runs, or why a run failed,
+finds them in one place instead of opening every workflow. Common's own
+[continuous-integration.md](../../docs/continuous-integration.md#workflows) is a
+working example.
+
+- Say below the table which jobs the `main` ruleset requires, linking the
+  `## GitHub Config` section beside it that applies it
+  ([layout.md](../documentation/layout.md#record-repository-settings-as-commands-in-one-place)).
+
 ### Name each job after the task it runs, without `ci-`
 
 The job that runs `ci-preflight` is `preflight`; the one that runs `ci-build` is
@@ -103,12 +149,15 @@ reproduces it: `mise run preflight`.
   ([pypi-publishing.md](pypi-publishing.md#check-out-the-released-commit-with-its-history-and-tags)).
   Nothing is called `test`, `ci` or `check` that runs more than tests, CI
   plumbing or one check.
+- A job that goes on to an action after its task, such as publishing what
+  `ci-build` built, is named after what it delivers (`pypi-publish`), not the
+  task.
 - The job name is the check name a ruleset requires, so renaming a required job
   changes the ruleset too, in the order
   [repository.md › Protect the default branch and release tags](repository.md#protect-the-default-branch-and-release-tags)
   gives.
 
-### Lint every workflow with jactionlint
+### Lint every workflow with jactionlint and the iglootools rules
 
 Pin [jactionlint](https://jactionlint.jdx.dev) and shellcheck in `[tools]`, and
 add a `lint-github-actions` task to `lint` that runs
@@ -120,7 +169,7 @@ jactionlint = "<version>"
 shellcheck = "<version>"
 
 [tasks.lint-github-actions]
-description = "Lint the tracked GitHub Actions workflows with jactionlint"
+description = "Lint the tracked GitHub Actions workflows"
 run = "uv run --no-sync iglootools github lint"
 ```
 
@@ -142,6 +191,32 @@ mistakes no run exposes, so nothing else catches them.
 - Keep jactionlint's `default` profile: leave `profile:` out of the project's
   `.github/jactionlint.yaml`. `correctness` drops the security rules, and
   `pedantic` adds opinionated ones whose findings are mostly noise.
+- The command layers the project's `.github/jactionlint.yaml` over settings
+  shipped with it, which raise to errors the `pedantic` rules this file asks
+  for: `missing-version-comment`, `undocumented-permissions`,
+  `unused-workflow-input` and `unused-workflow-secret`. Its project file still
+  wins, for an `ignores:` entry or a level.
+- Then it checks the rules jactionlint has no check for, each finding naming its
+  rule:
+
+  | Rule | Checks |
+  |---|---|
+  | `workflow-name` | [Name every workflow after its own file](#name-every-workflow-after-its-own-file) |
+  | `workflow-description` | [Say what each workflow does](#say-what-each-workflow-does-in-a-comment-under-name) |
+  | `ci-section-missing`, `workflow-unlisted`, `listed-workflow-missing` | [List every workflow](#list-every-workflow-in-docscontinuous-integrationmd) |
+  | `job-name`, `one-ci-task` | [Name each job after the task it runs](#name-each-job-after-the-task-it-runs-without-ci-), [one `ci-*` task](#keep-workflows-thin-set-up-the-toolchain-then-run-one-ci--task) |
+  | `mise-version-pin` | [Pin the mise version](#pin-the-mise-version-in-every-jdxmise-action-step-under-a--renovate-marker) |
+  | `mise-install-env` | [Pair `install: false` with `env: false`](#pair-install-false-with-env-false) |
+  | `manual-dispatch`, `dispatch-hint` | [Allow manual dispatch](#allow-manual-dispatch-except-where-it-reaches-production) |
+
+- Silence one of those findings with a comment naming the rule and the reason,
+  at the end of the line it is reported at, or alone on the line above. A
+  finding about the whole workflow is reported at `name:`:
+
+  ```yaml
+  name: deploy # iglootools: ignore=manual-dispatch a manual run deploys to production
+  ```
+
 - Fix a finding, or silence one in `.github/jactionlint.yaml` under `ignores:`,
   scoped by `file:` (and `job:` or `step:` where that narrows it) to the place
   it concerns, with the reason in `reason:`. The entry matches the workflow's
@@ -396,11 +471,27 @@ delaying feedback.
 ### Allow manual dispatch, except where it reaches production
 
 Give every workflow `workflow_dispatch` and `repository_dispatch` triggers,
-unless a manual run could affect production.
+unless a manual run could affect production, with a comment above them saying
+how to start and follow a run:
 
-**Why:** a workflow that can be run on demand, from the Actions UI or
+```yaml
+on:
+  # Manually trigger the workflow using
+  # gh workflow run preflight.yml # --ref <branch>
+  # gh run list --workflow preflight.yml # --branch <branch>
+  workflow_dispatch:
+  repository_dispatch:
+```
+
+**Why:** a workflow that can be run on demand, from the Actions UI, the API or
 `gh workflow run <file> --ref <branch>`, can be tested and debugged without a
 dummy push.
+
+- A reusable workflow takes neither: it runs only when called, and its caller
+  has them. Nor does a caller of the
+  [lock regenerator](shared-workflows.md#call-the-shared-lock-regenerator-on-renovate-branches),
+  which pushes to the branch it runs on, so a manual run anywhere but a
+  Renovate branch would push there.
 
 - `publish.yml` keeps `workflow_dispatch` deliberately, to re-run a publish that
   never happened, as

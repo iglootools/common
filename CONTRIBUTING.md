@@ -10,8 +10,9 @@ holds only how this repository is built and released.
 - [docs/setup-development-environment.md](docs/setup-development-environment.md):
   follow to set up the toolchain and load the plugin from the working tree
 - [docs/building-and-testing.md](docs/building-and-testing.md): follow to run
-  the checks and tests and regenerate the tables of contents, and look up the
-  GitHub settings the repository depends on
+  the checks and tests and regenerate the tables of contents
+- [docs/continuous-integration.md](docs/continuous-integration.md): look up
+  what each workflow runs, and the GitHub settings the repository depends on
 - [docs/releasing-and-publishing.md](docs/releasing-and-publishing.md): follow
   to change the plugin, the `iglootools` command or the shared workflows without
   breaking the repositories that pin them, and to cut a release

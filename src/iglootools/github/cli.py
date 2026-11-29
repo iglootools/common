@@ -2,14 +2,25 @@
 
 import os
 import shutil
+import tempfile
 import time
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Annotated
 
 import typer
 
 from iglootools.cliwiring import display_path, ensure, invocation, say, warn
-from iglootools.github import linkreport, lint, local, merge, prune, releasetag
+from iglootools.github import (
+    linkreport,
+    lint,
+    local,
+    merge,
+    prune,
+    releasetag,
+    workflowfacts,
+    workflowrules,
+)
 from iglootools.github.actions import AnnotationLevel, append_outputs, format_annotation
 from iglootools.github.client import (
     GitHub,
@@ -470,12 +481,20 @@ def _act_on_report(
             say("No broken links, and no open report.")
 
 
+_JACTIONLINT_MISSING = (
+    'jactionlint not found. Pin it in mise.toml: jactionlint = "2.6.0".'
+)
+
+
 @app.command("lint")
 def lint_cmd(ctx: typer.Context) -> None:
     """
-    Run jactionlint on every tracked workflow, with shellcheck on each run: script.
+    Lint every tracked workflow with jactionlint, then with the iglootools rules.
 
-    Lints the .yml and .yaml files under .github/workflows/. Fails when shellcheck is
+    Lints the .yml and .yaml files under .github/workflows/: jactionlint with the shared
+    settings under the project's .github/jactionlint.yaml, shellcheck on each run:
+    script, then the rules of workflows.md jactionlint has no check for, and that
+    docs/continuous-integration.md lists every workflow. Fails when shellcheck is
     missing rather than skipping it, as jactionlint alone would.
     """
     root = invocation(ctx).root
@@ -488,10 +507,118 @@ def lint_cmd(ctx: typer.Context) -> None:
         warn('shellcheck not found. Pin it in mise.toml: shellcheck = "0.11.0".')
         raise typer.Exit(1)
     say(f"Linting {len(workflows)} workflow(s) with jactionlint")
+    status = _run_jactionlint(root, workflows, shellcheck)
+    findings = _check_workflows_or_exit(root, workflows)
+    for finding in findings:
+        say(format_finding(finding, root))
+    match (status, findings):
+        case (0, []):
+            pass
+        case (0, _):
+            raise typer.Exit(1)
+        case _:
+            raise typer.Exit(status)
+
+
+def _run_jactionlint(root: Path, workflows: Sequence[Path], shellcheck: str) -> int:
+    project_config = root / lint.PROJECT_CONFIG
+    with tempfile.TemporaryDirectory() as scratch:
+        config = Path(scratch, "jactionlint.yaml")
+        config.write_text(
+            lint.compose_config(
+                lint.SHARED_CONFIG,
+                project_config if project_config.is_file() else None,
+            ),
+            encoding="utf-8",
+        )
+        try:
+            return lint.run_in(
+                lint.jactionlint_command(workflows, shellcheck, config),
+                root,
+            )
+        except FileNotFoundError:
+            warn(_JACTIONLINT_MISSING)
+            raise typer.Exit(1) from None
+
+
+def _check_workflows_or_exit(
+    root: Path,
+    workflows: Sequence[Path],
+) -> list[workflowrules.WorkflowFinding]:
     try:
-        status = lint.run_in(lint.jactionlint_command(workflows, shellcheck), root)
+        facts = workflowfacts.load_workflows(root, workflows)
     except FileNotFoundError:
-        warn('jactionlint not found. Pin it in mise.toml: jactionlint = "2.6.0".')
+        warn(_JACTIONLINT_MISSING)
         raise typer.Exit(1) from None
-    if status != 0:
-        raise typer.Exit(status)
+    except workflowfacts.WorkflowFactsError as error:
+        warn(f"Could not read the workflows' facts: {error.stderr.strip()}")
+        raise typer.Exit(1) from None
+    doc_path = lint.listing_document(root)
+    doc = root / doc_path
+    return [
+        *(
+            finding
+            for workflow in facts
+            for finding in workflowrules.check_workflow(workflow)
+        ),
+        *workflowrules.check_listing(
+            workflows,
+            doc_path,
+            doc.read_text(encoding="utf-8") if doc.is_file() else None,
+        ),
+    ]
+
+
+_FINDING_MESSAGES: dict[workflowrules.WorkflowRule, str] = {
+    workflowrules.WorkflowRule.WORKFLOW_NAME: (
+        "name: is {subject!r}; name the workflow after its file: name: {expected}"
+    ),
+    workflowrules.WorkflowRule.WORKFLOW_DESCRIPTION: (
+        "no description: add a comment right after name: saying what it does"
+    ),
+    workflowrules.WorkflowRule.WORKFLOW_UNLISTED: (
+        "not listed in the {section} section of {expected}"
+    ),
+    workflowrules.WorkflowRule.LISTED_WORKFLOW_MISSING: (
+        "{subject} is listed, but {workflows_dir} has no such workflow"
+    ),
+    workflowrules.WorkflowRule.CI_SECTION_MISSING: (
+        "no {section} section listing the workflows"
+    ),
+    workflowrules.WorkflowRule.MANUAL_DISPATCH: (
+        "no {subject} trigger: add it, so the workflow can be run on demand"
+    ),
+    workflowrules.WorkflowRule.DISPATCH_HINT: (
+        "no comment saying how to run it by hand: "
+        "add `# {expected} --ref <branch>` above workflow_dispatch"
+    ),
+    workflowrules.WorkflowRule.JOB_NAME: (
+        "job {subject!r} runs ci-{expected}: name it {expected!r}"
+    ),
+    workflowrules.WorkflowRule.ONE_CI_TASK: (
+        "job {subject!r} runs several ci-* tasks ({expected}): "
+        "run one, which chains the others"
+    ),
+    workflowrules.WorkflowRule.MISE_VERSION_PIN: (
+        "pin the mise version in a version: line right under `{marker}`"
+    ),
+    workflowrules.WorkflowRule.MISE_INSTALL_ENV: (
+        "install: false without env: false: add env: false"
+    ),
+    workflowrules.WorkflowRule.INVALID_IGNORE: (
+        "the ignore comment for {subject!r} names no known rule, or gives no reason"
+    ),
+}
+
+
+def format_finding(finding: workflowrules.WorkflowFinding, root: Path) -> str:
+    """Return the line reporting *finding*, as `path:line: message [rule]`."""
+    message = _FINDING_MESSAGES[finding.rule].format(
+        subject=finding.subject,
+        expected=finding.expected,
+        section=workflowrules.CI_SECTION,
+        workflows_dir=lint.WORKFLOWS_DIR,
+        marker=workflowrules.MISE_VERSION_MARKER,
+    )
+    location = f"{display_path(root / finding.path, root)}:{finding.line}"
+    return f"{location}: {message} [{finding.rule}]"
