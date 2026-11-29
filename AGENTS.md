@@ -12,8 +12,9 @@ calls, and the `iglootools` command.
   before review.
 - `mise tasks` lists the rest.
 - `mise run toc` after adding, renaming or removing a heading in a Markdown
-  file, `mise run project-hooks` after editing `hooks/hooks.json`, and
-  `mise run fmt` after editing any file.
+  file, `mise run project-hooks` after editing `hooks/hooks.json`,
+  `mise run usage-table` after adding, renaming or redescribing an `iglootools`
+  command, and `mise run fmt` after editing any file.
 
 ## Guidelines
 

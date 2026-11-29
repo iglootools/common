@@ -216,7 +216,7 @@ succeeds as `0.0.0`, nothing else in the publish path catches it, and PyPI
 never accepts a version twice. [Rationale](#guard-against-a-000-release-1)
 
 - `iglootools python verify-version` is described in
-  [iglootools-cli.md](iglootools-cli.md).
+  [iglootools-usage.md](../iglootools-usage.md).
 
 ### Tell hatchling what to package
 

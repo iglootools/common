@@ -310,7 +310,7 @@ generated one with a check cannot.
   ```
 
 - **Every generator has a `lint-*` task, and `lint` runs it.** The tasks are
-  one-line calls to the [`iglootools`](../project-setup/iglootools-cli.md)
+  one-line calls to the [`iglootools`](../iglootools-usage.md)
   commands with `--check`, which exit non-zero when the output would change and
   name the task that regenerates it. Their names follow
   [mise.md › Name tasks by family](../project-setup/mise.md#name-tasks-by-family).

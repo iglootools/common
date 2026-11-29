@@ -106,6 +106,11 @@ run = "uv run --no-sync iglootools docs toc --exclude 'agents/*.md' --exclude 's
 description = "Generate the hooks in .claude/settings.json from the plugin's hooks/hooks.json"
 run = "uv run --no-sync iglootools common project-hooks"
 
+# guidelines/iglootools-usage.md › its command table, made from the command line.
+[tasks.usage-table]
+description = "Regenerate the command table in guidelines/iglootools-usage.md from the CLI"
+run = "uv run --no-sync iglootools common usage-table"
+
 # Lints: each fails without writing anything.
 [tasks.lint]
 description = "Run every lint"
@@ -123,6 +128,7 @@ run = [
   { task = "lint-toc" },
   { task = "lint-guideline-indexes" },
   { task = "lint-project-hooks" },
+  { task = "lint-usage-table" },
   { task = "lint-renovate" },
 ]
 
@@ -193,6 +199,10 @@ run = "uv run --no-sync iglootools common check-indexes"
 [tasks.lint-project-hooks]
 description = "Check that the hooks in .claude/settings.json match the plugin's (fix with `mise run project-hooks`)"
 run = "uv run --no-sync iglootools common project-hooks --check"
+
+[tasks.lint-usage-table]
+description = "Check that the command table in guidelines/iglootools-usage.md matches the CLI (fix with `mise run usage-table`)"
+run = "uv run --no-sync iglootools common usage-table --check"
 
 # --strict: guidelines/project-setup/dependency-automation.md › Validate and preview the config
 # with Renovate itself. Run with no argument it validates renovate.json as repository config; the

@@ -55,3 +55,5 @@ is the bar a documented exception has to meet.
   declare
 - [guidelines/project-setup/iglootools-cli.md](guidelines/project-setup/iglootools-cli.md):
   know how projects install, configure and pin the `iglootools` command
+- [guidelines/iglootools-usage.md](guidelines/iglootools-usage.md): find
+  what each `iglootools` command does, and how to discover one

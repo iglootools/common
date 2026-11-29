@@ -140,7 +140,7 @@ task. [Rationale](#put-a-multi-line-task-body-in-a-file-task-under-mise-tasks-1)
 
 Pin [shellcheck](https://www.shellcheck.net/) in `[tools]` and add a
 `lint-shell` task to `lint` that runs
-[`iglootools shell lint`](iglootools-cli.md):
+[`iglootools shell lint`](../iglootools-usage.md):
 
 ```toml
 [tools]
@@ -191,7 +191,7 @@ linted.
 ## Check `mise.lock` in a scratch copy
 
 Give the project a `lint-lock-mise` task that runs
-[`iglootools mise lock-check`](iglootools-cli.md), and never hand-roll the
+[`iglootools mise lock-check`](../iglootools-usage.md), and never hand-roll the
 check:
 
 ```toml

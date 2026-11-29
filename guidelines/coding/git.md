@@ -114,7 +114,7 @@ script, but its history does, because a pull request merges with a merge commit
   when the same change applies to another project, or will recur in this one
   (a rename each upgrade of a dependency brings, a migration of a file
   format). A pull request to common adds the command
-  ([iglootools-cli.md](../project-setup/iglootools-cli.md#use-the-shared-command-instead-of-a-copied-script)),
+  ([iglootools-usage.md](../iglootools-usage.md#use-the-shared-command-instead-of-a-copied-script)),
   and once it is released, the project's commits give the `iglootools` command
   instead, with no `tmp-refactoring/`.
 

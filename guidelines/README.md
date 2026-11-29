@@ -9,6 +9,7 @@ change.
 | [philosophy.md](philosophy.md) | you want the reasoning behind a rule, or are weighing an exception to one |
 | [cross-cutting-concerns.md](cross-cutting-concerns.md) | a change touches a concern no single file owns, such as security, logging or error handling, and you need the principle and the rules for it |
 | [coding/](coding/README.md) | writing or committing code, in any project |
+| [iglootools-usage.md](iglootools-usage.md) | a task the shared `iglootools` command may already do: merging a pull request once green, releasing or adopting common, linting workflows, regenerating documentation, working across every repository of the workspace |
 | [project-setup/](project-setup/README.md) | changing how a repository is configured: its build, tasks, workflows, dependencies, editor |
 | [documentation/](documentation/README.md) | writing a document, or a guideline, or changing where documents live |
 | [review/](review/README.md) | auditing a codebase against all of the above |

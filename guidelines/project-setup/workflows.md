@@ -161,7 +161,7 @@ reproduces it: `mise run preflight`.
 
 Pin [jactionlint](https://jactionlint.jdx.dev) and shellcheck in `[tools]`, and
 add a `lint-github-actions` task to `lint` that runs
-[`iglootools github lint`](iglootools-cli.md):
+[`iglootools github lint`](../iglootools-usage.md):
 
 ```toml
 [tools]
