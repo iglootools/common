@@ -10,6 +10,7 @@ final change, not as a record of how the author got there.
 
 - [Give a pull request one intent, and a commit one step](#give-a-pull-request-one-intent-and-a-commit-one-step)
 - [Keep refactoring apart from behaviour changes](#keep-refactoring-apart-from-behaviour-changes)
+- [Commit the script behind a scripted change, then remove it](#commit-the-script-behind-a-scripted-change-then-remove-it)
 - [Fold rework into the commit it corrects](#fold-rework-into-the-commit-it-corrects)
 - [Merge with a merge commit, not a squash merge or a rebase merge](#merge-with-a-merge-commit-not-a-squash-merge-or-a-rebase-merge)
 - [Write the subject as a Conventional Commit, and the body as the why](#write-the-subject-as-a-conventional-commit-and-the-body-as-the-why)
@@ -60,7 +61,9 @@ it hides among a hundred renamed lines.
 - Mechanical changes (renames, moves, reformatting code the branch does not
   otherwise touch, regenerated files, lock updates) get their own commits, with
   the command in the message (`uv lock --upgrade-package httpx`), so the
-  reviewer re-runs it.
+  reviewer re-runs it. When the command runs a script written for the change,
+  the branch carries the script too
+  ([below](#commit-the-script-behind-a-scripted-change-then-remove-it)).
 - Format the code a commit adds or changes in that same commit: run `mise run
   fmt` before committing. A separate formatting commit is only for code the
   branch did not otherwise change, such as adopting a formatter or upgrading
@@ -81,6 +84,39 @@ it hides among a hundred renamed lines.
   first
   ([general.md](general.md#patch-only-in-the-three-documented-cases-and-list-each-one)),
   or its fixtures write into the repository being rebased.
+
+## Commit the script behind a scripted change, then remove it
+
+When a script written for the change makes it (a codemod, a `sed` over the
+tree, a generated rewrite), the pull request carries the script from start to
+finish:
+
+1. The first commit adds the script under `tmp-refactoring/` at the
+   repository root.
+2. Each commit the script makes gives, in its message, the exact command that
+   made it (`python tmp-refactoring/rename_volume.py src tests`), run on the
+   commit before it.
+3. The last commit deletes `tmp-refactoring/`.
+
+**Why:** the reviewer re-runs the command on the parent commit and compares the
+result, rather than reading every changed line. `main` never keeps a one-off
+script, but its history does, because a pull request merges with a merge commit
+([below](#merge-with-a-merge-commit-not-a-squash-merge-or-a-rebase-merge)).
+
+- **The same directory in every project**, so a script left behind is easy to
+  spot: `git ls-files tmp-refactoring` on the pull request's last commit
+  prints nothing.
+- **The script makes the same change on every run**: it reads only the tree
+  and its arguments, with no prompt and no network.
+- **The commits holding the script still pass `mise run preflight-quick`**, so
+  the script passes the project's linters too.
+- **A script that could be useful again goes into `iglootools` instead**:
+  when the same change applies to another project, or will recur in this one
+  (a rename each upgrade of a dependency brings, a migration of a file
+  format). A pull request to common adds the command
+  ([iglootools-cli.md](../project-setup/iglootools-cli.md#use-the-shared-command-instead-of-a-copied-script)),
+  and once it is released, the project's commits give the `iglootools` command
+  instead, with no `tmp-refactoring/`.
 
 ## Fold rework into the commit it corrects
 
