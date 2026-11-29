@@ -1,5 +1,8 @@
 name: renovate-mise-lock
 
+# Regenerates mise.lock and uv.lock on Renovate's branches, which Renovate's own runner
+# cannot do, and pushes them to the branch.
+
 on:
   push:
     branches:
