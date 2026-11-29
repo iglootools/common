@@ -2,7 +2,9 @@
 
 import os
 import shutil
+import tempfile
 import time
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Annotated
 
@@ -470,13 +472,19 @@ def _act_on_report(
             say("No broken links, and no open report.")
 
 
+_JACTIONLINT_MISSING = (
+    'jactionlint not found. Pin it in mise.toml: jactionlint = "2.6.0".'
+)
+
+
 @app.command("lint")
 def lint_cmd(ctx: typer.Context) -> None:
     """
     Run jactionlint on every tracked workflow, with shellcheck on each run: script.
 
-    Lints the .yml and .yaml files under .github/workflows/. Fails when shellcheck is
-    missing rather than skipping it, as jactionlint alone would.
+    Lints the .yml and .yaml files under .github/workflows/, with the shared settings
+    under the project's .github/jactionlint.yaml. Fails when shellcheck is missing
+    rather than skipping it, as jactionlint alone would.
     """
     root = invocation(ctx).root
     workflows = lint.workflow_files(root)
@@ -488,10 +496,27 @@ def lint_cmd(ctx: typer.Context) -> None:
         warn('shellcheck not found. Pin it in mise.toml: shellcheck = "0.11.0".')
         raise typer.Exit(1)
     say(f"Linting {len(workflows)} workflow(s) with jactionlint")
-    try:
-        status = lint.run_in(lint.jactionlint_command(workflows, shellcheck), root)
-    except FileNotFoundError:
-        warn('jactionlint not found. Pin it in mise.toml: jactionlint = "2.6.0".')
-        raise typer.Exit(1) from None
+    status = _run_jactionlint(root, workflows, shellcheck)
     if status != 0:
         raise typer.Exit(status)
+
+
+def _run_jactionlint(root: Path, workflows: Sequence[Path], shellcheck: str) -> int:
+    project_config = root / lint.PROJECT_CONFIG
+    with tempfile.TemporaryDirectory() as scratch:
+        config = Path(scratch, "jactionlint.yaml")
+        config.write_text(
+            lint.compose_config(
+                lint.SHARED_CONFIG,
+                project_config if project_config.is_file() else None,
+            ),
+            encoding="utf-8",
+        )
+        try:
+            return lint.run_in(
+                lint.jactionlint_command(workflows, shellcheck, config),
+                root,
+            )
+        except FileNotFoundError:
+            warn(_JACTIONLINT_MISSING)
+            raise typer.Exit(1) from None
