@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
+from typer.core import TyperArgument, TyperCommand, TyperGroup
 
 from iglootools.cliwiring import (
     ensure,
@@ -19,6 +20,7 @@ from iglootools.common import (
     pins,
     plugin,
     release as releasing,
+    usage,
 )
 from iglootools.github.cli import github_session
 from iglootools.github.client import GitHub, GitHubError
@@ -203,7 +205,7 @@ def project_hooks_cmd(
     ] = False,
 ) -> None:
     """
-    Generate the hooks in .claude/settings.json from the plugin's (in common only).
+    Wire the plugin's hooks into common's .claude/settings.json (in common only).
 
     Common does not load its own plugin, so the plugin hooks it uses in its own
     sessions are wired again in .claude/settings.json: the same event, matcher and
@@ -251,6 +253,89 @@ def _describe_hooks_error(error: hooks.HooksError) -> str:
                 "iglootools.common.hooks.WIRED_IN_PROJECT does not name: add it, "
                 "saying whether common wires it in its own sessions."
             )
+
+
+@app.command("usage-table")
+def usage_table_cmd(
+    ctx: typer.Context,
+    *,
+    check: Annotated[
+        bool,
+        typer.Option(
+            "--check",
+            help="Exit 1 when the table is out of date; change nothing.",
+        ),
+    ] = False,
+) -> None:
+    """
+    Regenerate the command table in guidelines/iglootools-usage.md (in common only).
+
+    One row per command, with its arguments and the first paragraph of its help, made
+    from the command line itself, so the table cannot drift from `--help`.
+    """
+    path = invocation(ctx).root / usage.USAGE_DOCUMENT
+    if not path.exists():
+        warn(f"{path} not found. Run it from iglootools/common, or pass --root.")
+        raise typer.Exit(2)
+    document = path.read_text(encoding="utf-8")
+    table = usage.format_table(command_rows(ctx.find_root().command))
+    try:
+        wanted = usage.splice(document, table)
+    except usage.UsageTableError as error:
+        match error.kind:
+            case usage.UsageTableErrorKind.MARKERS_MISSING:
+                warn(
+                    f"{usage.USAGE_DOCUMENT} lacks the markers the table goes between: "
+                    f"add {usage.BEGIN_MARKER} and {usage.END_MARKER} where it goes.",
+                )
+        raise typer.Exit(1) from None
+    match check, wanted == document:
+        case _, True:
+            say(f"The command table in {usage.USAGE_DOCUMENT} is up to date.")
+        case True, False:
+            warn(
+                f"The command table in {usage.USAGE_DOCUMENT} is out of date. "
+                "Run `mise run usage-table` to regenerate it.",
+            )
+            raise typer.Exit(1)
+        case False, False:
+            path.write_text(wanted, encoding="utf-8")
+            say(f"Updated the command table in {usage.USAGE_DOCUMENT}.")
+
+
+def command_rows(
+    command: object,
+    words: tuple[str, ...] = (),
+) -> list[usage.CommandRow]:
+    """
+    Return a row for every visible command under *command*, a Typer group or command.
+
+    *words* is the path that leads to *command*. Raises TypeError for anything Typer
+    did not build, which the table could not describe.
+    """
+    match command:
+        case TyperGroup():
+            return [
+                row
+                for name, sub in sorted(command.commands.items())
+                if not sub.hidden
+                for row in command_rows(sub, (*words, name))
+            ]
+        case TyperCommand():
+            arguments = tuple(
+                f"<{param.name}>" if param.required else f"[<{param.name}>]"
+                for param in command.params
+                if isinstance(param, TyperArgument)
+            )
+            return [
+                usage.CommandRow(
+                    (*words, *arguments),
+                    usage.summary_of(command.help or ""),
+                ),
+            ]
+        case _:
+            message = f"not a Typer command: {command!r}"
+            raise TypeError(message)
 
 
 def update_plugins(projects: Sequence[tuple[str, Path]], version: str) -> bool:
