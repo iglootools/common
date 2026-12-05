@@ -188,14 +188,17 @@ mistakes no run exposes, so nothing else catches them.
   [mise.md › Lint every shell script with shellcheck](mise.md#lint-every-shell-script-with-shellcheck)
   sets. It fails when shellcheck is missing, where jactionlint alone would skip
   those scripts with a note and pass.
+
 - Keep jactionlint's `default` profile: leave `profile:` out of the project's
   `.github/jactionlint.yaml`. `correctness` drops the security rules, and
   `pedantic` adds opinionated ones whose findings are mostly noise.
+
 - The command layers the project's `.github/jactionlint.yaml` over settings
   shipped with it, which raise to errors the `pedantic` rules this file asks
   for: `missing-version-comment`, `undocumented-permissions`,
   `unused-workflow-input` and `unused-workflow-secret`. Its project file still
   wins, for an `ignores:` entry or a level.
+
 - Then it checks the rules jactionlint has no check for, each finding naming its
   rule:
 

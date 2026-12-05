@@ -67,14 +67,17 @@ applies it, and shows how to verify it.
 
 - `~DEFAULT_BRANCH`, not `refs/heads/main`, so a rename does not leave the
   ruleset guarding a branch that no longer exists.
+
 - `required_approving_review_count: 0`: the rule is that changes go through a
   pull request, where CI runs and the change is recorded, not that a second
   person approves, which a single-maintainer project cannot satisfy. Raise it
   when a project has more than one maintainer.
+
 - `preflight` is the job that runs `ci-preflight`, named after its task
   ([workflows.md](workflows.md#name-each-job-after-the-task-it-runs-without-ci-)).
   It must run on every pull request: a workflow with `paths` filters never
   reports on a docs-only change, and the required check then blocks it forever.
+
 - `build` is required beside `preflight`, unless `preflight` is a job that
   waits on the others and lists `build` among them: either way, a package that
   no longer builds blocks the merge. Require it only once the job runs on the
@@ -82,11 +85,14 @@ applies it, and shows how to verify it.
   reports.
   A repository with no such job omits the `required_status_checks` rule and says
   so in its docs.
+
 - `integration_id: 15368` is GitHub Actions, so a status of the same name from
   any other app does not satisfy the check.
+
 - `strict_required_status_checks_policy: false`: requiring branches to be up to
   date makes every Renovate pull request rebase after each merge, for little
   safety where `main` is tested again on push.
+
 - **Rename a required job in this order**: open the pull request that renames
   it, let its CI pass under the new name, then point the ruleset at the new name
   and merge. Switched earlier, the ruleset waits on a check the renamed job
@@ -155,8 +161,10 @@ later change to the shared one silently stops reaching it.
   [Contributor Covenant](https://www.contributor-covenant.org/) 3.0, with the
   reporting contact filled in and its recommended enforcement ladder adopted
   unchanged.
+
 - `SECURITY.md` asks for vulnerabilities to be reported privately, through
   GitHub's private vulnerability reporting.
+
 - Turn that reporting on in every public repository. It is off by default, and
   without it the Security tab offers reporters nothing to click while the policy
   tells them to use it. A private repository cannot have it, and falls back to

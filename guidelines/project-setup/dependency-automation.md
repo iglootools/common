@@ -69,6 +69,7 @@ PRs and ignore the hold.
 - Renovate takes the routine half because only it has managers for `mise.toml`
   and regex `customManagers`. Dependabot takes the security half because its
   advisory-driven updates skip delays.
+
 - `open-pull-requests-limit: 0` implements the split: it switches off version
   updates for an ecosystem, while security PRs are exempt from it (and from
   `cooldown`).
