@@ -48,7 +48,7 @@ script in the project.
 | `iglootools python verify-version` | Fail if a built wheel carries the dynamic-versioning fallback version. |
 | `iglootools repo adopt-common [<version>]` | Move every pin on iglootools/common to a release, through a pull request. |
 | `iglootools repo lint-common-pins` | Fail when the project's pins on iglootools/common disagree or adopt would miss one. |
-| `iglootools repo renovate` | List this repository's open Renovate pull requests, and merge them. |
+| `iglootools repo renovate` | List this repository's open Renovate and Dependabot pull requests, and merge them. |
 | `iglootools repo run [<task>]` | Run one of the project's mise tasks: preflight, lint-\*, test-\*, fmt, ci-\*, …. |
 | `iglootools repo status` | Show where this repository stands, as workspace status does for every one. |
 | `iglootools repo sync` | Bring this checkout in line with GitHub, as workspace sync does for every one. |
@@ -56,7 +56,7 @@ script in the project.
 | `iglootools workspace adopt-common [<version>]` | Move every project of the workspace to a release of iglootools/common, at once. |
 | `iglootools workspace clone` | Clone every repository of the organization the workspace lacks, and fetch the rest. |
 | `iglootools workspace init` | Set the current directory, or --root, up as the iglootools workspace. |
-| `iglootools workspace renovate` | List the open Renovate pull requests across the organization, and merge them. |
+| `iglootools workspace renovate` | List the open Renovate and Dependabot pull requests, and merge them. |
 | `iglootools workspace run <task>` | Run one mise task in every project of the workspace, and say where it passed. |
 | `iglootools workspace status` | Show where every repository stands, changing nothing but fetched refs. |
 | `iglootools workspace sync` | Bring every checkout in line with GitHub, and report what needs a person. |
