@@ -837,13 +837,14 @@ def renovate_cmd(
     file: FILE_OPTION = None,
 ) -> None:
     """
-    List the open Renovate pull requests across the organization, and merge them.
+    List the open Renovate and Dependabot pull requests, and merge them.
 
-    Each comes with what merge-when-green would do next: merge, wait for its checks,
-    or refuse, and why. With --merge, merges every one it would not refuse, once its
-    checks pass, deleting its branch: the repositories at once, the pull requests of
-    one repository one after the other. Fails if one could not be read, or was not
-    merged.
+    Across the organization: Renovate's routine updates and Dependabot's security
+    updates. Each comes with what merge-when-green would do next: merge, wait for
+    its checks, or refuse, and why. With --merge, merges every one it would not
+    refuse, once its checks pass, deleting its branch: the repositories at once, the
+    pull requests of one repository one after the other. Fails if one could not be
+    read, or was not merged.
     """
     session = _session(
         ctx,
@@ -852,7 +853,7 @@ def renovate_cmd(
         announce=warn if output == OutputFormat.JSON else say,
     )
     with progress(
-        "Reading the Renovate pull requests",
+        "Reading the Renovate and Dependabot pull requests",
         [r.name for r in session.repositories],
     ) as done:
         found = parallel.each(
@@ -883,7 +884,11 @@ def renovate_pulls(
     github: GitHub,
     repository: OrganizationRepository,
 ) -> tuple[list[renovate.RenovatePull], str]:
-    """Return *repository*'s open Renovate pull requests, or why they are unreadable."""
+    """
+    Return *repository*'s open Renovate and Dependabot pull requests.
+
+    Or why they are unreadable, in place of them.
+    """
     try:
         return renovate.find_pulls(github, repository), ""
     except GitHubError as error:
@@ -908,7 +913,7 @@ def _verdict_text(pull: renovate.RenovatePull) -> Text:
 
 
 def pull_json(pull: renovate.RenovatePull) -> dict[str, object]:
-    """Return a Renovate pull request as the JSON output names its fields."""
+    """Return a dependency update pull request as the JSON output names its fields."""
     return {
         "repository": pull.repository.name,
         "number": pull.number,
@@ -920,9 +925,9 @@ def pull_json(pull: renovate.RenovatePull) -> dict[str, object]:
 
 
 def print_pulls(pulls: Sequence[renovate.RenovatePull], file: Path | None) -> None:
-    """Print the Renovate pull requests and verdicts, to *file* or the terminal."""
+    """Print the pull requests and their verdicts, to *file* or the terminal."""
     if not pulls:
-        emit("No open Renovate pull request.", file)
+        emit("No open Renovate or Dependabot pull request.", file)
         return
     table = Table()
     table.add_column("pull request", no_wrap=True)

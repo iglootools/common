@@ -290,7 +290,7 @@ def renovate_cmd(
     file: FILE_OPTION = None,
 ) -> None:
     """
-    List this repository's open Renovate pull requests, and merge them.
+    List this repository's open Renovate and Dependabot pull requests, and merge them.
 
     As workspace renovate does for every repository: each comes with what
     merge-when-green would do next, and --merge merges every one it would not refuse,
@@ -298,7 +298,9 @@ def renovate_cmd(
     not merged.
     """
     github, repository, _ = _this_repository(ctx)
-    with spinning(f"Reading the Renovate pull requests of {repository.name}"):
+    with spinning(
+        f"Reading the Renovate and Dependabot pull requests of {repository.name}",
+    ):
         pulls, problem = workspace_cli.renovate_pulls(github, repository)
     match output:
         case OutputFormat.JSON:

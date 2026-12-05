@@ -11,10 +11,13 @@ name: reusable-renovate-mise-lock
 # constraints in its `[manifest]`. Without this step every build-backend bump leaves uv.lock stale,
 # and CI's `UV_LOCKED=1` rejects the branch before a single test runs.
 #
-# And it runs dprint, in a project that has a dprint.json. Renovate rewrites mise.toml,
-# dprint.json, renovate.json and the workflows in its own style, which `dprint check` can reject,
-# leaving the branch red until someone runs `mise run fmt` on it by hand. The workflow keeps
-# its name because renaming it would break every caller's `uses:` ref.
+# And it runs the formatters: dprint, in a project that has a dprint.json, and rumdl, in one that
+# has a .rumdl.toml. Renovate rewrites mise.toml, dprint.json, renovate.json and the workflows in
+# its own style, which `dprint check` can reject; and a bump of either formatter can bring a new
+# rule the project's files break, as rumdl 0.3.5's MD076 did in every project at once. Either way
+# the branch stayed red until someone ran `mise run fmt` on it by hand. On a branch that moves
+# neither formatter nor its inputs, both are no-ops. The workflow keeps its name because renaming
+# it would break every caller's `uses:` ref.
 #
 # The caller keeps what is genuinely its own: the push trigger, the concurrency group, the
 # `contents: write` grant and the mise version. `permissions` in a called workflow is a ceiling
@@ -126,14 +129,22 @@ jobs:
         run: |
           UV_PYTHON="$(mise which python)" UV_PYTHON_DOWNLOADS=never "$(mise which uv)" lock
 
-      # Last, so it also formats anything the steps above wrote. Only dprint is installed, and by
-      # path rather than through `mise exec` for the same reason as uv. rumdl is left out:
-      # Renovate does not edit Markdown.
+      # Last, so they also format anything the steps above wrote. Only the formatters are
+      # installed, and run by path rather than through `mise exec` for the same reason as uv.
       - name: Format with dprint
         if: hashFiles('dprint.json') != ''
         run: |
           mise install dprint
           "$(mise which dprint)" fmt
+
+      # Renovate does not edit Markdown, but a rumdl bump can make the Markdown already there fail
+      # a rule rumdl did not have. Only what `rumdl fmt` fixes on its own is fixed here; a rule it
+      # cannot fix still leaves the branch red, for a person to fix.
+      - name: Format with rumdl
+        if: hashFiles('.rumdl.toml') != ''
+        run: |
+          mise install rumdl
+          "$(mise which rumdl)" fmt .
 
       # Stages whatever the steps above changed: a project without uv has no uv.lock, and dprint
       # may touch any file it formats. `git add --all` rather than the tracked files alone, because

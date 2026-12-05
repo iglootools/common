@@ -1,5 +1,9 @@
 """
-The open Renovate pull requests across the organization, and merging the green ones.
+The organization's open dependency update pull requests, and merging the green ones.
+
+They are Renovate's routine updates and Dependabot's security updates, the two halves
+guidelines/project-setup/dependency-automation.md splits the work into: a security
+update waiting unseen beside the routine ones defeats its being opened at once.
 
 What a pull request needs next is merge-when-green's own verdict, read once without
 waiting; merging goes through merge-when-green itself, so both agree with `iglootools
@@ -18,11 +22,17 @@ from iglootools.workspace.repositories import OrganizationRepository
 RENOVATE = "renovate[bot]"
 """The login Renovate's pull requests are opened by."""
 
+DEPENDABOT = "dependabot[bot]"
+"""The login Dependabot's pull requests are opened by."""
+
+DEPENDENCY_BOTS = frozenset({RENOVATE, DEPENDABOT})
+"""The logins of the pull requests `find_pulls` lists."""
+
 
 @dataclass(frozen=True)
 class RenovatePull:
     """
-    An open Renovate pull request, and what merge-when-green would do with it next.
+    An open Renovate or Dependabot pull request, and what merge-when-green does next.
 
     *verdict* is None when it could not be assessed, and *problem* then says why.
     """
@@ -47,7 +57,7 @@ def find_pulls(
     repository: OrganizationRepository,
 ) -> list[RenovatePull]:
     """
-    List *repository*'s open Renovate pull requests, each with its verdict.
+    List *repository*'s open Renovate and Dependabot pull requests, with verdicts.
 
     Raises GitHubError when the pull requests cannot be listed; one that cannot be
     assessed carries its problem instead.
@@ -56,7 +66,7 @@ def find_pulls(
     return [
         _assessed(github, repository, pull["number"], pull["title"])
         for pull in pulls
-        if pull["user"]["login"] == RENOVATE
+        if pull["user"]["login"] in DEPENDENCY_BOTS
     ]
 
 

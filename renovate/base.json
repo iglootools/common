@@ -63,9 +63,9 @@
       "registryUrls": ["https://api.anaconda.org/package/conda-forge/"]
     },
     {
-      "description": "Renovate's mise manager looks jactionlint up as jdx/jactionlint's GitHub releases, tagged vX.Y.Z, but gives it no extractVersion as it does shellcheck, so without this it would write `jactionlint = \"v2.7.0\"` into mise.toml instead of the bare version every other pin uses.",
+      "description": "Renovate's mise manager looks jactionlint and rumdl up as their GitHub releases, tagged vX.Y.Z, but gives them no extractVersion as it does shellcheck, so without this it writes `rumdl = \"v0.3.5\"` into mise.toml (as it did on every project's 0.3.5 bump) instead of the bare version every other pin uses.",
       "matchManagers": ["mise"],
-      "matchDepNames": ["jactionlint"],
+      "matchDepNames": ["jactionlint", "rumdl"],
       "extractVersion": "^v(?<version>.+)$"
     }
   ]

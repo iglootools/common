@@ -52,11 +52,16 @@ class FakeGitHub:
                 {"number": 1, "title": "update uv", "user": {"login": "renovate[bot]"}},
                 {"number": 2, "title": "a feature", "user": {"login": "someone"}},
                 {"number": 3, "title": "conflicts", "user": {"login": "renovate[bot]"}},
+                {
+                    "number": 4,
+                    "title": "bump tar",
+                    "user": {"login": "dependabot[bot]"},
+                },
             ]
             return 200, json.dumps(listed if path.endswith("page=1") else []).encode()
         match path:
-            case "/pulls/1":
-                return 200, json.dumps(_pull(1)).encode()
+            case "/pulls/1" | "/pulls/4":
+                return 200, json.dumps(_pull(int(path[-1]))).encode()
             case "/pulls/3" if 3 in self.failing:
                 return 502, b'{"message": "Bad Gateway"}'
             case "/pulls/3":
@@ -78,13 +83,16 @@ class FakeGitHub:
                 raise UnexpectedCallError((method, path))
 
 
-def test_only_renovate_s_pull_requests_are_listed_with_their_verdict() -> None:
+def test_only_renovate_s_and_dependabot_s_pull_requests_are_listed_with_verdicts() -> (
+    None
+):
     found = renovate.find_pulls(GitHub("t", transport=FakeGitHub()), NBKP)
     assert [(pull.number, pull.verdict) for pull in found] == [
         (1, merge.Verdict(merge.Action.MERGE, "every check passed")),
         (3, merge.Verdict(merge.Action.REFUSE, "conflicts with main")),
+        (4, merge.Verdict(merge.Action.MERGE, "every check passed")),
     ]
-    assert [pull.mergeable for pull in found] == [True, False]
+    assert [pull.mergeable for pull in found] == [True, False, True]
 
 
 def test_a_pull_request_that_cannot_be_assessed_carries_its_problem() -> None:
