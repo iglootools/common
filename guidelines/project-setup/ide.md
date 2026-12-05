@@ -38,14 +38,18 @@ passes.
 
 - It is for a Python project, as [python-tooling.md](python-tooling.md)'s
   opening defines it.
+
 - The two settings serve every consumer at once: Pylance, the Claude Code
   pyright server, the CLI and CI. They restate uv's default `.venv` for the
   consumers that cannot discover it.
+
 - Both keys are needed: `venv` is a directory name looked up inside `venvPath`,
   not a path.
+
 - `pythonVersion` is a separate setting, the language level to check against,
   which pyright does not infer from `.venv`. It is one of the
   [four version settings](python-tooling.md#name-the-version-in-the-four-places-that-pin-it).
+
 - Verify it the way a language server sees it, with the venv off `PATH` (an
   activated shell or a `uv run` prefix masks the failure):
 
@@ -89,6 +93,7 @@ the editor passes `lint-fmt` only if the editor uses the task's formatter.
 Without `formatOnSave` they run only on **Format Document**.
 
 - tombi stays for validation, which dprint does not do.
+
 - **Where another tool formats the code, turn `formatOnSave` on per language.**
   In a Nuxt project ESLint's stylistic rules own `.vue` and `.ts`, and a global
   `formatOnSave` would let Volar format them against those rules:

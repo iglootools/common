@@ -47,9 +47,11 @@ reads to raise the update pull request.
 - Not `git ls-remote … refs/tags/v<version>`: for an annotated tag it returns
   the tag object's SHA, which also looks right, but Actions resolves `uses:` to
   a commit. Dereference it as `'refs/tags/v<version>^{}'`, or use the API call.
+
 - Use the plain `v<version>` tag, not `iglootools--v<version>`:
   [releasing-and-publishing.md › Releasing](../../docs/releasing-and-publishing.md#releasing)
   says why there are two.
+
 - This repository's own callers use a local path ref
   (`./.github/workflows/<workflow>.yml`), so it exercises each workflow as
   changed rather than as last released.
@@ -205,15 +207,19 @@ request. A push with an app's token starts it as usual.
 
      The commits it pushes keep the `github-actions[bot]` author the workflow
      sets, so the app's name appears nowhere in a project.
+
   2. On the app's page, generate a private key, and note the client ID.
+
   3. Install it on the organization, for all repositories, so a new one is
      covered without another step. Installed on selected repositories
      instead, add each new one.
+
   4. Add two organization Actions secrets (Settings › Secrets and variables ›
      Actions), with repository access set to all repositories:
      `RENOVATE_LOCK_APP_CLIENT_ID`, the client ID, and
      `RENOVATE_LOCK_APP_PRIVATE_KEY`, the whole `.pem` file the key
      generated.
+
   5. Add the same two secrets to each private repository, network-infra
      today, as repository secrets. On GitHub's Free plan, which iglootools is
      on, organization secrets reach public repositories only.

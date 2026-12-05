@@ -167,6 +167,7 @@ task fails, and a hand fix lasts only until the next run.
 
 - The table of contents needs no fence: `iglootools docs toc` writes a list of
   links that rumdl leaves as it is.
+
 - Regenerate every generated document after adding the fences, and check that
   the fences survived: a generator that rewrote them needs fixing.
 

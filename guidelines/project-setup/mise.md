@@ -157,6 +157,7 @@ linted.
 
 - It lints every tracked `.sh` or `.bash` file, and every file whose shebang
   runs `sh` or `bash`, which is how it finds the file tasks.
+
 - **Run shellcheck at its default severity**, style findings included. Fix a
   finding, or disable it on the line it concerns with the reason beside it:
 
@@ -168,6 +169,7 @@ linted.
   A directive placed before a script's first command covers the whole file, so
   keep it next to the line it concerns. Do not disable a check project-wide in a
   `.shellcheckrc`: a broad disable hides the next instance along with this one.
+
 - **Point shellcheck at what a script sources.** The command passes
   `--external-sources`, so a variable set for a sourced file, such as
   demo-magic's `TYPE_SPEED`, counts as used. A source path built from the

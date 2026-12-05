@@ -192,6 +192,7 @@ constraints `uv build` resolves them fresh from PyPI on a cold cache.
   the custom manager that does: extend it
   ([dependency-automation.md](dependency-automation.md#extend-the-shared-renovate-presets))
   rather than copying it.
+
 - `uv.lock` records the constraints in its `[manifest]`, and Renovate relocks
   only for what its built-in managers extracted. A bump from the custom manager
   therefore leaves `uv.lock` stale, and CI fails under `UV_LOCKED=1`. A project
@@ -599,10 +600,12 @@ and nothing reports it.
    `-p no:monkeypatch` in `addopts`: pytest loads its built-in plugins before it
    reads `addopts` from `pyproject.toml`, so the flag works only on the command
    line.
+
 2. **Ban what is left with ruff.** `TID251` (`banned-api`) bans `unittest.mock`
    and `pytest.MonkeyPatch`, the only ways to patch once the fixture is gone,
    each with a message pointing at the rule
    ([pyproject.toml](../../pyproject.toml) is a working example).
+
 3. **Mark each exception at its import**, with its category, not in
    `per-file-ignores`: ruff does not report a stale `per-file-ignores` entry,
    while `RUF100` reports a stale `noqa`. A file that patches in several tests
@@ -633,6 +636,7 @@ and nothing reports it.
 
 - The patch table under `docs/guidelines.md` › Tests stays the one list of
   reasons. Each `noqa` comment carries a short form of its row.
+
 - A patch already in place on adoption, listed as **pending** as general.md
   says, gets its `noqa` like any other, so the checks go in before the tests
   are converted.

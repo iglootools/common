@@ -268,9 +268,11 @@ jobs:
 - **`id-token: write` at the job level**, with `contents: read` beside it, as
   [workflows.md › Declare `permissions` on every job](workflows.md#declare-permissions-on-every-job-at-least-privilege)
   explains.
+
 - **A GitHub environment per index: `pypi` and `testpypi`.** The environment
   name is part of what PyPI checks. `environment.url` is only the link GitHub
   displays, not the `repository-url` the action uploads to.
+
 - **Configure the publisher on each index**, under the project's *Publishing*
   settings, or as a *pending publisher* before the first release:
 
@@ -284,6 +286,7 @@ jobs:
   The workflow name is the filename of the workflow that uploads, so each index
   trusts a different file. A mismatch in any field shows only when an upload is
   attempted, as an `invalid-publisher` error.
+
 - **Do not move the upload into a reusable workflow.** Trusted publishing does
   not support it, which is why `publish.yml` and `publish-test.yml` are two
   near-copies
