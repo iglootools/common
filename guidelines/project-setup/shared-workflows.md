@@ -147,8 +147,12 @@ it by hand.
   `renovate.json` and the workflows in its own style, and without this
   `dprint check` holds its pull request red until someone runs `mise run fmt` on
   the branch.
-- The caller declares nothing extra for either: uv, Python and dprint come from
-  its `mise.toml`.
+- It runs `rumdl fmt .` when the repository has a `.rumdl.toml`. Renovate never
+  edits Markdown, but a rumdl bump can bring a rule the Markdown already there
+  breaks, as 0.3.5's MD076 did in every project at once. A rule `rumdl fmt`
+  cannot fix still holds the pull request red.
+- The caller declares nothing extra for any of them: uv, Python, dprint and
+  rumdl come from its `mise.toml`.
 - It sets up mise with `install: false` and `env: false`, the one legitimate use
   ([workflows.md](workflows.md#pair-install-false-with-env-false)).
 - It pushes as the iglootools GitHub App, which the caller passes as two
