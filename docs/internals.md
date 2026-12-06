@@ -195,6 +195,22 @@ The shared command lives in `src/iglootools/`, one package per domain (`build`,
 `common`, `demo`, `docs`, `github`, `githubworkflows`, `mise`, `preflight`,
 `projectsetup`, `python`, `repo`, `shell`, `workspace`), each with a `cli`
 module that is the only place it prints, through the helpers in `cliwiring.py`.
+The layout is flat, so the layers of
+[cli.md › Layers](../guidelines/coding/cli.md#layers) are modules, not packages:
+
+- **Presentation** is each package's `cli` module, the `output` module that
+  words its results, `cliwiring.py` with the helpers every command shares (the
+  consoles, the marks, the GitHub session), and the root app, `cli.py`. Only
+  presentation imports Rich, Typer or an `output` module.
+- **`repo` and `workspace` are composed** from other packages' commands and
+  options (`repo lint` is `checks`'), so they are the only `cli` modules that
+  import another package's; `build`, `checks`, `github` and `projectsetup` have
+  no Typer app of their own.
+- **Everything else is core**: it returns kinds and fields, reports progress as
+  values, and never imports presentation.
+
+The import-linter contracts in `pyproject.toml` and `tests/test_core_imports.py`
+enforce these, run by `mise run lint-boundaries` and the tests.
 Its tests are under `tests/`. How projects install, configure and pin it, and
 how to try a change against one of them before releasing, is in
 [guidelines/project-setup/iglootools-cli.md](../guidelines/project-setup/iglootools-cli.md).

@@ -10,6 +10,7 @@ from typer.core import TyperArgument, TyperCommand, TyperGroup
 
 from iglootools.cliwiring import (
     ensure,
+    github_session,
     invocation,
     say,
     warn,
@@ -23,7 +24,6 @@ from iglootools.common import (
     release as releasing,
     usage,
 )
-from iglootools.github.cli import github_session
 from iglootools.github.client import GitHub, GitHubError, Repository
 from iglootools.github.local import GitStepError
 from iglootools.preflight import requirements

@@ -23,10 +23,12 @@ from iglootools.checks import cli as checks_cli
 from iglootools.cliwiring import (
     FILE_OPTION,
     OUTPUT_OPTION,
+    REPO_OPTION,
     Mark,
     OutputFormat,
     emit,
     ensure,
+    github_session,
     invocation,
     marked,
     say,
@@ -49,7 +51,6 @@ from iglootools.github import (
     settings,
     worktree,
 )
-from iglootools.github.cli import REPO_OPTION, github_session
 from iglootools.github.client import (
     GitHub,
     GitHubError,
