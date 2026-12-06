@@ -7,7 +7,9 @@ from typing import Annotated
 import typer
 
 from iglootools.cliwiring import display_path, invocation, project, say, warn
-from iglootools.docs import clidocs, depgraph as depgraphs, toc as tocs
+from iglootools.docs import clidocs, depgraph as depgraphs, doclint, toc as tocs
+from iglootools.github.client import GitHubError, origin_repository
+from iglootools.github.local import GitStepError, git
 from iglootools.project import Project
 
 app = typer.Typer(
@@ -265,3 +267,115 @@ def cli_reference(
         say(f"Updated {shown}")
     else:
         say(f"{shown} is already up to date.")
+
+
+_DOC_MESSAGES: dict[doclint.DocRule, str] = {
+    doclint.DocRule.REQUIRED_DOC: (
+        "no {subject}, which every project has (layout.md › Write the documents the"
+        " project's shape calls for)"
+    ),
+    doclint.DocRule.TEMPLATE_SECTIONS: (
+        "section {subject!r} is not one of the template's, or not in its order:"
+        " {expected} (documents/)"
+    ),
+    doclint.DocRule.EXCEPTION_SHAPE: (
+        "exception {subject!r} has no {expected!r} (documents/guidelines.md › Hold the"
+        " entry file to rules and links)"
+    ),
+    doclint.DocRule.AGENTS_MD_SIZE: (
+        "AGENTS.md has {subject} lines, more than {expected}: keep it a short map"
+        " (documents/agents-md.md)"
+    ),
+    doclint.DocRule.AGENTS_MD_IMPORT: (
+        "{subject} imports a file into every session; link to it instead"
+        " (documents/agents-md.md)"
+    ),
+    doclint.DocRule.DOC_TRIO: (
+        "{subject} lacks {expected} (documents/domain-architecture-internals.md)"
+    ),
+    doclint.DocRule.ADR_SHAPE: (
+        "{subject!r} lacks {expected} (documents/architecture-decision-record.md)"
+    ),
+    doclint.DocRule.ADR_APPEND_ONLY: (
+        "{subject!r} differs from the default branch's: supersede a decision with a new"
+        " entry rather than edit it (documents/architecture-decision-record.md)"
+    ),
+    doclint.DocRule.RULE_WHY: (
+        "rule {subject!r} gives no **Why:** (documents/guidelines.md › State the rule,"
+        " then why, then the details)"
+    ),
+    doclint.DocRule.BROKEN_LINK: "the link to {subject} leads nowhere",
+    doclint.DocRule.SELF_LINK: (
+        "{subject} links to this repository by URL; use {expected} (layout.md)"
+    ),
+    doclint.DocRule.INVALID_IGNORE: (
+        "the ignore comment for {subject!r} names no documentation rule, or gives no"
+        " reason"
+    ),
+}
+
+
+def format_doc_finding(finding: doclint.DocFinding) -> str:
+    """Return the line reporting *finding*, as `path:line: message [rule]`."""
+    message = _DOC_MESSAGES[finding.rule].format(
+        subject=finding.subject,
+        expected=finding.expected,
+    )
+    return f"{finding.path.as_posix()}:{finding.line}: {message} [{finding.rule}]"
+
+
+def _default_branch_adr(root: Path) -> str | None:
+    """Return the decision log as origin's default branch has it, or None."""
+    try:
+        ref = git(root, "rev-parse", "--abbrev-ref", "origin/HEAD").strip()
+    except GitStepError:
+        ref = "origin/main"
+    try:
+        return git(root, "show", f"{ref}:{doclint.ADR}")
+    except GitStepError:
+        return None
+
+
+@app.command("lint")
+def lint_docs(
+    ctx: typer.Context,
+    *,
+    exclude: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--exclude",
+            metavar="GLOB",
+            help="Leave the Markdown files matching GLOB, relative to the project root,"
+            " unchecked, such as a site's pages (`content/**`). Repeat for several.",
+        ),
+    ] = None,
+) -> None:
+    """
+    Check the project's Markdown against the documentation guidelines.
+
+    The documents every project has; AGENTS.md's, CONTRIBUTING.md's and the guidelines
+    entry file's sections, in the templates' order; the shape of each exception, rule
+    and decision; that domain, architecture and internals link each other; and that
+    every relative link and anchor leads somewhere. A finding is silenced by an HTML
+    comment, <!-- iglootools: ignore=<rule> <reason> -->, on its line or the one above.
+    """
+    root = invocation(ctx).root
+    tracked = git(root, "ls-files").splitlines()
+    try:
+        repository: str | None = origin_repository(root).slug
+    except GitHubError:
+        repository = None
+    docs = doclint.read_docs(
+        root,
+        tracked,
+        is_common=project(ctx).name == doclint.COMMON_PACKAGE,
+        repository=repository,
+        adr_on_default_branch=_default_branch_adr(root),
+        exclude=exclude or [],
+    )
+    findings = doclint.check_docs(docs)
+    for finding in findings:
+        say(format_doc_finding(finding))
+    if findings:
+        raise typer.Exit(1)
+    say(f"✓ {len(docs.files)} Markdown file(s) follow the documentation guidelines.")

@@ -23,7 +23,7 @@ a dependency update did or did not appear. The workflow that regenerates
 ## Extend the shared Renovate presets
 
 Extend the presets in
-[iglootools/common](https://github.com/iglootools/common/tree/main/renovate),
+[iglootools/common](../../renovate),
 pinned to the release tag, and keep in `renovate.json` only what is the
 project's own: its grouping and schedule, its holds, and its own custom
 managers.

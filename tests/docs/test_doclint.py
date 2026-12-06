@@ -1,0 +1,307 @@
+from pathlib import Path
+from textwrap import dedent
+
+from iglootools.docs.doclint import DocRule, Docs, check_docs, read_docs
+
+AGENTS = """\
+    # AGENTS.md
+
+    Demo does one thing.
+
+    ## Commands
+
+    - `mise run preflight-quick` before each commit.
+
+    ## Guidelines
+
+    Read [docs/guidelines.md](docs/guidelines.md).
+
+    ## Where things are
+
+    [CONTRIBUTING.md](CONTRIBUTING.md) indexes every document.
+    """
+
+CONTRIBUTING = """\
+    # Contributing
+
+    ## Getting started
+
+    [Setup](docs/setup-development-environment.md).
+
+    ## Guidelines
+
+    [Guidelines](docs/guidelines.md#rules).
+
+    ## Reference
+
+    [Building](docs/building-and-testing.md).
+    """
+
+GUIDELINES = """\
+    # Project-Specific Guidelines
+
+    ## Exceptions
+
+    ### Keep the timeouts in seconds
+
+    Overrides
+    [general.md › Naming](https://github.com/iglootools/common/blob/main/x.md#naming):
+    the keys are seconds.
+
+    **Why:** they mirror OpenSSH's.
+
+    **Retires when:** a release accepts units.
+
+    ## Rules
+
+    ### Mirror a change to run in sh
+
+    A change to `run` is mirrored in `sh`.
+
+    **Why:** both are the same backup.
+    """
+
+ADR = """\
+    # Architecture Decision Record
+
+    ## ADR-001 — Keep pyright
+
+    **Date:** 2026-11-21 **Status:** Accepted
+
+    ### Context
+
+    Some.
+
+    ### Decision
+
+    Keep it.
+
+    ### Consequences
+
+    None.
+    """
+
+
+def _docs(**files: str | None) -> Docs:
+    """Return a compliant project's Markdown, with *files* replaced or removed."""
+    contents: dict[str, str | None] = {
+        "README.md": "# Demo\n\nSee [CONTRIBUTING.md](CONTRIBUTING.md).\n",
+        "AGENTS.md": AGENTS,
+        "CONTRIBUTING.md": CONTRIBUTING,
+        "docs/guidelines.md": GUIDELINES,
+        "docs/setup-development-environment.md": "# Setup\n",
+        "docs/building-and-testing.md": "# Building and Testing\n",
+    }
+    contents.update(files)
+    present = {name: dedent(text) for name, text in contents.items() if text}
+    return Docs(
+        files={n: t for n, t in present.items() if n.endswith(".md")},
+        tracked=frozenset(present),
+        repository="iglootools/demo",
+    )
+
+
+def _rules(docs: Docs) -> list[DocRule]:
+    return [finding.rule for finding in check_docs(docs)]
+
+
+def test_a_compliant_project_has_no_findings() -> None:
+    assert _rules(_docs()) == []
+
+
+class TestRequired:
+    def test_a_missing_contributing_is_reported(self) -> None:
+        assert DocRule.REQUIRED_DOC in _rules(_docs(**{"CONTRIBUTING.md": None}))
+
+    def test_a_project_that_releases_needs_its_releasing_document(self) -> None:
+        docs = _docs(**{".github/workflows/release.yml": "name: release\n"})
+        assert _rules(docs) == [DocRule.REQUIRED_DOC]
+
+    def test_common_keeps_its_guidelines_elsewhere(self) -> None:
+        docs = _docs(**{"docs/guidelines.md": None})
+        common = Docs(docs.files, docs.tracked, is_common=True)
+        assert DocRule.REQUIRED_DOC not in _rules(common)
+
+
+class TestTemplates:
+    def test_agents_md_out_of_order_is_reported(self) -> None:
+        agents = AGENTS.replace("## Commands", "## Moved").replace(
+            "## Where things are",
+            "## Where things are\n\n    ## Commands",
+        )
+        assert DocRule.TEMPLATE_SECTIONS in _rules(_docs(**{"AGENTS.md": agents}))
+
+    def test_a_long_agents_md_is_reported(self) -> None:
+        agents = AGENTS + "    - a line\n" * 80
+        assert _rules(_docs(**{"AGENTS.md": agents})) == [DocRule.AGENTS_MD_SIZE]
+
+    def test_an_import_is_reported_and_a_path_in_backticks_is_not(self) -> None:
+        agents = AGENTS + "\n    See @docs/usage.md, not `@docs/usage.md`.\n"
+        assert _rules(_docs(**{"AGENTS.md": agents})) == [DocRule.AGENTS_MD_IMPORT]
+
+    def test_contributing_without_guidelines_is_reported(self) -> None:
+        contributing = CONTRIBUTING.replace("## Guidelines", "## Rules to follow")
+        assert _rules(_docs(**{"CONTRIBUTING.md": contributing})) == [
+            DocRule.TEMPLATE_SECTIONS,
+        ]
+
+    def test_an_entry_section_of_its_own_is_reported(self) -> None:
+        guidelines = GUIDELINES.replace("## Rules", "## Rules\n\n    ## Project rules")
+        assert _rules(_docs(**{"docs/guidelines.md": guidelines})) == [
+            DocRule.TEMPLATE_SECTIONS,
+        ]
+
+    def test_an_exception_that_never_says_when_it_retires_is_reported(self) -> None:
+        guidelines = GUIDELINES.replace(
+            "**Retires when:** a release accepts units.",
+            "",
+        )
+        assert _rules(_docs(**{"docs/guidelines.md": guidelines})) == [
+            DocRule.EXCEPTION_SHAPE,
+        ]
+
+
+class TestTrio:
+    def test_documents_that_do_not_link_each_other_are_reported(self) -> None:
+        docs = _docs(
+            **{
+                "docs/domain.md": "# Domain\n\nSee internals.md.\n\n## Glossary\n",
+                "docs/internals.md": "# Internals\n\nSee domain.md.\n\n## Why\n",
+                "docs/architecture.md": "# Architecture\n\nAlone.\n",
+            },
+        )
+        assert _rules(docs).count(DocRule.DOC_TRIO) == 4
+
+    def test_a_domain_that_does_not_end_with_its_glossary_is_reported(self) -> None:
+        docs = _docs(**{"docs/domain.md": "# Domain\n\n## Glossary\n\n## Later\n"})
+        assert _rules(docs) == [DocRule.DOC_TRIO]
+
+
+class TestAdr:
+    def test_a_complete_log_passes(self) -> None:
+        assert _rules(_docs(**{"docs/architecture-decision-record.md": ADR})) == []
+
+    def test_a_skipped_number_and_a_missing_section_are_reported(self) -> None:
+        log = ADR.replace("ADR-001", "ADR-002").replace("### Consequences", "### Then")
+        assert _rules(_docs(**{"docs/architecture-decision-record.md": log})) == [
+            DocRule.ADR_SHAPE,
+            DocRule.ADR_SHAPE,
+        ]
+
+    def test_an_edited_entry_is_reported_but_a_new_status_is_not(self) -> None:
+        docs = _docs(**{"docs/architecture-decision-record.md": ADR})
+        before = dedent(ADR)
+        superseded = Docs(
+            {
+                **docs.files,
+                "docs/architecture-decision-record.md": before.replace(
+                    "Status:** Accepted",
+                    "Status:** Accepted — superseded by ADR-002",
+                ),
+            },
+            docs.tracked,
+            adr_on_default_branch=before,
+        )
+        assert _rules(superseded) == []
+        edited = Docs(
+            {
+                **docs.files,
+                "docs/architecture-decision-record.md": before.replace(
+                    "Keep it.",
+                    "Drop it.",
+                ),
+            },
+            docs.tracked,
+            adr_on_default_branch=before,
+        )
+        assert _rules(edited) == [DocRule.ADR_APPEND_ONLY]
+
+
+class TestRuleWhy:
+    def test_a_rule_without_its_why_is_reported(self) -> None:
+        guidelines = GUIDELINES.replace("**Why:** both are the same backup.", "")
+        assert _rules(_docs(**{"docs/guidelines.md": guidelines})) == [
+            DocRule.RULE_WHY,
+        ]
+
+    def test_a_rationale_and_a_group_heading_need_none(self) -> None:
+        area = """\
+            # CLI
+
+            ## Commands
+
+            ### Name a command by its verb
+
+            Use the verb.
+
+            **Why:** it reads as an instruction.
+
+            ## Rationale
+
+            ### Name a command by its verb
+
+            Longer reasons.
+            """
+        assert _rules(_docs(**{"docs/guidelines/cli.md": area})) == []
+
+    def test_a_comment_silences_a_section_that_is_not_a_rule(self) -> None:
+        area = """\
+            # CLI
+
+            <!-- iglootools: ignore=rule-why it lists the commands, not a rule -->
+            ## Commands
+
+            A table.
+            """
+        assert _rules(_docs(**{"docs/guidelines/cli.md": area})) == []
+
+    def test_a_comment_without_a_reason_is_reported(self) -> None:
+        area = (
+            "# CLI\n\n<!-- iglootools: ignore=rule-why -->\n## Commands\n\nA table.\n"
+        )
+        assert sorted(_rules(_docs(**{"docs/guidelines/cli.md": area}))) == sorted(
+            [DocRule.RULE_WHY, DocRule.INVALID_IGNORE],
+        )
+
+
+class TestLinks:
+    def test_a_link_to_a_missing_file_is_reported(self) -> None:
+        readme = "# Demo\n\nSee [usage](docs/usage.md).\n"
+        assert _rules(_docs(**{"README.md": readme})) == [DocRule.BROKEN_LINK]
+
+    def test_a_link_to_a_missing_heading_is_reported(self) -> None:
+        contributing = CONTRIBUTING.replace("guidelines.md#rules", "guidelines.md#gone")
+        assert _rules(_docs(**{"CONTRIBUTING.md": contributing})) == [
+            DocRule.BROKEN_LINK,
+        ]
+
+    def test_links_in_code_and_to_websites_are_not_checked(self) -> None:
+        readme = (
+            "# Demo\n\n`[x](missing.md)` and [site](https://example.com/missing).\n\n"
+            "```markdown\n[x](missing.md)\n```\n"
+        )
+        assert _rules(_docs(**{"README.md": readme})) == []
+
+    def test_a_link_to_this_repository_by_url_is_reported(self) -> None:
+        setup = "# Setup\n\n[x](https://github.com/iglootools/demo/blob/main/x.md)\n"
+        assert _rules(_docs(**{"docs/setup-development-environment.md": setup})) == [
+            DocRule.SELF_LINK,
+        ]
+
+    def test_an_excluded_page_is_unchecked_but_still_a_target(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        (tmp_path / "content").mkdir()
+        (tmp_path / "content" / "page.md").write_text("[route](/hikes/banff)\n")
+        (tmp_path / "README.md").write_text("[page](content/page.md)\n")
+        docs = read_docs(
+            tmp_path,
+            ["README.md", "content/page.md"],
+            is_common=False,
+            repository=None,
+            adr_on_default_branch=None,
+            exclude=["content/**"],
+        )
+        assert list(docs.files) == ["README.md"]
+        assert [f.rule for f in check_docs(docs) if f.rule is DocRule.BROKEN_LINK] == []

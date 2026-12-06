@@ -322,6 +322,7 @@ def required_tasks(project: Project) -> dict[str, str]:
         "lint-fmt-dprint": "formatting.md",
         "lint-markdown": "formatting.md",
         "lint-setup": "iglootools-cli.md",
+        "lint-docs": "layout.md",
     }
     ci = {"ci-preflight": "mise.md"} if PREFLIGHT_WORKFLOW in project.tracked else {}
     shell = (

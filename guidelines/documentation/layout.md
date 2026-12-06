@@ -23,6 +23,7 @@ particular document holds in its file under `documents/`, listed in the
 - [Keeping it true](#keeping-it-true)
   - [Generate references from the code, and check them](#generate-references-from-the-code-and-check-them)
   - [Give every document longer than two screens a generated table of contents](#give-every-document-longer-than-two-screens-a-generated-table-of-contents)
+  - [Check the documents with `docs lint`](#check-the-documents-with-docs-lint)
   - [Name which document each kind of change updates](#name-which-document-each-kind-of-change-updates)
 <!-- tocstop -->
 
@@ -224,6 +225,42 @@ shorter document is read at a glance, so the list would only repeat it.
   saying why: other prompts an agent loads (common's `agents/*.md` and
   `skills/**`), or pages whose site renders its own table of contents
   (`content/**`).
+
+### Check the documents with `docs lint`
+
+Run [`iglootools docs lint`](../iglootools-usage.md) as a `lint-docs` task in
+`lint`:
+
+```toml
+[tasks.lint-docs]
+description = "Check the Markdown against the documentation guidelines: required documents, sections, links"
+depends = ["lint-toolchain"]
+run = "uv run --no-sync iglootools docs lint"
+```
+
+**Why:** a broken link or a misplaced section fails nothing, so it lasts until
+a reader trips over it; renaming a heading or a document breaks every link to
+it at once, in files nobody opened.
+
+- It checks, each finding naming its rule:
+
+  | Rule | Checks |
+  |---|---|
+  | `required-doc` | the documents every project has: `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, `docs/setup-development-environment.md`, `docs/building-and-testing.md`, the guidelines entry file, and `docs/releasing-and-publishing.md` where a `release.yml` or `publish.yml` releases ([Write the documents the project's shape calls for](#write-the-documents-the-projects-shape-calls-for-one-name-per-role)) |
+  | `template-sections` | `AGENTS.md`'s three sections, `CONTRIBUTING.md`'s Guidelines, and the guidelines entry file's sections, each in its template's order ([documents/agents-md.md](documents/agents-md.md), [documents/guidelines.md](documents/guidelines.md#hold-the-entry-file-to-rules-and-links-in-the-templates-order)) |
+  | `exception-shape` | each exception's `Overrides [...]`, `**Why:**` and `**Retires when:**` or `**Never retires:**` |
+  | `agents-md-size`, `agents-md-import` | `AGENTS.md` under 80 lines, and no `@path` import ([documents/agents-md.md](documents/agents-md.md)) |
+  | `doc-trio` | `domain.md`, `architecture.md` and `internals.md` link each other from their opening, and `domain.md` ends with its glossary ([documents/domain-architecture-internals.md](documents/domain-architecture-internals.md)) |
+  | `adr-shape`, `adr-append-only` | each decision numbered in order, with its date, status, Context, Decision and Consequences, and none on the default branch edited but for its status ([documents/architecture-decision-record.md](documents/architecture-decision-record.md)) |
+  | `rule-why` | each rule of a guidelines file gives its `**Why:**`, a heading with headings under it being a group ([documents/guidelines.md](documents/guidelines.md#state-the-rule-then-why-then-the-details)) |
+  | `broken-link`, `self-link` | every relative link leads to a tracked file and, with an anchor, to one of its headings; and no document but the README links to its own repository by URL ([Split `README.md`, `CONTRIBUTING.md` and `docs/` by reader](#split-readmemd-contributingmd-and-docs-by-reader)) |
+
+- **Leave a site's pages out with `--exclude <glob>`**, with a comment saying
+  why: their links are the site's routes, not files (`content/**`).
+
+- **Silence a finding with an HTML comment** naming the rule and the reason, at
+  the end of its line or alone on the line above:
+  `<!-- iglootools: ignore=rule-why it maps the workflows, not a rule -->`.
 
 ### Name which document each kind of change updates
 

@@ -30,6 +30,7 @@ workflow follows are in [workflows.md](workflows.md).
   - [Verify on the version's own JSON endpoint](#verify-on-the-versions-own-json-endpoint)
 <!-- tocstop -->
 
+<!-- iglootools: ignore=rule-why it maps the workflows the rules below govern -->
 ## The pipeline
 
 | Workflow | Triggered by | Does |

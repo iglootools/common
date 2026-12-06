@@ -131,6 +131,7 @@ run = [
   { task = "lint-shell" },
   { task = "lint-github-actions" },
   { task = "lint-markdown" },
+  { task = "lint-docs" },
   { task = "lint-types" },
   { task = "lint-boundaries" },
   { task = "lint-dead-code" },
@@ -181,6 +182,12 @@ run = "uv run --no-sync iglootools github-workflows lint"
 description = "Lint the Markdown with rumdl (configured in .rumdl.toml; fix what it can with `mise run fmt-rumdl`)"
 depends = ["lint-toolchain"]
 run = "rumdl check ."
+
+# guidelines/documentation/layout.md › Check the documents with docs lint.
+[tasks.lint-docs]
+description = "Check the Markdown against the documentation guidelines: required documents, sections, links"
+depends = ["lint-toolchain"]
+run = "uv run --no-sync iglootools docs lint"
 
 [tasks.lint-types]
 description = "Type-check with pyright"

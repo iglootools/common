@@ -1,10 +1,12 @@
 """
 The comments that silence one finding of an iglootools lint, with the reason why.
 
-The workflow rules and the project setup rules read the same comment, in any file
-whose syntax has `#` comments:
+The workflow rules, the project setup rules and the documentation rules read the same
+comment, after `#` in a file whose syntax has `#` comments, and in an HTML comment in
+Markdown:
 
     name: renovate-mise-lock  # iglootools: ignore=manual-dispatch <reason>
+    <!-- iglootools: ignore=rule-why <reason> -->
 
 A comment at the end of a line covers that line; one alone on its line covers the
 line under it. A comment naming no rule of the lint, or giving no reason, silences
@@ -15,7 +17,10 @@ import re
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 
-_IGNORE = re.compile(r"#\s*iglootools:\s*ignore=(?P<rule>[\w-]+)(?P<reason>.*)$")
+_IGNORE = re.compile(
+    r"(?:#|<!--)\s*iglootools:\s*ignore=(?P<rule>[\w-]+)(?P<reason>.*?)\s*(?:-->)?\s*$",
+)
+_ALONE = ("#", "<!--")
 
 
 @dataclass(frozen=True)
@@ -35,7 +40,7 @@ def find(lines: Sequence[str]) -> list[Ignore]:
             line=number,
             rule=match["rule"],
             reason=match["reason"].strip(),
-            covers=number + 1 if text.lstrip().startswith("#") else number,
+            covers=number + 1 if text.lstrip().startswith(_ALONE) else number,
         )
         for number, text in enumerate(lines, start=1)
         if (match := _IGNORE.search(text)) is not None

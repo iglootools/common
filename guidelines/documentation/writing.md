@@ -202,6 +202,7 @@ Every explanation:
 design. Without it, every contributor re-derives the design from the code, and
 some derive a different one.
 
+<!-- iglootools: ignore=rule-why it describes the kind of document, not a rule -->
 ## Rules
 
 Rules say what a change must respect: the shared guidelines, a project's

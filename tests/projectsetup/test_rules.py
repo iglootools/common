@@ -49,6 +49,7 @@ run = [
   { task = "lint-lock-uv" },
   { task = "lint-setup" },
   { task = "lint-shell" },
+  { task = "lint-docs" },
 ]
 
 [tasks.lint-toolchain]
@@ -111,6 +112,10 @@ run = "rumdl fmt ."
 [tasks.test-unit]
 depends = ["lint-toolchain"]
 run = "uv run --no-sync pytest tests/ -n auto"
+
+[tasks.lint-docs]
+depends = ["lint-toolchain"]
+run = "uv run --no-sync iglootools docs lint"
 
 [tasks.lint-shell]
 depends = ["lint-toolchain"]
