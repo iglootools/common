@@ -51,6 +51,7 @@ run = [
   { task = "lint-shell" },
   { task = "lint-docs" },
   { task = "lint-python" },
+  { task = "lint-commits" },
 ]
 
 [tasks.lint-toolchain]
@@ -121,6 +122,10 @@ run = "uv run --no-sync iglootools python lint"
 [tasks.lint-docs]
 depends = ["lint-toolchain"]
 run = "uv run --no-sync iglootools docs lint"
+
+[tasks.lint-commits]
+depends = ["lint-toolchain"]
+run = "uv run --no-sync iglootools repo lint-commits"
 
 [tasks.lint-shell]
 depends = ["lint-toolchain"]

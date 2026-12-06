@@ -19,6 +19,10 @@ ONE_SCOPE_ONLY: dict[str, str] = {
         "creates the workspace itself; a repository becomes part of one by being"
         " cloned into it"
     ),
+    "lint-commits": (
+        "checks the commits of the branch checked out, before its pull request: a"
+        " workspace has no one branch, and each project's lint task runs it already"
+    ),
     "clone": (
         "clones the organization's repositories into the workspace; a single"
         " repository is cloned with git, before any repo command can run in it"

@@ -5,7 +5,8 @@ Each is the one-repository form of a workspace command, on the same core and opt
 `repo adopt-common` of `workspace adopt-common`, `repo sync` of `workspace sync`, and
 likewise status, renovate, run, prune-branches and github-settings. The workspace
 commands run them on every repository of the organization at once. `merge-when-green`
-has no workspace form: it merges one pull request, then tidies this checkout.
+has no workspace form: it merges one pull request, then tidies this checkout; nor has
+`lint-commits`, which checks the branch checked out.
 """
 
 import dataclasses
@@ -44,6 +45,7 @@ from iglootools.github.client import GitHub, GitHubError, Repository, origin_rep
 from iglootools.github.local import GitStepError
 from iglootools.preflight import requirements
 from iglootools.projectsetup import cli as setup_cli
+from iglootools.repo import commitlint
 from iglootools.workspace import (
     cli as workspace_cli,
     clone,
@@ -229,6 +231,112 @@ def lint_setup_cmd(ctx: typer.Context) -> None:
     if findings:
         raise typer.Exit(1)
     say(marked(Mark.OK, "The project follows the project-setup guidelines."))
+
+
+SHORT_SHA = 12
+"""How many characters of a commit's hash name it in a finding."""
+
+_COMMIT_MESSAGES = {
+    commitlint.CommitRule.CONVENTIONAL_COMMIT: (
+        "is no Conventional Commit: start it with a type git.md lists, as in"
+        " `feat: ...` or `fix(scope): ...`"
+    ),
+    commitlint.CommitRule.UNFOLDED_FIXUP: (
+        "is a fixup left unfolded: fold it into the commit it corrects"
+        " (`git rebase -i --autosquash`)"
+    ),
+    commitlint.CommitRule.DOCS_PUBLISHED: (
+        "changes what the project publishes to its users as `docs:`, which releases"
+        " nothing: type it `feat:` for new content or `fix:` for a correction"
+    ),
+    commitlint.CommitRule.BREAKING_BEFORE_1: (
+        "marks itself breaking before 1.0.0: drop the `!` and the `BREAKING CHANGE:`"
+        " footer, and say what broke in the body"
+    ),
+}
+
+
+def format_commit_finding(finding: commitlint.CommitFinding) -> str:
+    """Return the line reporting *finding*, as `sha: subject message [rule]`."""
+    return (
+        f"{finding.sha[:SHORT_SHA]}: {finding.subject!r}"
+        f" {_COMMIT_MESSAGES[finding.rule]} [{finding.rule}]"
+    )
+
+
+def _base(root: Path, base: str | None) -> str | None:
+    """Return where the branch left *base*, by default origin's default branch."""
+    if base is None:
+        try:
+            base = local.git(root, "rev-parse", "--abbrev-ref", "origin/HEAD").strip()
+        except GitStepError:
+            base = "origin/main"
+    try:
+        return local.git(root, "merge-base", base, "HEAD").strip()
+    except GitStepError:
+        return None
+
+
+@app.command("lint-commits")
+def lint_commits_cmd(
+    ctx: typer.Context,
+    *,
+    base: Annotated[
+        str | None,
+        typer.Option(
+            "--base",
+            metavar="REF",
+            help="Check the commits since the branch left REF, by default origin's"
+            " default branch.",
+        ),
+    ] = None,
+    published: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--published",
+            metavar="GLOB",
+            help="Treat the files matching GLOB, relative to the project root, as what"
+            " the project publishes to its users, such as a website's pages"
+            " (`content/**`): a `docs:` commit changing one fails. Repeat for several.",
+        ),
+    ] = None,
+) -> None:
+    """
+    Fail when a commit of the branch breaks a rule of git.md for its message.
+
+    Reads the commits since the branch left the default branch, merges left out: each
+    subject must be a Conventional Commit of a type git.md lists, no fixup may be left
+    unfolded, before the project releases 1.0.0 no commit may mark itself breaking, and
+    no `docs:` commit may change a file --published names.
+    Passes with a note when the base is not in the checkout, as in a shallow clone.
+    Runs offline, as the `lint-commits` task it is named after does in `lint`.
+    """
+    ensure(ctx, (requirements.GIT,))
+    root = invocation(ctx).root
+    start = _base(root, base)
+    if start is None:
+        say(f"No {base or 'origin/HEAD'} in this checkout, so no commits to check.")
+        return
+    log = local.git(
+        root,
+        "log",
+        "--no-merges",
+        "--name-only",
+        f"--format={commitlint.LOG_FORMAT}",
+        f"{start}..HEAD",
+    )
+    commits = commitlint.parse_log(log)
+    tags = local.git(root, "tag", "--merged", "HEAD").split()
+    findings = commitlint.check_commits(
+        commits,
+        stable=commitlint.is_stable(tags),
+        published=published or [],
+    )
+    for finding in findings:
+        say(format_commit_finding(finding))
+    if findings:
+        raise typer.Exit(1)
+    say(marked(Mark.OK, f"{len(commits)} commit(s) follow the git guidelines."))
 
 
 def _this_repository(ctx: typer.Context) -> tuple[GitHub, OrganizationRepository, Path]:

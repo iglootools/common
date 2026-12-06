@@ -48,6 +48,7 @@ script in the project.
 | `iglootools python verify-version` | Fail if a built wheel carries the dynamic-versioning fallback version. |
 | `iglootools repo adopt-common [<version>]` | Move every pin on iglootools/common to a release, through a pull request. |
 | `iglootools repo github-settings` | Apply the GitHub settings every iglootools repository shares, to this one. |
+| `iglootools repo lint-commits` | Fail when a commit of the branch breaks a rule of git.md for its message. |
 | `iglootools repo lint-common-pins` | Fail when the project's pins on iglootools/common disagree or adopt would miss one. |
 | `iglootools repo lint-setup` | Fail when the project's own files break a rule of the project-setup guidelines. |
 | `iglootools repo merge-when-green <pr>` | Merge a pull request once every check has passed, then delete its branch. |

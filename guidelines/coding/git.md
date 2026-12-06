@@ -14,7 +14,9 @@ final change, not as a record of how the author got there.
 - [Fold rework into the commit it corrects](#fold-rework-into-the-commit-it-corrects)
 - [Merge with a merge commit, not a squash merge or a rebase merge](#merge-with-a-merge-commit-not-a-squash-merge-or-a-rebase-merge)
 - [Write the subject as a Conventional Commit, and the body as the why](#write-the-subject-as-a-conventional-commit-and-the-body-as-the-why)
+- [Type a change users read as `feat:` or `fix:`, never `docs:`](#type-a-change-users-read-as-feat-or-fix-never-docs)
 - [Mark no commit as breaking before 1.0.0](#mark-no-commit-as-breaking-before-100)
+- [Check the messages with `lint-commits`](#check-the-messages-with-lint-commits)
 - [Rebase and clean up before asking for review](#rebase-and-clean-up-before-asking-for-review)
 - [Work in the mode the person names](#work-in-the-mode-the-person-names)
   - [Exploratory: iterate in small steps, and publish only when asked](#exploratory-iterate-in-small-steps-and-publish-only-when-asked)
@@ -168,7 +170,8 @@ when the branch is already up to date. See
 
 The subject starts with a
 [Conventional Commits](https://www.conventionalcommits.org/) type (`feat:`,
-`fix:`, `refactor:`, `perf:`, `test:`, `docs:`, `build:`, `ci:`, `chore:`) and
+`fix:`, `refactor:`, `style:`, `perf:`, `test:`, `docs:`, `build:`, `ci:`,
+`chore:`, `revert:`) and
 says what the commit does, in the imperative. The body explains *why*, as
 [code comments](general.md#comment-why-never-what) do: the rejected
 alternative, the constraint that forced the approach, the command behind a
@@ -181,6 +184,25 @@ bump
 
 - The message describes the commit as it finally is: when a fold changes what a
   commit does, update the message too.
+
+## Type a change users read as `feat:` or `fix:`, never `docs:`
+
+`docs:` is for the documents about the project: its README, its guidelines, its
+`docs/`, its comments. Where documents are what the project ships to its users,
+such as the pages of a website, a change to them is a change to the product:
+`feat:` for new content, `fix:` for a correction, as for code. The same holds
+for any change a user sees, whatever file carries it.
+
+**Why:** the release workflow cuts a release for a `feat:` or a `fix:`, and
+none for a `docs:`. Typed `docs:`, a corrected date or a new page stays
+unpublished until some later commit happens to release it, and the release notes
+leave it out.
+
+- Such a project names the files users read with `--published` on its
+  [`lint-commits` task](#check-the-messages-with-lint-commits), which then fails
+  a `docs:` commit that changes one.
+- A commit changing both the published files and the project's own documents is
+  typed by the published change: `fix(content): ...`.
 
 ## Mark no commit as breaking before 1.0.0
 
@@ -201,6 +223,39 @@ stable an interface nobody decided was.
   to say what a user must change.
 - How a Python package releases 1.0.0 by hand is in
   [pypi-publishing.md](../project-setup/pypi-publishing.md#pick-the-bump-by-hand-when-the-commits-undersell-the-change).
+
+## Check the messages with `lint-commits`
+
+Run [`iglootools repo lint-commits`](../iglootools-usage.md) as a
+`lint-commits` task in `lint`:
+
+```toml
+[tasks.lint-commits]
+description = "Check the branch's commit messages against the git guidelines"
+depends = ["lint-toolchain"]
+run = "uv run --no-sync iglootools repo lint-commits"
+```
+
+**Why:** a message is the one part of a commit no other lint reads, and the
+release workflow trusts it: a subject it cannot parse leaves the change out of
+the bump, and a `!` before 1.0.0 releases 1.0.0.
+
+- It reads the commits since the branch left origin's default branch (`--base`
+  names another), merges left out, each finding naming its rule:
+
+  | Rule | Checks |
+  |---|---|
+  | `conventional-commit` | [The subject is a Conventional Commit](#write-the-subject-as-a-conventional-commit-and-the-body-as-the-why) of a type listed there |
+  | `unfolded-fixup` | [No `fixup!`, `squash!` or `amend!` commit is left](#rebase-and-clean-up-before-asking-for-review) |
+  | `docs-published` | [No `docs:` commit changes a file users read](#type-a-change-users-read-as-feat-or-fix-never-docs), as named by `--published GLOB` (repeat for several) |
+  | `breaking-before-1` | [No `!` or `BREAKING CHANGE:` footer](#mark-no-commit-as-breaking-before-100) while no release tag reached is 1.0.0 or later |
+
+- A project that publishes documents to its users gives their globs in the task,
+  relative to the root:
+  `run = "uv run --no-sync iglootools repo lint-commits --published 'content/**'"`.
+
+- On the default branch, and in a shallow clone that lacks the base, it has
+  nothing to check and passes.
 
 ## Rebase and clean up before asking for review
 

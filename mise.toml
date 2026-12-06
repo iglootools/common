@@ -144,6 +144,7 @@ run = [
   { task = "lint-usage-table" },
   { task = "lint-renovate" },
   { task = "lint-setup" },
+  { task = "lint-commits" },
 ]
 
 # guidelines/project-setup/formatting.md › Gate formatting with lint-fmt and lint-markdown.
@@ -253,6 +254,12 @@ run = "uv run --no-sync iglootools common usage-table --check"
 description = "Check the project's files against the project-setup guidelines"
 depends = ["lint-toolchain"]
 run = "uv run --no-sync iglootools repo lint-setup"
+
+# guidelines/coding/git.md › Check the messages with lint-commits.
+[tasks.lint-commits]
+description = "Check the branch's commit messages against the git guidelines"
+depends = ["lint-toolchain"]
+run = "uv run --no-sync iglootools repo lint-commits"
 
 [tasks.lint-renovate]
 description = "Validate the Renovate config and presets with Renovate's validator, strictly"
