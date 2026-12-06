@@ -224,6 +224,7 @@ class TestMiseTasks:
         assert "# keep me\n[tasks.install]" in spliced
         assert "the old lint" not in spliced
         assert "lint-toolchain" not in spliced
+        assert "[tasks.lint-fmt]" in spliced  # generated: two formatters
         assert spliced.count("[tasks.lint]") == 1
         assert misetasks.splice(spliced, block, names) == spliced
 
