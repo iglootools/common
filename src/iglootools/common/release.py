@@ -40,7 +40,7 @@ class VersionFieldError(ValueError):
 
     def __init__(self) -> None:
         """Build the error; it has no fields."""
-        super().__init__("plugin.json has no version field")
+        super().__init__("no-version-field")
 
 
 class WrongRepositoryError(ValueError):
@@ -48,7 +48,7 @@ class WrongRepositoryError(ValueError):
 
     def __init__(self, repository: Repository) -> None:
         """Build the error from the repository the release was started in."""
-        super().__init__(f"releases are cut in {COMMON.slug}, not {repository.slug}")
+        super().__init__(repository.slug)
         self.repository = repository
 
 
@@ -57,7 +57,7 @@ class TagMismatchError(RuntimeError):
 
     def __init__(self, plain_tag: str, plugin_tag: str) -> None:
         """Build the error from the two tags' names."""
-        super().__init__(f"{plain_tag} and {plugin_tag} name different commits")
+        super().__init__(plain_tag, plugin_tag)
         self.plain_tag = plain_tag
         self.plugin_tag = plugin_tag
 

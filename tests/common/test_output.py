@@ -32,6 +32,13 @@ def test_a_failure_is_followed_by_the_notes_its_error_carries() -> None:
     )
 
 
+def test_a_tag_mismatch_names_both_tags() -> None:
+    error = release.TagMismatchError("v1.33.0", "iglootools--v1.33.0")
+    worded = output.format_release_failure(error)
+    assert "v1.33.0" in worded
+    assert "iglootools--v1.33.0" in worded
+
+
 def test_an_interruption_says_to_run_again() -> None:
     outcome = Outcome(Result.REFUSED, OutcomeKind.INTERRUPTED, error=CancelledError())
     assert output.format_adopt_outcome(outcome) == "interrupted; run again to resume"

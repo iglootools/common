@@ -13,6 +13,7 @@ from iglootools.github.client import GitHubError
 from iglootools.github.local import GitStepError
 from iglootools.github.output import (
     format_decision_reason,
+    format_git_step_error,
     format_pruned_done,
     format_pruned_problems,
     format_worktree_prune_done,
@@ -81,7 +82,7 @@ def format_status_problem(problem: StatusProblem) -> str:
         case GitHubError():
             return problem.detail
         case GitStepError():
-            return str(problem)
+            return format_git_step_error(problem)
         case CloneFailure():
             return format_clone_failure(problem)
 
@@ -124,7 +125,7 @@ def format_sync_failure(failure: SyncFailure) -> str:
         case SyncProblem():
             return _format_sync_problem(failure)
         case GitStepError():
-            return str(failure)
+            return format_git_step_error(failure)
         case GitHubError():
             return failure.detail
         case CloneFailure():

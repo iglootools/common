@@ -9,7 +9,7 @@ import tomllib
 
 from iglootools.github.client import GitHubError
 from iglootools.github.events import Branched, Opened, Pushed
-from iglootools.github.local import GitStepError
+from iglootools.github.local import GitStepError, GitStepFailureKind
 from iglootools.github.merge import (
     Action,
     Outcome,
@@ -54,6 +54,20 @@ def _format_project_error(error: ProjectError) -> str:
         case ProjectErrorKind.INVALID_SETTING:
             return (
                 f"{error.path}: {error.setting} in [tool.iglootools] has the wrong type"
+            )
+
+
+def format_git_step_error(error: GitStepError) -> str:
+    """Return what a failed git step did, or why it stopped."""
+    match error.kind:
+        case GitStepFailureKind.COMMAND_FAILED:
+            return f"{' '.join(error.command)}: {error.output}"
+        case GitStepFailureKind.SWITCHED_BRANCH:
+            return (
+                f"the checkout left {error.branch} for"
+                f" {error.current or 'a detached HEAD'} before the commit, so nothing"
+                " was committed or pushed; the changes meant for"
+                f" {error.branch} are uncommitted there"
             )
 
 
@@ -228,7 +242,7 @@ def format_merge_preview(found: Preview) -> list[str]:
 def format_fast_forward(base: str, result: FastForward | GitStepError) -> str:
     """Return what fast-forwarding *base* after a merge did, as a clause."""
     if isinstance(result, GitStepError):
-        return f"{base} not fast-forwarded: {result}"
+        return f"{base} not fast-forwarded: {format_git_step_error(result)}"
     match result.action:
         case FastForwardAction.UP_TO_DATE:
             return f"{base} already up to date"
