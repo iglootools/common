@@ -24,11 +24,13 @@ PULL = merge.PullRequest(
 )
 
 
-def test_a_failure_is_followed_by_the_notes_its_error_carries() -> None:
-    error = GitHubError(GitHubErrorKind.REQUEST_FAILED, "push failed")
-    error.add_note("The worktree is kept at /tmp/w.")
+def test_a_failure_in_a_kept_worktree_says_where_it_is() -> None:
+    error = adopt.KeptWorktreeError(
+        Path("/work/w"),
+        GitHubError(GitHubErrorKind.REQUEST_FAILED, "push failed"),
+    )
     assert output.format_adopt_failure(error) == (
-        "push failed The worktree is kept at /tmp/w."
+        "push failed The worktree is kept at /work/w."
     )
 
 

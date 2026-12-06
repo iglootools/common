@@ -213,8 +213,28 @@ class OutcomeKind(StrEnum):
     FAILED = "failed"
 
 
-type AdoptFailure = GitHubError | local.GitStepError | CancelledError
-"""An error that ended one project's adopt, kept with its kind, fields and notes."""
+class KeptWorktreeError(RuntimeError):
+    """
+    A step failed in the adopt's worktree, which was kept at *path* to inspect.
+
+    *error* is the step's failure, also this error's cause.
+    """
+
+    def __init__(
+        self,
+        path: Path,
+        error: GitHubError | local.GitStepError | CancelledError,
+    ) -> None:
+        """Build the error from the kept worktree's path and the step's failure."""
+        super().__init__(path)
+        self.path = path
+        self.error = error
+
+
+type AdoptFailure = (
+    GitHubError | local.GitStepError | CancelledError | KeptWorktreeError
+)
+"""An error that ended one project's adopt, kept with its kind and fields."""
 
 
 @dataclass(frozen=True)
@@ -377,8 +397,8 @@ def adopt(
     the release is merged or already in place. A pull request for the release that was
     closed without merging is refused, since someone closed it on purpose. *push_guard*
     serialises pushes when several projects run at once. Raises GitStepError when a git
-    or uv step fails, GitHubError when GitHub does; with *keep_worktree*, an error
-    raised in the worktree carries a note saying where it was kept.
+    or uv step fails, GitHubError when GitHub does; with *keep_worktree*, a failure in
+    the worktree is raised as a KeptWorktreeError saying where it was kept.
     """
     branch = branch_name(version)
     state, number = prune.latest_pull(github, repository, branch)
@@ -421,7 +441,12 @@ def adopt(
         run=run,
         make_dir_fn=make_dir_fn,
     ) as work:
-        stopped = _push_change(work, change, run=run)
+        stopped = _push_change_keeping(
+            work,
+            change,
+            keep=workplace.keep_worktree,
+            run=run,
+        )
     if stopped is not None:
         return stopped
     number = pulls.open_pull(
@@ -458,6 +483,22 @@ class _Change:
     branch: str
     report: Report
     push_guard: AbstractContextManager[object]
+
+
+def _push_change_keeping(
+    work: Path,
+    change: _Change,
+    *,
+    keep: bool,
+    run: Run,
+) -> Outcome | None:
+    """Push the change from *work*; when *keep*, a failure says the worktree stays."""
+    try:
+        return _push_change(work, change, run=run)
+    except (GitHubError, local.GitStepError, CancelledError) as error:
+        if keep:
+            raise KeptWorktreeError(work, error) from error
+        raise
 
 
 def _push_change(work: Path, change: _Change, *, run: Run) -> Outcome | None:

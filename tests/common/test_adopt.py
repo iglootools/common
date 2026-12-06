@@ -336,12 +336,12 @@ class TestInWorktree:
                 worktree_dir=work,
             )
         assert ["git", "worktree", "remove", "--force", str(work)] in tools.commands
-        assert not getattr(raised.value, "__notes__", [])
+        assert not isinstance(raised.value, adopt.KeptWorktreeError)
 
     def test_a_failure_keeps_the_worktree_when_asked(self, tmp_path: Path) -> None:
         root, work = self._checkout_and_worktree(tmp_path)
         tools = FakeTools(hijacked="chore/nuxt")
-        with pytest.raises(GitStepError) as raised:
+        with pytest.raises(adopt.KeptWorktreeError) as raised:
             _adopt(
                 root,
                 FakeGitHub(),
@@ -351,7 +351,9 @@ class TestInWorktree:
                 worktree_dir=work,
             )
         assert not [c for c in tools.commands if c[:3] == ["git", "worktree", "remove"]]
-        assert raised.value.__notes__ == [f"The worktree is kept at {work}."]
+        assert raised.value.path == work
+        assert isinstance(raised.value.error, GitStepError)
+        assert raised.value.__cause__ is raised.value.error
 
     def test_an_open_pull_request_is_resumed_without_a_worktree(
         self,

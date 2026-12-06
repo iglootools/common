@@ -40,8 +40,8 @@ def temporary_worktree(
     Check *start* out, detached, in a new worktree of *root*, and remove it on exit.
 
     The directory is named iglootools-<name>-<random>. When the body raises and
-    *keep_on_failure* is set, the worktree stays, and the error carries a note saying
-    where. Raises GitStepError when git cannot add the worktree.
+    *keep_on_failure* is set, the worktree stays, for the caller to say where. Raises
+    GitStepError when git cannot add the worktree.
     """
     path = make_dir_fn(f"iglootools-{name}-")
     try:
@@ -51,10 +51,8 @@ def temporary_worktree(
         raise
     try:
         yield path
-    except BaseException as error:
-        if keep_on_failure:
-            error.add_note(f"The worktree is kept at {path}.")
-        else:
+    except BaseException:
+        if not keep_on_failure:
             remove(root, path, run=run)
         raise
     remove(root, path, run=run)

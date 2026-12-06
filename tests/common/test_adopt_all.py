@@ -19,6 +19,7 @@ from iglootools.common.adopt_all import (
 from iglootools.github.client import GitHub, GitHubError, GitHubErrorKind, Repository
 from iglootools.github.events import Opened
 from iglootools.workspace.clone import CloneFailure, CloneFailureKind
+from iglootools.workspace.parallel import CancelledError
 from iglootools.workspace.repositories import OrganizationRepository
 from tests.conftest import UnexpectedCallError
 
@@ -283,3 +284,29 @@ def test_an_interrupted_run_stops_each_project_at_its_next_sleep() -> None:
         stop=stop,
     )
     assert {o.kind for o in outcomes.values()} == {adopt.OutcomeKind.INTERRUPTED}
+
+
+def test_an_interruption_in_a_kept_worktree_is_still_an_interruption() -> None:
+    stop = threading.Event()
+    stop.set()
+
+    def adopt_one(
+        _project: Project,
+        _report: adopt.Report,
+        sleep: Callable[[float], None],
+        _push_guard: AbstractContextManager[object],
+    ) -> adopt.Outcome:
+        try:
+            sleep(60)
+        except CancelledError as error:
+            raise adopt.KeptWorktreeError(Path("/work/w"), error) from error
+        return adopt.Outcome(adopt.Result.MERGED, adopt.OutcomeKind.MERGE_ENDED)
+
+    outcomes = adopt_all.run_all(
+        PROJECTS,
+        adopt_one,
+        report=lambda _n, _e: None,
+        stop=stop,
+    )
+    assert {o.kind for o in outcomes.values()} == {adopt.OutcomeKind.INTERRUPTED}
+    assert all(isinstance(o.error, adopt.KeptWorktreeError) for o in outcomes.values())

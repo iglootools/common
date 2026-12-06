@@ -282,6 +282,14 @@ def run_all(
                 adopt.OutcomeKind.FAILED,
                 error=error,
             )
+        except adopt.KeptWorktreeError as error:
+            return adopt.Outcome(
+                adopt.Result.REFUSED,
+                adopt.OutcomeKind.INTERRUPTED
+                if isinstance(error.error, parallel.CancelledError)
+                else adopt.OutcomeKind.FAILED,
+                error=error,
+            )
 
     outcomes = parallel.each_interruptible(projects, work, stop=stop)
     return {
