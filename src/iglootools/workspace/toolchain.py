@@ -27,7 +27,7 @@ from typing import cast
 
 from iglootools.common import pins
 from iglootools.github import contents
-from iglootools.github.client import GitHub, Run
+from iglootools.github.client import GitHub, GitHubError, Run
 
 MISE_CONFIG = "mise.toml"
 PYPROJECT = "pyproject.toml"
@@ -262,56 +262,139 @@ def render_pyproject(toolchain: Toolchain) -> str:
         """)
 
 
+class SetupStepKind(StrEnum):
+    """What setting the workspace up does: write a file, or install iglootools."""
+
+    CREATE = "create"
+    WRITE = "write"
+    INSTALL = "install"
+
+
+@dataclass(frozen=True)
+class SetupStep:
+    """
+    One step of setting the workspace up, with the fields its kind uses.
+
+    A CREATE makes the directory *name*; a WRITE writes *text* to the file *name*; an
+    INSTALL trusts the workspace's mise.toml and installs iglootools *version* with
+    uv, on Python *python*.
+    """
+
+    kind: SetupStepKind
+    name: str = ""
+    text: str = ""
+    version: str = ""
+    python: str = ""
+
+
+@dataclass(frozen=True)
+class SetupFailure:
+    """A command setting the workspace up failed: *command*, and what it printed."""
+
+    command: tuple[str, ...]
+    output: str
+
+
+type SetupProblem = SetupFailure | GitHubError | ToolchainError
+"""What kept the workspace from being set up: a failed command, or no toolchain."""
+
+
 @dataclass(frozen=True)
 class SetupResult:
-    """What setting the workspace up did, or would do; and what failed, if anything."""
-
-    done: list[str] = field(default_factory=list[str])
-    problems: list[str] = field(default_factory=list[str])
-
-
-def set_up(
-    workspace: Path,
-    toolchain: Toolchain,
-    *,
-    dry_run: bool,
-    run: Run,
-) -> SetupResult:
     """
-    Write the workspace's two files for *toolchain* where they differ, then install.
+    What setting the workspace up did, or would do; and what failed, if anything.
 
-    Trusts the `mise.toml` it writes, and runs `uv sync` through mise, which locks and
-    installs the command, whenever a file changed or nothing is installed yet. A dry
-    run writes nothing and says what it would do. *run* is given the environment the
-    command should see, not this process's.
+    *done* holds the steps carried out, or in a dry run, the steps of the plan.
+    """
+
+    done: list[SetupStep] = field(default_factory=list[SetupStep])
+    problems: list[SetupProblem] = field(default_factory=list[SetupProblem])
+
+
+@dataclass(frozen=True)
+class SetupState:
+    """The workspace's two files as they are, None if missing, and whether installed."""
+
+    texts: dict[str, str | None]
+    installed: bool
+
+
+def read_setup_state(workspace: Path) -> SetupState:
+    """Read the workspace's two files and whether uv installed it, changing nothing."""
+    return SetupState(
+        texts={name: _read(workspace / name) for name in (MISE_CONFIG, PYPROJECT)},
+        installed=(workspace / "uv.lock").is_file() and (workspace / ".venv").is_dir(),
+    )
+
+
+def plan_set_up(state: SetupState, toolchain: Toolchain) -> list[SetupStep]:
+    """
+    Decide which of the workspace's two files to write for *toolchain*, and to install.
+
+    Installs whenever a file changes or nothing is installed yet, and does nothing
+    once both files match and the workspace is installed.
     """
     wanted = {
         MISE_CONFIG: render_mise_config(toolchain),
         PYPROJECT: render_pyproject(toolchain),
     }
-    stale = [name for name, text in wanted.items() if _read(workspace / name) != text]
-    installed = (workspace / "uv.lock").is_file() and (workspace / ".venv").is_dir()
-    if not stale and installed:
-        return SetupResult()
-    written = [f"{'would write' if dry_run else 'wrote'} {name}" for name in stale]
-    if dry_run:
-        return SetupResult(
-            [*written, f"would install iglootools {toolchain.version} with uv"],
-        )
-    for name in stale:
-        (workspace / name).write_text(wanted[name], encoding="utf-8")
+    writes = [
+        SetupStep(SetupStepKind.WRITE, name=name, text=text)
+        for name, text in wanted.items()
+        if state.texts.get(name) != text
+    ]
+    if not writes and state.installed:
+        return []
+    return [
+        *writes,
+        SetupStep(
+            SetupStepKind.INSTALL,
+            version=toolchain.version,
+            python=toolchain.python,
+        ),
+    ]
+
+
+def set_up(workspace: Path, steps: Sequence[SetupStep], *, run: Run) -> SetupResult:
+    """
+    Carry out *steps* in *workspace*, in turn, and return those done and any failure.
+
+    An install trusts the `mise.toml` written, and runs `uv sync` through mise, which
+    locks and installs the command; a failed command stops it, as a problem. *run* is
+    given the environment the command should see, not this process's.
+    """
+    for index, step in enumerate(steps):
+        failure = _carry_out(workspace, step, run=run)
+        if failure is not None:
+            return SetupResult(list(steps[:index]), [failure])
+    return SetupResult(list(steps))
+
+
+def _carry_out(workspace: Path, step: SetupStep, *, run: Run) -> SetupFailure | None:
+    match step.kind:
+        case SetupStepKind.CREATE:
+            (workspace / step.name).mkdir(exist_ok=True)
+            return None
+        case SetupStepKind.WRITE:
+            (workspace / step.name).write_text(step.text, encoding="utf-8")
+            return None
+        case SetupStepKind.INSTALL:
+            return _install(workspace, step, run=run)
+
+
+def _install(workspace: Path, step: SetupStep, *, run: Run) -> SetupFailure | None:
     commands = [
         ["mise", "trust", "--quiet", str(workspace / MISE_CONFIG)],
-        ["mise", "exec", "--", "uv", "sync", "--python", toolchain.python],
+        ["mise", "exec", "--", "uv", "sync", "--python", step.python],
     ]
     for command in commands:
         result = run(command, workspace)
         if result.returncode != 0:
-            reason = (result.stderr or result.stdout).strip()
-            return SetupResult(written, [f"`{' '.join(command)}` failed: {reason}"])
-    return SetupResult(
-        [*written, f"installed iglootools {toolchain.version} with uv"],
-    )
+            return SetupFailure(
+                tuple(command),
+                (result.stderr or result.stdout).strip(),
+            )
+    return None
 
 
 def _read(path: Path) -> str | None:

@@ -239,18 +239,24 @@ def init_cmd(
         )
         raise typer.Exit(2)
     ensure(ctx, requirements.GITHUB)
-    marker = root / SENTINEL
-    created = (
+    marker = (
         []
-        if marker.is_dir()
-        else [f"{'would create' if dry_run else 'created'} {SENTINEL}/"]
+        if (root / SENTINEL).is_dir()
+        else [toolchain.SetupStep(toolchain.SetupStepKind.CREATE, name=SENTINEL)]
     )
-    if created and not dry_run:
-        marker.mkdir()
+    created = (
+        marker
+        if dry_run
+        else toolchain.set_up(
+            root,
+            marker,
+            run=run.captured(run.child_environment(os.environ)),
+        ).done
+    )
     setup = _set_up_workspace(root, github_client(ctx), version=None, dry_run=dry_run)
     _print_setup(
         toolchain.SetupResult([*created, *setup.done], setup.problems),
-        "[dry-run] " if dry_run else "",
+        dry_run=dry_run,
     )
     if setup.problems:
         raise typer.Exit(1)
@@ -458,22 +464,22 @@ def _set_up_workspace(
                 if version is None
                 else toolchain.at_release(github, version)
             )
-        except GitHubError as error:
-            return toolchain.SetupResult(problems=[error.detail])
-        except toolchain.ToolchainError as error:
-            return toolchain.SetupResult(problems=[_describe_toolchain_error(error)])
+        except (GitHubError, toolchain.ToolchainError) as error:
+            return toolchain.SetupResult(problems=[error])
+        steps = toolchain.plan_set_up(toolchain.read_setup_state(workspace), found)
+        if dry_run:
+            return toolchain.SetupResult(steps)
         return toolchain.set_up(
             workspace,
-            found,
-            dry_run=dry_run,
+            steps,
             run=run.captured(run.child_environment(os.environ)),
         )
 
 
 def _print_setup(
     setup: toolchain.SetupResult,
-    label: str,
     *,
+    dry_run: bool,
     verbose: bool = True,
 ) -> None:
     """
@@ -483,21 +489,17 @@ def _print_setup(
     """
     done = setup.done if verbose else []
     if done or setup.problems:
-        say(f"{label}workspace:")
-        for line in done:
-            say(marked(Mark.OK, line, indent=1))
+        say(f"{'[dry-run] ' if dry_run else ''}workspace:")
+        for step in done:
+            say(
+                marked(
+                    Mark.OK,
+                    output.format_setup_step(step, dry_run=dry_run),
+                    indent=1,
+                ),
+            )
         for problem in setup.problems:
-            warn(marked(Mark.FAILED, problem, indent=1))
-
-
-def _describe_toolchain_error(error: toolchain.ToolchainError) -> str:
-    match error.kind:
-        case toolchain.ToolchainErrorKind.NO_RELEASE:
-            return "iglootools/common has no release for the workspace to use"
-        case toolchain.ToolchainErrorKind.NO_FILE:
-            return f"iglootools/common {error.tag} has no {', '.join(error.missing)}"
-        case toolchain.ToolchainErrorKind.MISSING_PIN:
-            return f"iglootools/common {error.tag} lacks {', '.join(error.missing)}"
+            warn(marked(Mark.FAILED, output.format_setup_problem(problem), indent=1))
 
 
 def bring_plugins_up_to_date(
@@ -543,7 +545,7 @@ def print_sync(
     *verbose*; otherwise the summary says that --verbose lists them.
     """
     label = "[dry-run] " if dry_run else ""
-    _print_setup(setup, label, verbose=verbose)
+    _print_setup(setup, dry_run=dry_run, verbose=verbose)
     clone_problems = [
         f"{r.name}: {output.format_clone_failure(r.failure)}"
         for r in cloned
@@ -578,7 +580,7 @@ def print_sync(
         for problem in problems:
             warn(marked(Mark.FAILED, problem, indent=1))
     everything = [
-        *setup.problems,
+        *map(output.format_setup_problem, setup.problems),
         *clone_problems,
         *plugin_problems,
         *(problem for _, _, problems in blocks for problem in problems),
@@ -1560,7 +1562,7 @@ def adopt_common_cmd(
         version=version,
         dry_run=dry_run,
     )
-    _print_setup(setup, "[dry-run] " if dry_run else "")
+    _print_setup(setup, dry_run=dry_run)
     if not projects_ok or setup.problems:
         raise typer.Exit(1)
 

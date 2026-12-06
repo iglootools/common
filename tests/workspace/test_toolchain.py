@@ -11,7 +11,9 @@ import pytest
 from iglootools.github.client import GitHub
 from iglootools.workspace import toolchain
 from iglootools.workspace.toolchain import (
+    SetupFailure,
     SetupResult,
+    SetupStepKind,
     Toolchain,
     ToolchainError,
     ToolchainErrorKind,
@@ -170,55 +172,74 @@ class FakeTools:
         return subprocess.CompletedProcess(command, 0, "", "")
 
 
+def _set_up(
+    workspace: Path,
+    found: Toolchain,
+    tools: FakeTools,
+) -> SetupResult:
+    steps = toolchain.plan_set_up(toolchain.read_setup_state(workspace), found)
+    return toolchain.set_up(workspace, steps, run=tools)
+
+
+def _kinds(result: SetupResult) -> list[tuple[SetupStepKind, str]]:
+    return [(step.kind, step.name or step.version) for step in result.done]
+
+
 def test_set_up_writes_trusts_and_installs_then_has_nothing_left(
     tmp_path: Path,
 ) -> None:
     tools = FakeTools()
-    first = toolchain.set_up(tmp_path, TOOLCHAIN, dry_run=False, run=tools)
-    assert first == SetupResult(
-        [
-            "wrote mise.toml",
-            "wrote pyproject.toml",
-            "installed iglootools 2.5.0 with uv",
-        ],
-    )
+    first = _set_up(tmp_path, TOOLCHAIN, tools)
+    assert _kinds(first) == [
+        (SetupStepKind.WRITE, "mise.toml"),
+        (SetupStepKind.WRITE, "pyproject.toml"),
+        (SetupStepKind.INSTALL, "2.5.0"),
+    ]
+    assert first.problems == []
     assert tools.commands == [
         ["mise", "trust", "--quiet", str(tmp_path / "mise.toml")],
         ["mise", "exec", "--", "uv", "sync", "--python", "3.15.2"],
     ]
-    assert (
-        toolchain.set_up(tmp_path, TOOLCHAIN, dry_run=False, run=tools) == SetupResult()
-    )
+    assert _set_up(tmp_path, TOOLCHAIN, tools) == SetupResult()
 
 
 def test_a_new_release_rewrites_only_what_changed(tmp_path: Path) -> None:
-    toolchain.set_up(tmp_path, TOOLCHAIN, dry_run=False, run=FakeTools())
+    _set_up(tmp_path, TOOLCHAIN, FakeTools())
     newer = Toolchain("2.6.0", ">=3.14,<3.16", TOOLCHAIN.mise)
-    result = toolchain.set_up(tmp_path, newer, dry_run=False, run=FakeTools())
-    assert result.done == ["wrote pyproject.toml", "installed iglootools 2.6.0 with uv"]
+    result = _set_up(tmp_path, newer, FakeTools())
+    assert _kinds(result) == [
+        (SetupStepKind.WRITE, "pyproject.toml"),
+        (SetupStepKind.INSTALL, "2.6.0"),
+    ]
     assert "@v2.6.0" in (tmp_path / "pyproject.toml").read_text(encoding="utf-8")
 
 
-def test_a_dry_run_writes_nothing(tmp_path: Path) -> None:
-    tools = FakeTools()
-    result = toolchain.set_up(tmp_path, TOOLCHAIN, dry_run=True, run=tools)
-    assert result.done == [
-        "would write mise.toml",
-        "would write pyproject.toml",
-        "would install iglootools 2.5.0 with uv",
+def test_planning_writes_nothing(tmp_path: Path) -> None:
+    steps = toolchain.plan_set_up(toolchain.read_setup_state(tmp_path), TOOLCHAIN)
+    assert [step.kind for step in steps] == [
+        SetupStepKind.WRITE,
+        SetupStepKind.WRITE,
+        SetupStepKind.INSTALL,
     ]
-    assert tools.commands == []
     assert list(tmp_path.iterdir()) == []
 
 
 def test_a_failed_install_is_a_problem(tmp_path: Path) -> None:
-    result = toolchain.set_up(
-        tmp_path,
-        TOOLCHAIN,
-        dry_run=False,
-        run=FakeTools(failing="sync"),
-    )
-    assert result.done == ["wrote mise.toml", "wrote pyproject.toml"]
-    assert result.problems == [
-        "`mise exec -- uv sync --python 3.15.2` failed: no network",
+    result = _set_up(tmp_path, TOOLCHAIN, FakeTools(failing="sync"))
+    assert _kinds(result) == [
+        (SetupStepKind.WRITE, "mise.toml"),
+        (SetupStepKind.WRITE, "pyproject.toml"),
     ]
+    assert result.problems == [
+        SetupFailure(
+            ("mise", "exec", "--", "uv", "sync", "--python", "3.15.2"),
+            "no network",
+        ),
+    ]
+
+
+def test_a_create_step_makes_the_directory(tmp_path: Path) -> None:
+    step = toolchain.SetupStep(SetupStepKind.CREATE, name=".iglootools-workspace")
+    result = toolchain.set_up(tmp_path, [step], run=FakeTools())
+    assert result.done == [step]
+    assert (tmp_path / ".iglootools-workspace").is_dir()
