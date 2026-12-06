@@ -1,4 +1,4 @@
-"""The `iglootools docs` commands: the CLI reference, the module graph, the TOCs."""
+"""The `iglootools docs` commands: generated references, the TOCs, the docs lint."""
 
 from enum import StrEnum
 from pathlib import Path
@@ -6,8 +6,26 @@ from typing import Annotated
 
 import typer
 
-from iglootools.cliwiring import display_path, invocation, project, say, warn
-from iglootools.docs import clidocs, depgraph as depgraphs, toc as tocs
+from iglootools.cliwiring import (
+    display_path,
+    ensure,
+    invocation,
+    project,
+    say,
+    tool_settings,
+    warn,
+)
+from iglootools.common import usage
+from iglootools.docs import (
+    clidocs,
+    depgraph as depgraphs,
+    doclint,
+    taskdocs,
+    toc as tocs,
+)
+from iglootools.github.client import GitHubError, capture, origin_repository
+from iglootools.github.local import GitStepError, git
+from iglootools.preflight import requirements
 from iglootools.project import Project
 
 app = typer.Typer(
@@ -58,7 +76,8 @@ def toc(
             "--exclude",
             metavar="GLOB",
             help="Let files matching GLOB, relative to the project root, go without a "
-            "table of contents (`content/**`). Repeat for several globs.",
+            "table of contents (`content/**`), beside [tool.iglootools.docs]"
+            " toc-exclude. Repeat for several globs.",
         ),
     ] = None,
     min_lines: Annotated[
@@ -90,7 +109,11 @@ def toc(
         warn(_describe_toc_error(error, root))
         raise typer.Exit(1) from None
 
-    found = tocs.survey(root, exclude or [], min_lines)
+    found = tocs.survey(
+        root,
+        [*tool_settings(ctx).toc_exclude, *(exclude or [])],
+        min_lines,
+    )
     for path in found.duplicated:
         warn(
             f"More than one table of contents: {display_path(path, root)}; "
@@ -265,3 +288,182 @@ def cli_reference(
         say(f"Updated {shown}")
     else:
         say(f"{shown} is already up to date.")
+
+
+_DOC_MESSAGES: dict[doclint.DocRule, str] = {
+    doclint.DocRule.REQUIRED_DOC: (
+        "no {subject}, which every project has (layout.md › Write the documents the"
+        " project's shape calls for)"
+    ),
+    doclint.DocRule.TEMPLATE_SECTIONS: (
+        "section {subject!r} is not one of the template's, or not in its order:"
+        " {expected} (documents/)"
+    ),
+    doclint.DocRule.EXCEPTION_SHAPE: (
+        "exception {subject!r} has no {expected!r} (documents/guidelines.md › Hold the"
+        " entry file to rules and links)"
+    ),
+    doclint.DocRule.AGENTS_MD_SIZE: (
+        "AGENTS.md has {subject} lines, more than {expected}: keep it a short map"
+        " (documents/agents-md.md)"
+    ),
+    doclint.DocRule.AGENTS_MD_IMPORT: (
+        "{subject} imports a file into every session; link to it instead"
+        " (documents/agents-md.md)"
+    ),
+    doclint.DocRule.DOC_TRIO: (
+        "{subject} lacks {expected} (documents/domain-architecture-internals.md)"
+    ),
+    doclint.DocRule.ADR_SHAPE: (
+        "{subject!r} lacks {expected} (documents/architecture-decision-record.md)"
+    ),
+    doclint.DocRule.ADR_APPEND_ONLY: (
+        "{subject!r} differs from the default branch's: supersede a decision with a new"
+        " entry rather than edit it (documents/architecture-decision-record.md)"
+    ),
+    doclint.DocRule.RULE_WHY: (
+        "rule {subject!r} gives no **Why:** (documents/guidelines.md › State the rule,"
+        " then why, then the details)"
+    ),
+    doclint.DocRule.BROKEN_LINK: "the link to {subject} leads nowhere",
+    doclint.DocRule.SELF_LINK: (
+        "{subject} links to this repository by URL; use {expected} (layout.md)"
+    ),
+    doclint.DocRule.INVALID_IGNORE: (
+        "the ignore comment for {subject!r} names no documentation rule, or gives no"
+        " reason"
+    ),
+}
+
+
+def format_doc_finding(finding: doclint.DocFinding) -> str:
+    """Return the line reporting *finding*, as `path:line: message [rule]`."""
+    message = _DOC_MESSAGES[finding.rule].format(
+        subject=finding.subject,
+        expected=finding.expected,
+    )
+    return f"{finding.path.as_posix()}:{finding.line}: {message} [{finding.rule}]"
+
+
+def _default_branch_adr(root: Path) -> str | None:
+    """Return the decision log as origin's default branch has it, or None."""
+    try:
+        ref = git(root, "rev-parse", "--abbrev-ref", "origin/HEAD").strip()
+    except GitStepError:
+        ref = "origin/main"
+    try:
+        return git(root, "show", f"{ref}:{doclint.ADR}")
+    except GitStepError:
+        return None
+
+
+@app.command("tasks")
+def task_reference(
+    ctx: typer.Context,
+    *,
+    check: Annotated[
+        bool,
+        typer.Option(
+            "--check",
+            help="Exit 1 when the task reference is out of date; change nothing.",
+        ),
+    ] = False,
+) -> None:
+    """
+    Regenerate the task reference in docs/building-and-testing.md from mise.toml.
+
+    One row per task the project defines, with its description, read from `mise tasks
+    --json`: hidden tasks, and those of the global config, of the directories above and
+    of mise.local.toml are left out. Fails on a task with no description, which the
+    reference could not describe.
+    """
+    ensure(ctx, (requirements.MISE,))
+    root = invocation(ctx).root
+    path = root / taskdocs.TASK_DOCUMENT
+    if not path.exists():
+        warn(f"{taskdocs.TASK_DOCUMENT} not found under {root}.")
+        raise typer.Exit(1)
+    listed = capture(["mise", "tasks", "--json"], root)
+    if listed.returncode != 0:
+        warn(f"mise tasks --json failed: {listed.stderr.strip()}")
+        raise typer.Exit(1)
+    rows = taskdocs.project_tasks(listed.stdout, root)
+    if missing := taskdocs.undescribed(rows):
+        warn(
+            f"These tasks have no description for the reference: {', '.join(missing)}."
+            " Give each a `description` in mise.toml (`#MISE description=` in a file"
+            " task).",
+        )
+        raise typer.Exit(1)
+    document = path.read_text(encoding="utf-8")
+    try:
+        wanted = usage.splice(
+            document,
+            taskdocs.format_table(rows),
+            begin_marker=taskdocs.BEGIN_MARKER,
+            end_marker=taskdocs.END_MARKER,
+        )
+    except usage.UsageTableError:
+        warn(
+            f"{taskdocs.TASK_DOCUMENT} lacks the markers the reference goes between:"
+            f" add {taskdocs.BEGIN_MARKER} and {taskdocs.END_MARKER} where it goes.",
+        )
+        raise typer.Exit(1) from None
+    match check, wanted == document:
+        case _, True:
+            say(f"The task reference in {taskdocs.TASK_DOCUMENT} is up to date.")
+        case True, False:
+            warn(
+                f"The task reference in {taskdocs.TASK_DOCUMENT} is out of date."
+                " Run `mise run taskdocs` to regenerate it.",
+            )
+            raise typer.Exit(1)
+        case False, False:
+            path.write_text(wanted, encoding="utf-8")
+            say(f"Updated the task reference in {taskdocs.TASK_DOCUMENT}.")
+
+
+@app.command("lint")
+def lint_docs(
+    ctx: typer.Context,
+    *,
+    exclude: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--exclude",
+            metavar="GLOB",
+            help="Leave the Markdown files matching GLOB, relative to the project root,"
+            " unchecked, such as a site's pages (`content/**`), beside"
+            " [tool.iglootools.docs] lint-exclude. Repeat for several.",
+        ),
+    ] = None,
+) -> None:
+    """
+    Check the project's Markdown against the documentation guidelines.
+
+    The documents every project has; AGENTS.md's, CONTRIBUTING.md's and the guidelines
+    entry file's sections, in the templates' order; the shape of each exception, rule
+    and decision; that domain, architecture and internals link each other; and that
+    every relative link and anchor leads somewhere. A finding is silenced by an HTML
+    comment, <!-- iglootools: ignore=<rule> <reason> -->, on its line or the one above.
+    """
+    root = invocation(ctx).root
+    tracked = git(root, "ls-files").splitlines()
+    try:
+        repository: str | None = origin_repository(root).slug
+    except GitHubError:
+        repository = None
+    docs = doclint.read_docs(
+        root,
+        tracked,
+        is_common=project(ctx).name == doclint.COMMON_PACKAGE,
+        repository=repository,
+        adr_on_default_branch=_default_branch_adr(root),
+        exclude=[*tool_settings(ctx).docs_lint_exclude, *(exclude or [])],
+    )
+    findings = doclint.check_docs(docs)
+    for finding in findings:
+        say(format_doc_finding(finding))
+    if findings:
+        raise typer.Exit(1)
+    say(f"✓ {len(docs.files)} Markdown file(s) follow the documentation guidelines.")

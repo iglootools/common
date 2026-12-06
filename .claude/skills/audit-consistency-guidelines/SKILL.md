@@ -32,8 +32,10 @@ Pass these to every auditor as the `Area` line:
 
 ```text
 guidelines. Read guidelines/documentation/layout.md (where a project keeps its
-guidelines, and Keep AGENTS.md a short map) and guidelines/documentation/types.md
-(Give each fact one home, and link to it). A project cites a shared rule with a
+guidelines), guidelines/documentation/documents/guidelines.md (what its entry
+file holds), guidelines/documentation/documents/agents-md.md (Keep AGENTS.md a
+short map) and guidelines/documentation/writing.md (Give each fact one home,
+and link to it). A project cites a shared rule with a
 one-line link into github.com/iglootools/common/blob/main/guidelines/.
 The plugin's skills, agents and hooks route to guideline files and must
 restate no rule. A project's AGENTS.md is a map: any rule in it is a DUP of the

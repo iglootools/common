@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from iglootools.github import actions
-from iglootools.github.actions import AnnotationLevel
+from iglootools.githubworkflows import actions
+from iglootools.githubworkflows.actions import AnnotationLevel
 
 
 def test_outputs_are_name_value_lines_in_order() -> None:

@@ -27,6 +27,7 @@ are in [shared-workflows.md](shared-workflows.md), releasing to PyPI is in
 - [Running](#running)
   - [Supersede runs that can be redone, but never a push to `main`](#supersede-runs-that-can-be-redone-but-never-a-push-to-main)
   - [Queue runs whose partial state cannot be redone](#queue-runs-whose-partial-state-cannot-be-redone)
+  - [Offer a dry run on every workflow that cuts a release](#offer-a-dry-run-on-every-workflow-that-cuts-a-release)
   - [Build what a release triggers from its tag](#build-what-a-release-triggers-from-its-tag)
   - [Set `timeout-minutes` on every job](#set-timeout-minutes-on-every-job)
   - [Allow manual dispatch, except where it reaches production](#allow-manual-dispatch-except-where-it-reaches-production)
@@ -126,7 +127,7 @@ working example.
 
 - Say below the table which jobs the `main` ruleset requires, linking the
   `## GitHub Config` section beside it that applies it
-  ([layout.md](../documentation/layout.md#record-repository-settings-as-commands-in-one-place)).
+  ([continuous-integration.md](../documentation/documents/continuous-integration.md#record-repository-settings-as-commands-in-one-place)).
 
 ### Name each job after the task it runs, without `ci-`
 
@@ -159,18 +160,15 @@ reproduces it: `mise run preflight`.
 
 ### Lint every workflow with jactionlint and the iglootools rules
 
-Pin [jactionlint](https://jactionlint.jdx.dev) and shellcheck in `[tools]`, and
-add a `lint-github-actions` task to `lint` that runs
-[`iglootools github lint`](../iglootools-usage.md):
+Pin [jactionlint](https://jactionlint.jdx.dev) and shellcheck in `[tools]`; the
+`lint-github-actions` check runs
+[`iglootools github-workflows lint`](../iglootools-usage.md) wherever there are
+workflows:
 
 ```toml
 [tools]
 jactionlint = "<version>"
 shellcheck = "<version>"
-
-[tasks.lint-github-actions]
-description = "Lint the tracked GitHub Actions workflows"
-run = "uv run --no-sync iglootools github lint"
 ```
 
 **Why:** a workflow is only parsed when GitHub runs it, so a misspelled
@@ -196,8 +194,9 @@ mistakes no run exposes, so nothing else catches them.
 - The command layers the project's `.github/jactionlint.yaml` over settings
   shipped with it, which raise to errors the `pedantic` rules this file asks
   for: `missing-version-comment`, `undocumented-permissions`,
-  `unused-workflow-input` and `unused-workflow-secret`. Its project file still
-  wins, for an `ignores:` entry or a level.
+  `unused-workflow-input` and `unused-workflow-secret`, and cap
+  `timeout-minutes` with `timeout-too-long`. Its project file still wins, for
+  an `ignores:` entry or a level.
 
 - Then it checks the rules jactionlint has no check for, each finding naming its
   rule:
@@ -211,6 +210,17 @@ mistakes no run exposes, so nothing else catches them.
   | `mise-version-pin` | [Pin the mise version](#pin-the-mise-version-in-every-jdxmise-action-step-under-a--renovate-marker) |
   | `mise-install-env` | [Pair `install: false` with `env: false`](#pair-install-false-with-env-false) |
   | `manual-dispatch`, `dispatch-hint` | [Allow manual dispatch](#allow-manual-dispatch-except-where-it-reaches-production) |
+  | `concurrency-main` | [Supersede runs that can be redone, but never a push to `main`](#supersede-runs-that-can-be-redone-but-never-a-push-to-main) |
+  | `reusable-concurrency` | [Keep triggers and concurrency in the caller](shared-workflows.md#keep-triggers-and-concurrency-in-the-caller) |
+  | `version-input` | [Pass the mise version as an input named `version`](shared-workflows.md#pass-the-mise-version-as-an-input-named-version) |
+  | `uv-locked` | [Assert the lock in CI with `UV_LOCKED=1`](python-tooling.md#assert-the-lock-in-ci-with-uv_locked1-and-in-lint-with-uv-lock---check), in a project with `uv.lock` |
+  | `release-queue` | [Queue runs whose partial state cannot be redone](#queue-runs-whose-partial-state-cannot-be-redone), in a workflow that publishes to PyPI, calls the shared release workflow, or runs `ci-release`, `ci-publish` or `ci-deploy` |
+  | `release-dry-run` | [Offer a dry run on every workflow that cuts a release](#offer-a-dry-run-on-every-workflow-that-cuts-a-release), in a workflow with `workflow_dispatch` that calls the shared release workflow or runs `ci-release` |
+  | `trusted-publishing` | [Publish with trusted publishing, never an API token](pypi-publishing.md#publish-with-trusted-publishing-never-an-api-token) |
+  | `release-checkout` | [Check out the released commit, with its history and tags](pypi-publishing.md#check-out-the-released-commit-with-its-history-and-tags) |
+  | `shared-workflow-tag` | [Pin `uses:` to the commit a `v*` tag names](shared-workflows.md#pin-uses-to-the-commit-a-v-tag-names): the trailing comment names the plain `v*` tag |
+  | `shared-workflow-used` | [Call the shared link checker instead of copying it](shared-workflows.md#call-the-shared-link-checker-instead-of-copying-it), [the lock regenerator](shared-workflows.md#call-the-shared-lock-regenerator-on-renovate-branches) where there is a `mise.lock`, and [the dependency graph submission](shared-workflows.md#submit-a-uv-projects-dependency-graph-through-the-shared-workflow) where there is a `uv.lock`; reported at `.github/workflows`, with no comment to silence it |
+  | `dependency-submission` | [The caller of the dependency graph submission](shared-workflows.md#submit-a-uv-projects-dependency-graph-through-the-shared-workflow) runs on a push to `main` that changes `uv.lock` and on a schedule, grants `contents: write` on its job and nothing at workflow level, and holds no other job |
 
 - Silence one of those findings with a comment naming the rule and the reason,
   at the end of the line it is reported at, or alone on the line above. A
@@ -243,7 +253,10 @@ Every job carries a `permissions` block listing only what it uses. Comment each
 
 **Why:** a job without one inherits the repository's default token permissions,
 read-write in older repositories and read-only in new organizations, so the same
-workflow fails in one repository or quietly holds write access in the next.
+workflow fails in one repository or quietly holds write access in the next. The
+default is
+[kept read-only](repository.md#keep-the-default-workflow-token-read-only-and-unable-to-approve)
+too, as a floor, not in place of the block.
 
 ```yaml
 jobs:
@@ -420,20 +433,59 @@ version number. [Rationale](#queue-runs-whose-partial-state-cannot-be-redone-1)
 - A GitHub Pages deployment keeps the fixed `group: pages`, the documented
   convention for that action.
 
+### Offer a dry run on every workflow that cuts a release
+
+A workflow that tags a release and can be started by hand declares a boolean
+`dry-run` input on `workflow_dispatch` and passes it on, to the shared release
+workflow under `with:` or to `ci-release` as `--dry-run`:
+
+```yaml
+on:
+  # gh workflow run release.yml -f dry-run=true # preview the next version and notes
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Print the next version and its release notes; tag and release nothing.
+        type: boolean
+        default: false
+  repository_dispatch:
+
+jobs:
+  release:
+    uses: iglootools/common/.github/workflows/reusable-release.yml@<sha> # v<version>
+    with:
+      dry-run: ${{ inputs.dry-run == true }}
+```
+
+**Why:** a release cannot be taken back, and the version and notes it would
+produce depend on the commits since the last tag: a dry run shows both from the
+real workflow, on the real history, before anything is pushed.
+
+- `inputs.dry-run == true` is false under `repository_dispatch`, which has no
+  inputs, so an API trigger always releases, and the shared workflow's boolean
+  input never receives an empty value.
+- A dry run completes successfully, so what listens for the release's completion
+  still starts; it finds no new tag and skips
+  ([Build what a release triggers from its tag](#build-what-a-release-triggers-from-its-tag)).
+- Publishing has its own rehearsal, Test PyPI's `publish-test.yml`
+  ([pypi-publishing.md](pypi-publishing.md)); a dry run covers the release that
+  starts it.
+- `iglootools github-workflows lint` checks it (`release-dry-run`).
+
 ### Build what a release triggers from its tag
 
 A job that a release starts (publish, demo, a site deploy) resolves the
 release's `v*` tag and checks it out, right after `actions/checkout`: the tag a
 dispatch names, otherwise the `v*` tag on the commit the run started on.
-`iglootools github checkout-release` does both, after a `jdx/mise-action` step
-that installs only `python uv`:
+`iglootools github-workflows checkout-release` does both, after a
+`jdx/mise-action` step that installs only `python uv`:
 
 ```yaml
 - name: Check out the release tag
   id: release
   env:
     REQUESTED: ${{ inputs.tag || github.event.client_payload.tag }}
-  run: uv run iglootools github checkout-release --tag "$REQUESTED"
+  run: uv run iglootools github-workflows checkout-release --tag "$REQUESTED"
 ```
 
 Later steps carry `if: steps.release.outputs.skip != 'true'`. nbkp's
@@ -470,6 +522,12 @@ than per-step timeouts.
 **Why:** a hung step, such as a stalled `apt-get` or a network call that never
 returns, otherwise runs until GitHub's 6-hour default, wasting minutes and
 delaying feedback.
+
+- jactionlint's `missing-timeout` fails a job without one. A job that calls a
+  reusable workflow is exempt: GitHub does not allow the key there.
+- The shared settings cap it at 30 minutes (`timeout-too-long`). A job that
+  needs longer says why, with `# jactionlint ignore=timeout-too-long <reason>`
+  on the line above it.
 
 ### Allow manual dispatch, except where it reaches production
 

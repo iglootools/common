@@ -10,24 +10,41 @@ about the other.
 <!-- toc -->
 **On this page**
 
-- [Install pyright-lsp at project scope in every Python project](#install-pyright-lsp-at-project-scope-in-every-python-project)
+- [Install pyright-lsp at project scope wherever there is Python, never at user scope](#install-pyright-lsp-at-project-scope-wherever-there-is-python-never-at-user-scope)
 - [Find a symbol with the language server, and text with grep](#find-a-symbol-with-the-language-server-and-text-with-grep)
 - [Commit `.claude/settings.json` so the team gets the plugins](#commit-claudesettingsjson-so-the-team-gets-the-plugins)
 - [Restart the session after changing `[tool.pyright]`, and never kill the server](#restart-the-session-after-changing-toolpyright-and-never-kill-the-server)
 <!-- tocstop -->
 
-## Install pyright-lsp at project scope in every Python project
+## Install pyright-lsp at project scope wherever there is Python, never at user scope
+
+Every iglootools project that contains or manages Python code enables
+pyright-lsp in its committed `.claude/settings.json`, and no machine installs it
+at user scope:
 
 ```bash
 claude plugin install pyright-lsp@claude-plugins-official --scope project
+claude plugin uninstall pyright-lsp@claude-plugins-official --scope user  # once per machine
 ```
 
 **Why:** Claude then resolves symbols through the import graph instead of
 grepping for names, which matters wherever the same name appears in several
-modules.
+modules. Installed at user scope instead, the plugin starts a language server
+in every session, Python or not, and hides a project that does not enable it:
+the project works on the machine that has the user install and nowhere else.
 
-- A Python project is one as
-  [python-tooling.md](python-tooling.md)'s opening defines it.
+- A project contains or manages Python code when it has a `pyproject.toml`, if
+  only to lock the `iglootools` command, or tracks a `.py` file. That is wider
+  than a Python project as [python-tooling.md](python-tooling.md)'s opening
+  defines it, which builds a package.
+- `iglootools repo lint-setup` fails such a project when its
+  `.claude/settings.json` does not enable it (`claude-plugin`), and
+  `iglootools repo adopt-common` adds it to one that does not, in the adopt pull
+  request.
+- `iglootools repo sync` and `workspace sync` install it for each project that
+  enables it, at project scope, and warn when it is also installed at user
+  scope, with the command that removes it. They do not remove it themselves:
+  the user scope is the person's, not the project's.
 - It provides go-to-definition, find-references, hover types, symbol search and
   call hierarchy, and pushes diagnostics into Claude's context after each edit.
 - Resolution stays per project in a multi-project session, even one rooted

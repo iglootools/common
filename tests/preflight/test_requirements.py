@@ -5,7 +5,15 @@ from pathlib import Path
 import pytest
 
 from iglootools.preflight import requirements
-from iglootools.preflight.requirements import CLAUDE, GIT, GITHUB_TOKEN, MISE, Result
+from iglootools.preflight.requirements import (
+    CLAUDE,
+    DEPENDENCIES,
+    GIT,
+    GITHUB_TOKEN,
+    MISE,
+    MISE_TOOLS,
+    Result,
+)
 
 
 def _which(*present: str) -> requirements.Which:
@@ -93,13 +101,15 @@ def test_the_github_token_comes_from_the_environment_or_gh(
 
 def test_each_requirement_names_the_subsystems_that_need_it() -> None:
     assert requirements.needed_by(GIT) == [
-        "github",
+        "repo",
+        "github-workflows link-report",
         "common",
         "repo adopt-common",
         "workspace",
         "workspace sync",
         "workspace run",
         "workspace adopt-common",
+        "preflight --tasks",
     ]
     assert requirements.needed_by(MISE) == [
         "common",
@@ -108,6 +118,7 @@ def test_each_requirement_names_the_subsystems_that_need_it() -> None:
         "workspace run",
         "workspace adopt-common",
         "repo run",
+        "preflight --tasks",
     ]
     assert requirements.needed_by(CLAUDE) == [
         "common",
@@ -117,4 +128,57 @@ def test_each_requirement_names_the_subsystems_that_need_it() -> None:
 
 
 def test_preflight_checks_every_requirement_once() -> None:
-    assert requirements.ALL == (GIT, GITHUB_TOKEN, MISE, CLAUDE)
+    assert requirements.ALL == (
+        GIT,
+        GITHUB_TOKEN,
+        MISE,
+        CLAUDE,
+        MISE_TOOLS,
+        DEPENDENCIES,
+    )
+
+
+def _mise(stdout: str, returncode: int = 0) -> requirements.Run:
+    def run(
+        command: Sequence[str],
+        _directory: Path,
+    ) -> subprocess.CompletedProcess[str]:
+        assert list(command[:1]) == ["mise"]
+        return subprocess.CompletedProcess(command, returncode, stdout, "")
+
+    return run
+
+
+def test_a_missing_mise_tool_is_named(tmp_path: Path) -> None:
+    listed = (
+        '{"dprint": [{"version": "0.65.0", "installed": true}],'
+        ' "rumdl": [{"version": "0.2.0", "installed": false}]}'
+    )
+    assert requirements.check(
+        (MISE_TOOLS,),
+        tmp_path,
+        environ={},
+        which=_which("mise"),
+        run=_mise(listed),
+    ) == [Result(MISE_TOOLS, ok=False, detail="missing rumdl@0.2.0")]
+
+
+def test_stale_dependencies_say_what_changed(tmp_path: Path) -> None:
+    dry_run = "mise [dry-run] Would install: uv (uv.lock changed)\n"
+    assert requirements.check(
+        (DEPENDENCIES,),
+        tmp_path,
+        environ={},
+        which=_which("mise"),
+        run=_mise(dry_run),
+    ) == [Result(DEPENDENCIES, ok=False, detail="stale: uv (uv.lock changed)")]
+
+
+def test_installed_dependencies_are_up_to_date(tmp_path: Path) -> None:
+    assert requirements.check(
+        (DEPENDENCIES,),
+        tmp_path,
+        environ={},
+        which=_which("mise"),
+        run=_mise(""),
+    ) == [Result(DEPENDENCIES, ok=True, detail="up to date")]

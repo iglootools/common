@@ -65,5 +65,7 @@ sets up. Each patch nbkp has:
 | a command or option | `docs/cli-reference.md` (`mise run clidocs`), `features.md`, `usage.md` |
 | a config field | `docs/config-reference.md` (`mise run configdocs`, then the prose the generator cannot derive), `usage.md` |
 | an entity or an invariant | `domain.md` |
+| a runtime behavior, a persisted format or an external command | `internals.md` |
 | a module or the layering | `architecture.md` and the import-linter contracts; `mise run depgraph` |
+| a framework the code is built on, or where a new kind of code goes | `architecture.md` |
 | a patch in a test | the [table above](#tests) |

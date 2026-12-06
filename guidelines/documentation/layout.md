@@ -8,63 +8,42 @@ anything under `docs/`.
 The documentation is written for people, in the project's docs; `AGENTS.md`,
 skills and hooks only decide when an agent reads it, as
 [Documentation for people first](../philosophy.md#documentation-for-people-first-agent-configuration-for-the-gaps)
-argues. What makes each document good is in [types.md](types.md).
+argues. What makes each document good is in [writing.md](writing.md), and what a
+particular document holds in its file under `documents/`, listed in the
+[index](README.md).
 
 <!-- toc -->
 **On this page**
 
 - [Where documentation lives](#where-documentation-lives)
-  - [Keep the project's guidelines at conventional paths, and the entry file lean](#keep-the-projects-guidelines-at-conventional-paths-and-the-entry-file-lean)
+  - [Keep the project's guidelines at conventional paths](#keep-the-projects-guidelines-at-conventional-paths)
   - [Split `README.md`, `CONTRIBUTING.md` and `docs/` by reader](#split-readmemd-contributingmd-and-docs-by-reader)
-  - [Make the README a pitch that links out](#make-the-readme-a-pitch-that-links-out)
-  - [Keep `AGENTS.md` a short map](#keep-agentsmd-a-short-map)
 - [What to write](#what-to-write)
   - [Write the documents the project's shape calls for, one name per role](#write-the-documents-the-projects-shape-calls-for-one-name-per-role)
-  - [Record architectural decisions in an append-only log](#record-architectural-decisions-in-an-append-only-log)
-  - [Record repository settings as commands in one place](#record-repository-settings-as-commands-in-one-place)
 - [Keeping it true](#keeping-it-true)
   - [Generate references from the code, and check them](#generate-references-from-the-code-and-check-them)
   - [Give every document longer than two screens a generated table of contents](#give-every-document-longer-than-two-screens-a-generated-table-of-contents)
+  - [Check the documents with `docs lint`](#check-the-documents-with-docs-lint)
   - [Name which document each kind of change updates](#name-which-document-each-kind-of-change-updates)
 <!-- tocstop -->
 
 ## Where documentation lives
 
-### Keep the project's guidelines at conventional paths, and the entry file lean
+### Keep the project's guidelines at conventional paths
 
 A project's guidelines take one of two forms: `docs/guidelines.md`, or a
 `docs/guidelines/` directory, subfolders allowed, whose entry file is
 `docs/guidelines/README.md`. A subsystem may add its own, `<dir>/guidelines.md`
 or `<dir>/guidelines/**/*.md`, which govern every file under `<dir>`. The
 guidelines write `docs/guidelines.md` for the entry file, whichever form a
-project uses.
+project uses. What the entry file holds is in
+[documents/guidelines.md](documents/guidelines.md#hold-the-entry-file-to-rules-and-links-in-the-templates-order).
 
 **Why:** the plugin finds these files by their path, not by being pointed at
 them. Guidelines kept next to the code they govern are found by whoever changes
 that code, as
 [Let the people who own an area set its conventions](../philosophy.md#documentation-for-people-first-agent-configuration-for-the-gaps)
 argues.
-
-- **The entry file holds rules and links**: deviations from the shared
-  guidelines, which shared sections are out of scope, the project's own rules,
-  and a link to everything else. It is loaded into every agent session, after
-  the shared guidelines' indexes, and overrides the shared guidelines as
-  [applying-the-guidelines.md › Precedence](../applying-the-guidelines.md#precedence)
-  describes, so it holds only what every change needs, as
-  [writing-guidelines.md](writing-guidelines.md#keep-the-always-on-files-to-what-every-change-needs)
-  asks. The other guidelines files are read when a change reaches what they
-  govern.
-
-- **Start the entry file from
-  [templates/guidelines.md.template](templates/guidelines.md.template).** Its
-  sections, in this order and each only when it has content, are
-  `## Area conventions`, `## Out of scope`, `## Exceptions`, `## Rules`,
-  `## Tests` (the patch table) and `## Documentation` (the
-  [checklist](#name-which-document-each-kind-of-change-updates)). Each exception
-  is a `###` heading stating what the project does, then
-  `Overrides [<file> › <heading>](<link>): <what the project does instead>.`, a
-  `**Why:**` line and a `**Retires when:**` line, or `**Never retires:**` with
-  the reason it cannot.
 
 - **Anything long moves into its own file under `docs/guidelines/`**, linked
   from the entry under a heading that names the task: an implementation
@@ -92,13 +71,13 @@ argues.
 - **Decisions about the project's own stack**, such as which linter, which
   framework feature, or how far to follow an upstream template, are not
   deviations from anything. They go in the
-  [architecture decision record](#record-architectural-decisions-in-an-append-only-log).
+  [architecture decision record](documents/architecture-decision-record.md).
 
 ### Split `README.md`, `CONTRIBUTING.md` and `docs/` by reader
 
 | File | Reader | Holds |
 |---|---|---|
-| `README.md` | someone deciding whether to use the project | the case for the project, and links to everything else, as [below](#make-the-readme-a-pitch-that-links-out) |
+| `README.md` | someone deciding whether to use the project | the case for the project, and links to everything else, as [documents/readme.md](documents/readme.md) describes |
 | `CONTRIBUTING.md` | someone changing it | the index of the contributor documentation, one line per document — nothing else |
 | `docs/` | either | every document longer than a README section, user-facing and contributor-facing alike |
 
@@ -115,64 +94,10 @@ and a contributor needs more than the pitch.
   only it has.
 - **Link with relative paths**, so links resolve on GitHub, in the editor and in
   a fork alike. The one exception is a README that PyPI also renders
-  ([below](#make-the-readme-a-pitch-that-links-out)). Link to the
-  shared guidelines at `https://github.com/iglootools/common/...` rather than
-  naming a file in prose, so the link checker notices when it is renamed.
-
-### Make the README a pitch that links out
-
-The README is for someone deciding whether to use the project. It holds what the
-project does, badges, a demo, the main use cases, non-goals and known
-limitations, its philosophy, related projects, links to the user documentation
-and to the
-[documents for both readers](#write-the-documents-the-projects-shape-calls-for-one-name-per-role),
-a link to `CONTRIBUTING.md`, and the license.
-
-**Why:** every prospective user reads it, on GitHub and on PyPI, and decides
-from it. Anything longer than a section belongs in a document they can choose to
-open.
-
-- **Installation, usage and the feature list get one sentence and a link.**
-  There is no "Development" section: that is `CONTRIBUTING.md`.
-- **State non-goals and known limitations.** A prospective user needs them
-  before installing, not after.
-- **A CLI project embeds its demo near the top**, as
-  [cli-demo.md](../project-setup/cli-demo.md#embed-the-cast-at-the-top-of-the-readme)
-  describes.
-- **Use absolute GitHub URLs when the README is also the package's long
-  description** (`readme = "README.md"`), such as
-  `https://github.com/iglootools/<repo>/blob/main/docs/usage.md`. PyPI renders
-  it without the repository, so relative links break there.
-
-### Keep `AGENTS.md` a short map
-
-`AGENTS.md` at the project root is what every coding agent reads first. It is a
-map, not a manual: what the project is, the commands that build and check it,
-the guidelines to read, where the documentation index is, and what only an agent
-needs, such as which MCP server answers questions about a framework that moves
-faster than any model's training data.
-
-**Why:** it is read in every session, so every line costs, and a rule kept only
-there is invisible to the people who review the agent's work.
-
-Start from [templates/AGENTS.md.template](templates/AGENTS.md.template),
-written for nbkp.
-
-- **Point at `CONTRIBUTING.md` instead of listing documents.** It is the one
-  index of the documentation, and a second list drifts from it.
-- **Link, do not `@`-import.** An import loads the document into every session,
-  needed or not. Write paths as links or in backticks: Claude Code treats a bare
-  `@path` as an import.
-- **Hold it to a map's limits**, as
-  [types.md › Say when to go there, not what is inside](types.md#say-when-to-go-there-not-what-is-inside)
-  sets them. Since it is read in every session, what applies only to some files
-  belongs in the document that covers them, and nothing agents already receive
-  is restated: the shared guidelines, the project's documents,
-  `docs/guidelines.md`.
-- **Commands may stay, rules may not**: the commands that build and check the
-  project, with when to run them, as
-  [types.md › Give each fact one home](types.md#give-each-fact-one-home-and-link-to-it)
-  allows for commands a reader follows; the rule behind each is cited.
+  ([documents/readme.md](documents/readme.md#make-the-readme-a-pitch-that-links-out)).
+  Link to the shared guidelines at `https://github.com/iglootools/common/...`
+  rather than naming a file in prose, so the link checker notices when it is
+  renamed.
 
 ## What to write
 
@@ -191,13 +116,13 @@ same name, and an empty placeholder is a promise nobody keeps.
 | Path | Holds | Write it when |
 |---|---|---|
 | `docs/setup-development-environment.md` (not `project-setup.md`, which collides with the shared guidelines' `project-setup/` about configuring a repository) | how to get the project running: the toolchain, the editor, installing the plugin | always |
-| `docs/building-and-testing.md` (not `build-test.md`) | the task reference and the testing strategy | always |
-| `docs/continuous-integration.md` (not `ci.md`) | every workflow, what triggers it and what it runs ([workflows.md](../project-setup/workflows.md#list-every-workflow-in-docscontinuous-integrationmd)), and the [GitHub settings](#record-repository-settings-as-commands-in-one-place) the workflows and the merges depend on | the repository has a workflow or a setting to record |
+| `docs/building-and-testing.md` (not `build-test.md`) | the task reference, [generated from the task descriptions](../project-setup/mise.md#generate-the-task-reference-from-the-task-descriptions), and the testing strategy | always |
+| `docs/continuous-integration.md` (not `ci.md`) | every workflow, what triggers it and what it runs ([workflows.md](../project-setup/workflows.md#list-every-workflow-in-docscontinuous-integrationmd)), and the [GitHub settings](documents/continuous-integration.md) the workflows and the merges depend on | the repository has a workflow or a setting to record |
 | `docs/releasing-and-publishing.md` (not `release-publish.md`) | how a release is cut and re-run, and the publishing target's configuration; what each release workflow runs is in `continuous-integration.md` | the project releases anything |
-| `docs/architecture.md` | how the code is organized: modules or layers, what depends on what, the reasoning behind the import contracts, and where a new piece of code goes | there is more than one module |
+| `docs/architecture.md` | how the code is structured: its components, modules or layers, how they relate and what depends on what, the reasoning behind the import contracts, and where a new piece of code goes | there is more than one module |
 | `docs/internals.md` | runtime behavior and the reasoning behind it: algorithms, on-disk formats, the external commands invoked, and design decisions as `Why …` subsections next to the behavior they explain | the behavior is not obvious from the code, or a decision would otherwise be relitigated |
-| `docs/architecture-decision-record.md` (not `adr/`, `decisions.md`) | the [decision log](#record-architectural-decisions-in-an-append-only-log) | a choice worth arguing has been made |
-| `docs/guidelines/<area>.md`, `<dir>/guidelines.md` | an area's conventions, written by the people who own it | an area has [conventions of its own](#keep-the-projects-guidelines-at-conventional-paths-and-the-entry-file-lean) |
+| `docs/architecture-decision-record.md` (not `adr/`, `decisions.md`) | the [decision log](documents/architecture-decision-record.md) | a choice worth arguing has been made |
+| `docs/guidelines/<area>.md`, `<dir>/guidelines.md` | an area's conventions, written by the people who own it | an area has [conventions of its own](#keep-the-projects-guidelines-at-conventional-paths) |
 
 **For both**, linked from the README and from `CONTRIBUTING.md`:
 
@@ -216,74 +141,15 @@ same name, and an empty placeholder is a promise nobody keeps.
 | `docs/features.md` | the full feature list the README summarizes |
 | `docs/tutorial.md` | one end-to-end walkthrough of a realistic setup, when usage examples are not enough |
 
-- **Each document is one kind**, written as [types.md](types.md) describes.
+- **Each document is one kind**, written as [writing.md](writing.md)
+  describes. A document with rules of its own, such as the README, `AGENTS.md`
+  or `domain.md`, has a file under `documents/` saying what it holds, listed in
+  the [index](README.md).
 - **Renaming a document changes every file that points at it**: the
   `CONTRIBUTING.md` line, cross-links, the README's
   absolute URLs, and any `description` in `mise.toml`. Search for the old name:
   the link checker runs on a schedule and cannot see a name mentioned without a
   link.
-
-### Record architectural decisions in an append-only log
-
-A decision that affects more than one component, and that someone would
-otherwise argue about again
-([Document the why, not the what](../philosophy.md#document-the-why-not-the-what)),
-goes in `docs/architecture-decision-record.md`: one file, newest entry at the
-bottom, each numbered and titled with the decision itself:
-
-```markdown
-## ADR-004 — Let retired URLs 404 rather than ship meta-refresh stubs
-
-**Date:** when the decision was taken (plus **Recorded:**, if it was written up later)
-**Status:** Accepted (or: Accepted — supersedes ADR-00N)
-
-### Context
-### Decision
-### Rationale
-### Consequences
-```
-
-**Why:** without the reasoning on record, the next person to question the choice
-reargues it from scratch, or reverses it without knowing what it was protecting.
-
-- **Write it as a [record](types.md#record)**: append, supersede rather than
-  edit, and name what would retire the decision.
-- **The bar is a choice worth arguing.** Where the project simply does what its
-  framework does, or a one-line comment at the setting carries the reasoning,
-  the comment is enough.
-
-### Record repository settings as commands in one place
-
-Record each setting that lives outside the repository's files, such as
-rulesets, Dependabot alerts and security updates, Actions secrets, the Pages
-source and the dependency graph, in the `## GitHub Config` section of
-`docs/continuous-integration.md` (`CONTRIBUTING.md` in a repository with no
-`docs/`).
-
-**Why:** none of these settings live in a file, so none are reviewed, and a
-repository recreated from its contents comes back without them.
-
-- One section, beside the workflows, although some settings are not CI's, such
-  as Dependabot alerts or private vulnerability reporting: most exist for a
-  workflow to run or decide what its results gate, and recreating a repository
-  is then one checklist.
-- Setting up Renovate's access to the repository, where it needs any, goes
-  there too.
-
-Record each one as:
-
-- the command that applies it (`gh api --method POST …`), so it can be
-  re-applied rather than reconstructed from the UI;
-- the command that verifies it, with the expected output — several of these
-  settings report success while doing nothing (an `active` ruleset with an empty
-  `include` list, a `PUT` that returns `204` and prints nothing);
-- one sentence of why, where the setting is not self-explanatory.
-
-The publishing *target* — a PyPI trusted publisher and the GitHub environments
-it names — is release configuration, in `docs/releasing-and-publishing.md`,
-linked from that section. What the rulesets contain, and what to do when a plan
-cannot have them, is in
-[repository.md](../project-setup/repository.md#protect-the-default-branch-and-release-tags).
 
 ## Keeping it true
 
@@ -302,21 +168,16 @@ generated one with a check cannot.
 | the Module Overview in `docs/architecture.md` | the import graph | `depgraph` / `lint-depgraph` | `iglootools docs depgraph` |
 | the "On this page" list in each long document | its `##` and `###` headings | `toc` / `lint-toc` | `iglootools docs toc` |
 
-- **`reference-doc` runs every generated-reference writer** (`clidocs`,
-  `configdocs`, `depgraph`) in a project with more than one, so one command
-  regenerates them all:
+- **`mise run gen` runs every generator**, iglootools' (`iglootools repo gen`)
+  and the project's own listed under `[tool.iglootools.tasks] gen`, such as
+  `configdocs`
+  ([mise.md › Run the checks through iglootools](../project-setup/mise.md#run-the-checks-through-iglootools)).
 
-  ```toml
-  [tasks.reference-doc]
-  description = "Regenerate the reference documentation"
-  run = [{ task = "clidocs" }, { task = "configdocs" }, { task = "depgraph" }]
-  ```
-
-- **Every generator has a `lint-*` task, and `lint` runs it.** The tasks are
-  one-line calls to the [`iglootools`](../iglootools-usage.md)
-  commands with `--check`, which exit non-zero when the output would change and
-  name the task that regenerates it. Their names follow
-  [mise.md › Name tasks by family](../project-setup/mise.md#name-tasks-by-family).
+- **Every generator has a `lint-*` task, and `lint` runs it.** iglootools'
+  are generated, running the [`iglootools`](../iglootools-usage.md) commands
+  with `--check`, which exit non-zero when the output would change and name the
+  task that regenerates it; a project's own pair is listed under
+  `[tool.iglootools.tasks]` `gen` and `lint`.
 
 - **Mark what is generated, in the file.** A whole generated file starts with
   `<!-- AUTO-GENERATED by: mise run clidocs — do not edit manually -->`. A
@@ -351,14 +212,43 @@ shorter document is read at a glance, so the list would only repeat it.
 
 - **Length, not heading depth, decides:** a long page of `##` sections needs
   the list as much as a nested one. A shorter document may keep a list it has;
-  it stays up to date. `--min-lines <n>` on both tasks moves the threshold.
+  it stays up to date.
 - **Exempt, and left out by the command itself:** `AGENTS.md`, `CLAUDE.md` and
   `SKILL.md`, which agents read whole, often every session, so a list only costs
   tokens; and whole generated files, which start with `<!-- AUTO-GENERATED`.
-- **Exempt anything else with `--exclude <glob>`** on both tasks, with a comment
-  saying why: other prompts an agent loads (common's `agents/*.md` and
+- **Exempt anything else in `[tool.iglootools.docs] toc-exclude`**, with a
+  comment saying why: other prompts an agent loads (common's `agents/*.md` and
   `skills/**`), or pages whose site renders its own table of contents
   (`content/**`).
+
+### Check the documents with `docs lint`
+
+The `lint-docs` check runs [`iglootools docs lint`](../iglootools-usage.md) in
+every project, as part of `lint`.
+
+**Why:** a broken link or a misplaced section fails nothing, so it lasts until
+a reader trips over it; renaming a heading or a document breaks every link to
+it at once, in files nobody opened.
+
+- It checks, each finding naming its rule:
+
+  | Rule | Checks |
+  |---|---|
+  | `required-doc` | the documents every project has: `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, `docs/setup-development-environment.md`, `docs/building-and-testing.md`, the guidelines entry file, and `docs/releasing-and-publishing.md` where a `release.yml` or `publish.yml` releases ([Write the documents the project's shape calls for](#write-the-documents-the-projects-shape-calls-for-one-name-per-role)) |
+  | `template-sections` | `AGENTS.md`'s three sections, `CONTRIBUTING.md`'s Guidelines, and the guidelines entry file's sections, each in its template's order ([documents/agents-md.md](documents/agents-md.md), [documents/guidelines.md](documents/guidelines.md#hold-the-entry-file-to-rules-and-links-in-the-templates-order)) |
+  | `exception-shape` | each exception's `Overrides [...]`, `**Why:**` and `**Retires when:**` or `**Never retires:**` |
+  | `agents-md-size`, `agents-md-import` | `AGENTS.md` under 80 lines, and no `@path` import ([documents/agents-md.md](documents/agents-md.md)) |
+  | `doc-trio` | `domain.md`, `architecture.md` and `internals.md` link each other from their opening, and `domain.md` ends with its glossary ([documents/domain-architecture-internals.md](documents/domain-architecture-internals.md)) |
+  | `adr-shape`, `adr-append-only` | each decision numbered in order, with its date, status, Context, Decision and Consequences, and none on the default branch edited but for its status ([documents/architecture-decision-record.md](documents/architecture-decision-record.md)) |
+  | `rule-why` | each rule of a guidelines file gives its `**Why:**`, a heading with headings under it being a group ([documents/guidelines.md](documents/guidelines.md#state-the-rule-then-why-then-the-details)) |
+  | `broken-link`, `self-link` | every relative link leads to a tracked file and, with an anchor, to one of its headings; and no document but the README links to its own repository by URL ([Split `README.md`, `CONTRIBUTING.md` and `docs/` by reader](#split-readmemd-contributingmd-and-docs-by-reader)) |
+
+- **Leave a site's pages out with `--exclude <glob>`**, with a comment saying
+  why: their links are the site's routes, not files (`content/**`).
+
+- **Silence a finding with an HTML comment** naming the rule and the reason, at
+  the end of its line or alone on the line above:
+  `<!-- iglootools: ignore=rule-why it maps the workflows, not a rule -->`.
 
 ### Name which document each kind of change updates
 

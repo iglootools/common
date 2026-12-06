@@ -24,7 +24,8 @@ describes.
 ## Understanding the code
 
 - [docs/domain.md](docs/domain.md) — understand the domain concepts and how they relate
-- [docs/architecture.md](docs/architecture.md) — understand how the code is organized
+- [docs/architecture.md](docs/architecture.md) — understand the components and modules,
+  and how they relate
 - [docs/internals.md](docs/internals.md) — understand the runtime behavior and the decisions
   behind it
 - [docs/architecture-decision-record.md](docs/architecture-decision-record.md) — find out which

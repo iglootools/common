@@ -1,20 +1,20 @@
 # Repository Conventions
 
 What every iglootools repository carries regardless of language: the committed
-`.gitignore`, the merge method, the rulesets on the default branch and release
-tags, and the organization's code of conduct and security policy. Read it when
-creating a repository, editing `.gitignore`, or changing a ruleset or a
-repository setting. Each setting is recorded as a command in the project's docs,
-as
-[layout.md › Record repository settings as commands in one place](../documentation/layout.md#record-repository-settings-as-commands-in-one-place)
-describes.
+`.gitignore`, the GitHub settings every repository shares and the command that
+applies them, the merge method, the rulesets on the default branch and release
+tags, the workflow token, and the organization's code of conduct and security
+policy. Read it when creating a repository, editing `.gitignore`, changing a
+ruleset or a repository setting, or changing `iglootools repo github-settings`.
 
 <!-- toc -->
 **On this page**
 
 - [Ignore OS and editor cruft, and generated iglootools output, in the committed `.gitignore`](#ignore-os-and-editor-cruft-and-generated-iglootools-output-in-the-committed-gitignore)
+- [Apply the shared GitHub settings with iglootools](#apply-the-shared-github-settings-with-iglootools)
 - [Merge pull requests with a merge commit](#merge-pull-requests-with-a-merge-commit)
 - [Protect the default branch and release tags](#protect-the-default-branch-and-release-tags)
+- [Keep the default workflow token read-only, and unable to approve](#keep-the-default-workflow-token-read-only-and-unable-to-approve)
 - [Inherit the code of conduct and security policy from the organization](#inherit-the-code-of-conduct-and-security-policy-from-the-organization)
 <!-- tocstop -->
 
@@ -34,6 +34,56 @@ so a `.DS_Store` ignored only locally gets published inside the wheel.
 - Nothing in `.iglootools/` is ever committed. A file a project should commit,
   such as a tool's settings, belongs somewhere else, so the directory never
   mixes generated and committed files.
+
+## Apply the shared GitHub settings with iglootools
+
+Set every repository's shared GitHub settings with
+`iglootools repo github-settings`, and check them with `-n`, which changes
+nothing and fails when a setting differs:
+
+```bash
+uv run --no-sync iglootools repo github-settings -n   # what differs
+uv run --no-sync iglootools repo github-settings      # set it
+```
+
+**Why:** these settings live in no file, so nothing reviews them, and commands
+copied into each project's docs are run once and then drift unnoticed:
+alberta-hiking-resources recorded a read-only workflow token that the
+repository did not have. Defined once in `iglootools`, the settings are the
+same everywhere, and a check says when one has drifted.
+
+- **What it sets**, each explained in the rule that owns it: the
+  [two rulesets](#protect-the-default-branch-and-release-tags),
+  [Dependabot alerts and security updates](dependency-automation.md#turn-on-the-dependency-graph-alerts-and-security-updates),
+  [private vulnerability reporting](#inherit-the-code-of-conduct-and-security-policy-from-the-organization)
+  and the
+  [read-only workflow token](#keep-the-default-workflow-token-read-only-and-unable-to-approve).
+- **What it only checks**, being set up by hand once: that the
+  [Renovate lock secrets](shared-workflows.md#push-the-regenerated-lock-as-the-iglootools-github-app)
+  reach the repository where it regenerates `mise.lock`, and that the
+  organization's Renovate apps are installed on every repository.
+- **What differs between repositories is read from the repository**, on its
+  default branch, so a change takes effect once it merges: the jobs
+  `preflight.yml` has decide the required checks, a private repository on the
+  free plan has no rulesets and no private vulnerability reporting, and the
+  release tag prefixes come from `[tool.iglootools.github]`
+  ([iglootools-cli.md](iglootools-cli.md#configure-it-in-tooliglootools-only-where-the-defaults-do-not-fit)).
+  Applying a change before it merges undoes it, so the command warns when a fix
+  would stop protecting a branch or tag.
+- **`--audit` prints the `gh api` commands the fixes are**, in order, and
+  changes nothing, as `-n` does. Use it to read exactly what applying would
+  send, or to run the commands yourself, one at a time, where the command must
+  not change anything itself.
+- **It needs admin on the repository.**
+  `iglootools workspace github-settings` does every repository of the
+  organization, reading them all before changing any.
+- **Record the command, not the settings**, in the project's docs, as
+  [continuous-integration.md](../documentation/documents/continuous-integration.md#record-repository-settings-as-commands-in-one-place)
+  describes.
+- **A project that needs a setting of its own** gets it through the command,
+  never by hand, as
+  [iglootools-cli.md › Teach iglootools a project's difference](iglootools-cli.md#teach-iglootools-a-projects-difference-instead-of-working-around-it)
+  describes.
 
 ## Merge pull requests with a merge commit
 
@@ -62,8 +112,9 @@ branches and are readable through the API.
 **The default branch**: no deletion, no force-push, changes only through a pull
 request merged with a merge commit, and the `preflight` job green first, with
 the `build` job too in a project that builds a package.
-Common's [GitHub Config](../../docs/continuous-integration.md#github-config)
-applies it, and shows how to verify it.
+`iglootools repo github-settings`
+[applies it](#apply-the-shared-github-settings-with-iglootools), requiring each
+of the two jobs that the default branch's `preflight.yml` has.
 
 - `~DEFAULT_BRANCH`, not `refs/heads/main`, so a rename does not leave the
   ruleset guarding a branch that no longer exists.
@@ -83,8 +134,8 @@ applies it, and shows how to verify it.
   no longer builds blocks the merge. Require it only once the job runs on the
   default branch, or every open pull request waits on a check that never
   reports.
-  A repository with no such job omits the `required_status_checks` rule and says
-  so in its docs.
+  A repository whose `preflight.yml` has neither job gets no
+  `required_status_checks` rule.
 
 - `integration_id: 15368` is GitHub Actions, so a status of the same name from
   any other app does not satisfy the check.
@@ -97,8 +148,10 @@ applies it, and shows how to verify it.
   it, let its CI pass under the new name, then point the ruleset at the new name
   and merge. Switched earlier, the ruleset waits on a check the renamed job
   never reports; switched later, `main` requires a check nothing reports. Other
-  open pull requests wait until they are rebased. Update the ruleset's JSON in
-  the project's docs in the same pull request, and switch the live ruleset with:
+  open pull requests wait until they are rebased. `repo github-settings` reads
+  the jobs from the default branch, so it cannot make this switch before the
+  merge: switch the live ruleset with the commands below, and once the rename
+  has merged, `repo github-settings -n` reports the ruleset in place.
 
   ```bash
   id=$(gh api repos/<owner>/<repo>/rulesets -q '.[] | select(.name=="main") | .id')
@@ -110,24 +163,11 @@ applies it, and shows how to verify it.
     | gh api --method PUT "repos/<owner>/<repo>/rulesets/$id" --input -
   ```
 
-**Release tags**: no deletion and no update.
-
-```bash
-gh api --method POST repos/<owner>/<repo>/rulesets --input - <<'EOF'
-{
-  "name": "release tags",
-  "target": "tag",
-  "enforcement": "active",
-  "conditions": { "ref_name": { "include": ["refs/tags/v*"], "exclude": [] } },
-  "rules": [{ "type": "deletion" }, { "type": "update" }]
-}
-EOF
-```
+**Release tags**: no deletion and no update, of every tag under the prefixes
+`release-tag-prefixes` lists, `v` by default (common adds `iglootools--v`).
 
 - Creation stays allowed, which is what lets a release workflow push a new tag
   with `GITHUB_TOKEN`.
-- Add every tag prefix the project releases under (this repository also has
-  `refs/tags/iglootools--v*`).
 
 **Verify the effect, not the configuration.** A ruleset can be `active` and
 govern nothing: an empty `include` list matches no ref, and the UI shows it as
@@ -143,9 +183,27 @@ There is no equivalent endpoint for tags, so read the tag ruleset's
 prefixes.
 
 **Private repositories on a free plan cannot have rulesets.** GitHub offers them
-on private repositories only with a paid plan. Record that as a documented
-exception in the project's `docs/guidelines.md`, retired when the organization
-moves to a paid plan or the repository becomes public.
+on private repositories only with a paid plan, and `repo github-settings`
+reports them unavailable there. Record that as a documented exception in the
+project's `docs/guidelines.md`, retired when the organization moves to a paid
+plan or the repository becomes public.
+
+## Keep the default workflow token read-only, and unable to approve
+
+Set the repository's default `GITHUB_TOKEN` permissions to read, and keep
+GitHub Actions from approving pull requests. `iglootools repo github-settings`
+[sets both](#apply-the-shared-github-settings-with-iglootools).
+
+**Why:** every job already declares the permissions it needs
+([workflows.md](workflows.md#declare-permissions-on-every-job-at-least-privilege)),
+so neither setting changes what a workflow can do. They are the floor for a job
+that forgets to: older repositories default to read-write, so the omission goes
+unnoticed there. A workflow that can approve pull requests can approve its own,
+which no review then stands between.
+
+- An organization policy overrides both. When `-n` still reports the token
+  after a run, check `gh api orgs/<owner>/actions/permissions/workflow`, which
+  needs an organization owner.
 
 ## Inherit the code of conduct and security policy from the organization
 
@@ -165,15 +223,11 @@ later change to the shared one silently stops reaching it.
 - `SECURITY.md` asks for vulnerabilities to be reported privately, through
   GitHub's private vulnerability reporting.
 
-- Turn that reporting on in every public repository. It is off by default, and
-  without it the Security tab offers reporters nothing to click while the policy
-  tells them to use it. A private repository cannot have it, and falls back to
-  the email address in `SECURITY.md`:
-
-  ```bash
-  gh api --method PUT repos/<owner>/<repo>/private-vulnerability-reporting
-  gh api repos/<owner>/<repo>/private-vulnerability-reporting -q .enabled   # expect true
-  ```
+- Turn that reporting on in every public repository, as
+  [`repo github-settings`](#apply-the-shared-github-settings-with-iglootools)
+  does. It is off by default, and without it the Security tab offers reporters
+  nothing to click while the policy tells them to use it. A private repository
+  cannot have it, and falls back to the email address in `SECURITY.md`.
 
 - Check that a repository picks up the organization's files: this should name
   `iglootools/.github`:

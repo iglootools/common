@@ -1,0 +1,141 @@
+"""
+How `repo lint-setup` and `workspace lint-setup` word what the setup rules find.
+
+Neither command lives here: each is in its own group's cli module, and both print
+through this one, so a finding reads the same at either scope.
+"""
+
+from pathlib import Path
+
+from iglootools.github.local import git
+from iglootools.projectsetup import check, rules
+from iglootools.projectsetup.rules import SetupFinding, SetupRule
+
+_MESSAGES: dict[SetupRule, str] = {
+    SetupRule.TASK_MISSING: "no {subject!r} task, which {expected} asks for",
+    SetupRule.TASK_UNREACHED: (
+        "{subject!r} is not run by {expected}: list a project's own task of a"
+        " family under [tool.iglootools.tasks] (mise.md › Run the checks through"
+        " iglootools)"
+    ),
+    SetupRule.TASK_NAME: (
+        "task {subject!r} is named outside the families: rename it (mise.md)"
+    ),
+    SetupRule.MULTI_LINE_TASK: (
+        "task {subject!r} runs several commands: move them to a file task under "
+        "mise-tasks/ (mise.md)"
+    ),
+    SetupRule.BARE_TOOL: (
+        "{subject} runs bare: write {expected!r} (python-tooling.md)"
+    ),
+    SetupRule.PYTHON_VERSION: (
+        "{subject} disagrees with the other Python version settings: expected "
+        "{expected!r} (python-tooling.md)"
+    ),
+    SetupRule.BUILD_CONSTRAINTS: (
+        "{subject} is not pinned in [tool.uv] build-constraint-dependencies "
+        "(python-tooling.md)"
+    ),
+    SetupRule.PYRIGHT_CONFIG: (
+        "[tool.pyright] {subject}: expected {expected} (python-tooling.md)"
+    ),
+    SetupRule.PATCHING_BAN: (
+        "ruff's banned-api does not ban {subject} (python-tooling.md)"
+    ),
+    SetupRule.IGNORE_IMPORTS_REASON: (
+        "ignore_imports entry {subject} gives no reason in a comment "
+        "(python-tooling.md)"
+    ),
+    SetupRule.GITIGNORE_ENTRY: "{subject} is not ignored (repository.md)",
+    SetupRule.RENOVATE_PRESET: (
+        "{subject} is not extended, pinned to a release (dependency-automation.md)"
+    ),
+    SetupRule.CLAUDE_PLUGIN: (
+        ".claude/settings.json {subject} (claude-code.md › Install pyright-lsp at"
+        " project scope wherever there is Python)"
+    ),
+    SetupRule.INVALID_IGNORE: (
+        "the ignore comment for {subject!r} names no setup rule, or gives no reason"
+    ),
+    SetupRule.UV_INTERPRETER: (
+        "{subject} is not {expected!r}: uv may build the venv on another interpreter"
+        " (python-tooling.md › Pin uv to mise's interpreter)"
+    ),
+    SetupRule.DEPS_UV: (
+        "{subject} should be {expected!r}: [deps.uv] installs the environment, and mise"
+        " only sources it (python-tooling.md)"
+    ),
+    SetupRule.INSTALL_TASKS: (
+        "task {subject!r} should run {expected!r} (python-tooling.md › Keep install"
+        " and reinstall as tasks over mise deps)"
+    ),
+    SetupRule.PYTEST_XDIST: (
+        "{subject!r} should run the tests in parallel, with pytest-xdist and -n auto"
+        " (python-tooling.md › Run test suites in parallel)"
+    ),
+    SetupRule.FORMAT_TOOLS: "{subject} is not pinned in [tools] (formatting.md)",
+    SetupRule.VERSIONING: (
+        "{subject!r} is missing: the version comes from the git tag, guarded against"
+        " 0.0.0 (python-tooling.md › Build with hatchling and uv-dynamic-versioning)"
+    ),
+    SetupRule.PACKAGING: (
+        "[tool.hatch.build] {subject!r} is not set: say what the wheel and sdist ship,"
+        " without .DS_Store (python-tooling.md › Tell hatchling what to package)"
+    ),
+    SetupRule.GIT_ENVIRONMENT: (
+        "the code runs git, so tests/conftest.py clears git's variables in"
+        " pytest_configure (python-tooling.md › Run the tests apart from the"
+        " repository that starts them)"
+    ),
+    SetupRule.COMMUNITY_FILE: (
+        "{subject} overrides the organization's (repository.md › Inherit the code of"
+        " conduct and security policy)"
+    ),
+    SetupRule.DEPENDABOT_UV: (
+        'lists no `package-ecosystem: "uv"` entry, though the project has a uv.lock'
+        " (dependency-automation.md › Split Renovate and Dependabot by job)"
+    ),
+    SetupRule.DEPENDABOT_VERSION_UPDATES: (
+        "the {subject!r} entry lets Dependabot open version updates, which are"
+        " Renovate's: give it `open-pull-requests-limit: 0` (dependency-automation.md"
+        " › Split Renovate and Dependabot by job)"
+    ),
+    SetupRule.FORMATTER_RECOMMENDED: (
+        "names {subject} as a formatter, which .vscode/extensions.json does not"
+        " recommend, so format-on-save does nothing without it (ide.md › Commit the"
+        " extension set to .vscode/extensions.json)"
+    ),
+    SetupRule.DEVCONTAINER_EXTENSIONS: (
+        "{subject}: install exactly the recommendations, as `iglootools repo"
+        " adopt-common` rewrites the list (ide.md › Install the recommended"
+        " extensions in the dev container)"
+    ),
+    SetupRule.DEVCONTAINER_SETTINGS: (
+        "sets {subject}: keep VSCode settings in .vscode/settings.json, which the"
+        " container reads with the workspace (ide.md › Install the recommended"
+        " extensions in the dev container)"
+    ),
+    SetupRule.DEMO_CAST: (
+        "{subject} is a recording, kept out of git (cli-demo.md › Keep the cast out of"
+        " git)"
+    ),
+    SetupRule.IGLOOTOOLS_PIN: (
+        "the dev dependency group does not pin {subject} as {expected!r}"
+        " (iglootools-cli.md › Install it as a dev dependency)"
+    ),
+}
+
+
+def lint_project(root: Path) -> list[SetupFinding]:
+    """Read the project at *root*, and return what it breaks."""
+    tracked = git(root, "ls-files").splitlines()
+    return check.check_project(rules.read_project(root, tracked))
+
+
+def format_finding(finding: SetupFinding) -> str:
+    """Return the line reporting *finding*, as `path:line: message [rule]`."""
+    message = _MESSAGES[finding.rule].format(
+        subject=finding.subject,
+        expected=finding.expected,
+    )
+    return f"{finding.path.as_posix()}:{finding.line}: {message} [{finding.rule}]"

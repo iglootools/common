@@ -25,8 +25,10 @@ A subsystem's guidelines (`<dir>/guidelines.md`, `<dir>/guidelines/`) override
 the project's for every file under `<dir>`; the project's (`docs/guidelines.md`
 and what it links) override the shared guidelines; the shared guidelines apply
 [philosophy.md](philosophy.md). Where no more specific rule is written down, the
-shared one stands. Where the guidelines live and what goes in them is
-[layout.md](documentation/layout.md#keep-the-projects-guidelines-at-conventional-paths-and-the-entry-file-lean)'s.
+shared one stands. Where the guidelines live is
+[layout.md](documentation/layout.md#keep-the-projects-guidelines-at-conventional-paths)'s,
+and what goes in them
+[documents/guidelines.md](documentation/documents/guidelines.md)'s.
 
 **Why:** the people who own an area know its constraints, so their written rule
 beats a general one; written down, it can be reviewed, where a divergence only

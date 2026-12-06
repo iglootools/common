@@ -7,7 +7,7 @@ project at once, for two readers:
   `/iglootools:audit-*` skills, in the first three sections.
 - **Whoever maintains common, or several projects**: the
   `/audit-consistency-*` skills, which exist only in common's own checkout, and
-  the `iglootools workspace` commands.
+  the `iglootools workspace` and `iglootools repo` commands.
 
 Installing the plugin is in [installation.md](installation.md), and how the
 skills and hooks work in [internals.md](internals.md).
@@ -23,7 +23,8 @@ load into each session and are read as a change reaches the files they govern.
 - [Audit the whole codebase](#audit-the-whole-codebase)
 - [Fix the findings of an audit](#fix-the-findings-of-an-audit)
 - [Check the projects against common](#check-the-projects-against-common)
-- [Work across every project](#work-across-every-project)
+- [Check that your machine has what the commands need](#check-that-your-machine-has-what-the-commands-need)
+- [Work across the projects with `workspace` and `repo`](#work-across-the-projects-with-workspace-and-repo)
 <!-- tocstop -->
 
 ## Audit a branch before review
@@ -123,39 +124,96 @@ and adopt the release everywhere, as
 [releasing-and-publishing.md](releasing-and-publishing.md#releasing) shows,
 and only then remove each project's copy, so no project is ever without it.
 
-## Work across every project
+## Check that your machine has what the commands need
 
-The `iglootools workspace` commands act on every repository of the organization
-at once, in the workspace
-[setup-development-environment.md](setup-development-environment.md#the-iglootools-workspace)
-describes, from any directory inside it:
+`iglootools preflight` checks, in one go, that everything the `iglootools`
+commands depend on is there, and changes nothing:
+
+```text
+$ uv run --no-sync iglootools preflight
+✓ git           /opt/homebrew/bin/git — creates branches, commits and pushes (iglootools github, common, repo adopt-common, workspace, …)
+✓ GitHub token  from gh — calls GitHub's API as you (iglootools github, common, repo adopt-common, workspace, …)
+✓ mise          ~/.local/share/mise/shims/mise — runs the project's tasks, and uv to regenerate uv.lock (iglootools common, repo adopt-common, workspace sync, …)
+✓ claude        /opt/homebrew/bin/claude — validates and tags a release of the plugin, and updates it after an adopt (iglootools common, repo adopt-common, workspace adopt-common)
+```
+
+Each line says what the requirement is for and which commands need it. A
+missing one is marked `✗`, followed by how to fix it, and the command exits 1.
+The GitHub token comes from `GH_TOKEN`, `GITHUB_TOKEN` or `gh auth login`.
+
+Run it on a new machine, or when a command stops on a missing requirement.
+Each command already checks its own requirements before its first change, so
+`preflight` is never required, only quicker than finding them one command at a
+time.
+
+`iglootools preflight --tasks` checks only what the project's mise tasks need:
+git, mise, every tool `mise.toml` pins, and dependencies as recent as their lock
+files. It prints only the requirements that fail. `iglootools repo preflight`
+and the family commands (`repo lint`, `fmt`, `gen`, `lock`, `test`) check the
+same, once per run, before their first check
+([mise.md](../guidelines/project-setup/mise.md#run-the-checks-through-iglootools)).
+
+It is not `iglootools repo preflight` (`mise run preflight`), which runs every
+lint and test.
+
+## Work across the projects with `workspace` and `repo`
+
+`iglootools` has two command groups for keeping checkouts in line with GitHub
+and running the same chore in many projects. They do the same things, at two
+scopes:
+
+- **`iglootools workspace`** acts on every repository of the iglootools
+  organization at once. It needs the workspace: one directory holding a
+  checkout of each project, such as `~/Workspace/iglootools`, set up once as
+  [setup-development-environment.md](setup-development-environment.md#the-iglootools-workspace)
+  shows. It runs from any directory inside it.
+- **`iglootools repo`** acts on the one repository you are in (or `--root`),
+  and needs no workspace. Each of its commands is the one-repository form of the
+  `workspace` command of the same name, with the same options.
+
+What each command does:
+
+| Command | `workspace` | `repo` | What it does |
+|---|---|---|---|
+| `status` | ✓ | ✓ | Shows where each checkout stands: its branch, uncommitted changes, how its default branch compares with origin's, its other branches and worktrees, and its open pull requests. Changes nothing but fetched refs. |
+| `sync` | ✓ | ✓ | Brings each checkout in line with GitHub: clones what is missing (`workspace` only), fetches, switches off a merged branch to the default branch, fast-forwards it, deletes the branches whose pull request merged, runs `mise install` and `mise deps install` so the tools and dependencies match what the checkout now pins (`--skip-install` leaves them), and installs or updates the Claude Code plugins the project enables. |
+| `run <task>` | ✓ | ✓ | Runs one mise task, such as `preflight`, in each project's own environment. |
+| `preflight`, `preflight-quick` | ✓ | ✓ | Runs that mise task: `run preflight` and `run preflight-quick`, with the same options. |
+| `renovate` | ✓ | ✓ | Lists the open Renovate and Dependabot pull requests and what merge-when-green would do with each; `--merge` merges the ones it would not refuse. |
+| `adopt-common` | ✓ | ✓ | Moves each project's pins on iglootools/common to a release, through a pull request merged once green. |
+| `github-settings` | ✓ | ✓ | Sets the GitHub settings every repository shares (rulesets, Dependabot, private vulnerability reporting, a read-only workflow token) where they differ, and checks the Renovate apps and secrets; `-n` only reports, failing if anything differs, and `--audit` also prints the `gh api` commands that would set them, to read or run yourself. Needs admin. |
+| `prune-branches` | ✓ | ✓ | Deletes the branches whose pull request merged, on GitHub and locally, and the worktrees Claude Code's agents left with nothing unmerged: what `sync` does to branches, without fast-forwarding, cloning or plugins. |
+| `init` | ✓ | | Sets a directory up as the workspace. |
+| `clone` | ✓ | | Clones the repositories the workspace lacks and fetches the rest; `sync` does this too. |
+| `lint-setup` | ✓ | ✓ | Fails when a project's own files break a rule of the project-setup guidelines: its tasks, how uv and mise install its environment, its Python, versioning and packaging settings, `.gitignore`, the files it must not keep, Renovate presets, plugins. |
+| `lint-common-pins` | ✓ | ✓ | Fails when a project's pins on iglootools/common disagree; `workspace` also says which release each project pins. |
+| `merge-when-green <pr>` | | ✓ | Merges a pull request once every check has passed, deletes its branch, and leaves this checkout on an up-to-date default branch. |
+
+A typical round across every project:
 
 ```bash
 uv run --no-sync iglootools workspace status       # where every checkout stands
 uv run --no-sync iglootools workspace sync -n      # what sync would do
-uv run --no-sync iglootools workspace sync         # clone, update, prune, plugins
-uv run --no-sync iglootools workspace run preflight
+uv run --no-sync iglootools workspace sync         # clone, update, prune, install, plugins
+uv run --no-sync iglootools workspace preflight
 uv run --no-sync iglootools workspace renovate --merge
 ```
 
-- **`status`** changes nothing but fetched refs. Start there.
-- **`sync`** also keeps the workspace's own `iglootools` on common's newest
-  release, which is what the commands above run with
+Swap `workspace` for `repo` to do the same in the current repository alone.
+
+- **Start with `status`**: it is the only one that changes nothing.
+- **`sync` never discards work.** It leaves alone a checkout with uncommitted
+  changes, one on a branch that has not merged (`--force` switches it), and a
+  branch with commits its default branch lacks, and reports each. It prints
+  only warnings and problems; `-v` also lists what it did and every branch and
+  worktree it kept. Restart Claude Code, or run `/reload-plugins`, in a project
+  whose plugins it changed.
+- **`workspace sync` also updates the workspace itself**, keeping its own
+  `iglootools` on common's newest release
   ([setup](setup-development-environment.md#the-iglootools-workspace)).
-- **`sync`** leaves alone what holds someone's work: a checkout with
-  uncommitted changes, one on a branch that has not merged (`--force` switches
-  it), and a branch with commits its default branch lacks. It marks each
-  repository and prints only its warnings and problems; `-v` also lists what it
-  did, with every branch and worktree it kept. Restart Claude Code, or run
-  `/reload-plugins`, in a project whose plugins it changed.
-- **`run`** runs the task in each project's own environment, writes each one's
-  output to a log, and shows the end of a failing one.
-- **`renovate`** lists the open Renovate pull requests with what
-  merge-when-green would do; `--merge` merges the ones it would not refuse.
+- **`run`** writes each project's output to a log and shows the end of a
+  failing one.
 
-`init` sets up a new workspace, as
-[setup-development-environment.md](setup-development-environment.md#the-iglootools-workspace)
-shows, and `clone` alone fills it. Each command takes `--help`.
-
-`iglootools repo sync`, `status`, `renovate`, `run` and `adopt-common` do the
-same on the repository you are in alone, with the same options.
+Each command takes `--help`, and
+[iglootools-usage.md](../guidelines/iglootools-usage.md) lists every command
+of the `iglootools` tool.

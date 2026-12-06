@@ -14,7 +14,9 @@ final change, not as a record of how the author got there.
 - [Fold rework into the commit it corrects](#fold-rework-into-the-commit-it-corrects)
 - [Merge with a merge commit, not a squash merge or a rebase merge](#merge-with-a-merge-commit-not-a-squash-merge-or-a-rebase-merge)
 - [Write the subject as a Conventional Commit, and the body as the why](#write-the-subject-as-a-conventional-commit-and-the-body-as-the-why)
+- [Type a change users read as `feat:` or `fix:`, never `docs:`](#type-a-change-users-read-as-feat-or-fix-never-docs)
 - [Mark no commit as breaking before 1.0.0](#mark-no-commit-as-breaking-before-100)
+- [Check the messages with `lint-commits`](#check-the-messages-with-lint-commits)
 - [Rebase and clean up before asking for review](#rebase-and-clean-up-before-asking-for-review)
 - [Work in the mode the person names](#work-in-the-mode-the-person-names)
   - [Exploratory: iterate in small steps, and publish only when asked](#exploratory-iterate-in-small-steps-and-publish-only-when-asked)
@@ -74,16 +76,8 @@ it hides among a hundred renamed lines.
   somewhere meaningful. Readability wins a conflict (an interface change, then
   its callers); say in the message that the build is broken until the next
   commit, so whoever bisects knows to `git bisect skip` it.
-- Check each commit with `mise run preflight-quick`, and run `mise run
-  preflight` every few commits and before asking for review
-  ([mise.md](../project-setup/mise.md#name-tasks-by-family) says what each
-  runs). Fold what the full run catches into the commits that caused it, then
-  confirm every commit still passes with
-  `git rebase --exec 'mise run preflight-quick' <base>`. In a linked worktree
-  the command runs with `GIT_DIR` set, so a suite that runs git must clear it
-  first
-  ([general.md](general.md#patch-only-in-the-three-documented-cases-and-list-each-one)),
-  or its fixtures write into the repository being rebased.
+- Check each commit, and the branch before review, as
+  [workflow.md › Checking the work](workflow.md#checking-the-work) describes.
 
 ## Commit the script behind a scripted change, then remove it
 
@@ -108,8 +102,9 @@ script, but its history does, because a pull request merges with a merge commit
   prints nothing.
 - **The script makes the same change on every run**: it reads only the tree
   and its arguments, with no prompt and no network.
-- **The commits holding the script still pass `mise run preflight-quick`**, so
-  the script passes the project's linters too.
+- **The commits holding the script still pass `mise run preflight-quick`**
+  ([workflow.md](workflow.md#check-each-commit-with-mise-run-preflight-quick)),
+  so the script passes the project's linters too.
 - **A script that could be useful again goes into `iglootools` instead**:
   when the same change applies to another project, or will recur in this one
   (a rename each upgrade of a dependency brings, a migration of a file
@@ -175,7 +170,8 @@ when the branch is already up to date. See
 
 The subject starts with a
 [Conventional Commits](https://www.conventionalcommits.org/) type (`feat:`,
-`fix:`, `refactor:`, `perf:`, `test:`, `docs:`, `build:`, `ci:`, `chore:`) and
+`fix:`, `refactor:`, `style:`, `perf:`, `test:`, `docs:`, `build:`, `ci:`,
+`chore:`, `revert:`) and
 says what the commit does, in the imperative. The body explains *why*, as
 [code comments](general.md#comment-why-never-what) do: the rejected
 alternative, the constraint that forced the approach, the command behind a
@@ -188,6 +184,25 @@ bump
 
 - The message describes the commit as it finally is: when a fold changes what a
   commit does, update the message too.
+
+## Type a change users read as `feat:` or `fix:`, never `docs:`
+
+`docs:` is for the documents about the project: its README, its guidelines, its
+`docs/`, its comments. Where documents are what the project ships to its users,
+such as the pages of a website, a change to them is a change to the product:
+`feat:` for new content, `fix:` for a correction, as for code. The same holds
+for any change a user sees, whatever file carries it.
+
+**Why:** the release workflow cuts a release for a `feat:` or a `fix:`, and
+none for a `docs:`. Typed `docs:`, a corrected date or a new page stays
+unpublished until some later commit happens to release it, and the release notes
+leave it out.
+
+- Such a project names the files users read with `--published` on its
+  [`lint-commits` task](#check-the-messages-with-lint-commits), which then fails
+  a `docs:` commit that changes one.
+- A commit changing both the published files and the project's own documents is
+  typed by the published change: `fix(content): ...`.
 
 ## Mark no commit as breaking before 1.0.0
 
@@ -208,6 +223,37 @@ stable an interface nobody decided was.
   to say what a user must change.
 - How a Python package releases 1.0.0 by hand is in
   [pypi-publishing.md](../project-setup/pypi-publishing.md#pick-the-bump-by-hand-when-the-commits-undersell-the-change).
+
+## Check the messages with `lint-commits`
+
+The `lint-commits` check runs
+[`iglootools repo lint-commits`](../iglootools-usage.md) in every project, as
+part of `lint`.
+
+**Why:** a message is the one part of a commit no other lint reads, and the
+release workflow trusts it: a subject it cannot parse leaves the change out of
+the bump, and a `!` before 1.0.0 releases 1.0.0.
+
+- It reads the commits since the branch left origin's default branch (`--base`
+  names another), merges left out, each finding naming its rule:
+
+  | Rule | Checks |
+  |---|---|
+  | `conventional-commit` | [The subject is a Conventional Commit](#write-the-subject-as-a-conventional-commit-and-the-body-as-the-why) of a type listed there |
+  | `unfolded-fixup` | [No `fixup!`, `squash!` or `amend!` commit is left](#rebase-and-clean-up-before-asking-for-review) |
+  | `docs-published` | [No `docs:` commit changes a file users read](#type-a-change-users-read-as-feat-or-fix-never-docs), as named by `--published GLOB` (repeat for several) |
+  | `breaking-before-1` | [No `!` or `BREAKING CHANGE:` footer](#mark-no-commit-as-breaking-before-100) while no release tag reached is 1.0.0 or later |
+
+- A project that publishes documents to its users lists their globs, relative
+  to the root, in pyproject.toml:
+
+  ```toml
+  [tool.iglootools.git]
+  published = ["content/**"]
+  ```
+
+- On the default branch, and in a shallow clone that lacks the base, it has
+  nothing to check and passes.
 
 ## Rebase and clean up before asking for review
 
@@ -249,14 +295,15 @@ instead of leaving it to be guessed change by change.
   prompt.
 - Once a pull request is merged, delete its branch, locally and on the remote,
   and remove its worktree (`git worktree remove <path>`). A merged branch left
-  behind looks like work in progress. `iglootools github prune-branches`
-  deletes every one left over.
+  behind looks like work in progress. `iglootools repo prune-branches`
+  deletes every one left over, and `workspace prune-branches` does so in every
+  checkout.
 - The session that starts an agent in a worktree of its own removes that
   worktree, and deletes the agent's branches, once the agent's work has landed
   elsewhere or been dropped: cherry-picked or restaged onto another branch,
   merged under another name, or abandoned. Claude Code removes an agent's
   worktree only when the agent changed nothing, and
-  `iglootools github prune-branches` only one whose commits all reached the
+  `iglootools repo prune-branches` only one whose commits all reached the
   default branch unchanged, so restaged work would otherwise stay behind
   forever, looking unmerged.
 - When the modes apply is refined as they are used.
@@ -296,7 +343,7 @@ projects, realigning a project with the guidelines, or bumping dependencies:
 work in a separate worktree of each repository, as
 [PR-driven](#pr-driven-one-reviewed-pull-request-at-a-time) work does, open each
 pull request, merge it once its checks pass with
-`iglootools github merge-when-green <pr>`, and carry on. Stop and
+`iglootools repo merge-when-green <pr>`, and carry on. Stop and
 ask when a check fails for a reason that is not mechanical, or when a judgment
 call appears. At the end, list what was merged in each project, with links, so
 the person can review after the merge.

@@ -23,7 +23,7 @@ a dependency update did or did not appear. The workflow that regenerates
 ## Extend the shared Renovate presets
 
 Extend the presets in
-[iglootools/common](https://github.com/iglootools/common/tree/main/renovate),
+[iglootools/common](../../renovate),
 pinned to the release tag, and keep in `renovate.json` only what is the
 project's own: its grouping and schedule, its holds, and its own custom
 managers.
@@ -87,6 +87,16 @@ PRs and ignore the hold.
   `pip` reads `poetry.lock` and understands neither `uv.lock` nor
   `[dependency-groups]`, so it finds nothing and reports green.
 
+- **Every project with a `uv.lock` lists `uv`**, Python or not: the lock holds
+  the `iglootools` command run in every lint. The entry configures how
+  Dependabot updates `uv.lock`; the alerts that start a security update come
+  from the dependency graph, which
+  [the project submits itself](shared-workflows.md#submit-a-uv-projects-dependency-graph-through-the-shared-workflow).
+
+- `iglootools repo lint-setup` checks both: `dependabot-uv` fails a project with
+  a `uv.lock` whose `.github/dependabot.yml` lists no `uv` entry, and
+  `dependabot-version-updates` an entry without `open-pull-requests-limit: 0`.
+
 ## Confirm Renovate has run, from the Dependency Dashboard
 
 After adding `renovate.json`, check that Renovate has opened its Dependency
@@ -106,21 +116,21 @@ move, which looks like having nothing to update.
 
 ## Validate and preview the config with Renovate itself
 
-Pin Renovate in mise and give the project two tasks:
+Pin Renovate in mise; the project then has two tasks:
 
 | Task | Runs | Family |
 |---|---|---|
-| `lint-renovate` | `renovate-config-validator --strict`, which validates `renovate.json` as repository config | a lint: `lint` runs it, since it takes about a second |
+| `lint-renovate-config` | `renovate-config-validator --strict`, which validates `renovate.json` as repository config | a lint, generated: `lint` runs it, since it takes about a second |
 | `renovate-dry-run` | Renovate's local platform in lookup mode, printing the updates it would propose from this checkout | a report |
 
 ```toml
 [tools]
 "npm:renovate" = { version = "<version>", allow_builds = ["re2"] }
-
-[tasks.lint-renovate]
-description = "Validate the Renovate config with Renovate's validator, strictly"
-run = "renovate-config-validator --strict"
 ```
+
+The `lint-renovate-config` check runs the validator wherever `renovate.json` is
+tracked; presets of the project's own are listed in
+`[tool.iglootools.renovate] presets` and validated by `lint-renovate-presets`.
 
 **Why:** a mistake shows up before a push rather than on Renovate's next run.
 
@@ -153,33 +163,18 @@ run = "renovate-config-validator --strict"
 
 ## Turn on the dependency graph, alerts and security updates
 
-Enable the chain with two calls, when the repository is created, and verify
-both:
-
-```bash
-gh api --method PUT "repos/<owner>/<repo>/vulnerability-alerts"      # graph + alerts
-gh api --method PUT "repos/<owner>/<repo>/automated-security-fixes"  # security updates
-
-gh api -i "repos/<owner>/<repo>/vulnerability-alerts" | head -1   # 204 = on, 404 = off
-gh api "repos/<owner>/<repo>/automated-security-fixes"            # read .enabled
-```
+Turn on Dependabot alerts and security updates in every repository, which
+`iglootools repo github-settings` does, and checks with `-n`
+([repository.md](repository.md#apply-the-shared-github-settings-with-iglootools)).
 
 **Why:** these are repository settings, not files, so a repository can carry a
 good `dependabot.yml` with none of it running, and nothing says so. Each link of
 the chain (graph, then alerts, then security updates) is a prerequisite for the
 next.
 
-- Both PUTs answer `204 No Content` and are idempotent.
-- `automated-security-fixes` returns `200` whether the feature is on or off:
-  read `enabled` in the body, not the status code.
-  `gh api repos/<owner>/<repo> --jq .security_and_analysis` gives the same
-  answer, plus the secret-scanning settings, and needs admin.
 - A public repository has the graph on and unremovable, while alerts and
-  security updates stay off until the calls. A private one starts with none of
-  the three.
-- Record the calls with the repository's other settings, as
-  [layout.md](../documentation/layout.md#record-repository-settings-as-commands-in-one-place)
-  describes.
+  security updates stay off until turned on. In a private one, turning alerts
+  on turns the graph on too.
 - A uv project also has to
   [submit its own dependency graph](shared-workflows.md#submit-a-uv-projects-dependency-graph-through-the-shared-workflow).
   With that and

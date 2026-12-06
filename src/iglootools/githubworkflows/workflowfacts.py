@@ -20,9 +20,21 @@ class _LocationFact(TypedDict):
     line: int
 
 
-class _NamedFact(TypedDict):
+class _EventFact(TypedDict):
     name: str
     location: _LocationFact
+    filters: NotRequired[dict[str, list[str]]]
+    inputs: NotRequired[list[str]]
+
+
+class _GroupFact(TypedDict):
+    value: str
+
+
+class _ConcurrencyFact(TypedDict):
+    location: _LocationFact
+    group: NotRequired[_GroupFact]
+    cancel_in_progress: NotRequired[str]
 
 
 class _ValueFact(TypedDict):
@@ -48,19 +60,27 @@ class _StepFact(TypedDict):
     inputs: NotRequired[list[_InputFact]]
 
 
+class _PermissionsFact(TypedDict):
+    declared: NotRequired[bool]
+    scopes: NotRequired[dict[str, str]]
+
+
 class _JobFact(TypedDict):
     id: str
     location: _LocationFact
     steps: NotRequired[list[_StepFact]]
     uses: NotRequired[_UsesFact]
+    effective_permissions: NotRequired[_PermissionsFact]
 
 
 class _WorkflowFact(TypedDict):
     path: str
     parsed: bool
     name: NotRequired[_ValueFact]
-    events: NotRequired[list[_NamedFact]]
+    events: NotRequired[list[_EventFact]]
     callable: NotRequired[bool]
+    concurrency: NotRequired[_ConcurrencyFact | None]
+    permissions: NotRequired[_PermissionsFact | None]
     jobs: NotRequired[list[_JobFact]]
 
 
@@ -110,6 +130,22 @@ class Job:
     steps: tuple[Step, ...]
     calls: str | None
     call_inputs: tuple[Input, ...]
+    permissions: tuple[tuple[str, str], ...] = ()
+    """The scopes the job runs with, its own or the workflow's, `*` for all."""
+
+
+@dataclass(frozen=True)
+class Concurrency:
+    """
+    A workflow's `concurrency:`: its group, and whether it cancels the run in flight.
+
+    *cancel_in_progress* is true only for a literal `cancel-in-progress: true`: an
+    expression may cancel on some refs only, which no rule can judge.
+    """
+
+    group: str
+    cancel_in_progress: bool
+    line: int
 
 
 @dataclass(frozen=True)
@@ -128,6 +164,15 @@ class Workflow:
     callable: bool
     jobs: tuple[Job, ...]
     lines: tuple[str, ...]
+    concurrency: Concurrency | None = None
+    pushes_main: bool = False
+    """Whether a push to `main` starts the workflow."""
+    push_paths: tuple[str, ...] | None = None
+    """The `paths:` filter of the push trigger, None when it filters no paths."""
+    permissions: tuple[tuple[str, str], ...] | None = None
+    """The workflow-level `permissions:`, `(("*", "none"),)` for `{}`, None if unset."""
+    dispatch_inputs: tuple[str, ...] = ()
+    """The names of the inputs `workflow_dispatch` declares."""
 
 
 class WorkflowFactsError(Exception):
@@ -209,13 +254,70 @@ def _workflow(fact: _WorkflowFact, lines: tuple[str, ...]) -> Workflow:
             _job(job, lines, end) for job, end in zip(job_facts, job_ends, strict=True)
         ),
         lines=lines,
+        concurrency=_concurrency(fact.get("concurrency")),
+        pushes_main=any(
+            _pushes_main(event)
+            for event in fact.get("events", [])
+            if event["name"] == "push"
+        ),
+        push_paths=next(
+            (
+                tuple(paths)
+                for event in fact.get("events", [])
+                if event["name"] == "push"
+                and (paths := event.get("filters", {}).get("paths")) is not None
+            ),
+            None,
+        ),
+        permissions=_scopes(fact.get("permissions")),
+        dispatch_inputs=tuple(
+            name
+            for event in fact.get("events", [])
+            if event["name"] == "workflow_dispatch"
+            for name in event.get("inputs", [])
+        ),
     )
+
+
+def _scopes(fact: _PermissionsFact | None) -> tuple[tuple[str, str], ...] | None:
+    """Return the scopes *fact* declares, None when it declares none."""
+    scopes = fact.get("scopes") if fact is not None else None
+    return None if scopes is None else tuple(sorted(scopes.items()))
+
+
+def _concurrency(fact: _ConcurrencyFact | None) -> Concurrency | None:
+    if fact is None:
+        return None
+    group = fact.get("group")
+    return Concurrency(
+        group=group["value"] if group is not None else "",
+        cancel_in_progress="cancel_in_progress" in fact
+        and fact["cancel_in_progress"] == "true",
+        line=fact["location"]["line"],
+    )
+
+
+def _pushes_main(event: _EventFact) -> bool:
+    """
+    Whether a `push` trigger fires for `main`.
+
+    It does when its branches name `main` or a pattern matching every branch, or when
+    it filters neither branches nor tags; a push filtered by tags alone is a tag push.
+    """
+    filters = event.get("filters", {})
+    branches = filters.get("branches")
+    if branches is not None:
+        return any(branch in {"main", "*", "**"} for branch in branches)
+    if "branches-ignore" in filters:
+        return "main" not in filters["branches-ignore"]
+    return "tags" not in filters and "tags-ignore" not in filters
 
 
 def _job(fact: _JobFact, lines: tuple[str, ...], end: int) -> Job:
     step_facts = fact.get("steps", [])
     step_ends = _ends([step["location"]["line"] for step in step_facts], end)
     calls = fact.get("uses")
+    effective_permissions = fact.get("effective_permissions")
     return Job(
         id=fact["id"],
         line=fact["location"]["line"],
@@ -225,6 +327,7 @@ def _job(fact: _JobFact, lines: tuple[str, ...], end: int) -> Job:
         ),
         calls=calls["uses"] if calls is not None else None,
         call_inputs=_inputs(calls.get("inputs", []) if calls is not None else []),
+        permissions=_scopes(effective_permissions) or (),
     )
 
 

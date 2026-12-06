@@ -3,7 +3,7 @@ name: reusable-check-links
 # The shared link checker for iglootools projects. A consuming repository keeps only its
 # triggers, its concurrency group, the `issues: write` grant, the mise version and a pinned
 # `uses:` ref; the lychee invocation lives here, and the report classification and the issue
-# filing in `iglootools github link-report`, so a fix reaches every project through one
+# filing in `iglootools github-workflows link-report`, so a fix reaches every project through one
 # version bump instead of a copy-paste per repository.
 #
 # Two things resolve to the *caller*, which is what makes this work:
@@ -55,7 +55,7 @@ jobs:
       # keeps working because checkout falls back to an anonymous clone. That asymmetry means
       # the mistake cannot be caught by a public caller.
       contents: read
-      issues: write # iglootools github link-report files, updates and closes the report
+      issues: write # iglootools github-workflows link-report files, updates and closes the report
     env:
       MISE_EXPERIMENTAL: true
       # Fail on a stale uv.lock instead of silently re-resolving on the runner.
@@ -93,7 +93,7 @@ jobs:
 
       # Classifies the report from its body, not lychee's exit code, fails the run when lychee
       # never completed, and keeps one report issue open while links are broken. The reasons
-      # are in the command's module, iglootools.github.linkreport. `uv run` rather than
+      # are in the command's module, iglootools.githubworkflows.linkreport. `uv run` rather than
       # `--no-sync`: nothing synced the environment before this step.
       - name: Report broken links
         env:
@@ -101,5 +101,5 @@ jobs:
           TITLE: ${{ inputs.issue-title }}
           LABELS: ${{ inputs.issue-labels }}
         run: >-
-          uv run iglootools github link-report --report ./lychee/out.md
+          uv run iglootools github-workflows link-report --report ./lychee/out.md
           --title "$TITLE" --labels "$LABELS"

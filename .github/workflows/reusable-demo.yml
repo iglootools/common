@@ -84,7 +84,7 @@ jobs:
         id: release
         env:
           REQUESTED: ${{ inputs.tag }}
-        run: uv run iglootools github checkout-release --tag "$REQUESTED" --allow-untagged
+        run: uv run iglootools github-workflows checkout-release --tag "$REQUESTED" --allow-untagged
       - name: Install the project's tools
         if: steps.release.outputs.skip != 'true'
         run: mise install --locked

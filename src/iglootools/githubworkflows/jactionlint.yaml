@@ -1,6 +1,6 @@
 # The jactionlint settings every iglootools project shares, under the project's own
-# .github/jactionlint.yaml, which `iglootools github lint` layers over it. The default
-# profile, plus the rules of workflows.md it leaves to the pedantic one, raised to errors
+# .github/jactionlint.yaml, which `iglootools github-workflows lint` layers over it. The
+# default profile, plus the rules of workflows.md it leaves to the pedantic one, raised to errors
 # so they fail the lint rather than print a note.
 rules:
   # workflows.md › Pin every action to a commit SHA, with the tag in a trailing comment.
@@ -10,3 +10,7 @@ rules:
   # An input nothing reads is a knob that does nothing, on a dispatch or for a caller.
   unused-workflow-input: error
   unused-workflow-secret: error
+  # workflows.md › Set `timeout-minutes` on every job: missing-timeout, in the default
+  # profile, requires one; this caps it, at three times what most jobs need.
+  timeout-too-long:
+    max: 30

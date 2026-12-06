@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from iglootools.github import lint
+from iglootools.githubworkflows import lint
 from tests.conftest import track
 
 

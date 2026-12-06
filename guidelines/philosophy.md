@@ -468,7 +468,7 @@ an explanation argues. A document that serves two intents serves both badly: the
 person looking up an option wades through a story, and the person learning gets
 a table. So each document has one kind and opens by saying who it is for, and a
 document that grows a second intent is split, with the halves linked. The kinds
-are in [documentation/types.md](documentation/types.md). They follow
+are in [documentation/writing.md](documentation/writing.md). They follow
 [Diátaxis](https://diataxis.fr/), plus what a codebase adds to it: rules,
 records and maps.
 

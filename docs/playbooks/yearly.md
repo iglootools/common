@@ -66,11 +66,13 @@ raise the floor past any version at its end of life
 - Rotate or renew every credential that expires: fine-grained tokens, the
   GitHub App keys behind the organization secrets, and anything the
   `## GitHub Config` sections name.
-- Run the verify commands each project's `docs/continuous-integration.md` gives
-  under `## GitHub Config`, and re-apply any setting that drifted.
+- Check every repository's shared settings with
+  `uv run --no-sync iglootools workspace github-settings -n`, and apply the
+  ones that drifted without `-n`. Then run the commands each project's
+  `## GitHub Config` gives for its own settings.
 
 ## Rerun the tutorials
 
 Follow nbkp's `docs/tutorial.md` end to end, as
-[types.md](../../guidelines/documentation/types.md#follow-one-realistic-path-end-to-end)
+[writing.md](../../guidelines/documentation/writing.md#follow-one-realistic-path-end-to-end)
 asks, and fix the first step that no longer works.

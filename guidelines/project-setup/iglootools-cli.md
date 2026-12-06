@@ -12,7 +12,9 @@ and how to find one, is [iglootools-usage.md](../iglootools-usage.md).
 - [Install it as a dev dependency, pinned to a release](#install-it-as-a-dev-dependency-pinned-to-a-release)
 - [Check that every pin on common agrees](#check-that-every-pin-on-common-agrees)
 - [Call it from one-line mise tasks](#call-it-from-one-line-mise-tasks)
+- [Check the project's setup with `lint-setup`](#check-the-projects-setup-with-lint-setup)
 - [Configure it in `[tool.iglootools]`, only where the defaults do not fit](#configure-it-in-tooliglootools-only-where-the-defaults-do-not-fit)
+- [Teach iglootools a project's difference instead of working around it](#teach-iglootools-a-projects-difference-instead-of-working-around-it)
 - [Try a change from a local checkout before releasing it](#try-a-change-from-a-local-checkout-before-releasing-it)
 <!-- tocstop -->
 
@@ -71,21 +73,81 @@ alternatives not pursued, are in
 
 ## Call it from one-line mise tasks
 
-Make each task a single call, named as
-[mise.md](mise.md#name-tasks-by-family) describes and run through
+The tasks that run iglootools' checks are generated
+([mise.md › Run the checks through iglootools](mise.md#run-the-checks-through-iglootools)).
+Make each task of the project's own that calls `iglootools` a single call too,
+named as [mise.md](mise.md#name-tasks-by-family) describes and run through
 `uv run --no-sync`
 ([python-tooling.md](python-tooling.md#invoke-tools-through-uv-run---no-sync-tool-in-mise-tasks-not-bare)):
 
 ```toml
-[tasks.lint-depgraph]
-description = "Check that the Module Overview in docs/architecture.md is up to date"
-run = "uv run --no-sync iglootools docs depgraph --check"
+[tasks.demo-upload-latest]
+description = "Upload the latest demo recording from CI"
+run = "uv run --no-sync iglootools demo upload"
 ```
 
 **Why:** a task that calls one command needs no file under `mise-tasks/`.
 
 - Arguments after the task name reach the command:
-  `mise run toc --add docs/new.md`, with `--add` repeated for each file.
+  `mise run demo-upload-latest -- --dry-run`.
+
+## Check the project's setup with `lint-setup`
+
+The `lint-setup` check runs `iglootools repo lint-setup` in every project, as
+part of `lint`.
+
+**Why:** a rule only reviewers check is broken in the first rushed change, and
+the files these rules govern change rarely, so the break goes unseen until it
+bites: a lint left out of `lint` never runs, and a Python version out of step
+checks the code against one version and runs it on another.
+
+- It reads the files git tracks at the root and reports each finding with its
+  rule:
+
+  | Rule | Checks |
+  |---|---|
+  | `task-missing`, `task-unreached`, `task-name` | [Run the checks through iglootools](mise.md#run-the-checks-through-iglootools) and [Name tasks by family](mise.md#name-tasks-by-family): the preflights, `lint`, `fmt`, `mise-tasks` and `taskdocs` exist, `ci-preflight` where there is a `preflight.yml`, and `install` and `reinstall` in a Python project; `[tool.iglootools.tasks]` lists each own `lint-*`, `fmt-*`, `test-*` or `lock-*` task, and `ci-preflight` runs `install` and `preflight` |
+  | `multi-line-task` | [Put a multi-line task body in a file task](mise.md#put-a-multi-line-task-body-in-a-file-task-under-mise-tasks) |
+  | `bare-tool` | [Invoke tools through `uv run --no-sync`](python-tooling.md#invoke-tools-through-uv-run---no-sync-tool-in-mise-tasks-not-bare) |
+  | `uv-interpreter` | [Pin uv to mise's interpreter by absolute path](python-tooling.md#pin-uv-to-mises-interpreter-by-absolute-path), where there is a `uv.lock` |
+  | `deps-uv` | [Let `[deps.uv]` install the environment](python-tooling.md#let-depsuv-install-the-environment-and-mise-only-source-it), where there is a `uv.lock` |
+  | `install-tasks` | [Keep `install` and `reinstall` as tasks over `mise deps`](python-tooling.md#keep-install-and-reinstall-as-tasks-over-mise-deps) |
+  | `pytest-xdist` | [Run test suites in parallel with pytest-xdist](python-tooling.md#run-test-suites-in-parallel-with-pytest-xdist): pytest-xdist is a dev dependency, and an own task running pytest passes `-n`; a suite sharing one expensive resource leaves `-n` off with an ignore comment saying which |
+  | `format-tools` | [Pin dprint and rumdl in mise](formatting.md#pin-dprint-and-rumdl-in-mise) |
+  | `versioning` | [Build with hatchling and uv-dynamic-versioning](python-tooling.md#build-with-hatchling-and-uv-dynamic-versioning), [Guard against a `0.0.0` release](python-tooling.md#guard-against-a-000-release) and [Keep the version honest](python-tooling.md#keep-the-version-honest-in-editable-installs), all reported at the `build-backend` line |
+  | `packaging` | [Tell hatchling what to package](python-tooling.md#tell-hatchling-what-to-package) |
+  | `git-environment` | [Run the tests apart from the repository that starts them](python-tooling.md#run-the-tests-apart-from-the-repository-that-starts-them), where the code runs git |
+  | `python-version` | [Name the version in the four places that pin it](python-tooling.md#name-the-version-in-the-four-places-that-pin-it) |
+  | `build-constraints` | [Pin the build backend explicitly](python-tooling.md#pin-the-build-backend-explicitly) |
+  | `pyright-config` | [Type-check with pyright, in strict mode, tests included](python-tooling.md#type-check-with-pyright-in-strict-mode-tests-included), and [Pin the venv for pyright](ide.md#pin-the-venv-for-pyright-in-toolpyright) |
+  | `patching-ban` | [Enforce the patching rule](python-tooling.md#enforce-the-patching-rule) |
+  | `ignore-imports-reason` | [Give every `ignore_imports` entry its reason](python-tooling.md#give-every-ignore_imports-entry-its-reason) |
+  | `gitignore-entry` | [Ignore OS and editor cruft, and iglootools output](repository.md#ignore-os-and-editor-cruft-and-generated-iglootools-output-in-the-committed-gitignore) |
+  | `renovate-preset` | [Extend the shared Renovate presets](dependency-automation.md#extend-the-shared-renovate-presets), pinned to a release |
+  | `community-file` | [Inherit the code of conduct and security policy](repository.md#inherit-the-code-of-conduct-and-security-policy-from-the-organization) |
+  | `demo-cast` | [Keep the cast out of git](cli-demo.md#keep-the-cast-out-of-git) |
+  | `iglootools-pin` | [Install it as a dev dependency, pinned to a release](#install-it-as-a-dev-dependency-pinned-to-a-release) |
+  | `formatter-recommended` | [Recommend every extension a setting names](ide.md#commit-the-extension-set-to-vscodeextensionsjson) as a formatter |
+  | `devcontainer-extensions` | [The dev container installs exactly the recommended extensions](ide.md#install-the-recommended-extensions-in-the-dev-container) |
+  | `devcontainer-settings` | [The dev container sets no VSCode settings of its own](ide.md#install-the-recommended-extensions-in-the-dev-container) |
+  | `dependabot-uv` | [Every project with a `uv.lock` lists `uv` in `dependabot.yml`](dependency-automation.md#split-renovate-and-dependabot-by-job-not-by-ecosystem) |
+  | `dependabot-version-updates` | [Every `dependabot.yml` entry keeps version updates off with `open-pull-requests-limit: 0`](dependency-automation.md#split-renovate-and-dependabot-by-job-not-by-ecosystem) |
+  | `claude-plugin` | [Install pyright-lsp](claude-code.md#install-pyright-lsp-at-project-scope-wherever-there-is-python-never-at-user-scope), and [commit `.claude/settings.json`](claude-code.md#commit-claudesettingsjson-so-the-team-gets-the-plugins) |
+
+- The Python rules apply to a Python project only, one whose `pyproject.toml`
+  has a `[build-system]`. The rules of workflow files are
+  `github-workflows lint`'s
+  ([workflows.md](workflows.md#lint-every-workflow-with-jactionlint-and-the-iglootools-rules)).
+
+- Silence a finding in `mise.toml`, `pyproject.toml` or `.gitignore` with a
+  comment naming the rule and the reason, as for a workflow, at the end of the
+  line it is reported at or alone on the line above:
+
+  ```toml
+  run = "ruff check ."  # iglootools: ignore=bare-tool <reason>
+  ```
+
+- `iglootools workspace lint-setup` checks every project of the workspace.
 
 ## Configure it in `[tool.iglootools]`, only where the defaults do not fit
 
@@ -102,6 +164,9 @@ cli-reference = "docs/cli-reference.md"
 architecture = "docs/architecture.md"
 depgraph-exclude = ["nbkp.templates"]  # default: none
 
+[tool.iglootools.github]
+release-tag-prefixes = ["v"]           # what the release tag ruleset covers
+
 [tool.iglootools.demo]
 script = "demo/demo.sh"
 recording = "demo/demo.cast"
@@ -117,6 +182,32 @@ and a setting that restates a default hides the ones that matter.
 
 - A setting of the wrong type fails the command and names the key, rather than
   falling back to the default.
+
+## Teach iglootools a project's difference instead of working around it
+
+When a project needs something a shared command does differently, change the
+command in common so it handles the difference, rather than setting it by hand
+in the project or copying the command's steps into it. In order of preference:
+
+1. **Read the difference from the project**, where a fact already says it:
+   whether the repository is private, the jobs a workflow has, whether a file
+   exists. `repo github-settings` requires a `build` check only where
+   `preflight.yml` has a `build` job.
+2. **Otherwise add a setting under `[tool.iglootools]`**, its default the
+   shared behaviour, so every other project writes nothing:
+   `release-tag-prefixes`, which only common changes, to add `iglootools--v`.
+
+**Why:** the shared behaviour keeps one definition, which says where each
+project departs from it. A difference set by hand is undone by the command's
+next run, or makes the project skip the command altogether, and a copy of the
+steps drifts from the command without anything failing.
+
+- **Wait for the first project that differs.** A setting written for a
+  difference no project has yet guesses at its shape, and is one more key every
+  reader has to rule out.
+- **Fix the command in common**, then release and adopt it, as
+  [workflow.md › Add to common before removing the projects' copies](../coding/workflow.md#add-to-common-before-removing-the-projects-copies)
+  orders the steps.
 
 ## Try a change from a local checkout before releasing it
 

@@ -22,7 +22,14 @@ from rich.progress import (
 from rich.text import Text
 
 from iglootools.preflight import requirements
-from iglootools.project import Project, ProjectError, ProjectErrorKind, load_project
+from iglootools.project import (
+    Project,
+    ProjectError,
+    ProjectErrorKind,
+    Settings,
+    load_project,
+    load_settings,
+)
 from iglootools.workspace.location import (
     ENVIRONMENT_VARIABLE,
     SENTINEL,
@@ -275,6 +282,20 @@ def project(ctx: typer.Context) -> Project:
     root = invocation(ctx).root
     try:
         return load_project(root)
+    except ProjectError as error:
+        warn(_describe_project_error(error, root))
+        raise typer.Exit(1) from None
+
+
+def tool_settings(ctx: typer.Context) -> Settings:
+    """
+    Return what the checks run, from `[tool.iglootools]` under --root.
+
+    Exits 1, saying which setting is wrong, when one has the wrong shape.
+    """
+    root = invocation(ctx).root
+    try:
+        return load_settings(root)
     except ProjectError as error:
         warn(_describe_project_error(error, root))
         raise typer.Exit(1) from None

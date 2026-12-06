@@ -175,7 +175,8 @@ def test_a_first_run_branches_moves_locks_pushes_and_opens(tmp_path: Path) -> No
     )
     assert "v1.33.1" in (root / "renovate.json").read_text()
     assert ["git", "switch", "-q", "-c", BRANCH] in tools.commands
-    assert ["git", "add", "--", "renovate.json", "uv.lock"] in tools.commands
+    added = [".github/workflows/uv-dependency-submission.yml", "renovate.json"]
+    assert ["git", "add", "--", *added, "uv.lock"] in tools.commands
     assert ["git", "push", "-q", "-u", "origin", BRANCH] in tools.commands
     assert github.opened["head"] == BRANCH
     assert github.opened["base"] == "main"

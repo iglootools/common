@@ -40,6 +40,7 @@ dev = [
 
 [build-system]
 requires = ["hatchling"]
+# iglootools: ignore=versioning the version is the plugin's, set by hand (below)
 build-backend = "hatchling.build"
 
 # Not uv-dynamic-versioning, unlike nbkp and photree: the version is the plugin's, set by
@@ -78,6 +79,21 @@ build-constraint-dependencies = [
   "tomlkit==0.15.2",
   "trove-classifiers==2026.9.21.13",
 ]
+
+# The release tag ruleset `iglootools repo github-settings` applies: besides v<version>,
+# `claude plugin tag` tags each release iglootools--v<version>, which the plugin installs by.
+# What the checks run (guidelines/project-setup/mise.md › Run the checks through iglootools).
+# The agent, skill and audit runbook files, the plugin's and this repository's own under
+# .claude/, are prompts an agent reads whole, so they go without a table of contents.
+[tool.iglootools.docs]
+toc-exclude = ["agents/*.md", "skills/**", "audit/**", ".claude/**"]
+
+# The presets every project extends, validated as files beside renovate.json.
+[tool.iglootools.renovate]
+presets = ["renovate/base.json", "renovate/python.json"]
+
+[tool.iglootools.github]
+release-tag-prefixes = ["v", "iglootools--v"]
 
 [tool.ruff]
 target-version = "py314"

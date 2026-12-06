@@ -8,8 +8,9 @@ follows prune-branches: those whose latest pull request merged, on GitHub and lo
 and the worktrees and branches Claude Code's agents left with nothing unmerged.
 """
 
+import shlex
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from iglootools.github import local, prune, worktree
@@ -53,7 +54,9 @@ def sync_one(
     *,
     force: bool,
     dry_run: bool,
+    install: bool = False,
     run: Run = capture,
+    tools: Run = capture,
 ) -> SyncResult:
     """
     Sync the checkout at *path* of *repository*, after clone has fetched it.
@@ -63,9 +66,97 @@ def sync_one(
     Fast-forwards the default branch where safe and checks it matches origin's,
     removes the agents' worktrees with nothing unmerged, deletes the branches whose
     pull request merged and the agents' with nothing unmerged, and lists the branches
-    kept and the other worktrees. A dry run changes nothing and says what it would do.
-    Each failure is a problem of its result, never an exception.
+    kept and the other worktrees. Then, when *install*, installs the project's tools and
+    dependencies as they now stand, running mise with *tools*. A dry run changes nothing
+    and says what it would do. Each failure is a problem of its result, never an
+    exception.
     """
+    tidied = _tidy(
+        path,
+        repository,
+        github,
+        force=force,
+        fast_forward=True,
+        dry_run=dry_run,
+        run=run,
+    )
+    if not install:
+        return tidied
+    installed = install_tools(path, dry_run=dry_run, run=tools)
+    return replace(
+        tidied,
+        done=[*tidied.done, *installed.done],
+        problems=[*tidied.problems, *installed.problems],
+    )
+
+
+MISE_STEPS = (("mise", "install"), ("mise", "deps", "install"))
+"""What brings a checkout's tools, then its dependencies, in line with its files."""
+
+
+def install_tools(path: Path, *, dry_run: bool, run: Run) -> SyncResult:
+    """
+    Run `mise install`, then `mise deps install`, in the checkout at *path*.
+
+    Sync moves the files that pin the tools (mise.toml, mise.lock) and the dependencies
+    (uv.lock, a package manager's lock); these bring the checkout's own installs in line
+    with them, so its tasks run with what it now pins. A checkout with no mise.toml has
+    nothing to install. The first step to fail stops the second, as a problem.
+    """
+    if not (path / "mise.toml").is_file():
+        return SyncResult(path.name)
+    steps = " and ".join(shlex.join(step) for step in MISE_STEPS)
+    if dry_run:
+        return SyncResult(path.name, done=[f"would run {steps}"])
+    for step in MISE_STEPS:
+        result = run(list(step), path)
+        if result.returncode != 0:
+            lines = (result.stderr or result.stdout).strip().splitlines()
+            return SyncResult(
+                path.name,
+                problems=[f"{shlex.join(step)} failed: {lines[-1] if lines else ''}"],
+            )
+    return SyncResult(path.name, done=[f"ran {steps}"])
+
+
+def prune_one(
+    path: Path,
+    repository: OrganizationRepository,
+    github: GitHub,
+    *,
+    dry_run: bool,
+    run: Run = capture,
+) -> SyncResult:
+    """
+    Delete the merged branches of the checkout at *path*, after it was fetched.
+
+    What sync does without moving the default branch: leaves a clean checkout on a
+    merged branch for the default branch, removes the agents' worktrees with nothing
+    unmerged, deletes the branches whose pull request merged, on GitHub and locally,
+    and the agents' with nothing unmerged. A branch with commits the default branch
+    lacks is kept, and every branch kept is listed with why.
+    """
+    return _tidy(
+        path,
+        repository,
+        github,
+        force=False,
+        fast_forward=False,
+        dry_run=dry_run,
+        run=run,
+    )
+
+
+def _tidy(
+    path: Path,
+    repository: OrganizationRepository,
+    github: GitHub,
+    *,
+    force: bool,
+    fast_forward: bool,
+    dry_run: bool,
+    run: Run,
+) -> SyncResult:
     base = repository.default_branch
     try:
         default_branch, branches = prune.gather(
@@ -75,15 +166,23 @@ def sync_one(
         )
         branches = prune.count_local_work(path, default_branch, branches, run=run)
         decisions = prune.plan(branches, default_branch)
-        switched = _switch_to_base(
-            path,
-            base,
-            decisions,
-            force=force,
-            dry_run=dry_run,
-            run=run,
+        switched = (
+            _switch_to_base(
+                path,
+                base,
+                decisions,
+                force=force,
+                dry_run=dry_run,
+                run=run,
+            )
+            if fast_forward
+            else _leave_merged(path, base, decisions, dry_run=dry_run, run=run)
         )
-        moved = _fast_forward(path, base, dry_run=dry_run, run=run)
+        moved = (
+            _fast_forward(path, base, dry_run=dry_run, run=run)
+            if fast_forward
+            else SyncResult(path.name)
+        )
         # Before the branches: git deletes none a worktree has checked out.
         removed = prune.prune_worktrees(path, base, dry_run=dry_run, run=run)
         # In a dry run the switch has not happened, so delete from where it would
@@ -167,6 +266,35 @@ def _switch_to_base(
         return SyncResult(path.name, done=[f"would switch from {on} to {base}"])
     local.git(path, "switch", "-q", base, run=run)
     return SyncResult(path.name, done=[f"switched from {on} to {base}"])
+
+
+def _leave_merged(
+    path: Path,
+    base: str,
+    decisions: list[prune.Decision],
+    *,
+    dry_run: bool,
+    run: Run,
+) -> SyncResult:
+    """
+    Switch the checkout to *base* when the branch it is on is about to be deleted.
+
+    Pruning, unlike sync, leaves a checkout on any other branch where it is, and only
+    warns when one with uncommitted changes holds its merged branch in place.
+    """
+    current = local.git(path, "branch", "--show-current", run=run).strip()
+    merged = {decision.branch.name for decision in decisions if decision.delete}
+    if current not in merged:
+        return SyncResult(path.name)
+    if local.git(path, "status", "--porcelain", run=run).strip():
+        return SyncResult(
+            path.name,
+            warnings=[f"has uncommitted changes on {current}, which merged; kept"],
+        )
+    if dry_run:
+        return SyncResult(path.name, done=[f"would switch from {current} to {base}"])
+    local.git(path, "switch", "-q", base, run=run)
+    return SyncResult(path.name, done=[f"switched from {current} to {base}"])
 
 
 def _fast_forward(path: Path, base: str, *, dry_run: bool, run: Run) -> SyncResult:

@@ -83,7 +83,7 @@ For each memory, in a session opened in its project:
 - **Still useful:** move it to where it belongs, then delete it. A rule goes in
   common's guidelines, or the project's `docs/guidelines.md` when only that
   project follows it, as
-  [writing-guidelines.md](../../guidelines/documentation/writing-guidelines.md)
+  [documents/guidelines.md](../../guidelines/documentation/documents/guidelines.md)
   describes. A procedure or a fact about the project goes in its `docs/`. A
   mistake a check or the code could prevent is fixed there instead, by
   autonomous pull requests as

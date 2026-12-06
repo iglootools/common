@@ -12,6 +12,18 @@ from iglootools.build import tasks
 from iglootools.cliwiring import ensure, invocation, say, warn
 from iglootools.preflight import requirements
 
+DRY_RUN_OPTION = typer.Option(
+    "--dry-run",
+    "-n",
+    help="Print the mise command instead of running it.",
+)
+FIX_OPTION = typer.Option(
+    "--fix",
+    help="Run fmt first, so formatting alone never fails the task.",
+)
+EXTRA_ARGS = {"allow_extra_args": True, "ignore_unknown_options": True}
+"""Lets the arguments after the task through to it."""
+
 
 def build(
     ctx: typer.Context,
@@ -20,21 +32,8 @@ def build(
         typer.Argument(help="The mise task to run; omit to list them."),
     ] = None,
     *,
-    dry_run: Annotated[
-        bool,
-        typer.Option(
-            "--dry-run",
-            "-n",
-            help="Print the mise command instead of running it.",
-        ),
-    ] = False,
-    fix: Annotated[
-        bool,
-        typer.Option(
-            "--fix",
-            help="Run fmt first, so formatting alone never fails the task.",
-        ),
-    ] = False,
+    dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
+    fix: Annotated[bool, FIX_OPTION] = False,
 ) -> None:
     """
     Run one of the project's mise tasks: preflight, lint-*, test-*, fmt, ci-*, ….

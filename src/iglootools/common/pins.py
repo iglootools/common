@@ -244,3 +244,31 @@ def tag_commit(github: GitHub, version: str) -> str:
     if ref["type"] == "tag":
         ref = github.get(f"/repos/{COMMON.slug}/git/tags/{ref['sha']}")["object"]
     return str(ref["sha"])
+
+
+@dataclass(frozen=True)
+class PinLint:
+    """
+    What `lint-common-pins` found in one project.
+
+    *count* pins on common, all at *release* when *issues* is empty (empty when the
+    project has none); *locked* when uv.lock was checked too.
+    """
+
+    count: int
+    release: str
+    locked: bool
+    issues: list[str]
+
+
+def lint(root: Path, *, run: Run = capture) -> PinLint:
+    """Check the pins on common in the project at *root*, as `lint-common-pins` does."""
+    found, lock = scan(root, run=run)
+    issues = problems(found, lock, root)
+    releases = sorted({reference.version for reference in found if reference.version})
+    return PinLint(
+        len(found),
+        releases[0] if releases and not issues else "",
+        lock is not None,
+        issues,
+    )

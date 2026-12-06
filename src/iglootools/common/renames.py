@@ -28,6 +28,19 @@ RENAMED: tuple[tuple[re.Pattern[str], str], ...] = (
         "iglootools repo lint-common-pins",
     ),
     (re.compile(r"\biglootools build(?![\w-])"), "iglootools repo run"),
+    *(
+        (
+            re.compile(rf"\biglootools github {command}(?![\w-])"),
+            f"iglootools {group} {command}",
+        )
+        for command, group in (
+            ("lint", "github-workflows"),
+            ("checkout-release", "github-workflows"),
+            ("link-report", "github-workflows"),
+            ("merge-when-green", "repo"),
+            ("prune-branches", "repo"),
+        )
+    ),
 )
 
 

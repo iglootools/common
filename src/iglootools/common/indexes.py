@@ -1,9 +1,10 @@
 """
 Every shared guideline is registered in the indexes readers are routed through.
 
-guidelines/documentation/writing-guidelines.md › Register a new or renamed guideline in
-its directory's index. The plugin's SessionStart hook puts the indexes, not the
-guidelines, in every session, so a guideline missing from them is a file nobody reads.
+guidelines/documentation/documents/guidelines.md › Register a new or renamed
+guideline in its directory's index. The plugin's SessionStart hook puts the indexes,
+not the guidelines, in every session, so a guideline missing from them is a file
+nobody reads.
 
 An index lists a file when it links to it by its path relative to the index, as
 `](name)`. Only tracked files count: an editor's scratch file is not a guideline.

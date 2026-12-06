@@ -121,7 +121,7 @@ or the report reaches every project through one version bump.
   that finds none closes it. An open report is always current, and closing one
   by hand is safe.
 - It needs the caller's mise version, as `version`: it installs python and uv
-  to run `iglootools github link-report`, which reads the report.
+  to run `iglootools github-workflows link-report`, which reads the report.
 - Without `issues: write` the run fails with a 403 only when it finds a broken
   link, which is the moment the report was wanted.
 - `.lycheeignore` stays in the caller, and is the per-repository knob: the
@@ -184,8 +184,10 @@ request. A push with an app's token starts it as usual.
 
 - `secrets: inherit` would hand the called workflow every secret the repository
   can read. Naming the two keeps it to what it uses.
+
 - Without the secrets, the workflow falls back to `GITHUB_TOKEN` and warns in
   its run. The lock is still pushed, and preflight waits for approval.
+
 - The organization sets this up once, as an organization owner:
   1. Create the app from the organization's Settings › Developer settings ›
      GitHub Apps › New GitHub App, with:
@@ -223,29 +225,81 @@ request. A push with an app's token starts it as usual.
   5. Add the same two secrets to each private repository, network-infra
      today, as repository secrets. On GitHub's Free plan, which iglootools is
      on, organization secrets reach public repositories only.
+
+  `iglootools repo github-settings -n` checks steps 3 to 5: the app installed
+  on every repository, and both secrets reaching the repository
+  ([repository.md](repository.md#apply-the-shared-github-settings-with-iglootools)).
+
 - Contents alone cannot push a commit that changes a file under
   `.github/workflows/`, which needs Workflows: read and write. The workflow's
   commit holds only what Renovate did not write in the final form (the locks and
   dprint's formatting), so it has not needed it; a push rejected with "refusing
   to allow a GitHub App to create or update workflow" means it now does.
+
 - Check it on the next Renovate pull request whose lock the workflow
   regenerated: the lock commit's preflight starts on its own, and the
   workflow's run shows no warning. A preflight in "action_required" means the
   app is not installed on the repository, or a secret is missing.
+
 - Rotating the key is a new private key on the app's page, then updating
   `RENOVATE_LOCK_APP_PRIVATE_KEY`. Nothing in the projects changes.
 
 ### Submit a uv project's dependency graph through the shared workflow
 
-A uv project calls the submission workflow, from a workflow of its own:
+Every project with a `uv.lock`, Python or not, calls the submission workflow
+from `.github/workflows/uv-dependency-submission.yml`, a workflow of its own:
 
 ```yaml
+name: uv-dependency-submission
+
+# GitHub's dependency graph does not parse uv.lock, so without this the packages it locks are
+# missing from the graph, and Dependabot raises no alert for them: alerts come from the graph.
+
+on:
+  # Only when the lockfile changes, plus a weekly floor so a broken submission surfaces on its
+  # own rather than waiting for the next dependency bump.
+  push:
+    branches:
+      - main
+    paths:
+      - "uv.lock"
+  schedule:
+    - cron: "30 18 * * 1"
+  # Manually trigger the workflow using
+  # gh workflow run uv-dependency-submission.yml --ref <branch>
+  # gh run list --workflow uv-dependency-submission.yml # --branch <branch>
+  workflow_dispatch:
+  repository_dispatch:
+
+# Nothing at workflow level: the write grant below is scoped to the one job that needs it.
+permissions: {}
+
+# As in preflight.yml: every commit on main gets a group of its own, and elsewhere a new run
+# supersedes the one in flight.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && format('main-{0}', github.sha) || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   submit:
     permissions:
+      # Submits the dependency snapshot. Must be granted here: `permissions` in the called
+      # workflow is a ceiling on what the caller allowed, not a grant of its own. It cannot be
+      # narrower: there is no dependency-graph scope, and the snapshot API sits behind
+      # contents: write.
       contents: write
+    # This workflow holds nothing else, because the shared job runs a third-party action under
+    # that grant. The action is pinned by commit SHA in iglootools/common, so a bump of this pin
+    # is not a routine dependency update: read the shared workflow's header before approving one.
     uses: iglootools/common/.github/workflows/reusable-uv-dependency-submission.yml@<sha> # v<version>
 ```
+
+`iglootools repo adopt-common` adds it to a project with a `uv.lock` that lacks
+one, pinned to the release it adopts, with its row in the `## Workflows` table
+of `docs/continuous-integration.md`, and moves its pin from then on. Copied by
+hand instead, it is copied as it is. Common's own
+`uv-dependency-submission.yml` is the same file, calling the shared workflow by
+its local path.
 
 **Why:** GitHub's dependency graph does not parse `uv.lock`, so a uv project's
 graph is empty, and Dependabot alerts and security updates, which run from it,
@@ -262,6 +316,14 @@ are silently off.
   an immutable SHA pin, `persist-credentials: false` on checkout, and no other
   step that could use the grant. Its own workflow means nothing else in the
   caller shares the token.
+- **A project with a `uv.lock` but no Python package still needs it.** The lock
+  holds the `iglootools` command and its dependencies, which run in every lint
+  and in the publishing workflows.
+- `iglootools github-workflows lint` enforces it: `shared-workflow-used` fails a
+  project with a `uv.lock` and no caller, and `dependency-submission` fails a
+  caller that does not run on a push to `main` that changes `uv.lock` and on a
+  schedule, grants anything at workflow level, lacks `contents: write` on its
+  job, or holds another job.
 
 ### Re-inspect the submission action on every version bump
 
@@ -293,7 +355,10 @@ does.
   gives.
 - Its concurrency group queues, as for any workflow that pushes a tag
   ([workflows.md](workflows.md#queue-runs-whose-partial-state-cannot-be-redone)).
-- Rehearse with `dry-run: true` under `with:`: it writes the next version and
+- Pass its `dry-run` input from the caller's own `workflow_dispatch` input, as
+  `dry-run: ${{ inputs.dry-run == true }}`
+  ([workflows.md](workflows.md#offer-a-dry-run-on-every-workflow-that-cuts-a-release)):
+  `gh workflow run release.yml -f dry-run=true` then writes the next version and
   changelog to the run summary and pushes nothing.
 
 ### Call the shared demo recorder

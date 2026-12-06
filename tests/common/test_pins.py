@@ -198,3 +198,24 @@ def test_the_latest_release_is_the_highest_plain_version_tag() -> None:
 
 def test_a_common_without_releases_has_no_latest() -> None:
     assert pins.latest_release(_tags(["iglootools--v1.0.0"])) is None
+
+
+def test_lint_names_the_one_release_consistent_pins_are_at(git_repo: Path) -> None:
+    track(
+        git_repo,
+        "pyproject.toml",
+        '"iglootools @ git+https://github.com/iglootools/common@v1.33.0",\n',
+    )
+    assert pins.lint(git_repo) == pins.PinLint(1, "1.33.0", locked=False, issues=[])
+
+
+def test_lint_names_no_release_when_the_pins_disagree(git_repo: Path) -> None:
+    track(
+        git_repo,
+        "pyproject.toml",
+        '"iglootools @ git+https://github.com/iglootools/common@v1.33.0",\n'
+        '"other @ git+https://github.com/iglootools/common@v1.32.0",\n',
+    )
+    linted = pins.lint(git_repo)
+    assert linted.release == ""
+    assert linted.issues

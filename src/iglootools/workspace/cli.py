@@ -23,7 +23,7 @@ from rich.spinner import Spinner
 from rich.table import Table
 from rich.text import Text
 
-from iglootools.build import tasks
+from iglootools.build import cli as build_cli, tasks
 from iglootools.cliwiring import (
     FILE_OPTION,
     OUTPUT_OPTION,
@@ -49,11 +49,12 @@ from iglootools.common import (
     plugin,
 )
 from iglootools.common.plugin import PluginError
-from iglootools.github import merge
+from iglootools.github import cli as github_cli, merge, settings
 from iglootools.github.cli import github_client
 from iglootools.github.client import GitHub, GitHubError
 from iglootools.github.events import Event, Report
 from iglootools.preflight import requirements
+from iglootools.projectsetup import cli as setup_cli
 from iglootools.workspace import (
     clone,
     parallel,
@@ -67,6 +68,7 @@ from iglootools.workspace import (
 from iglootools.workspace.location import SENTINEL, cache_dir
 from iglootools.workspace.repositories import (
     DEFAULT_MAX_AGE,
+    ORGANIZATION,
     ListingCacheError,
     OrganizationRepository,
     listing,
@@ -88,6 +90,10 @@ DRY_RUN_OPTION = typer.Option(
 SKIP_PLUGINS_OPTION = typer.Option(
     "--skip-plugins",
     help="Leave the Claude Code plugins the projects enable as they are.",
+)
+SKIP_INSTALL_OPTION = typer.Option(
+    "--skip-install",
+    help="Do not run mise install and mise deps install in each checkout.",
 )
 FORCE_OPTION = typer.Option(
     "--force",
@@ -285,6 +291,7 @@ def sync_cmd(
     cache_ttl: Annotated[str, CACHE_TTL_OPTION] = DEFAULT_MAX_AGE,
     refresh: Annotated[bool, REFRESH_OPTION] = False,
     skip_plugins: Annotated[bool, SKIP_PLUGINS_OPTION] = False,
+    skip_install: Annotated[bool, SKIP_INSTALL_OPTION] = False,
     force: Annotated[bool, FORCE_OPTION] = False,
     verbose: Annotated[bool, VERBOSE_OPTION] = False,
     dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
@@ -297,8 +304,10 @@ def sync_cmd(
     uncommitted changes, and warns of one left on unmerged work; fast-forwards it where
     safe and checks
     it matches origin's, and deletes every branch whose latest pull request merged, on
-    GitHub and locally, as `github prune-branches` does; a local branch with commits
-    the default branch lacks is kept. Then installs or updates, at project scope, every
+    GitHub and locally, as `repo prune-branches` does; a local branch with commits
+    the default branch lacks is kept; and runs mise install and mise deps install, so
+    its tools and dependencies match what it now pins (--skip-install leaves them).
+    Then installs or updates, at project scope, every
     Claude Code plugin each project enables. Marks each repository, with its warnings
     and problems; with --verbose, also what was done, the branches kept and the other
     worktrees. Fails if there was any problem.
@@ -338,6 +347,8 @@ def sync_cmd(
                 session.github,
                 force=force,
                 dry_run=dry_run,
+                install=not skip_install,
+                tools=run.captured(run.child_environment(os.environ)),
             ),
             on_done=lambda repository, _: done(repository.name),
         )
@@ -360,6 +371,69 @@ def sync_cmd(
     )
     if not ok:
         raise typer.Exit(1)
+
+
+@app.command("prune-branches")
+def prune_branches_cmd(
+    ctx: typer.Context,
+    *,
+    cache_ttl: Annotated[str, CACHE_TTL_OPTION] = DEFAULT_MAX_AGE,
+    refresh: Annotated[bool, REFRESH_OPTION] = False,
+    verbose: Annotated[bool, VERBOSE_OPTION] = False,
+    dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
+) -> None:
+    """
+    Delete every merged branch of every checkout, on GitHub and locally.
+
+    What sync does to branches, without cloning, moving the default branch or updating
+    plugins. In each checkout the workspace has: fetches, leaves a clean checkout on a
+    merged branch for the default branch, removes the worktrees Claude Code's agents
+    left with nothing unmerged, and deletes every branch whose latest pull request
+    merged; a local branch with commits the default branch lacks is kept. Marks each
+    repository, with its warnings and problems; with --verbose, also what was deleted
+    and the branches kept. Fails if there was any problem.
+    """
+    session = _session(ctx, cache_ttl=cache_ttl, refresh=refresh)
+    present = [
+        repository
+        for repository in session.repositories
+        if clone.is_checkout(clone.checkout_path(session.workspace, repository))
+    ]
+    with progress("Pruning", [r.name for r in present]) as done:
+        pruned = parallel.each(
+            present,
+            lambda repository: prune_checkout(
+                clone.checkout_path(session.workspace, repository),
+                repository,
+                session.github,
+                dry_run=dry_run,
+            ),
+            on_done=lambda repository, _: done(repository.name),
+        )
+    if not print_sync(
+        toolchain.SetupResult(),
+        [],
+        pruned,
+        plugins.PluginSync([], []),
+        verbose=verbose,
+        dry_run=dry_run,
+        did="pruned",
+    ):
+        raise typer.Exit(1)
+
+
+def prune_checkout(
+    path: Path,
+    repository: OrganizationRepository,
+    github: GitHub,
+    *,
+    dry_run: bool,
+) -> sync.SyncResult:
+    """Fetch the checkout at *path*, unless *dry_run*, then prune its merged ones."""
+    fetched = "" if dry_run else clone.fetch_origin(path)
+    if fetched:
+        return sync.SyncResult(repository.name, problems=[fetched])
+    return sync.prune_one(path, repository, github, dry_run=dry_run)
 
 
 def _set_up_workspace(
@@ -457,6 +531,7 @@ def print_sync(
     *,
     verbose: bool,
     dry_run: bool,
+    did: str = "synced",
 ) -> bool:
     """
     Print each repository's block, then a summary; tell whether nothing failed.
@@ -500,11 +575,15 @@ def print_sync(
     ]
     for problem in [*clone_problems, *plugin_sync.problems]:
         warn(marked(Mark.FAILED, problem))
+    for warning in plugin_sync.warnings:
+        warn(marked(Mark.WARNING, warning))
     kept = sum(1 for result in synced if result.kept)
-    warnings = sum(len(result.warnings) for result in synced)
+    warnings = sum(len(result.warnings) for result in synced) + len(
+        plugin_sync.warnings,
+    )
     summary = tally(
         [
-            (len(synced), "synced", Mark.OK),
+            (len(synced), did, Mark.OK),
             (kept, "with branches kept", Mark.WARNING),
             (warnings, "warning(s)", Mark.WARNING),
             (len(everything), "problem(s)", Mark.FAILED),
@@ -715,25 +794,22 @@ def _status_cells(row: status.RepositoryStatus) -> list[Text]:
     ]
 
 
-@app.command(
-    "run",
-    context_settings={"allow_extra_args": True, "ignore_unknown_options": True},
+JOBS_OPTION = typer.Option(
+    "--jobs",
+    "-j",
+    min=0,
+    help="How many projects run at once; 0, the default, runs them all.",
 )
+
+
+@app.command("run", context_settings=build_cli.EXTRA_ARGS)
 def run_cmd(
     ctx: typer.Context,
     task: Annotated[str, typer.Argument(help="The mise task to run in each project.")],
     *,
     cache_ttl: Annotated[str, CACHE_TTL_OPTION] = DEFAULT_MAX_AGE,
     refresh: Annotated[bool, REFRESH_OPTION] = False,
-    jobs: Annotated[
-        int,
-        typer.Option(
-            "--jobs",
-            "-j",
-            min=0,
-            help="How many projects run at once; 0, the default, runs them all.",
-        ),
-    ] = 0,
+    jobs: Annotated[int, JOBS_OPTION] = 0,
     dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
 ) -> None:
     """
@@ -776,6 +852,190 @@ def run_cmd(
             on_done=finished,
         )
     if not _print_run_summary(results, log_dir):
+        raise typer.Exit(1)
+
+
+@app.command("preflight", context_settings=build_cli.EXTRA_ARGS)
+def preflight_cmd(
+    ctx: typer.Context,
+    *,
+    cache_ttl: Annotated[str, CACHE_TTL_OPTION] = DEFAULT_MAX_AGE,
+    refresh: Annotated[bool, REFRESH_OPTION] = False,
+    jobs: Annotated[int, JOBS_OPTION] = 0,
+    dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
+) -> None:
+    """
+    Run every project's preflight task: every lint and test, what CI runs.
+
+    `iglootools workspace run preflight`, with the same options; arguments after them
+    go to the task. Run it before review of a change made in several projects at once.
+    """
+    run_cmd(
+        ctx,
+        "preflight",
+        cache_ttl=cache_ttl,
+        refresh=refresh,
+        jobs=jobs,
+        dry_run=dry_run,
+    )
+
+
+@app.command("preflight-quick", context_settings=build_cli.EXTRA_ARGS)
+def preflight_quick_cmd(
+    ctx: typer.Context,
+    *,
+    cache_ttl: Annotated[str, CACHE_TTL_OPTION] = DEFAULT_MAX_AGE,
+    refresh: Annotated[bool, REFRESH_OPTION] = False,
+    jobs: Annotated[int, JOBS_OPTION] = 0,
+    dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
+) -> None:
+    """
+    Run every project's preflight-quick task: every lint and the fast tests.
+
+    `iglootools workspace run preflight-quick`, with the same options; arguments after
+    them go to the task. Run it before each commit of a change made in several projects.
+    """
+    run_cmd(
+        ctx,
+        "preflight-quick",
+        cache_ttl=cache_ttl,
+        refresh=refresh,
+        jobs=jobs,
+        dry_run=dry_run,
+    )
+
+
+CHECK_ARGUMENT = typer.Argument(
+    help="One check or group of the family, run as its mise task (`lint types` runs"
+    " lint-types); every one without.",
+    show_default=False,
+)
+
+
+def _family_task(family: str, check: str | None) -> str:
+    """Return the mise task running *check* of *family*: generators go unprefixed."""
+    if check is None:
+        return family
+    return check if family == "gen" else f"{family}-{check}"
+
+
+def _family_command(family: str, summary: str) -> None:
+    def command(
+        ctx: typer.Context,
+        check: Annotated[str | None, CHECK_ARGUMENT] = None,
+        *,
+        cache_ttl: Annotated[str, CACHE_TTL_OPTION] = DEFAULT_MAX_AGE,
+        refresh: Annotated[bool, REFRESH_OPTION] = False,
+        jobs: Annotated[int, JOBS_OPTION] = 0,
+        dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
+    ) -> None:
+        run_cmd(
+            ctx,
+            _family_task(family, check),
+            cache_ttl=cache_ttl,
+            refresh=refresh,
+            jobs=jobs,
+            dry_run=dry_run,
+        )
+
+    app.command(
+        family,
+        context_settings=build_cli.EXTRA_ARGS,
+        help=(
+            f"{summary}\n\n`iglootools workspace run {family}`, or the task of the"
+            " check named, in each project, through its own iglootools, so each"
+            " project runs the checks of the release it pins. A project without the"
+            " task is skipped."
+        ),
+    )(command)
+
+
+_family_command("lint", "Run every project's lints, or one check or group of them.")
+_family_command("fmt", "Format every project's files, or with one formatter.")
+_family_command("gen", "Regenerate what every project generates, or one generator.")
+_family_command("lock", "Regenerate every project's lock files, or one of them.")
+_family_command("test", "Run every project's tests, or one suite.")
+
+
+@app.command("lint-common-pins")
+def lint_common_pins_cmd(
+    ctx: typer.Context,
+    *,
+    cache_ttl: Annotated[str, CACHE_TTL_OPTION] = DEFAULT_MAX_AGE,
+    refresh: Annotated[bool, REFRESH_OPTION] = False,
+) -> None:
+    """
+    Fail when any project's pins on iglootools/common disagree or adopt would miss one.
+
+    `repo lint-common-pins` in every checkout the workspace has, which says the release
+    each project pins, then whether they all pin the same one: `adopt-common` moves
+    them to one. A repository that is not cloned is skipped, and so is common, which
+    pins nothing of itself. Fails if any project's pins have a problem.
+    """
+    session = _session(ctx, cache_ttl=cache_ttl, refresh=refresh)
+    releases: dict[str, list[str]] = {}
+    failed = False
+    for repository in session.repositories:
+        path = clone.checkout_path(session.workspace, repository)
+        if repository.repository == pins.COMMON:
+            # Its pins are the examples its tests and docs give, not pins of its own.
+            continue
+        if not clone.is_checkout(path):
+            say(marked(Mark.SKIPPED, f"{repository.name}: not cloned"))
+            continue
+        linted = pins.lint(path)
+        if linted.issues:
+            failed = True
+            say(marked(Mark.FAILED, f"{repository.name}:"))
+            for issue in linted.issues:
+                warn(marked(Mark.FAILED, issue, indent=1))
+        elif linted.count:
+            releases.setdefault(linted.release, []).append(repository.name)
+            say(marked(Mark.OK, f"{repository.name}: v{linted.release}"))
+        else:
+            say(
+                marked(
+                    Mark.SKIPPED,
+                    f"{repository.name}: no pins on iglootools/common",
+                ),
+            )
+    if len(releases) > 1:
+        on = "; ".join(
+            f"v{release}: {', '.join(names)}"
+            for release, names in sorted(releases.items())
+        )
+        say(marked(Mark.WARNING, f"The projects pin different releases ({on})."))
+    if failed:
+        raise typer.Exit(1)
+
+
+@app.command("lint-setup")
+def lint_setup_cmd(
+    ctx: typer.Context,
+    *,
+    cache_ttl: Annotated[str, CACHE_TTL_OPTION] = DEFAULT_MAX_AGE,
+    refresh: Annotated[bool, REFRESH_OPTION] = False,
+) -> None:
+    """
+    Fail when any project's own files break a rule of the project-setup guidelines.
+
+    `repo lint-setup` in every checkout the workspace has. A repository that is not
+    cloned, or has no mise.toml, so is no project, is skipped. Fails if any project
+    breaks a rule.
+    """
+    session = _session(ctx, cache_ttl=cache_ttl, refresh=refresh)
+    failed = False
+    for repository in session.repositories:
+        path = clone.checkout_path(session.workspace, repository)
+        if not clone.is_checkout(path) or not (path / "mise.toml").is_file():
+            say(marked(Mark.SKIPPED, f"{repository.name}: no project here"))
+            continue
+        findings = setup_cli.lint_project(path)
+        failed = failed or bool(findings)
+        say(marked(Mark.FAILED if findings else Mark.OK, repository.name))
+        for finding in findings:
+            say(f"  {setup_cli.format_finding(finding)}")
+    if failed:
         raise typer.Exit(1)
 
 
@@ -1059,6 +1319,7 @@ def _print_clone(results: Sequence[clone.CloneResult], *, dry_run: bool) -> bool
     return not counts[clone.CloneAction.FAILED]
 
 
+# iglootools: ignore=frozen-dataclass the board updates a row in place, under its lock
 @dataclass
 class _Row:
     """
@@ -1412,3 +1673,51 @@ def _report_all(
     on_release = [(p.name, p.root) for p in selected if outcomes[p.name].on_release]
     plugins_ok = skip_plugin or common_cli.update_plugins(on_release, version)
     return plugins_ok and all(outcome.succeeded for outcome in outcomes.values())
+
+
+@app.command("github-settings")
+def github_settings_cmd(
+    ctx: typer.Context,
+    *,
+    cache_ttl: Annotated[str, CACHE_TTL_OPTION] = DEFAULT_MAX_AGE,
+    refresh: Annotated[bool, REFRESH_OPTION] = False,
+    dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
+    audit: Annotated[bool, github_cli.AUDIT_OPTION] = False,
+    output: OUTPUT_OPTION = OutputFormat.HUMAN,
+    file: FILE_OPTION = None,
+) -> None:
+    """
+    Apply the GitHub settings every iglootools repository shares, to every one.
+
+    As repo github-settings does for one repository, across the organization: reads
+    every repository first, and changes none unless all could be read, then applies the
+    fixes one repository after the other. Needs admin on every repository. With
+    --dry-run, changes nothing and fails if any setting differs anywhere; --audit also
+    prints the gh commands that would apply the fixes.
+    """
+    session = _session(
+        ctx,
+        cache_ttl=cache_ttl,
+        refresh=refresh,
+        announce=warn if output == OutputFormat.JSON else say,
+    )
+    with progress(
+        "Reading the GitHub settings",
+        [r.name for r in session.repositories],
+    ) as done:
+        reviewed = parallel.each(
+            session.repositories,
+            lambda found: settings.review(session.github, found.repository),
+            on_done=lambda found, _: done(found.name),
+        )
+    organization = settings.check_organization(session.github, ORGANIZATION)
+    if not github_cli.finish_settings(
+        reviewed,
+        organization,
+        dry_run=dry_run,
+        audit=audit,
+        output=output,
+        file=file,
+        github=session.github,
+    ):
+        raise typer.Exit(1)

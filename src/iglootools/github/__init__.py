@@ -1,1 +1,1 @@
-"""Work with GitHub: merge pull requests once green, prune merged branches."""
+"""Work with GitHub: its client, pull requests, branches and repository settings."""

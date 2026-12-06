@@ -2,11 +2,11 @@
 
 from collections.abc import Callable
 from contextlib import AbstractContextManager, nullcontext
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
 
-from iglootools.common import pins, renames
+from iglootools.common import callers, pins, renames
 from iglootools.github import local, merge, prune, pulls, worktree
 from iglootools.github.client import GitHub, Repository, Run, capture
 from iglootools.github.events import Event, Report, Stage
@@ -14,16 +14,24 @@ from iglootools.github.events import Event, Report, Stage
 
 @dataclass(frozen=True)
 class Plan:
-    """The pin rewrites that would move a project to a release of common."""
+    """
+    What would move a project to a release of common.
+
+    *files* holds the pin rewrites, and *additions* the shared workflows' callers the
+    project lacks, with their listing rows (callers.py).
+    """
 
     version: str
     sha: str
     files: dict[Path, pins.Rewrite]
+    additions: dict[Path, callers.Addition] = field(
+        default_factory=dict[Path, callers.Addition],
+    )
 
     @property
     def changed(self) -> bool:
-        """Tell whether any file's pins would move."""
-        return bool(self.files)
+        """Tell whether any file would change."""
+        return bool(self.files) or bool(self.additions)
 
 
 def plan(root: Path, version: str, sha: str, *, run: Run = capture) -> Plan:
@@ -31,7 +39,10 @@ def plan(root: Path, version: str, sha: str, *, run: Run = capture) -> Plan:
     Plan the files under *root*, as they stand, that change to adopt *version*.
 
     Each pin on common moves to the release, and each command a release renamed is
-    renamed with it, so the project's own tasks call what the release provides.
+    renamed with it, so the project's own tasks call what the release provides. A
+    shared workflow's caller the project lacks is added, pinned to the release, and so
+    are the plugins a project with Python code enables, in `.claude/settings.json`; a
+    dev container is made to install the recommended VSCode extensions.
     """
     paths = sorted(
         {*pins.candidate_files(root, run=run), *renames.candidate_files(root, run=run)},
@@ -42,7 +53,14 @@ def plan(root: Path, version: str, sha: str, *, run: Run = capture) -> Plan:
         for rewritten in [_rewrite(path.read_text(encoding="utf-8"), version, sha)]
         if rewritten.text != path.read_text(encoding="utf-8")
     }
-    return Plan(version, sha, files)
+    texts = {path: rewritten.text for path, rewritten in files.items()}
+    additions = {
+        **callers.missing_callers(root, version, sha, texts),
+        **callers.missing_plugins(root, texts, run=run),
+        **callers.devcontainer_extensions(root, texts),
+        **callers.mise_tasks(root, texts, run=run),
+    }
+    return Plan(version, sha, files, additions)
 
 
 def _rewrite(text: str, version: str, sha: str) -> pins.Rewrite:
@@ -87,12 +105,22 @@ def where_to_start(*, local_branch: bool, remote_branch: bool) -> Start:
     return Start.NEW
 
 
-def commit_message(version: str) -> str:
-    """Return the message of the commit that moves the pins to *version*."""
+def commit_message(version: str, *, added: bool = False) -> str:
+    """
+    Return the message of the commit that moves the pins to *version*.
+
+    It also says so when the commit *added* a shared workflow's caller.
+    """
     return (
         f"chore: move to iglootools {version}\n\n"
         "Every pin on iglootools/common moves to the release: the reusable workflows,\n"
         "the Renovate presets and the iglootools command."
+        + (
+            "\n\nThe project lacked a caller of a shared workflow its files call for,\n"
+            "so the release's copy is added, pinned to it, and listed with the others."
+            if added
+            else ""
+        )
     )
 
 
@@ -199,8 +227,14 @@ def preview(
     if start == Start.NEW and not found.changed:
         return [f"Already on iglootools {found.version}: nothing to do.", *plugin]
     moves = [
-        f"Would change {rewritten.describe()} in {path.relative_to(root)}"
-        for path, rewritten in found.files.items()
+        *(
+            f"Would change {rewritten.describe()} in {path.relative_to(root)}"
+            for path, rewritten in found.files.items()
+        ),
+        *(
+            f"Would add {addition.what} in {path.relative_to(root)}"
+            for path, addition in found.additions.items()
+        ),
     ]
     opening = {
         Start.NEW: f"Would create {branch} from the default branch, up to date",
@@ -363,7 +397,7 @@ def _push_change(work: Path, change: _Change, *, run: Run) -> Outcome | None:
         local.commit_and_push(
             work,
             paths,
-            commit_message(change.version),
+            commit_message(change.version, added=bool(found.additions)),
             change.branch,
             run=run,
         )
@@ -383,7 +417,11 @@ def _switch(root: Path, branch: str, start: Start, *, run: Run) -> None:
 
 
 def _move_pins(root: Path, found: Plan, report: Report, *, run: Run) -> list[str]:
-    """Write the moved pins, refresh uv.lock, and return the paths to commit."""
+    """
+    Write the moved pins and the added callers, then refresh uv.lock.
+
+    Returns the paths to commit.
+    """
     for path, rewritten in found.files.items():
         path.write_text(rewritten.text, encoding="utf-8")
         report(
@@ -392,7 +430,18 @@ def _move_pins(root: Path, found: Plan, report: Report, *, run: Run) -> list[str
                 f"Changed {rewritten.describe()} in {path.relative_to(root)}",
             ),
         )
-    moved = [str(path.relative_to(root)) for path in found.files]
+    for path, addition in found.additions.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(addition.text, encoding="utf-8")
+        report(
+            Event(
+                Stage.MOVING,
+                f"Added {addition.what} in {path.relative_to(root)}",
+            ),
+        )
+    moved = sorted(
+        {str(path.relative_to(root)) for path in [*found.files, *found.additions]},
+    )
     if (root / "uv.lock").is_file():
         report(Event(Stage.LOCKING, "Updating uv.lock"))
         # A worktree sits in a temporary directory mise has never been told to trust,

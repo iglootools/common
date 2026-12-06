@@ -1,9 +1,11 @@
-# Documentation Types
+# Writing Documents
 
-The kinds of document an iglootools project writes, and what makes each one
-good. Read it before writing a document or reworking one. Where each document
-lives and what it is named is in [layout.md](layout.md); how a guideline is
-written is in [writing-guidelines.md](writing-guidelines.md).
+How any document is written, by its kind: the rules every document follows,
+then what makes a map, a tutorial, a how-to guide, a reference, an explanation
+or a record good. Read it before writing a document or reworking one. Where each
+document lives and what it is named is in [layout.md](layout.md); what a
+particular document holds, such as the README or `domain.md`, is in its file
+under `documents/`, listed in the [index](README.md).
 
 <!-- toc -->
 **On this page**
@@ -108,10 +110,9 @@ nothing and costs every reader its length whether they need it or not.
 A map lists where each thing is, one line per destination, saying when to go
 there rather than what is inside. It fits on a screen, and holds no content of
 its own. The README is the one exception: it also makes the case for the
-project, which
-[layout.md](layout.md#make-the-readme-a-pitch-that-links-out) spells
-out. A map groups its links by the reader's journey, not by kind; which maps a
-project has is set by [layout.md](layout.md).
+project, which [documents/readme.md](documents/readme.md) spells out. A map
+groups its links by the reader's journey, not by kind; which maps a project has
+is set by [layout.md](layout.md).
 
 **Why:** everyone reads a map first, so every line in it costs every reader, and
 any content it holds is a second copy of something else.
@@ -184,9 +185,13 @@ option sends them to the code, and then for every option after that.
 
 ### Answer one question, with the reasoning beside it
 
-An explanation answers *what* the project models (`domain.md`), *where* its code
-lives (`architecture.md`), or *how* and *why* it behaves as it does
-(`internals.md`):
+An explanation answers one of three questions: *what* the project models
+(`domain.md`); *which components and modules* its code is made of, and how they
+relate (`architecture.md`); or *how* and *why* it behaves as it does
+(`internals.md`). What each of the three holds, how it is laid out, and where
+the line between them falls is in
+[documents/domain-architecture-internals.md](documents/domain-architecture-internals.md).
+Every explanation:
 
 - **It uses the domain's vocabulary**, defined once in `domain.md`'s glossary.
 - **It puts the reasoning next to what it explains**, as `Why …` subsections. A
@@ -197,11 +202,12 @@ lives (`architecture.md`), or *how* and *why* it behaves as it does
 design. Without it, every contributor re-derives the design from the code, and
 some derive a different one.
 
+<!-- iglootools: ignore=rule-why it describes the kind of document, not a rule -->
 ## Rules
 
 Rules say what a change must respect: the shared guidelines, a project's
 `docs/guidelines.md`, its area conventions and its checklists. They are written
-as [writing-guidelines.md](writing-guidelines.md) describes.
+as [documents/guidelines.md](documents/guidelines.md) describes.
 
 ## Record
 
@@ -211,7 +217,7 @@ as [writing-guidelines.md](writing-guidelines.md) describes.
   decision is a new entry that supersedes the old one.
 - **Each entry gives the context, the decision, the reason and the
   consequences**, and names what would retire it. The ADR format is in
-  [layout.md](layout.md#record-architectural-decisions-in-an-append-only-log).
+  [documents/architecture-decision-record.md](documents/architecture-decision-record.md).
 - **Log what was done, not what was meant**: a host log lists the commands as
   they were run.
 
