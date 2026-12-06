@@ -30,7 +30,6 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 from iglootools.github.client import GitHub, GitHubError, Json, Repository
-from iglootools.github.events import Event, Report, Stage
 
 FAILED_CONCLUSIONS = frozenset(
     {
@@ -44,7 +43,6 @@ FAILED_CONCLUSIONS = frozenset(
 )
 FAILED_STATES = frozenset({"failure", "error"})
 MERGEABLE_STATES = frozenset({"clean", "unstable", "has_hooks"})
-CLEARING_BLOCK = "waiting for GitHub to clear the merge block"
 
 
 @dataclass(frozen=True)
@@ -86,12 +84,54 @@ class Action(StrEnum):
     REFUSE = "refuse"
 
 
+class VerdictKind(StrEnum):
+    """Why merge_when_green takes the action it does."""
+
+    ALREADY_MERGED = "already-merged"
+    CLOSED = "closed"
+    DRAFT = "draft"
+    STALE_HEAD = "stale-head"
+    CHECKS_FAILED = "checks-failed"
+    CHECKS_NOT_STARTED = "checks-not-started"
+    CHECKS_PENDING = "checks-pending"
+    NO_CHECKS_YET = "no-checks-yet"
+    CHECKS_PASSED = "checks-passed"
+    MERGEABILITY_UNKNOWN = "mergeability-unknown"
+    CLEARING_BLOCK = "clearing-block"
+    BLOCKED = "blocked"
+    BEHIND = "behind"
+    CONFLICTS = "conflicts"
+    NOT_MERGEABLE = "not-mergeable"
+
+
 @dataclass(frozen=True)
 class Verdict:
-    """The next action, and the reason reported for it."""
+    """
+    The next action, why, and the values the reason names.
+
+    *checks* are the checks that failed, have not started or are pending; *head* the
+    pushed commit waited for; *base_ref* the branch the pull request merges into; and
+    *mergeable_state* what GitHub reported, for a state no other kind covers.
+    """
 
     action: Action
-    reason: str
+    kind: VerdictKind
+    checks: tuple[str, ...] = ()
+    head: str = ""
+    base_ref: str = ""
+    mergeable_state: str = ""
+
+
+@dataclass(frozen=True)
+class Waiting:
+    """A progress event: merge_when_green waits on *pull*, as *verdict* says."""
+
+    pull: int
+    verdict: Verdict
+
+
+type Report = Callable[[Waiting], None]
+"""Receives each change in what merge_when_green waits for, as it happens."""
 
 
 def assess(
@@ -113,48 +153,49 @@ def assess(
     outlasted its grace period; until then it is waited on.
     """
     names = {check.name for check in checks}
-    failed = sorted({check.name for check in checks if check.failed})
-    pending = sorted({check.name for check in checks if not check.done})
-    missing = sorted(required - names)
+    failed = tuple(sorted({check.name for check in checks if check.failed}))
+    pending = tuple(sorted({check.name for check in checks if not check.done}))
+    missing = tuple(sorted(required - names))
     match pull:
         case PullRequest(merged=True):
-            return Verdict(Action.DONE, "already merged")
+            return Verdict(Action.DONE, VerdictKind.ALREADY_MERGED)
         case PullRequest(state="closed"):
-            return Verdict(Action.REFUSE, "closed without being merged")
+            return Verdict(Action.REFUSE, VerdictKind.CLOSED)
         case PullRequest(draft=True):
-            return Verdict(Action.REFUSE, "still a draft")
+            return Verdict(Action.REFUSE, VerdictKind.DRAFT)
         case _:
             pass  # open and ready for review: the checks decide
     if expected_head and pull.head_sha != expected_head and not settled:
-        return Verdict(
-            Action.WAIT,
-            f"waiting for GitHub to report the pushed head {expected_head[:7]}",
-        )
+        return Verdict(Action.WAIT, VerdictKind.STALE_HEAD, head=expected_head)
     if failed:
-        return Verdict(Action.REFUSE, f"failed: {', '.join(failed)}")
+        return Verdict(Action.REFUSE, VerdictKind.CHECKS_FAILED, failed)
     if missing:
-        return Verdict(Action.WAIT, f"waiting for {', '.join(missing)} to start")
+        return Verdict(Action.WAIT, VerdictKind.CHECKS_NOT_STARTED, missing)
     if pending:
-        return Verdict(Action.WAIT, f"waiting for {', '.join(pending)}")
+        return Verdict(Action.WAIT, VerdictKind.CHECKS_PENDING, pending)
     if not checks and not settled:
-        return Verdict(Action.WAIT, "waiting for checks to start")
+        return Verdict(Action.WAIT, VerdictKind.NO_CHECKS_YET)
     match pull.mergeable_state:
         case state if state in MERGEABLE_STATES:
-            return Verdict(Action.MERGE, "every check passed")
+            return Verdict(Action.MERGE, VerdictKind.CHECKS_PASSED)
         case "unknown" | "":
-            return Verdict(Action.WAIT, "waiting for GitHub to compute mergeability")
+            return Verdict(Action.WAIT, VerdictKind.MERGEABILITY_UNKNOWN)
         case "blocked" if not block_settled:
-            return Verdict(Action.WAIT, CLEARING_BLOCK)
+            return Verdict(Action.WAIT, VerdictKind.CLEARING_BLOCK)
         case "blocked":
             # Still blocked after the grace: a review or another rule GitHub will not
             # lift on its own.
-            return Verdict(Action.REFUSE, "blocked by a rule other than the checks")
+            return Verdict(Action.REFUSE, VerdictKind.BLOCKED)
         case "behind":
-            return Verdict(Action.REFUSE, f"behind {pull.base_ref}: update the branch")
+            return Verdict(Action.REFUSE, VerdictKind.BEHIND, base_ref=pull.base_ref)
         case "dirty":
-            return Verdict(Action.REFUSE, f"conflicts with {pull.base_ref}")
+            return Verdict(Action.REFUSE, VerdictKind.CONFLICTS, base_ref=pull.base_ref)
         case other:
-            return Verdict(Action.REFUSE, f"not mergeable ({other})")
+            return Verdict(
+                Action.REFUSE,
+                VerdictKind.NOT_MERGEABLE,
+                mergeable_state=other,
+            )
 
 
 def _full_name(repo: Json) -> str:
@@ -244,25 +285,56 @@ def fetch_required(
         raise
 
 
+class OutcomeKind(StrEnum):
+    """How merge_when_green ended."""
+
+    MERGED = "merged"
+    ALREADY_MERGED = "already-merged"
+    REFUSED = "refused"
+    NOT_REPORTED_MERGED = "not-reported-merged"
+    TIMED_OUT = "timed-out"
+
+
 @dataclass(frozen=True)
 class Outcome:
-    """How merge_when_green ended: merged or not, why, and whether the branch went."""
+    """
+    How merge_when_green ended, the pull request, and whether its branch went.
 
-    merged: bool
-    reason: str
+    *verdict* is the last assessment, for a refusal or a timeout: why it stopped, or
+    what it was still waiting for.
+    """
+
+    kind: OutcomeKind
     pull: PullRequest
+    verdict: Verdict | None = None
     branch_deleted: bool = False
+
+    @property
+    def merged(self) -> bool:
+        """Tell whether the pull request is merged, by this run or an earlier one."""
+        return self.kind in (OutcomeKind.MERGED, OutcomeKind.ALREADY_MERGED)
 
 
 @dataclass(frozen=True)
 class Preview:
-    """The pull request, and what a run would do first."""
+    """
+    What a run would do first: the pull request, its verdict, and the branch cleanup.
+
+    *deletes_branch* says whether a run that merges would then delete the branch.
+    """
 
     pull: PullRequest
     verdict: Verdict
+    deletes_branch: bool
 
 
-def preview(github: GitHub, repository: Repository, number: int) -> Preview:
+def preview(
+    github: GitHub,
+    repository: Repository,
+    number: int,
+    *,
+    delete_branch: bool = True,
+) -> Preview:
     """
     One assessment of *number*, without waiting or acting: what a run would do first.
 
@@ -275,34 +347,8 @@ def preview(github: GitHub, repository: Repository, number: int) -> Preview:
     return Preview(
         pull,
         assess(pull, checks, required, settled=False, block_settled=False),
+        deletes_branch=delete_branch and pull.from_same_repository,
     )
-
-
-def describe(found: Preview, *, delete_branch: bool) -> list[str]:
-    """List what merge_when_green would do, from *found*, one action per line."""
-    pull, verdict = found.pull, found.verdict
-    cleanup = (
-        [f"Would delete {pull.head_ref} on GitHub, and locally if checked out."]
-        if delete_branch and pull.from_same_repository
-        else []
-    )
-    merge_line = (
-        f"Would merge #{pull.number} (head {pull.head_sha[:7]}) into {pull.base_ref} "
-        "with a merge commit."
-    )
-    match verdict.action:
-        case Action.DONE:
-            return ["Already merged.", *cleanup]
-        case Action.REFUSE:
-            return [f"Would not merge: {verdict.reason}."]
-        case Action.WAIT:
-            return [
-                f"Would wait: {verdict.reason}.",
-                f"Then, if every check passes: {merge_line[0].lower()}{merge_line[1:]}",
-                *cleanup,
-            ]
-        case Action.MERGE:
-            return [merge_line, *cleanup]
 
 
 def merge_when_green(
@@ -334,7 +380,7 @@ def merge_when_green(
     start = now()
     pull = fetch_pull(github, repository, number)
     required = fetch_required(github, repository, pull.base_ref)
-    last_reason = ""
+    last: Verdict | None = None
     green_but_blocked_since: float | None = None
     waited = False
     while True:
@@ -351,7 +397,7 @@ def merge_when_green(
             block_settled=block_settled,
             expected_head=expected_head,
         )
-        if verdict.reason != CLEARING_BLOCK:
+        if verdict.kind != VerdictKind.CLEARING_BLOCK:
             green_but_blocked_since = None
         elif green_but_blocked_since is None:
             green_but_blocked_since = now()
@@ -361,37 +407,29 @@ def merge_when_green(
                     github,
                     repository,
                     pull,
-                    verdict.reason,
+                    OutcomeKind.ALREADY_MERGED,
                     delete_branch=delete_branch,
                 )
             case Action.REFUSE:
-                return Outcome(merged=False, reason=verdict.reason, pull=pull)
+                return Outcome(OutcomeKind.REFUSED, pull, verdict)
             case Action.MERGE:
                 _merge(github, repository, pull)
                 merged = fetch_pull(github, repository, number)
                 if not merged.merged:
-                    return Outcome(
-                        merged=False,
-                        reason="GitHub did not report it merged",
-                        pull=merged,
-                    )
+                    return Outcome(OutcomeKind.NOT_REPORTED_MERGED, merged)
                 return _cleaned(
                     github,
                     repository,
                     merged,
-                    "merged",
+                    OutcomeKind.MERGED,
                     delete_branch=delete_branch,
                 )
             case Action.WAIT:
                 if now() - start >= timeout:
-                    return Outcome(
-                        merged=False,
-                        reason=f"timed out, {verdict.reason}",
-                        pull=pull,
-                    )
-                if verdict.reason != last_reason:
-                    report(Event(Stage.WAITING, verdict.reason, number))
-                    last_reason = verdict.reason
+                    return Outcome(OutcomeKind.TIMED_OUT, pull, verdict)
+                if verdict != last:
+                    report(Waiting(number, verdict))
+                    last = verdict
                 sleep(interval if waited else first_interval)
                 waited = True
                 pull = fetch_pull(github, repository, number)
@@ -409,12 +447,12 @@ def _cleaned(
     github: GitHub,
     repository: Repository,
     pull: PullRequest,
-    reason: str,
+    kind: OutcomeKind,
     *,
     delete_branch: bool,
 ) -> Outcome:
     if not (delete_branch and pull.from_same_repository):
-        return Outcome(merged=True, reason=reason, pull=pull)
+        return Outcome(kind, pull)
     try:
         github.request(
             "DELETE",
@@ -424,4 +462,4 @@ def _cleaned(
         # 422 or 404: already gone, for instance deleted by the repository's setting.
         if error.status not in (404, 422):
             raise
-    return Outcome(merged=True, reason=reason, pull=pull, branch_deleted=True)
+    return Outcome(kind, pull, branch_deleted=True)

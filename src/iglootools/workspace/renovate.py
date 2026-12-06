@@ -16,7 +16,6 @@ from dataclasses import dataclass
 
 from iglootools.github import merge
 from iglootools.github.client import GitHub, GitHubError
-from iglootools.github.events import Report
 from iglootools.workspace.repositories import OrganizationRepository
 
 RENOVATE = "renovate[bot]"
@@ -34,14 +33,14 @@ class RenovatePull:
     """
     An open Renovate or Dependabot pull request, and what merge-when-green does next.
 
-    *verdict* is None when it could not be assessed, and *problem* then says why.
+    *verdict* is None when it could not be assessed, and *error* then says why.
     """
 
     repository: OrganizationRepository
     number: int
     title: str
     verdict: merge.Verdict | None = None
-    problem: str = ""
+    error: GitHubError | None = None
 
     @property
     def mergeable(self) -> bool:
@@ -79,7 +78,7 @@ def _assessed(
     try:
         verdict = merge.preview(github, repository.repository, number).verdict
     except GitHubError as error:
-        return RenovatePull(repository, number, title, problem=error.detail)
+        return RenovatePull(repository, number, title, error=error)
     return RenovatePull(repository, number, title, verdict)
 
 
@@ -89,13 +88,13 @@ def merge_all(
     *,
     sleep: Callable[[float], None],
     now: Callable[[], float],
-    report: Callable[[RenovatePull], Report],
-) -> list[tuple[RenovatePull, merge.Outcome | str]]:
+    report: Callable[[RenovatePull], merge.Report],
+) -> list[tuple[RenovatePull, merge.Outcome | GitHubError]]:
     """
     Merge each of *pulls* once its checks pass, one after the other.
 
     Pass the pull requests of one repository: merging one can leave the next behind
-    its base. Returns each one's outcome, or why merge-when-green could not run.
+    its base. Returns each one's outcome, or the error that stopped merge-when-green.
     """
     return [(pull, _merge(github, pull, sleep, now, report(pull))) for pull in pulls]
 
@@ -105,8 +104,8 @@ def _merge(
     pull: RenovatePull,
     sleep: Callable[[float], None],
     now: Callable[[], float],
-    report: Report,
-) -> merge.Outcome | str:
+    report: merge.Report,
+) -> merge.Outcome | GitHubError:
     try:
         return merge.merge_when_green(
             github,
@@ -117,4 +116,4 @@ def _merge(
             report=report,
         )
     except GitHubError as error:
-        return error.detail
+        return error

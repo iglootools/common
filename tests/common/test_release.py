@@ -8,7 +8,6 @@ from iglootools.common import release
 from iglootools.common.release import FULL, Plan, Stage as ReleaseStage
 from iglootools.github import worktree
 from iglootools.github.client import GitHub, Repository
-from iglootools.github.events import Event, Stage
 from tests.conftest import git
 
 
@@ -157,7 +156,7 @@ def test_the_plugin_tag_is_made_by_claude(tmp_path: Path) -> None:
 
 def test_the_plain_tag_goes_on_the_plugin_tag_s_commit(tmp_path: Path) -> None:
     tools = FakeTagging()
-    reports: list[Event] = []
+    reports: list[release.ReleaseEvent] = []
     release.plain_tag(tmp_path, "1.33.0", report=reports.append, run=tools)
     assert tools.commands[:3] == [
         ["git", "fetch", "-q", "--tags"],
@@ -172,7 +171,7 @@ def test_the_plain_tag_goes_on_the_plugin_tag_s_commit(tmp_path: Path) -> None:
         ],
         ["git", "push", "-q", "origin", "v1.33.0"],
     ]
-    assert reports == [Event(Stage.TAGGED, "Tagged iglootools--v1.33.0 and v1.33.0")]
+    assert reports == [release.Tagged("iglootools--v1.33.0", "v1.33.0")]
 
 
 def test_tags_naming_different_commits_are_an_error(tmp_path: Path) -> None:

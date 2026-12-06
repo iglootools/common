@@ -1,14 +1,32 @@
 from pathlib import Path
 
+import pytest
+
 from iglootools.github import prune
-from iglootools.github.client import GitHubError, GitHubErrorKind
+from iglootools.github.client import GitHubError, GitHubErrorKind, Repository
+from iglootools.github.events import Opened
+from iglootools.github.merge import (
+    Action,
+    Outcome,
+    OutcomeKind,
+    Preview,
+    PullRequest,
+    Verdict,
+    VerdictKind,
+    Waiting,
+)
 from iglootools.github.output import (
+    format_event,
+    format_fast_forward,
+    format_merge_outcome,
+    format_merge_preview,
     format_pruned_done,
     format_pruned_problems,
     format_read_error,
     format_worktree_prune_done,
     format_worktree_prune_problems,
 )
+from iglootools.github.worktree import FastForward, FastForwardAction
 from iglootools.project import ProjectError, ProjectErrorKind
 
 
@@ -81,3 +99,115 @@ def test_a_worktree_prune_says_what_it_removed_and_what_git_refused() -> None:
     assert format_worktree_prune_problems(pruned) == [
         "kept the worktree .claude/worktrees/b: modified",
     ]
+
+
+_PULL = PullRequest(
+    number=7,
+    state="open",
+    merged=False,
+    draft=False,
+    mergeable_state="clean",
+    head_sha="abc1234567",
+    head_ref="docs/x",
+    head_repository="iglootools/common",
+    base_ref="main",
+    base_repository="iglootools/common",
+)
+
+
+@pytest.mark.parametrize(
+    ("verdict", "lines"),
+    [
+        (
+            Verdict(Action.MERGE, VerdictKind.CHECKS_PASSED),
+            [
+                "Would merge #7 (head abc1234) into main with a merge commit.",
+                "Would delete docs/x on GitHub, and locally if checked out.",
+            ],
+        ),
+        (
+            Verdict(Action.WAIT, VerdictKind.CHECKS_PENDING, ("preflight",)),
+            [
+                "Would wait: waiting for preflight.",
+                (
+                    "Then, if every check passes: would merge #7 (head abc1234) "
+                    "into main with a merge commit."
+                ),
+                "Would delete docs/x on GitHub, and locally if checked out.",
+            ],
+        ),
+        (
+            Verdict(Action.REFUSE, VerdictKind.CHECKS_FAILED, ("preflight",)),
+            ["Would not merge: failed: preflight."],
+        ),
+        (
+            Verdict(Action.DONE, VerdictKind.ALREADY_MERGED),
+            [
+                "Already merged.",
+                "Would delete docs/x on GitHub, and locally if checked out.",
+            ],
+        ),
+    ],
+)
+def test_the_merge_dry_run_says_each_action_it_would_take(
+    verdict: Verdict,
+    lines: list[str],
+) -> None:
+    found = Preview(_PULL, verdict, deletes_branch=True)
+    assert format_merge_preview(found) == lines
+
+
+def test_a_merge_dry_run_that_keeps_the_branch_says_no_deletion() -> None:
+    found = Preview(
+        _PULL,
+        Verdict(Action.MERGE, VerdictKind.CHECKS_PASSED),
+        deletes_branch=False,
+    )
+    assert format_merge_preview(found) == [
+        "Would merge #7 (head abc1234) into main with a merge commit.",
+    ]
+
+
+def test_a_timeout_says_what_it_was_still_waiting_for() -> None:
+    outcome = Outcome(
+        OutcomeKind.TIMED_OUT,
+        _PULL,
+        Verdict(Action.WAIT, VerdictKind.CHECKS_NOT_STARTED, ("preflight", "lint")),
+    )
+    assert format_merge_outcome(outcome) == (
+        "timed out, waiting for preflight, lint to start"
+    )
+
+
+def test_a_stale_head_names_the_pushed_commit_short() -> None:
+    verdict = Verdict(Action.WAIT, VerdictKind.STALE_HEAD, head="def4567890")
+    assert format_event(Waiting(7, verdict)) == (
+        "waiting for GitHub to report the pushed head def4567"
+    )
+
+
+def test_a_resumed_pull_request_reads_as_resuming() -> None:
+    event = Opened(Repository("iglootools", "nbkp"), 3, resumed=True)
+    assert format_event(event) == "Resuming iglootools/nbkp#3"
+
+
+@pytest.mark.parametrize(
+    ("result", "said"),
+    [
+        (FastForward(FastForwardAction.UP_TO_DATE), "main already up to date"),
+        (FastForward(FastForwardAction.MOVE_REF), "fast-forwarded main"),
+        (
+            FastForward(FastForwardAction.DIVERGED),
+            "main left alone: it has commits GitHub lacks",
+        ),
+        (
+            FastForward(FastForwardAction.HAS_CHANGES, Path("/w")),
+            "main left alone: /w has changes",
+        ),
+    ],
+)
+def test_a_fast_forward_says_what_became_of_the_base(
+    result: FastForward,
+    said: str,
+) -> None:
+    assert format_fast_forward("main", result) == said

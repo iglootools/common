@@ -29,7 +29,6 @@ from iglootools.github.client import (
     Run,
     capture,
 )
-from iglootools.github.events import Event, Report
 from iglootools.workspace import clone, parallel
 from iglootools.workspace.repositories import ORGANIZATION, OrganizationRepository
 
@@ -219,17 +218,8 @@ def problems(project: Project, *, run: Run = capture) -> list[str]:
     ]
 
 
-def describe(error: BaseException, detail: str) -> str:
-    """
-    Return *detail* followed by the notes added to *error*, one sentence each.
-
-    A note says, for instance, where a failed adopt kept its worktree.
-    """
-    return " ".join([detail, *getattr(error, "__notes__", [])])
-
-
 type Adopt = Callable[
-    [Project, Report, Callable[[float], None], AbstractContextManager[object]],
+    [Project, adopt.Report, Callable[[float], None], AbstractContextManager[object]],
     adopt.Outcome,
 ]
 """Adopts one project, reporting events, sleeping through the given function, and
@@ -240,7 +230,7 @@ def run_all(
     projects: Sequence[Project],
     adopt_one: Adopt,
     *,
-    report: Callable[[str, Event], None],
+    report: Callable[[str, adopt.AdoptEvent], None],
     stop: threading.Event,
 ) -> dict[str, adopt.Outcome]:
     """
@@ -262,12 +252,14 @@ def run_all(
         except parallel.CancelledError as error:
             return adopt.Outcome(
                 adopt.Result.REFUSED,
-                describe(error, "interrupted; run again to resume"),
+                adopt.OutcomeKind.INTERRUPTED,
+                error=error,
             )
         except (GitHubError, local.GitStepError) as error:
             return adopt.Outcome(
                 adopt.Result.REFUSED,
-                describe(error, getattr(error, "detail", str(error))),
+                adopt.OutcomeKind.FAILED,
+                error=error,
             )
 
     outcomes = parallel.each_interruptible(projects, work, stop=stop)

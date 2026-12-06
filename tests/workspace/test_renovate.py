@@ -4,7 +4,6 @@ from collections.abc import Mapping
 from iglootools.github import merge
 from iglootools.github.client import GitHub
 from iglootools.workspace import renovate
-from iglootools.workspace.renovate import RenovatePull
 from iglootools.workspace.repositories import OrganizationRepository
 from tests.conftest import UnexpectedCallError
 
@@ -88,9 +87,16 @@ def test_only_renovate_s_and_dependabot_s_pull_requests_are_listed_with_verdicts
 ):
     found = renovate.find_pulls(GitHub("t", transport=FakeGitHub()), NBKP)
     assert [(pull.number, pull.verdict) for pull in found] == [
-        (1, merge.Verdict(merge.Action.MERGE, "every check passed")),
-        (3, merge.Verdict(merge.Action.REFUSE, "conflicts with main")),
-        (4, merge.Verdict(merge.Action.MERGE, "every check passed")),
+        (1, merge.Verdict(merge.Action.MERGE, merge.VerdictKind.CHECKS_PASSED)),
+        (
+            3,
+            merge.Verdict(
+                merge.Action.REFUSE,
+                merge.VerdictKind.CONFLICTS,
+                base_ref="main",
+            ),
+        ),
+        (4, merge.Verdict(merge.Action.MERGE, merge.VerdictKind.CHECKS_PASSED)),
     ]
     assert [pull.mergeable for pull in found] == [True, False, True]
 
@@ -98,10 +104,7 @@ def test_only_renovate_s_and_dependabot_s_pull_requests_are_listed_with_verdicts
 def test_a_pull_request_that_cannot_be_assessed_carries_its_problem() -> None:
     github = GitHub("t", transport=FakeGitHub(failing=frozenset({3})))
     found = renovate.find_pulls(github, NBKP)
-    assert found[1] == RenovatePull(
-        NBKP,
-        3,
-        "conflicts",
-        problem="GET /repos/iglootools/nbkp/pulls/3: 502 Bad Gateway",
-    )
+    assert (found[1].number, found[1].verdict) == (3, None)
+    assert found[1].error is not None
+    assert found[1].error.status == 502
     assert not found[1].mergeable

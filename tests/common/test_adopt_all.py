@@ -11,7 +11,7 @@ import pytest
 from iglootools.common import adopt, adopt_all
 from iglootools.common.adopt_all import Project, Skipped
 from iglootools.github.client import GitHub, GitHubError, GitHubErrorKind, Repository
-from iglootools.github.events import Event, Report, Stage
+from iglootools.github.events import Opened
 from iglootools.workspace.clone import CloneFailure, CloneFailureKind
 from iglootools.workspace.repositories import OrganizationRepository
 from tests.conftest import UnexpectedCallError
@@ -227,29 +227,21 @@ def test_a_reachable_project_is_ready_whatever_its_checkout_holds() -> None:
     assert adopt_all.problems(PROJECTS[1], run=_reach(0)) == []
 
 
-def test_describe_appends_the_notes_an_error_carries() -> None:
-    error = RuntimeError("boom")
-    error.add_note("The worktree is kept at /tmp/w.")
-    assert adopt_all.describe(error, "push failed") == (
-        "push failed The worktree is kept at /tmp/w."
-    )
-
-
 def test_every_project_runs_and_one_failure_does_not_stop_the_others() -> None:
     guards: list[AbstractContextManager[object]] = []
-    events: list[tuple[str, Event]] = []
+    events: list[tuple[str, adopt.AdoptEvent]] = []
 
     def adopt_one(
         project: Project,
-        report: Report,
+        report: adopt.Report,
         _sleep: Callable[[float], None],
         push_guard: AbstractContextManager[object],
     ) -> adopt.Outcome:
         guards.append(push_guard)
-        report(Event(Stage.OPENED, f"Opened {project.name}", 1))
+        report(Opened(project.repository, 1))
         if project.name == "nbkp":
             raise GitHubError(GitHubErrorKind.REQUEST_FAILED, "POST pulls: 422 exists")
-        return adopt.Outcome(adopt.Result.MERGED, "merged", 1)
+        return adopt.Outcome(adopt.Result.MERGED, adopt.OutcomeKind.MERGE_ENDED, 1)
 
     outcomes = adopt_all.run_all(
         PROJECTS,
@@ -259,10 +251,13 @@ def test_every_project_runs_and_one_failure_does_not_stop_the_others() -> None:
     )
     assert outcomes["alberta-hiking-resources"].result == adopt.Result.MERGED
     assert outcomes["photree"].result == adopt.Result.MERGED
-    assert outcomes["nbkp"] == adopt.Outcome(
+    failed = outcomes["nbkp"]
+    assert (failed.result, failed.kind) == (
         adopt.Result.REFUSED,
-        "POST pulls: 422 exists",
+        adopt.OutcomeKind.FAILED,
     )
+    assert isinstance(failed.error, GitHubError)
+    assert failed.error.detail == "POST pulls: 422 exists"
     assert len({id(guard) for guard in guards}) == 1  # one guard: pushes take turns
     assert sorted(name for name, _ in events) == sorted(p.name for p in PROJECTS)
 
@@ -273,12 +268,12 @@ def test_an_interrupted_run_stops_each_project_at_its_next_sleep() -> None:
 
     def adopt_one(
         _project: Project,
-        _report: Report,
+        _report: adopt.Report,
         sleep: Callable[[float], None],
         _push_guard: AbstractContextManager[object],
     ) -> adopt.Outcome:
         sleep(60)
-        return adopt.Outcome(adopt.Result.MERGED, "merged")
+        return adopt.Outcome(adopt.Result.MERGED, adopt.OutcomeKind.MERGE_ENDED)
 
     outcomes = adopt_all.run_all(
         PROJECTS,
@@ -286,4 +281,4 @@ def test_an_interrupted_run_stops_each_project_at_its_next_sleep() -> None:
         report=lambda _n, _e: None,
         stop=stop,
     )
-    assert {o.reason for o in outcomes.values()} == {"interrupted; run again to resume"}
+    assert {o.kind for o in outcomes.values()} == {adopt.OutcomeKind.INTERRUPTED}

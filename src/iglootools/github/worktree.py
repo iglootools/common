@@ -165,23 +165,19 @@ def fast_forward(
     return FastForward(action, checkout)
 
 
-def fast_forward_where_safe(root: Path, base: str, *, run: Run = capture) -> str:
+def fast_forward_where_safe(
+    root: Path,
+    base: str,
+    *,
+    run: Run = capture,
+) -> FastForward | local.GitStepError:
     """
-    Fast-forward *base* where safe, as fast_forward does; say what happened.
+    Fast-forward *base* where safe, as fast_forward does; return what happened.
 
-    Returns the sentence a command that just merged into *base* reports, and never
-    raises: a failed git step is said too, since the merge it follows already landed.
+    Never raises: a failed git step is returned, for the command that just merged into
+    *base* to report, since the merge it follows already landed.
     """
     try:
-        done = fast_forward(root, base, run=run)
+        return fast_forward(root, base, run=run)
     except local.GitStepError as error:
-        return f"{base} not fast-forwarded: {error}"
-    match done.action:
-        case FastForwardAction.UP_TO_DATE:
-            return f"{base} already up to date"
-        case FastForwardAction.MOVE_REF | FastForwardAction.MERGE:
-            return f"fast-forwarded {base}"
-        case FastForwardAction.DIVERGED:
-            return f"{base} left alone: it has commits GitHub lacks"
-        case FastForwardAction.HAS_CHANGES:
-            return f"{base} left alone: {done.checkout} has changes"
+        return error

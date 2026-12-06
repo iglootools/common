@@ -22,8 +22,9 @@ from http import HTTPStatus
 from pathlib import Path
 
 from iglootools.common.pins import COMMON, VERSION
-from iglootools.github import events, local, merge, pulls, worktree
+from iglootools.github import local, merge, pulls, worktree
 from iglootools.github.client import GitHub, GitHubError, Repository, Run, capture
+from iglootools.github.events import Opened, Pushed
 
 PLUGIN_JSON = Path(".claude-plugin") / "plugin.json"
 _VERSION_FIELD = re.compile(r'("version"\s*:\s*")[^"]*(")')
@@ -195,12 +196,35 @@ def plan_from_github(github: GitHub, version: str) -> Plan:
 
 
 @dataclass(frozen=True)
+class Tagged:
+    """A progress event: the release was tagged *plugin_tag* and *plain_tag*."""
+
+    plugin_tag: str
+    plain_tag: str
+
+
+type ReleaseEvent = Pushed | Opened | Tagged | merge.Waiting
+"""A step of a release, as it happens."""
+
+type Report = Callable[[ReleaseEvent], None]
+"""Receives each event of a release as it happens."""
+
+
+@dataclass(frozen=True)
 class Outcome:
-    """Whether a release completed, why not if not, and its bump's pull request."""
+    """
+    Whether a release completed, and its bump's pull request.
+
+    *merge* is how merging the bump ended, when there was one to merge: why the release
+    stopped, when it did not complete. *fast_forward* is what became of the checkout's
+    default branch, *base*, once the release completed.
+    """
 
     pull_number: int | None
     released: bool
-    reason: str
+    merge: merge.Outcome | None = None
+    base: str = ""
+    fast_forward: worktree.FastForward | local.GitStepError | None = None
 
 
 def release(
@@ -210,7 +234,7 @@ def release(
     version: str,
     found: Plan,
     *,
-    report: events.Report,
+    report: Report,
     sleep: Callable[[float], None],
     now: Callable[[], float],
     run: Run = capture,
@@ -227,9 +251,10 @@ def release(
         raise WrongRepositoryError(repository)
     base = pulls.default_branch(github, repository)
     number: int | None = None
+    merged: merge.Outcome | None = None
     if Stage.BUMP in found.stages:
         branch = push_bump(root, base, version, run=run, make_dir_fn=make_dir_fn)
-        report(events.Event(events.Stage.PUSHED, f"Pushed {branch}"))
+        report(Pushed(branch))
         number = pulls.open_pull(
             github,
             repository,
@@ -238,13 +263,7 @@ def release(
             title=f"chore: release {version}",
             body=f"Release {version}.",
         )
-        report(
-            events.Event(
-                events.Stage.OPENED,
-                f"Opened {repository.slug}#{number}",
-                number,
-            ),
-        )
+        report(Opened(repository, number))
         merged = merge.merge_when_green(
             github,
             repository,
@@ -254,7 +273,7 @@ def release(
             report=report,
         )
         if not merged.merged:
-            return Outcome(number, released=False, reason=merged.reason)
+            return Outcome(number, released=False, merge=merged)
         if local.checkout_of(root, branch, run=run) is None:
             local.clean_local(root, branch, base, run=run)
     tag_release(
@@ -266,8 +285,13 @@ def release(
         run=run,
         make_dir_fn=make_dir_fn,
     )
-    said = worktree.fast_forward_where_safe(root, base, run=run)
-    return Outcome(number, released=True, reason=f"released {version}; {said}")
+    return Outcome(
+        number,
+        released=True,
+        merge=merged,
+        base=base,
+        fast_forward=worktree.fast_forward_where_safe(root, base, run=run),
+    )
 
 
 def push_bump(
@@ -317,7 +341,7 @@ def tag_release(
     version: str,
     stages: tuple[Stage, ...],
     *,
-    report: events.Report,
+    report: Report,
     run: Run = capture,
     make_dir_fn: worktree.MakeDirFn = worktree.make_temporary_dir,
 ) -> None:
@@ -363,7 +387,7 @@ def plugin_tag(root: Path, *, run: Run) -> None:
             )
 
 
-def plain_tag(root: Path, version: str, *, report: events.Report, run: Run) -> None:
+def plain_tag(root: Path, version: str, *, report: Report, run: Run) -> None:
     """
     Tag the plugin tag's commit v<version>, push it, and check both name one commit.
 
@@ -389,4 +413,4 @@ def plain_tag(root: Path, version: str, *, report: events.Report, run: Run) -> N
     }
     if len(commits) != 1:
         raise TagMismatchError(plain_tag, plugin_tag)
-    report(events.Event(events.Stage.TAGGED, f"Tagged {plugin_tag} and {plain_tag}"))
+    report(Tagged(plugin_tag, plain_tag))

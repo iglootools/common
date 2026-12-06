@@ -36,12 +36,19 @@ from iglootools.cliwiring import (
 )
 from iglootools.common import (
     adopt as adoption,
-    adopt_all as everywhere,
     cli as common_cli,
+    output as common_output,
     pins,
     plugin,
 )
-from iglootools.github import cli as github_cli, local, merge, settings, worktree
+from iglootools.github import (
+    cli as github_cli,
+    local,
+    merge,
+    output as github_output,
+    settings,
+    worktree,
+)
 from iglootools.github.cli import REPO_OPTION, github_session
 from iglootools.github.client import (
     GitHub,
@@ -157,13 +164,13 @@ def adopt_common_cmd(
             version,
             sha,
             merge_it=not no_merge,
-            report=lambda event: say(event.detail),
+            report=lambda event: say(common_output.format_adopt_event(event)),
             sleep=time.sleep,
             now=time.monotonic,
             workplace=workplace,
         )
     except (GitHubError, GitStepError, plugin.PluginError) as error:
-        detail = everywhere.describe(error, str(getattr(error, "detail", error)))
+        detail = common_output.format_adopt_failure(error)
         warn(marked(Mark.FAILED, f"{repository.slug}: {detail}"))
         raise typer.Exit(1) from None
     where = f"#{outcome.pull_number}" if outcome.pull_number else ""
@@ -171,11 +178,13 @@ def adopt_common_cmd(
         warn(
             marked(
                 Mark.FAILED,
-                f"{repository.slug}{where}: not merged, {outcome.reason}.",
+                f"{repository.slug}{where}: not merged, "
+                f"{common_output.format_adopt_outcome(outcome)}.",
             ),
         )
         raise typer.Exit(1)
-    say(marked(Mark.OK, f"{repository.slug}{where}: {outcome.reason}."))
+    said = common_output.format_adopt_outcome(outcome)
+    say(marked(Mark.OK, f"{repository.slug}{where}: {said}."))
     on_release = [(repository.name, root)] if outcome.on_release else []
     if not skip_plugin and not common_cli.update_plugins(on_release, version):
         raise typer.Exit(1)
@@ -564,7 +573,10 @@ def renovate_cmd(
             )
         case OutputFormat.HUMAN:
             workspace_cli.print_pulls(pulls, file)
-    for line in [problem, *(f"#{p.number}: {p.problem}" for p in pulls if p.problem)]:
+    for line in [
+        problem,
+        *(f"#{p.number}: {p.error.detail}" for p in pulls if p.error),
+    ]:
         if line:
             warn(marked(Mark.FAILED, line))
     merged = (
@@ -572,7 +584,7 @@ def renovate_cmd(
         if merge_them
         else True
     )
-    if problem or any(p.problem for p in pulls) or not merged:
+    if problem or any(p.error for p in pulls) or not merged:
         raise typer.Exit(1)
 
 
@@ -694,7 +706,9 @@ def merge_when_green(
             pr,
             sleep=time.sleep,
             now=time.monotonic,
-            report=lambda event: say(f"{repository.slug}#{pr}: {event.detail}"),
+            report=lambda event: say(
+                f"{repository.slug}#{pr}: {github_output.format_event(event)}",
+            ),
             timeout=timeout,
             delete_branch=not keep_branch,
             expected_head=_pushed_head(ctx, github, repository, pr),
@@ -703,9 +717,10 @@ def merge_when_green(
         warn(f"{repository.slug}#{pr}: {error.detail}")
         raise typer.Exit(1) from None
     if not outcome.merged:
-        warn(f"{repository.slug}#{pr}: not merged, {outcome.reason}.")
+        said = github_output.format_merge_outcome(outcome)
+        warn(f"{repository.slug}#{pr}: not merged, {said}.")
         raise typer.Exit(1)
-    say(f"{repository.slug}#{pr}: {outcome.reason}.")
+    say(f"{repository.slug}#{pr}: {github_output.format_merge_outcome(outcome)}.")
     if outcome.branch_deleted:
         say(f"Deleted {outcome.pull.head_ref} on GitHub.")
     if outcome.branch_deleted and _is_origin(ctx, repository):
@@ -724,11 +739,11 @@ def _preview_merge(
     delete_branch: bool,
 ) -> None:
     try:
-        found = merge.preview(github, repository, pr)
+        found = merge.preview(github, repository, pr, delete_branch=delete_branch)
     except GitHubError as error:
         warn(f"{repository.slug}#{pr}: {error.detail}")
         raise typer.Exit(1) from None
-    for line in merge.describe(found, delete_branch=delete_branch):
+    for line in github_output.format_merge_preview(found):
         say(f"[dry-run] {repository.slug}#{pr}: {line}")
     if found.verdict.action == merge.Action.REFUSE:
         raise typer.Exit(1)
@@ -766,7 +781,10 @@ def tidy_checkout(root: Path, branch: str, base: str) -> None:
     if cleanup.stderr:
         warn(f"Local cleanup stopped: {cleanup.stderr}")
     if cleanup.left is local.LeaveAction.DETACHED:
-        said = worktree.fast_forward_where_safe(root, base)
+        said = github_output.format_fast_forward(
+            base,
+            worktree.fast_forward_where_safe(root, base),
+        )
         say(f"In {cleanup.base_checkout}: {said}.")
         top = local.git(root, "rev-parse", "--show-toplevel").strip()
         say(f"Remove this worktree with: git worktree remove {top}")
