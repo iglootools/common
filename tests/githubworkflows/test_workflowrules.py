@@ -575,17 +575,86 @@ def _publish(*, permissions: str = "id-token: write", checkout: str = "") -> str
         """
 
 
+def _queued(text: str) -> str:
+    return text.replace(
+        "group: ${{ github.workflow }}-${{ github.ref }}\n"
+        "          cancel-in-progress: true",
+        "group: ${{ github.workflow }}\n          cancel-in-progress: false",
+    )
+
+
+def _rehearsable(text: str) -> str:
+    """Give *text* a `dry-run` dispatch input, passed on to ci-release."""
+    return text.replace(
+        "workflow_dispatch:\n",
+        "workflow_dispatch:\n"
+        "            inputs:\n"
+        "              dry-run:\n"
+        "                type: boolean\n"
+        "                default: false\n",
+    ).replace(
+        "- run: mise run ci-release",
+        "- run: mise run ci-release ${{ inputs.dry-run == true && '--dry-run' || '' }}",
+    )
+
+
+SHARED_RELEASE = "iglootools/common/.github/workflows/reusable-release.yml"
+
+
+def _release_caller(with_dry_run: str) -> str:
+    return f"""\
+        name: release
+
+        # Tags the next version and creates the GitHub release.
+
+        on:
+          # gh workflow run release.yml -f dry-run=true
+          workflow_dispatch:
+            inputs:
+              dry-run:
+                type: boolean
+                default: false
+          repository_dispatch:
+
+        concurrency:
+          group: ${{{{ github.workflow }}}}
+          cancel-in-progress: false
+
+        jobs:
+          release:
+            permissions:
+              contents: write
+            uses: {SHARED_RELEASE}@{COMMON_SHA} # v4.5.0
+        {with_dry_run}"""
+
+
 class TestReleases:
     def test_a_release_that_cancels_is_reported(self, tmp_path: Path) -> None:
-        text = _compliant(job="release", task="ci-release")
+        text = _rehearsable(_compliant(job="release", task="ci-release"))
         assert _rules(tmp_path, text) == [WorkflowRule.RELEASE_QUEUE]
 
     def test_a_queued_release_passes(self, tmp_path: Path) -> None:
-        text = _compliant(job="release", task="ci-release").replace(
-            "group: ${{ github.workflow }}-${{ github.ref }}\n"
-            "          cancel-in-progress: true",
-            "group: ${{ github.workflow }}\n          cancel-in-progress: false",
+        text = _rehearsable(_queued(_compliant(job="release", task="ci-release")))
+        assert _rules(tmp_path, text) == []
+
+    def test_a_release_without_a_dry_run_is_reported(self, tmp_path: Path) -> None:
+        text = _queued(_compliant(job="release", task="ci-release"))
+        assert _rules(tmp_path, text) == [WorkflowRule.RELEASE_DRY_RUN]
+
+    def test_a_caller_passing_the_dry_run_on_passes(self, tmp_path: Path) -> None:
+        text = _release_caller(
+            "    with:\n              dry-run: ${{ inputs.dry-run == true }}\n",
         )
+        assert _rules(tmp_path, text, "release.yml") == []
+
+    def test_a_caller_dropping_the_dry_run_is_reported(self, tmp_path: Path) -> None:
+        findings = check_workflow(_load(tmp_path, _release_caller(""), "release.yml"))
+        assert [(f.rule, f.subject) for f in findings] == [
+            (WorkflowRule.RELEASE_DRY_RUN, "declared"),
+        ]
+
+    def test_a_deploy_needs_no_dry_run(self, tmp_path: Path) -> None:
+        text = _queued(_compliant(job="deploy", task="ci-deploy"))
         assert _rules(tmp_path, text) == []
 
     def test_a_trusted_publish_passes(self, tmp_path: Path) -> None:

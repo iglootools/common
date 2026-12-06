@@ -35,13 +35,16 @@ workflow follows are in [workflows.md](workflows.md).
 
 | Workflow | Triggered by | Does |
 |---|---|---|
-| `release.yml` | `gh workflow run release.yml`, on `main` | picks the next version from conventional commits, pushes the `v<version>` tag, creates the GitHub release with the generated changelog |
+| `release.yml` | `gh workflow run release.yml`, on `main`; `-f dry-run=true` to preview | picks the next version from conventional commits, pushes the `v<version>` tag, creates the GitHub release with the generated changelog |
 | `publish.yml` | the `release` run completing (`workflow_run`), a pushed `v*` tag, or `gh workflow run publish.yml --ref <tag>` | builds and verifies the distributions at the tagged commit and uploads them to PyPI |
 | `publish-test.yml` | `gh workflow run publish-test.yml` only | the same build and upload, to Test PyPI, under a throwaway version |
 
-The normal release is one command:
+The normal release is one command, after a dry run that writes the next version
+and changelog to the run summary and pushes nothing
+([workflows.md › Offer a dry run on every workflow that cuts a release](workflows.md#offer-a-dry-run-on-every-workflow-that-cuts-a-release)):
 
 ```bash
+gh workflow run release.yml -f dry-run=true   # preview the version and changelog
 gh workflow run release.yml
 gh run list --workflow publish.yml   # then watch the publish it triggers
 ```
@@ -192,8 +195,8 @@ workflow_dispatch:
       required: false
 ```
 
-**Why:** a dry run (`dry-run: true`) and a run dispatched on another branch both
-complete successfully and push no tag, yet start the publish; and a manual
+**Why:** a dry run (`-f dry-run=true`) and a run dispatched on another branch
+both complete successfully and push no tag, yet start the publish; and a manual
 re-run from `main` would build whatever merged since the release. Either way the
 build is a development version such as `1.4.0.post3.dev0+2a99beb`, which
 `build-verify` lets through, and only PyPI's refusal of local versions (`+…`)

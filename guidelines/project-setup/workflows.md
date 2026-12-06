@@ -27,6 +27,7 @@ are in [shared-workflows.md](shared-workflows.md), releasing to PyPI is in
 - [Running](#running)
   - [Supersede runs that can be redone, but never a push to `main`](#supersede-runs-that-can-be-redone-but-never-a-push-to-main)
   - [Queue runs whose partial state cannot be redone](#queue-runs-whose-partial-state-cannot-be-redone)
+  - [Offer a dry run on every workflow that cuts a release](#offer-a-dry-run-on-every-workflow-that-cuts-a-release)
   - [Build what a release triggers from its tag](#build-what-a-release-triggers-from-its-tag)
   - [Set `timeout-minutes` on every job](#set-timeout-minutes-on-every-job)
   - [Allow manual dispatch, except where it reaches production](#allow-manual-dispatch-except-where-it-reaches-production)
@@ -217,6 +218,7 @@ mistakes no run exposes, so nothing else catches them.
   | `version-input` | [Pass the mise version as an input named `version`](shared-workflows.md#pass-the-mise-version-as-an-input-named-version) |
   | `uv-locked` | [Assert the lock in CI with `UV_LOCKED=1`](python-tooling.md#assert-the-lock-in-ci-with-uv_locked1-and-in-lint-with-uv-lock---check), in a project with `uv.lock` |
   | `release-queue` | [Queue runs whose partial state cannot be redone](#queue-runs-whose-partial-state-cannot-be-redone), in a workflow that publishes to PyPI, calls the shared release workflow, or runs `ci-release`, `ci-publish` or `ci-deploy` |
+  | `release-dry-run` | [Offer a dry run on every workflow that cuts a release](#offer-a-dry-run-on-every-workflow-that-cuts-a-release), in a workflow with `workflow_dispatch` that calls the shared release workflow or runs `ci-release` |
   | `trusted-publishing` | [Publish with trusted publishing, never an API token](pypi-publishing.md#publish-with-trusted-publishing-never-an-api-token) |
   | `release-checkout` | [Check out the released commit, with its history and tags](pypi-publishing.md#check-out-the-released-commit-with-its-history-and-tags) |
   | `shared-workflow-tag` | [Pin `uses:` to the commit a `v*` tag names](shared-workflows.md#pin-uses-to-the-commit-a-v-tag-names): the trailing comment names the plain `v*` tag |
@@ -433,6 +435,45 @@ version number. [Rationale](#queue-runs-whose-partial-state-cannot-be-redone-1)
   pending run, never the running one.
 - A GitHub Pages deployment keeps the fixed `group: pages`, the documented
   convention for that action.
+
+### Offer a dry run on every workflow that cuts a release
+
+A workflow that tags a release and can be started by hand declares a boolean
+`dry-run` input on `workflow_dispatch` and passes it on, to the shared release
+workflow under `with:` or to `ci-release` as `--dry-run`:
+
+```yaml
+on:
+  # gh workflow run release.yml -f dry-run=true # preview the next version and notes
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Print the next version and its release notes; tag and release nothing.
+        type: boolean
+        default: false
+  repository_dispatch:
+
+jobs:
+  release:
+    uses: iglootools/common/.github/workflows/reusable-release.yml@<sha> # v<version>
+    with:
+      dry-run: ${{ inputs.dry-run == true }}
+```
+
+**Why:** a release cannot be taken back, and the version and notes it would
+produce depend on the commits since the last tag: a dry run shows both from the
+real workflow, on the real history, before anything is pushed.
+
+- `inputs.dry-run == true` is false under `repository_dispatch`, which has no
+  inputs, so an API trigger always releases, and the shared workflow's boolean
+  input never receives an empty value.
+- A dry run completes successfully, so what listens for the release's completion
+  still starts; it finds no new tag and skips
+  ([Build what a release triggers from its tag](#build-what-a-release-triggers-from-its-tag)).
+- Publishing has its own rehearsal, Test PyPI's `publish-test.yml`
+  ([pypi-publishing.md](pypi-publishing.md)); a dry run covers the release that
+  starts it.
+- `iglootools github-workflows lint` checks it (`release-dry-run`).
 
 ### Build what a release triggers from its tag
 

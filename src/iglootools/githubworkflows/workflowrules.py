@@ -42,6 +42,7 @@ class WorkflowRule(StrEnum):
     VERSION_INPUT = "version-input"
     UV_LOCKED = "uv-locked"
     RELEASE_QUEUE = "release-queue"
+    RELEASE_DRY_RUN = "release-dry-run"
     TRUSTED_PUBLISHING = "trusted-publishing"
     RELEASE_CHECKOUT = "release-checkout"
     SHARED_WORKFLOW_TAG = "shared-workflow-tag"
@@ -102,6 +103,10 @@ CHECKOUT = "actions/checkout"
 RELEASE_WORKFLOW = "reusable-release.yml"
 RELEASE_TASKS = frozenset({"ci-release", "ci-publish", "ci-deploy"})
 """The `ci-*` tasks that write what no later run can redo (workflows.md)."""
+CUT_TASK = "ci-release"
+"""The `ci-*` task that tags a release, as the shared release workflow does."""
+DRY_RUN = "dry-run"
+"""The dispatch input that rehearses a release (workflows.md › Offer a dry run)."""
 
 COMMON_WORKFLOWS = "iglootools/common/.github/workflows/"
 UV_SUBMISSION = "reusable-uv-dependency-submission.yml"
@@ -138,6 +143,7 @@ def check_workflow(
         *check_dispatch(workflow),
         *check_concurrency(workflow),
         *check_release_queue(workflow),
+        *check_release_dry_run(workflow),
         *check_dependency_submission(workflow),
         *(finding for job in workflow.jobs for finding in check_job(workflow, job)),
         *(
@@ -514,6 +520,41 @@ def check_release_queue(workflow: Workflow) -> list[WorkflowFinding]:
             ),
         ]
     )
+
+
+def cuts_release(workflow: Workflow) -> bool:
+    """Whether *workflow* tags a release: it calls the shared one or runs ci-release."""
+    return any(
+        _called(job).endswith(RELEASE_WORKFLOW) or CUT_TASK in ci_tasks(job)
+        for job in workflow.jobs
+    )
+
+
+def check_release_dry_run(workflow: Workflow) -> list[WorkflowFinding]:
+    """
+    Check that a release started by hand can be rehearsed with a `dry-run` input.
+
+    The input is declared on `workflow_dispatch` and used: passed to the shared release
+    workflow, or read by the step running ci-release (workflows.md › Offer a dry run on
+    every workflow that cuts a release). A reusable workflow leaves it to its caller.
+    """
+    if (
+        workflow.callable
+        or "workflow_dispatch" not in workflow.events
+        or not cuts_release(workflow)
+    ):
+        return []
+    used = any(f"inputs.{DRY_RUN}" in line for line in workflow.lines)
+    if DRY_RUN in workflow.dispatch_inputs and used:
+        return []
+    return [
+        WorkflowFinding(
+            workflow.path,
+            _anchor(workflow),
+            WorkflowRule.RELEASE_DRY_RUN,
+            subject="declared" if DRY_RUN in workflow.dispatch_inputs else "missing",
+        ),
+    ]
 
 
 def check_publishing(workflow: Workflow, job: Job) -> list[WorkflowFinding]:

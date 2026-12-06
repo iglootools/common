@@ -355,7 +355,10 @@ does.
   gives.
 - Its concurrency group queues, as for any workflow that pushes a tag
   ([workflows.md](workflows.md#queue-runs-whose-partial-state-cannot-be-redone)).
-- Rehearse with `dry-run: true` under `with:`: it writes the next version and
+- Pass its `dry-run` input from the caller's own `workflow_dispatch` input, as
+  `dry-run: ${{ inputs.dry-run == true }}`
+  ([workflows.md](workflows.md#offer-a-dry-run-on-every-workflow-that-cuts-a-release)):
+  `gh workflow run release.yml -f dry-run=true` then writes the next version and
   changelog to the run summary and pushes nothing.
 
 ### Call the shared demo recorder

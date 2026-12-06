@@ -24,6 +24,7 @@ class _EventFact(TypedDict):
     name: str
     location: _LocationFact
     filters: NotRequired[dict[str, list[str]]]
+    inputs: NotRequired[list[str]]
 
 
 class _GroupFact(TypedDict):
@@ -170,6 +171,8 @@ class Workflow:
     """The `paths:` filter of the push trigger, None when it filters no paths."""
     permissions: tuple[tuple[str, str], ...] | None = None
     """The workflow-level `permissions:`, `(("*", "none"),)` for `{}`, None if unset."""
+    dispatch_inputs: tuple[str, ...] = ()
+    """The names of the inputs `workflow_dispatch` declares."""
 
 
 class WorkflowFactsError(Exception):
@@ -267,6 +270,12 @@ def _workflow(fact: _WorkflowFact, lines: tuple[str, ...]) -> Workflow:
             None,
         ),
         permissions=_scopes(fact.get("permissions")),
+        dispatch_inputs=tuple(
+            name
+            for event in fact.get("events", [])
+            if event["name"] == "workflow_dispatch"
+            for name in event.get("inputs", [])
+        ),
     )
 
 

@@ -404,6 +404,12 @@ _FINDING_MESSAGES: dict[workflowrules.WorkflowRule, str] = {
         "releases, so a cancelled run leaves what no run can redo; queue it instead,"
         " with concurrency {expected} (group now {subject!r})"
     ),
+    workflowrules.WorkflowRule.RELEASE_DRY_RUN: (
+        "cuts a release by hand, so offer a boolean `dry-run` input on"
+        " workflow_dispatch and pass it on as `${{{{ inputs.dry-run == true }}}}`"
+        " (the input is {subject}; workflows.md › Offer a dry run on every workflow"
+        " that cuts a release)"
+    ),
     workflowrules.WorkflowRule.TRUSTED_PUBLISHING: (
         "publish to PyPI through trusted publishing: no {subject!r} input, and"
         " id-token: write on the job (pypi-publishing.md)"
