@@ -19,7 +19,16 @@ from iglootools.common.adopt import (
     Result,
     Start,
 )
+from iglootools.common.adopt_all import (
+    RENOVATE_CONFIG,
+    ProblemKind,
+    ProjectProblem,
+    SelectionError,
+    SkipKind,
+    Skipped,
+)
 from iglootools.common.callers import AdditionKind
+from iglootools.common.pins import COMMON
 from iglootools.common.plugin import PROJECT_PLUGINS, PluginError
 from iglootools.common.release import (
     PLUGIN_JSON,
@@ -39,6 +48,7 @@ from iglootools.github.output import (
     format_fast_forward,
     format_merge_outcome,
 )
+from iglootools.workspace.output import format_clone_failure
 from iglootools.workspace.parallel import CancelledError
 
 
@@ -311,3 +321,39 @@ def _finish_lines(found: AdoptPreview) -> list[str]:
             else []
         ),
     ]
+
+
+def format_skipped(item: Skipped) -> str:
+    """Return why adopt-common leaves a directory or project out, as a clause."""
+    match item.kind:
+        case SkipKind.ARCHIVED:
+            return "archived"
+        case SkipKind.OTHER_ORIGIN:
+            return format_clone_failure(item.failure) if item.failure else ""
+        case SkipKind.PINS_NOTHING:
+            return "pins nothing on common"
+        case SkipKind.EXCLUDED:
+            return "excluded"
+        case SkipKind.NOT_SELECTED:
+            return "not in --only"
+        case SkipKind.NOT_CHECKED_OUT:
+            return (
+                f"not checked out, and its {RENOVATE_CONFIG} does not extend "
+                f"{COMMON.slug}"
+            )
+
+
+def format_project_problem(problem: ProjectProblem) -> str:
+    """Return what stops a project from being adopted, and how to fix it."""
+    match problem.kind:
+        case ProblemKind.ORIGIN_UNREACHABLE:
+            first = (problem.stderr.splitlines() or ["no reason given"])[0]
+            return (
+                f"cannot reach origin without a prompt ({first}); load your key with "
+                "`ssh-add`, or log in to git over HTTPS"
+            )
+
+
+def format_selection_error(error: SelectionError) -> str:
+    """Return which projects --only or --exclude named that the workspace lacks."""
+    return f"no such project in the workspace: {', '.join(error.unknown)}"

@@ -18,6 +18,7 @@ import threading
 from collections.abc import Callable, Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
+from enum import StrEnum
 from pathlib import Path
 
 from iglootools.common import adopt, pins
@@ -42,16 +43,28 @@ class Project:
     repository: Repository
 
 
+class SkipKind(StrEnum):
+    """Why a directory or project is left out of the run."""
+
+    ARCHIVED = "archived"
+    OTHER_ORIGIN = "other-origin"
+    PINS_NOTHING = "pins-nothing"
+    EXCLUDED = "excluded"
+    NOT_SELECTED = "not-selected"
+    NOT_CHECKED_OUT = "not-checked-out"
+
+
 @dataclass(frozen=True)
 class Skipped:
     """
     A directory or project left out of the run, and why.
 
-    *reason* is a clone failure when the checkout's origin is not the project.
+    *failure* is what is wrong with the checkout's origin, for OTHER_ORIGIN.
     """
 
     name: str
-    reason: str | clone.CloneFailure
+    kind: SkipKind
+    failure: clone.CloneFailure | None = None
 
 
 @dataclass(frozen=True)
@@ -101,15 +114,15 @@ def _classify(
     """Return the project, why it is passed over, or None when it is not checked out."""
     path = clone.checkout_path(workspace, repository)
     if repository.archived:
-        return Skipped(repository.name, "archived")
+        return Skipped(repository.name, SkipKind.ARCHIVED)
     if not clone.is_checkout(path):
         return None
     mismatch = clone.origin_mismatch(path, repository, run=run)
     if mismatch:
-        return Skipped(repository.name, mismatch)
+        return Skipped(repository.name, SkipKind.OTHER_ORIGIN, mismatch)
     pinned, _ = pins.scan(path, run=run)
     if not pinned:
-        return Skipped(repository.name, "pins nothing on common")
+        return Skipped(repository.name, SkipKind.PINS_NOTHING)
     return Project(repository.name, path, repository.repository)
 
 
@@ -140,7 +153,10 @@ def select(
         p for p in projects if (not only or p.name in only) and p.name not in exclude
     ]
     left_out = [
-        Skipped(p.name, "excluded" if p.name in exclude else "not in --only")
+        Skipped(
+            p.name,
+            SkipKind.EXCLUDED if p.name in exclude else SkipKind.NOT_SELECTED,
+        )
         for p in projects
         if p not in selected
     ]
@@ -157,7 +173,8 @@ class Unchecked:
     missing: list[str]
     """Those that pin common, which the run cannot leave out."""
     passed_over: list[Skipped]
-    """Those that do not, with why."""
+    """Those that do not: NOT_CHECKED_OUT, as their renovate.json does not extend
+    common."""
 
 
 def find_unchecked(
@@ -178,11 +195,7 @@ def find_unchecked(
     return Unchecked(
         missing=[name for name, pins_common in pinning.items() if pins_common],
         passed_over=[
-            Skipped(
-                name,
-                f"not checked out, and its {RENOVATE_CONFIG} does not extend "
-                f"{pins.COMMON.slug}",
-            )
+            Skipped(name, SkipKind.NOT_CHECKED_OUT)
             for name, pins_common in pinning.items()
             if not pins_common
         ],
@@ -199,23 +212,31 @@ def _renovate_config(github: GitHub, name: str) -> str | None:
     return contents.read_text(github, Repository(ORGANIZATION, name), RENOVATE_CONFIG)
 
 
-def problems(project: Project, *, run: Run = capture) -> list[str]:
+class ProblemKind(StrEnum):
+    """What stops a project from being adopted."""
+
+    ORIGIN_UNREACHABLE = "origin-unreachable"
+
+
+@dataclass(frozen=True)
+class ProjectProblem:
+    """What stops a project from being adopted, with git's own message as *stderr*."""
+
+    kind: ProblemKind
+    stderr: str
+
+
+def problems(project: Project, *, run: Run = capture) -> list[ProjectProblem]:
     """
     List what stops *project* from being adopted, without changing it.
 
     The checkout's own branch and changes do not matter: adopt works in a worktree
-    started from GitHub's default branch. Only reaching origin does.
+    started from GitHub's default branch. Only reaching origin without a prompt does.
     """
     reach = run(["git", "ls-remote", "-q", "origin", "HEAD"], project.root)
     if reach.returncode == 0:
         return []
-    first = (reach.stderr.strip().splitlines() or ["no reason given"])[0]
-    return [
-        (
-            f"cannot reach origin without a prompt ({first}); load your key with "
-            "`ssh-add`, or log in to git over HTTPS"
-        ),
-    ]
+    return [ProjectProblem(ProblemKind.ORIGIN_UNREACHABLE, reach.stderr.strip())]
 
 
 type Adopt = Callable[
