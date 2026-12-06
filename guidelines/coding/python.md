@@ -139,6 +139,9 @@ A package takes the domain's own noun (`disks/`, `album/`). Layers inside it:
 - A handler takes `<Subject>Options`, sends each `<Subject>Event` to a
   `<Subject>Observer`, a `typing.Protocol` whose methods do nothing by default,
   and returns a `<Subject>Result` holding the plan and each step's outcome.
+- A value that says which variant something is is `<Subject>Kind`
+  (`PlanKind`), and why a decision went one way, when nothing went wrong, is
+  `<Subject>Reason` (`KeepReason`).
 - Only an exception is `<Subject>Error`. An enum of problem kinds is
   `<Subject>ErrorKind` for a problem found before an operation runs (a missing
   volume, an invalid config), `<Subject>FailureKind` for how an operation that
@@ -241,14 +244,17 @@ kind and fields, not the wording.
 
 Catch the specific exception classes the handler applies to. An `except` block
 that raises a more specific error raises it `from` the caught one. To add
-context while keeping the exception's type, call `add_note` and re-raise it.
-Never raise `from None`.
+context a caller handles, raise a more specific error from it, carrying the
+context as fields. Never raise `from None`.
 
 **Why:** a broad `except` catches bugs along with the failure it meant to catch.
 `from` keeps the original error and its traceback under the new one, where
 `from None` hides it, and an implicit chain reads as a second bug in the
 handler.
 
+- `add_note` adds a diagnostic to an exception that halts the command with its
+  traceback. A note is a sentence, so it never carries what the CLI renders for
+  an error it expects.
 - ruff enforces the mechanics: `BLE001` (`except Exception`), `E722` (a bare
   `except`), `S110` and `S112` (an `except` that only passes or continues), and
   `B904` (a `raise` inside `except` without `from`).

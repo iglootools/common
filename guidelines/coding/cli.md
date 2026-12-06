@@ -60,6 +60,12 @@ sentence lives in the CLI, where rewording it breaks nothing else.
   CLI.
 - **`--dry-run` reaches the handler**, which returns the plan without carrying
   it out.
+- **A report the command writes to a file is output**, such as a worksheet or
+  a log of the run: the CLI writes it, as it does for `-f`. A file that is the
+  operation's product, such as a page or a generated script, is data: a step of
+  the plan writes it, and its text is content, not presentation.
+- **A one-command script has the same layers**: its entry point and output
+  module are the CLI, and the function that runs the work is the handler.
 - The Python form, with the names and the import contracts, is
   [python.md › Name a package after its domain slice](python.md#name-a-package-after-its-domain-slice-and-its-layers-by-fixed-names).
 
