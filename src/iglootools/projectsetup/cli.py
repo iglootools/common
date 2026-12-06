@@ -109,8 +109,9 @@ _MESSAGES: dict[SetupRule, str] = {
         " extension set to .vscode/extensions.json)"
     ),
     SetupRule.DEVCONTAINER_EXTENSIONS: (
-        "{subject}: install exactly the recommendations (ide.md › Install the"
-        " recommended extensions in the dev container)"
+        "{subject}: install exactly the recommendations, as `iglootools repo"
+        " adopt-common` rewrites the list (ide.md › Install the recommended"
+        " extensions in the dev container)"
     ),
     SetupRule.DEVCONTAINER_SETTINGS: (
         "sets {subject}: keep VSCode settings in .vscode/settings.json, which the"

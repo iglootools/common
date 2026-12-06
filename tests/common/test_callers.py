@@ -151,3 +151,28 @@ def test_a_tracked_python_file_is_python_enough(tmp_path: Path) -> None:
 
     assert callers.manages_python(tmp_path, run=tracks_a_script)
     assert not callers.manages_python(tmp_path, run=_no_files)
+
+
+def test_a_container_missing_a_recommendation_is_rewritten(tmp_path: Path) -> None:
+    (tmp_path / ".vscode").mkdir()
+    (tmp_path / ".vscode/extensions.json").write_text(
+        '{ "recommendations": ["a.a", "b.b"] }\n',
+        encoding="utf-8",
+    )
+    container = tmp_path / ".devcontainer/devcontainer.json"
+    container.parent.mkdir()
+    container.write_text(
+        '{\n  "customizations": {\n    "vscode": {\n      "extensions": [\n'
+        '        "a.a"\n      ]\n    }\n  }\n}\n',
+        encoding="utf-8",
+    )
+    additions = callers.devcontainer_extensions(tmp_path, {})
+    assert json.loads(additions[container].text) == {
+        "customizations": {"vscode": {"extensions": ["a.a", "b.b"]}},
+    }
+    rewritten = {container: additions[container].text}
+    assert callers.devcontainer_extensions(tmp_path, rewritten) == {}
+
+
+def test_a_project_without_a_container_gets_nothing(tmp_path: Path) -> None:
+    assert callers.devcontainer_extensions(tmp_path, {}) == {}

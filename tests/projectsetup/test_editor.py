@@ -3,7 +3,7 @@ from pathlib import Path
 
 from iglootools.projectsetup import jsonc
 from iglootools.projectsetup.check import check_project
-from iglootools.projectsetup.editor import formatters
+from iglootools.projectsetup.editor import formatters, recommendations, with_extensions
 from iglootools.projectsetup.rules import SetupRule, read_project
 
 EXTENSIONS = (
@@ -96,3 +96,93 @@ def test_a_reasoned_comment_silences_a_container_only_extension(
         '        "github.copilot"',
     )
     assert _rules(tmp_path, **{".devcontainer/devcontainer.json": container}) == []
+
+
+ALBERTA_BEFORE = """\
+{
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        // mise's tasks and tools
+        "hverlin.mise-vscode"
+      ]
+    }
+  }
+}
+"""
+
+
+def test_missing_recommendations_are_appended_with_comments_kept() -> None:
+    rewritten = with_extensions(ALBERTA_BEFORE, ["hverlin.mise-vscode", "rvben.rumdl"])
+    assert rewritten == ALBERTA_BEFORE.replace(
+        '"hverlin.mise-vscode"\n',
+        '"hverlin.mise-vscode",\n        "rvben.rumdl"\n',
+    )
+
+
+def test_a_trailing_comma_style_is_kept() -> None:
+    container = ALBERTA_BEFORE.replace('mise-vscode"', 'mise-vscode",')
+    rewritten = with_extensions(container, ["hverlin.mise-vscode", "rvben.rumdl"])
+    assert rewritten is not None
+    assert '"rvben.rumdl",\n      ]' in rewritten
+
+
+def test_an_extension_nobody_recommends_is_removed_with_its_comments() -> None:
+    rewritten = with_extensions(ALBERTA_BEFORE, ["rvben.rumdl"])
+    assert rewritten is not None
+    assert "mise" not in rewritten
+    assert jsonc.loads(rewritten) == {
+        "customizations": {"vscode": {"extensions": ["rvben.rumdl"]}},
+    }
+
+
+def test_a_silenced_extension_is_kept() -> None:
+    container = ALBERTA_BEFORE.replace(
+        "// mise's tasks and tools",
+        "// iglootools: ignore=devcontainer-extensions only the container runs mise",
+    )
+    rewritten = with_extensions(container, ["rvben.rumdl"])
+    assert rewritten is not None
+    assert jsonc.loads(rewritten) == {
+        "customizations": {
+            "vscode": {"extensions": ["hverlin.mise-vscode", "rvben.rumdl"]},
+        },
+    }
+
+
+def test_a_right_list_is_left_alone() -> None:
+    assert with_extensions(ALBERTA_BEFORE, ["HVERLIN.mise-vscode"]) is None
+
+
+def test_an_inline_list_is_rewritten_inline() -> None:
+    container = _container(["dprint.dprint", "other.ext"]).replace(
+        '[\n        "dprint.dprint",\n        "other.ext"\n      ]',
+        '["dprint.dprint", "other.ext"]',
+    )
+    assert '["dprint.dprint", "other.ext"]' in container
+    rewritten = with_extensions(container, ["dprint.dprint", "rvben.rumdl"])
+    assert rewritten is not None
+    assert '["dprint.dprint", "rvben.rumdl"]' in rewritten
+
+
+def test_a_bracket_in_a_comment_or_string_does_not_end_the_list() -> None:
+    container = ALBERTA_BEFORE.replace(
+        "// mise's tasks and tools",
+        "// tasks ] and [ tools",
+    )
+    rewritten = with_extensions(container, ["hverlin.mise-vscode", "rvben.rumdl"])
+    assert rewritten is not None
+    assert jsonc.loads(rewritten) == {
+        "customizations": {
+            "vscode": {"extensions": ["hverlin.mise-vscode", "rvben.rumdl"]},
+        },
+    }
+
+
+def test_a_container_without_a_list_is_left_to_a_person() -> None:
+    assert with_extensions('{\n  "name": "x"\n}\n', ["rvben.rumdl"]) is None
+
+
+def test_recommendations_are_read_from_jsonc() -> None:
+    assert recommendations(EXTENSIONS) == ["dprint.dprint", "rvben.rumdl"]
+    assert recommendations("{ not json") == []

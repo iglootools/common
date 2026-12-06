@@ -110,6 +110,9 @@ and rumdl. The container opens the workspace, so `.vscode/settings.json`
 applies inside it already; settings repeated in `devcontainer.json` could only
 drift from it.
 
+- `iglootools repo adopt-common` rewrites the list in the adopt pull request
+  where it differs, in place: it adds each missing recommendation after the last
+  entry, removes what nobody recommends, and keeps the file's comments.
 - `iglootools repo lint-setup` checks both (`devcontainer-extensions`,
   `devcontainer-settings`). An extension only the container needs, or a setting
   only it can carry, takes a `// iglootools: ignore=<rule> <reason>` comment on

@@ -41,7 +41,8 @@ def plan(root: Path, version: str, sha: str, *, run: Run = capture) -> Plan:
     Each pin on common moves to the release, and each command a release renamed is
     renamed with it, so the project's own tasks call what the release provides. A
     shared workflow's caller the project lacks is added, pinned to the release, and so
-    are the plugins a project with Python code enables, in `.claude/settings.json`.
+    are the plugins a project with Python code enables, in `.claude/settings.json`; a
+    dev container is made to install the recommended VSCode extensions.
     """
     paths = sorted(
         {*pins.candidate_files(root, run=run), *renames.candidate_files(root, run=run)},
@@ -56,6 +57,7 @@ def plan(root: Path, version: str, sha: str, *, run: Run = capture) -> Plan:
     additions = {
         **callers.missing_callers(root, version, sha, texts),
         **callers.missing_plugins(root, texts, run=run),
+        **callers.devcontainer_extensions(root, texts),
     }
     return Plan(version, sha, files, additions)
 

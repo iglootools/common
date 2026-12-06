@@ -16,6 +16,8 @@ from pathlib import Path
 from iglootools.common import plugin
 from iglootools.github.client import Run, capture
 from iglootools.githubworkflows import lint
+from iglootools.projectsetup import editor
+from iglootools.projectsetup.rules import DEVCONTAINER, VSCODE_EXTENSIONS
 
 SUBMISSION_WORKFLOW = Path(".github/workflows/uv-dependency-submission.yml")
 SUBMISSION_CALLED = "reusable-uv-dependency-submission.yml"
@@ -118,6 +120,30 @@ def missing_plugins(
     if enabled is None:
         return {}
     return {path: Addition(enabled, ", ".join(plugin.PROJECT_PLUGINS) + " enabled")}
+
+
+def devcontainer_extensions(
+    root: Path,
+    texts: dict[Path, str],
+) -> dict[Path, Addition]:
+    """
+    Return the dev container installing the recommended extensions, where it does not.
+
+    It installs exactly what `.vscode/extensions.json` recommends (ide.md › Install
+    the recommended extensions in the dev container). *texts* holds the files adopting
+    already rewrites, by absolute path.
+    """
+    container, extensions = root / DEVCONTAINER, root / VSCODE_EXTENSIONS
+    if not container.is_file() or not extensions.is_file():
+        return {}
+    current = texts.get(container) or container.read_text(encoding="utf-8")
+    rewritten = editor.with_extensions(
+        current,
+        editor.recommendations(extensions.read_text(encoding="utf-8")),
+    )
+    if rewritten is None:
+        return {}
+    return {container: Addition(rewritten, "the recommended VSCode extensions")}
 
 
 def missing_callers(
