@@ -11,6 +11,7 @@ from iglootools.common.adopt import (
     FastForwarded,
     FileAdded,
     FileChanged,
+    KeptWorktreeError,
     Locking,
     Outcome as AdoptOutcome,
     OutcomeKind,
@@ -127,23 +128,25 @@ def _merged_then(outcome: AdoptOutcome) -> str:
 
 
 def format_adopt_failure(
-    error: GitHubError | GitStepError | CancelledError | PluginError,
+    error: GitHubError
+    | GitStepError
+    | CancelledError
+    | PluginError
+    | KeptWorktreeError,
 ) -> str:
-    """
-    Return what stopped an adopt, followed by the notes added to *error*.
-
-    A note says, for instance, where a failed adopt kept its worktree.
-    """
+    """Return what stopped an adopt, and where it kept its worktree, if it did."""
     match error:
         case CancelledError():
-            detail = "interrupted; run again to resume"
+            return "interrupted; run again to resume"
         case GitHubError():
-            detail = error.detail
+            return error.detail
         case PluginError():
-            detail = format_plugin_error(error)
+            return format_plugin_error(error)
         case GitStepError():
-            detail = format_git_step_error(error)
-    return " ".join([detail, *getattr(error, "__notes__", [])])
+            return format_git_step_error(error)
+        case KeptWorktreeError():
+            failure = format_adopt_failure(error.error)
+            return f"{failure} The worktree is kept at {error.path}."
 
 
 def format_release_failure(

@@ -172,7 +172,12 @@ def adopt_common_cmd(
             now=time.monotonic,
             workplace=workplace,
         )
-    except (GitHubError, GitStepError, plugin.PluginError) as error:
+    except (
+        GitHubError,
+        GitStepError,
+        plugin.PluginError,
+        adoption.KeptWorktreeError,
+    ) as error:
         detail = common_output.format_adopt_failure(error)
         warn(marked(Mark.FAILED, f"{repository.slug}: {detail}"))
         raise typer.Exit(1) from None

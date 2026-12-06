@@ -57,7 +57,7 @@ class TestTemporaryWorktree:
         assert not path.exists()
         assert not getattr(raised.value, "__notes__", [])
 
-    def test_a_failure_keeps_the_worktree_when_asked_and_says_where(
+    def test_a_failure_keeps_the_worktree_when_asked(
         self,
         clone: Path,
         tmp_path: Path,
@@ -74,7 +74,7 @@ class TestTemporaryWorktree:
         ):
             raise RuntimeError
         assert (path / "first").is_file()
-        assert raised.value.__notes__ == [f"The worktree is kept at {path}."]
+        assert not getattr(raised.value, "__notes__", [])
 
     def test_a_start_git_cannot_check_out_leaves_no_directory(
         self,
