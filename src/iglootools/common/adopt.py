@@ -61,7 +61,19 @@ def plan(root: Path, version: str, sha: str, *, run: Run = capture) -> Plan:
         **callers.devcontainer_extensions(root, texts),
         **callers.mise_tasks(root, texts, run=run),
     }
-    return Plan(version, sha, files, additions)
+    mise = root / "mise.toml"
+    tasks = additions.get(mise)
+    reference = (
+        callers.task_reference(
+            root,
+            mise.read_text(encoding="utf-8"),
+            tasks.text,
+            texts,
+        )
+        if tasks is not None and tasks.kind == callers.AdditionKind.MISE_TASKS
+        else {}
+    )
+    return Plan(version, sha, files, {**additions, **reference})
 
 
 def _rewrite(text: str, version: str, sha: str) -> pins.Rewrite:

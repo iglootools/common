@@ -9,13 +9,16 @@ document that lists the workflows, as `github-workflows lint` requires.
 """
 
 import re
+import tomllib
 from dataclasses import dataclass
 from enum import StrEnum
 from importlib import resources
 from pathlib import Path
+from typing import cast
 
 from iglootools.checks import misetasks, registry
-from iglootools.common import plugin
+from iglootools.common import plugin, usage
+from iglootools.docs import taskdocs
 from iglootools.github.client import Run, capture
 from iglootools.githubworkflows import lint
 from iglootools.project import ProjectError, load_settings
@@ -39,6 +42,7 @@ class AdditionKind(StrEnum):
     PROJECT_PLUGINS = "project-plugins"
     VSCODE_EXTENSIONS = "vscode-extensions"
     MISE_TASKS = "mise-tasks"
+    TASK_REFERENCE = "task-reference"
     SUBMISSION_CALLER = "submission-caller"
     WORKFLOW_ROW = "workflow-row"
 
@@ -195,6 +199,59 @@ def mise_tasks(
     if updated == current:
         return {}
     return {path: Addition(updated, AdditionKind.MISE_TASKS)}
+
+
+def task_reference(
+    root: Path,
+    before: str,
+    after: str,
+    texts: dict[Path, str],
+) -> dict[Path, Addition]:
+    """
+    Return the task reference, with the tasks mise.toml *after* changes from *before*.
+
+    The reference in docs/building-and-testing.md lists every task with its
+    description (mise.md › Generate the task reference from the task descriptions), so
+    a task the release adds, renames or redescribes changes it too. Rows of the tasks
+    mise.toml does not define, such as file tasks, are left as they are.
+    """
+    path = root / taskdocs.TASK_DOCUMENT
+    if not path.is_file():
+        return {}
+    old, new = _described(before), _described(after)
+    if old == new:
+        return {}
+    current = texts.get(path) or path.read_text(encoding="utf-8")
+    cells = taskdocs.read_cells(current)
+    if not cells:
+        return {}
+    kept = {name: text for name, text in cells.items() if name not in old}
+    updated = usage.splice(
+        current,
+        taskdocs.format_cells(
+            {**kept, **{name: usage.cell(text) for name, text in new.items()}},
+        ),
+        begin_marker=taskdocs.BEGIN_MARKER,
+        end_marker=taskdocs.END_MARKER,
+    )
+    if updated == current:
+        return {}
+    return {path: Addition(updated, AdditionKind.TASK_REFERENCE)}
+
+
+def _described(mise_toml: str) -> dict[str, str]:
+    """Return the tasks *mise_toml* defines and shows, each with its description."""
+    tasks = cast("dict[str, object]", tomllib.loads(mise_toml).get("tasks", {}))
+    tables = {
+        name: cast("dict[str, object]", task)
+        for name, task in tasks.items()
+        if isinstance(task, dict)
+    }
+    return {
+        name: str(table.get("description", "")).strip()
+        for name, table in tables.items()
+        if not table.get("hide", False)
+    }
 
 
 def missing_callers(
