@@ -116,7 +116,7 @@ same name, and an empty placeholder is a promise nobody keeps.
 | Path | Holds | Write it when |
 |---|---|---|
 | `docs/setup-development-environment.md` (not `project-setup.md`, which collides with the shared guidelines' `project-setup/` about configuring a repository) | how to get the project running: the toolchain, the editor, installing the plugin | always |
-| `docs/building-and-testing.md` (not `build-test.md`) | the task reference and the testing strategy | always |
+| `docs/building-and-testing.md` (not `build-test.md`) | the task reference, [generated from the task descriptions](../project-setup/mise.md#generate-the-task-reference-from-the-task-descriptions), and the testing strategy | always |
 | `docs/continuous-integration.md` (not `ci.md`) | every workflow, what triggers it and what it runs ([workflows.md](../project-setup/workflows.md#list-every-workflow-in-docscontinuous-integrationmd)), and the [GitHub settings](documents/continuous-integration.md) the workflows and the merges depend on | the repository has a workflow or a setting to record |
 | `docs/releasing-and-publishing.md` (not `release-publish.md`) | how a release is cut and re-run, and the publishing target's configuration; what each release workflow runs is in `continuous-integration.md` | the project releases anything |
 | `docs/architecture.md` | how the code is structured: its components, modules or layers, how they relate and what depends on what, the reasoning behind the import contracts, and where a new piece of code goes | there is more than one module |

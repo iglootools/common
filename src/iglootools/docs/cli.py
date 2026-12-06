@@ -1,4 +1,4 @@
-"""The `iglootools docs` commands: the CLI reference, the module graph, the TOCs."""
+"""The `iglootools docs` commands: generated references, the TOCs, the docs lint."""
 
 from enum import StrEnum
 from pathlib import Path
@@ -6,10 +6,18 @@ from typing import Annotated
 
 import typer
 
-from iglootools.cliwiring import display_path, invocation, project, say, warn
-from iglootools.docs import clidocs, depgraph as depgraphs, doclint, toc as tocs
-from iglootools.github.client import GitHubError, origin_repository
+from iglootools.cliwiring import display_path, ensure, invocation, project, say, warn
+from iglootools.common import usage
+from iglootools.docs import (
+    clidocs,
+    depgraph as depgraphs,
+    doclint,
+    taskdocs,
+    toc as tocs,
+)
+from iglootools.github.client import GitHubError, capture, origin_repository
 from iglootools.github.local import GitStepError, git
+from iglootools.preflight import requirements
 from iglootools.project import Project
 
 app = typer.Typer(
@@ -334,6 +342,72 @@ def _default_branch_adr(root: Path) -> str | None:
         return git(root, "show", f"{ref}:{doclint.ADR}")
     except GitStepError:
         return None
+
+
+@app.command("tasks")
+def task_reference(
+    ctx: typer.Context,
+    *,
+    check: Annotated[
+        bool,
+        typer.Option(
+            "--check",
+            help="Exit 1 when the task reference is out of date; change nothing.",
+        ),
+    ] = False,
+) -> None:
+    """
+    Regenerate the task reference in docs/building-and-testing.md from mise.toml.
+
+    One row per task the project defines, with its description, read from `mise tasks
+    --json`: hidden tasks, and those of the global config, of the directories above and
+    of mise.local.toml are left out. Fails on a task with no description, which the
+    reference could not describe.
+    """
+    ensure(ctx, (requirements.MISE,))
+    root = invocation(ctx).root
+    path = root / taskdocs.TASK_DOCUMENT
+    if not path.exists():
+        warn(f"{taskdocs.TASK_DOCUMENT} not found under {root}.")
+        raise typer.Exit(1)
+    listed = capture(["mise", "tasks", "--json"], root)
+    if listed.returncode != 0:
+        warn(f"mise tasks --json failed: {listed.stderr.strip()}")
+        raise typer.Exit(1)
+    rows = taskdocs.project_tasks(listed.stdout, root)
+    if missing := taskdocs.undescribed(rows):
+        warn(
+            f"These tasks have no description for the reference: {', '.join(missing)}."
+            " Give each a `description` in mise.toml (`#MISE description=` in a file"
+            " task).",
+        )
+        raise typer.Exit(1)
+    document = path.read_text(encoding="utf-8")
+    try:
+        wanted = usage.splice(
+            document,
+            taskdocs.format_table(rows),
+            begin_marker=taskdocs.BEGIN_MARKER,
+            end_marker=taskdocs.END_MARKER,
+        )
+    except usage.UsageTableError:
+        warn(
+            f"{taskdocs.TASK_DOCUMENT} lacks the markers the reference goes between:"
+            f" add {taskdocs.BEGIN_MARKER} and {taskdocs.END_MARKER} where it goes.",
+        )
+        raise typer.Exit(1) from None
+    match check, wanted == document:
+        case _, True:
+            say(f"The task reference in {taskdocs.TASK_DOCUMENT} is up to date.")
+        case True, False:
+            warn(
+                f"The task reference in {taskdocs.TASK_DOCUMENT} is out of date."
+                " Run `mise run taskdocs` to regenerate it.",
+            )
+            raise typer.Exit(1)
+        case False, False:
+            path.write_text(wanted, encoding="utf-8")
+            say(f"Updated the task reference in {taskdocs.TASK_DOCUMENT}.")
 
 
 @app.command("lint")

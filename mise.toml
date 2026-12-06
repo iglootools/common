@@ -111,6 +111,11 @@ description = "Generate the hooks in .claude/settings.json from the plugin's hoo
 run = "uv run --no-sync iglootools common project-hooks"
 
 # guidelines/iglootools-usage.md › its command table, made from the command line.
+# guidelines/project-setup/mise.md › Generate the task reference from the task descriptions.
+[tasks.taskdocs]
+description = "Regenerate the task reference in docs/building-and-testing.md from these descriptions"
+run = "uv run --no-sync iglootools docs tasks"
+
 [tasks.usage-table]
 description = "Regenerate the command table in guidelines/iglootools-usage.md from the CLI"
 run = "uv run --no-sync iglootools common usage-table"
@@ -142,6 +147,7 @@ run = [
   { task = "lint-guideline-indexes" },
   { task = "lint-project-hooks" },
   { task = "lint-usage-table" },
+  { task = "lint-taskdocs" },
   { task = "lint-renovate" },
   { task = "lint-setup" },
   { task = "lint-commits" },
@@ -240,6 +246,11 @@ run = "uv run --no-sync iglootools common check-indexes"
 description = "Check that the hooks in .claude/settings.json match the plugin's (fix with `mise run project-hooks`)"
 depends = ["lint-toolchain"]
 run = "uv run --no-sync iglootools common project-hooks --check"
+
+[tasks.lint-taskdocs]
+description = "Check that the task reference in docs/building-and-testing.md is up to date (fix with `mise run taskdocs`)"
+depends = ["lint-toolchain"]
+run = "uv run --no-sync iglootools docs tasks --check"
 
 [tasks.lint-usage-table]
 description = "Check that the command table in guidelines/iglootools-usage.md matches the CLI (fix with `mise run usage-table`)"

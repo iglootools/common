@@ -13,6 +13,7 @@ calls, and the `iglootools` command.
 - `mise tasks` lists the rest.
 - `mise run toc` after adding, renaming or removing a heading in a Markdown
   file, `mise run project-hooks` after editing `hooks/hooks.json`,
+  `mise run taskdocs` after adding, renaming or redescribing a mise task,
   `mise run usage-table` after adding, renaming or redescribing an `iglootools`
   command, and `mise run fmt` after editing any file.
 

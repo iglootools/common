@@ -57,7 +57,7 @@ def summary_of(help_text: str) -> str:
 def format_table(rows: Iterable[CommandRow]) -> str:
     """Return the Markdown table of *rows*, between the markers, sorted by command."""
     lines = [
-        f"| `{' '.join(('iglootools', *row.words))}` | {_cell(row.summary)} |"
+        f"| `{' '.join(('iglootools', *row.words))}` | {cell(row.summary)} |"
         for row in sorted(rows, key=lambda row: row.words)
     ]
     return "\n".join(
@@ -73,24 +73,32 @@ def format_table(rows: Iterable[CommandRow]) -> str:
     )
 
 
-def splice(document: str, table: str) -> str:
+def splice(
+    document: str,
+    table: str,
+    *,
+    begin_marker: str = BEGIN_MARKER,
+    end_marker: str = END_MARKER,
+) -> str:
     """
-    Replace everything from BEGIN_MARKER to END_MARKER in *document* with *table*.
+    Replace everything from *begin_marker* to *end_marker* in *document* with *table*.
+
+    The markers default to the command table's; the task reference passes its own.
 
     Raises UsageTableError(MARKERS_MISSING) when either marker is missing, or they are
     out of order.
     """
-    begin = document.find(BEGIN_MARKER)
-    end = document.find(END_MARKER)
+    begin = document.find(begin_marker)
+    end = document.find(end_marker)
     if begin == -1 or end < begin:
         raise UsageTableError(UsageTableErrorKind.MARKERS_MISSING)
-    return document[:begin] + table + document[end + len(END_MARKER) :]
+    return document[:begin] + table + document[end + len(end_marker) :]
 
 
 _MARKDOWN_SPECIALS = "\\*_<>[]|"
 
 
-def _cell(text: str) -> str:
+def cell(text: str) -> str:
     """
     Escape *text* for a table cell, leaving its `code spans` as they are.
 

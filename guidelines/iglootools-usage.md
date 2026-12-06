@@ -34,6 +34,7 @@ script in the project.
 | `iglootools docs cli` | Regenerate the CLI reference from the project's Typer app. |
 | `iglootools docs depgraph` | Regenerate the Module Overview graph in the architecture document from pydeps. |
 | `iglootools docs lint` | Check the project's Markdown against the documentation guidelines. |
+| `iglootools docs tasks` | Regenerate the task reference in docs/building-and-testing.md from mise.toml. |
 | `iglootools docs toc` | Give every Markdown document a table of contents, and keep each one up to date. |
 | `iglootools github-workflows checkout-release` | Check out the release a workflow run builds: the tag asked for, or the one on HEAD. |
 | `iglootools github-workflows link-report` | Keep one issue reporting broken links, from a lychee report. |
