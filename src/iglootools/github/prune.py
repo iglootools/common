@@ -81,52 +81,57 @@ class Branch:
         )
 
 
+class DecisionReason(StrEnum):
+    """Why prune deletes a branch, or keeps it."""
+
+    DEFAULT_BRANCH = "default-branch"
+    PROTECTED = "protected"
+    PUSHED_AFTER_MERGE = "pushed-after-merge"
+    MERGED = "merged"
+    OPEN = "open"
+    CLOSED = "closed"
+    UNMERGED_AGENT_WORK = "unmerged-agent-work"
+    MERGED_AGENT_WORK = "merged-agent-work"
+    NO_PULL = "no-pull"
+
+
 @dataclass(frozen=True)
 class Decision:
-    """Whether prune deletes a branch, and why."""
+    """
+    Whether prune deletes a branch, and why.
+
+    The reason's fields are the branch's own (its pull request, the commits it is
+    ahead) and *default_branch*, which those commits are counted against.
+    """
 
     branch: Branch
     delete: bool
-    reason: str
+    reason: DecisionReason
+    default_branch: str
 
 
 def decide(branch: Branch, default_branch: str) -> Decision:
     """Decide whether to delete *branch*, and why."""
     match branch:
         case Branch(name=name) if name == default_branch:
-            return Decision(branch, delete=False, reason="default branch")
+            delete, reason = False, DecisionReason.DEFAULT_BRANCH
         case Branch(protected=True):
-            return Decision(branch, delete=False, reason="protected")
-        case Branch(pull=PullState.MERGED, pull_number=number, ahead=ahead) if ahead:
-            return Decision(
-                branch,
-                delete=False,
-                reason=f"{ahead} commit(s) pushed after #{number} merged",
-            )
-        case Branch(pull=PullState.MERGED, pull_number=number):
-            return Decision(branch, delete=True, reason=f"#{number} merged")
-        case Branch(pull=PullState.OPEN, pull_number=number):
-            return Decision(branch, delete=False, reason=f"#{number} open")
-        case Branch(pull=PullState.CLOSED, pull_number=number):
-            return Decision(
-                branch,
-                delete=False,
-                reason=f"#{number} closed without merging",
-            )
+            delete, reason = False, DecisionReason.PROTECTED
+        case Branch(pull=PullState.MERGED, ahead=ahead) if ahead:
+            delete, reason = False, DecisionReason.PUSHED_AFTER_MERGE
+        case Branch(pull=PullState.MERGED):
+            delete, reason = True, DecisionReason.MERGED
+        case Branch(pull=PullState.OPEN):
+            delete, reason = False, DecisionReason.OPEN
+        case Branch(pull=PullState.CLOSED):
+            delete, reason = False, DecisionReason.CLOSED
         case Branch(is_claude_code=True, local_ahead=ahead) if ahead:
-            return Decision(
-                branch,
-                delete=False,
-                reason=f"{ahead} commit(s) {default_branch} lacks",
-            )
+            delete, reason = False, DecisionReason.UNMERGED_AGENT_WORK
         case Branch(is_claude_code=True):
-            return Decision(
-                branch,
-                delete=True,
-                reason=f"Claude Code's, nothing {default_branch} lacks",
-            )
+            delete, reason = True, DecisionReason.MERGED_AGENT_WORK
         case _:
-            return Decision(branch, delete=False, reason="no pull request")
+            delete, reason = False, DecisionReason.NO_PULL
+    return Decision(branch, delete=delete, reason=reason, default_branch=default_branch)
 
 
 def plan(branches: Sequence[Branch], default_branch: str) -> list[Decision]:
@@ -214,12 +219,34 @@ def delete_remote(github: GitHub, repository: Repository, branch: str) -> None:
             raise
 
 
+class LocalKeepKind(StrEnum):
+    """Why the local copy of a branch prune deletes was kept."""
+
+    CHECKED_OUT = "checked-out"
+    REFUSED = "refused"
+
+
+@dataclass(frozen=True)
+class LocalKeep:
+    """Why a local branch was kept: checked out, or refused by git with *stderr*."""
+
+    kind: LocalKeepKind
+    stderr: str = ""
+
+
 @dataclass(frozen=True)
 class Pruned:
-    """What deleting one merged branch did, or would do, and what kept part of it."""
+    """
+    What deleting one merged branch did, or would do in a dry run.
 
-    done: list[str]
-    problems: list[str]
+    *remote* and *local* say whether the branch went, or would go, on GitHub and in
+    the checkout; *kept* why the local copy stayed, when it did.
+    """
+
+    decision: Decision
+    remote: bool
+    local: bool
+    kept: LocalKeep | None = None
 
 
 def delete_merged(
@@ -237,37 +264,39 @@ def delete_merged(
 
     *root* is None when there is no checkout of *repository* to clean. The branch the
     checkout is on (*current*) is kept, and so is a local one `git branch -d` refuses,
-    holding commits the default branch lacks: each is a problem of the result. A dry run
-    changes nothing and says what it would do. Raises GitHubError when GitHub refuses.
+    holding commits the default branch lacks: the result says which and why. A dry
+    run changes nothing and returns what it would do. Raises GitHubError when GitHub
+    refuses.
 
     A Claude Code branch is deleted with `-D`: it has no upstream, so `-d` would weigh
     it against whatever the checkout is on, and decide already found each of its commits
     in origin's default branch. Git still refuses one a worktree has checked out.
     """
     branch = decision.branch
-    verb = "would delete" if dry_run else "deleted"
     if branch.on_remote and not dry_run:
         delete_remote(github, repository, branch.name)
-    remote = (
-        [f"{verb} {branch.name} on GitHub ({decision.reason})"]
-        if branch.on_remote
-        else []
-    )
-    locally = f"{verb} the local {branch.name} ({decision.reason})"
+    remote = branch.on_remote
     if root is None or not branch.local:
-        return Pruned(remote, [])
+        return Pruned(decision, remote=remote, local=False)
     if branch.name == current:
-        return Pruned(remote, [f"kept the local {branch.name}: it is checked out"])
+        return Pruned(
+            decision,
+            remote=remote,
+            local=False,
+            kept=LocalKeep(LocalKeepKind.CHECKED_OUT),
+        )
     if dry_run:
-        return Pruned([*remote, locally], [])
+        return Pruned(decision, remote=remote, local=True)
     delete = "-D" if branch.is_claude_code else "-d"
     result = run(["git", "branch", "-q", delete, branch.name], root)
     if result.returncode != 0:
         return Pruned(
-            remote,
-            [f"kept the local {branch.name}: {result.stderr.strip()}"],
+            decision,
+            remote=remote,
+            local=False,
+            kept=LocalKeep(LocalKeepKind.REFUSED, result.stderr.strip()),
         )
-    return Pruned([*remote, locally], [])
+    return Pruned(decision, remote=remote, local=True)
 
 
 def count_local_work(
@@ -321,13 +350,28 @@ class AgentWorktree:
     """Commits its HEAD has that origin's default branch lacks."""
 
 
+class WorktreeReason(StrEnum):
+    """Why prune removes an agent's worktree, or keeps it."""
+
+    LOCKED = "locked"
+    UNCOMMITTED = "uncommitted"
+    UNMERGED = "unmerged"
+    MERGED = "merged"
+
+
 @dataclass(frozen=True)
 class WorktreeDecision:
-    """Whether prune removes an agent's worktree, and why."""
+    """
+    Whether prune removes an agent's worktree, and why.
+
+    The reason's fields are the worktree's own (the commits it is ahead) and
+    *default_branch*, which those commits are counted against.
+    """
 
     worktree: AgentWorktree
     remove: bool
-    reason: str
+    reason: WorktreeReason
+    default_branch: str
 
 
 def decide_worktree(worktree: AgentWorktree, default_branch: str) -> WorktreeDecision:
@@ -339,29 +383,19 @@ def decide_worktree(worktree: AgentWorktree, default_branch: str) -> WorktreeDec
     """
     match worktree:
         case AgentWorktree(locked=True):
-            return WorktreeDecision(
-                worktree,
-                remove=False,
-                reason="locked, so an agent may still be using it",
-            )
+            remove, reason = False, WorktreeReason.LOCKED
         case AgentWorktree(changed=True):
-            return WorktreeDecision(
-                worktree,
-                remove=False,
-                reason="uncommitted changes",
-            )
+            remove, reason = False, WorktreeReason.UNCOMMITTED
         case AgentWorktree(ahead=ahead) if ahead:
-            return WorktreeDecision(
-                worktree,
-                remove=False,
-                reason=f"{ahead} commit(s) {default_branch} lacks",
-            )
+            remove, reason = False, WorktreeReason.UNMERGED
         case _:
-            return WorktreeDecision(
-                worktree,
-                remove=True,
-                reason=f"nothing {default_branch} lacks",
-            )
+            remove, reason = True, WorktreeReason.MERGED
+    return WorktreeDecision(
+        worktree,
+        remove=remove,
+        reason=reason,
+        default_branch=default_branch,
+    )
 
 
 def gather_worktrees(
@@ -427,12 +461,24 @@ def _agent_worktree(
 
 
 @dataclass(frozen=True)
+class WorktreeRemovalFailure:
+    """A worktree `git worktree remove` refused, at *path*, with git's *stderr*."""
+
+    path: Path
+    stderr: str
+
+
+@dataclass(frozen=True)
 class WorktreePrune:
-    """What pruning the agents' worktrees decided, did or would do, and what failed."""
+    """
+    What pruning the agents' worktrees decided, did or would do, and what failed.
+
+    *removed* holds the decisions carried out, or that a dry run would carry out.
+    """
 
     decisions: list[WorktreeDecision]
-    done: list[str]
-    problems: list[str]
+    removed: list[WorktreeDecision]
+    failures: list[WorktreeRemovalFailure]
 
 
 def prune_worktrees(
@@ -447,8 +493,8 @@ def prune_worktrees(
 
     Run it before deleting branches: git deletes no branch a worktree has checked out.
     Removes with plain `git worktree remove`, which refuses a worktree whose files
-    changed since it was checked: that is a problem of the result. A dry run changes
-    nothing and says what it would do. Raises GitStepError when git cannot list them.
+    changed since it was checked: that is a failure of the result. A dry run changes
+    nothing and returns what it would do. Raises GitStepError when git cannot list them.
     """
     if not dry_run:
         local.git(root, "worktree", "prune", run=run)
@@ -458,14 +504,14 @@ def prune_worktrees(
         for worktree in gather_worktrees(root, default_branch, run=run)
     ]
     removed = [
-        _remove_worktree(main, decision, dry_run=dry_run, run=run)
+        (decision, _remove_worktree(main, decision, dry_run=dry_run, run=run))
         for decision in decisions
         if decision.remove
     ]
     return WorktreePrune(
         decisions,
-        done=[line for done, _ in removed for line in done],
-        problems=[line for _, problems in removed for line in problems],
+        removed=[decision for decision, failure in removed if failure is None],
+        failures=[failure for _, failure in removed if failure is not None],
     )
 
 
@@ -475,11 +521,11 @@ def _remove_worktree(
     *,
     dry_run: bool,
     run: Run,
-) -> tuple[list[str], list[str]]:
+) -> WorktreeRemovalFailure | None:
     path = decision.worktree.path
     if dry_run:
-        return [f"would remove the worktree {path} ({decision.reason})"], []
+        return None
     result = run(["git", "worktree", "remove", str(main / path)], main)
     if result.returncode != 0:
-        return [], [f"kept the worktree {path}: {result.stderr.strip()}"]
-    return [f"removed the worktree {path} ({decision.reason})"], []
+        return WorktreeRemovalFailure(path, result.stderr.strip())
+    return None

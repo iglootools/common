@@ -4,6 +4,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from iglootools.github.client import GitHub
+from iglootools.github.prune import DecisionReason, LocalKeepKind, WorktreeReason
 from iglootools.workspace import sync
 from iglootools.workspace.repositories import OrganizationRepository
 from iglootools.workspace.sync import (
@@ -105,22 +106,40 @@ FAST_FORWARDED = SyncStep(SyncStepKind.FAST_FORWARDED, branch="main")
 INSTALLED = SyncStep(SyncStepKind.INSTALLED, commands=MISE_STEPS)
 
 
-def _pruned(result: sync.SyncResult) -> list[str]:
-    """Return what pruning did, as prune words it."""
+def _pruned(result: sync.SyncResult) -> list[tuple[str, str]]:
+    """Return what pruning did: each worktree or branch copy it removed, and why."""
+    worktrees = result.worktrees_pruned.removed if result.worktrees_pruned else []
     return [
-        *(result.worktrees_pruned.done if result.worktrees_pruned else []),
-        *(line for pruned in result.branches_pruned for line in pruned.done),
+        *((f"worktree {d.worktree.path}", d.reason) for d in worktrees),
+        *(
+            (where, pruned.decision.reason)
+            for pruned in result.branches_pruned
+            for where in [
+                *(
+                    [f"{pruned.decision.branch.name} on GitHub"]
+                    if pruned.remote
+                    else []
+                ),
+                *([f"local {pruned.decision.branch.name}"] if pruned.local else []),
+            ]
+        ),
     ]
 
 
-def _prune_problems(result: sync.SyncResult) -> list[str]:
+def _prune_problems(result: sync.SyncResult) -> list[tuple[str, str]]:
+    """Return each worktree or local branch pruning kept, and how."""
+    failures = result.worktrees_pruned.failures if result.worktrees_pruned else []
     return [
-        *(result.worktrees_pruned.problems if result.worktrees_pruned else []),
-        *(line for pruned in result.branches_pruned for line in pruned.problems),
+        *((f"worktree {failure.path}", "refused") for failure in failures),
+        *(
+            (pruned.decision.branch.name, pruned.kept.kind)
+            for pruned in result.branches_pruned
+            if pruned.kept is not None
+        ),
     ]
 
 
-def _kept(result: sync.SyncResult) -> list[tuple[str, str, str]]:
+def _kept(result: sync.SyncResult) -> list[tuple[str, str, DecisionReason]]:
     return [(d.branch.name, d.branch.where, d.reason) for d in result.kept]
 
 
@@ -132,8 +151,8 @@ def test_a_merged_branch_is_left_for_an_up_to_date_main_and_deleted(
     result = _sync(clone, github)
     assert result.steps == [_switched("feat/x"), FAST_FORWARDED]
     assert _pruned(result) == [
-        "deleted feat/x on GitHub (#7 merged)",
-        "deleted the local feat/x (#7 merged)",
+        ("feat/x on GitHub", DecisionReason.MERGED),
+        ("local feat/x", DecisionReason.MERGED),
     ]
     assert result.problems == []
     assert github.deleted == ["feat/x"]
@@ -149,8 +168,8 @@ def test_a_dry_run_says_the_same_and_changes_nothing(clone: Path) -> None:
     result = _sync(clone, github, dry_run=True)
     assert result.steps == [_switched("feat/x"), FAST_FORWARDED]
     assert _pruned(result) == [
-        "would delete feat/x on GitHub (#7 merged)",
-        "would delete the local feat/x (#7 merged)",
+        ("feat/x on GitHub", DecisionReason.MERGED),
+        ("local feat/x", DecisionReason.MERGED),
     ]
     assert github.deleted == []
     assert git(clone, "branch", "--show-current").strip() == "feat/x"
@@ -165,7 +184,7 @@ def test_uncommitted_changes_keep_the_checkout_where_it_is(clone: Path) -> None:
     assert result.problems == [
         SyncProblem(SyncProblemKind.UNCOMMITTED_CHANGES, branch="feat/x"),
     ]
-    assert _prune_problems(result) == ["kept the local feat/x: it is checked out"]
+    assert _prune_problems(result) == [("feat/x", LocalKeepKind.CHECKED_OUT)]
     assert FAST_FORWARDED in result.steps
 
 
@@ -177,7 +196,7 @@ def test_a_branch_with_an_open_pull_request_is_kept_and_reported(
     git(clone, "switch", "-q", "main")
     github = FakeGitHub([], {"feat/y": OPEN})
     result = _sync(clone, github)
-    assert _kept(result) == [("feat/y", "local", "#8 open")]
+    assert _kept(result) == [("feat/y", "local", DecisionReason.OPEN)]
     assert result.steps == []
     assert _pruned(result) == []
     assert result.problems == []
@@ -189,11 +208,8 @@ def test_a_merged_branch_with_local_commits_is_kept_locally(clone: Path) -> None
     git(clone, "switch", "-q", "main")
     github = FakeGitHub(["feat/x"], {"feat/x": MERGED})
     result = _sync(clone, github)
-    assert "deleted feat/x on GitHub (#7 merged)" in _pruned(result)
-    assert any(
-        problem.startswith("kept the local feat/x: ")
-        for problem in _prune_problems(result)
-    )
+    assert ("feat/x on GitHub", DecisionReason.MERGED) in _pruned(result)
+    assert _prune_problems(result) == [("feat/x", LocalKeepKind.REFUSED)]
     assert "feat/x" in git(clone, "branch")
 
 
@@ -214,7 +230,7 @@ def test_other_worktrees_are_listed_relative_to_the_checkout(clone: Path) -> Non
     ]
     assert result.worktrees[0].kept is not None
     assert not result.worktrees[0].kept.remove
-    assert _kept(result) == [("agent", "local", "no pull request")]
+    assert _kept(result) == [("agent", "local", DecisionReason.NO_PULL)]
 
 
 def test_an_agent_s_merged_worktree_and_branch_are_removed(clone: Path) -> None:
@@ -224,8 +240,8 @@ def test_an_agent_s_merged_worktree_and_branch_are_removed(clone: Path) -> None:
     result = _sync(clone, FakeGitHub([], {}))
     assert result.steps == []
     assert _pruned(result) == [
-        f"removed the worktree {path} (nothing main lacks)",
-        "deleted the local worktree-agent-a1 (Claude Code's, nothing main lacks)",
+        (f"worktree {path}", WorktreeReason.MERGED),
+        ("local worktree-agent-a1", DecisionReason.MERGED_AGENT_WORK),
     ]
     assert result.problems == []
     assert _prune_problems(result) == []
@@ -244,7 +260,7 @@ def test_an_agent_s_unmerged_worktree_and_branch_are_kept(clone: Path) -> None:
         (Path(path), "worktree-agent-a1", False),
     ]
     assert _kept(result) == [
-        ("worktree-agent-a1", "local", "1 commit(s) main lacks"),
+        ("worktree-agent-a1", "local", DecisionReason.UNMERGED_AGENT_WORK),
     ]
 
 
@@ -257,7 +273,7 @@ def test_a_clean_checkout_on_unmerged_work_stays_with_a_warning(clone: Path) -> 
         (SyncWarningKind.LEFT_UNMERGED, "feat/y", "main"),
     ]
     assert result.warnings[0].decision is not None
-    assert result.warnings[0].decision.reason == "#8 open"
+    assert result.warnings[0].decision.reason == DecisionReason.OPEN
     assert result.problems == []
 
 
@@ -267,7 +283,7 @@ def test_force_switches_a_clean_checkout_off_unmerged_work(clone: Path) -> None:
     result = _sync(clone, FakeGitHub([], {"feat/y": OPEN}), force=True)
     assert git(clone, "branch", "--show-current").strip() == "main"
     assert result.steps[0] == _switched("feat/y")
-    assert _kept(result) == [("feat/y", "local", "#8 open")]
+    assert _kept(result) == [("feat/y", "local", DecisionReason.OPEN)]
 
 
 def test_pruning_deletes_a_merged_branch_and_leaves_main_where_it_is(
@@ -285,8 +301,8 @@ def test_pruning_deletes_a_merged_branch_and_leaves_main_where_it_is(
     )
     assert result.steps == [_switched("feat/x")]
     assert _pruned(result) == [
-        "deleted feat/x on GitHub (#7 merged)",
-        "deleted the local feat/x (#7 merged)",
+        ("feat/x on GitHub", DecisionReason.MERGED),
+        ("local feat/x", DecisionReason.MERGED),
     ]
     assert result.problems == []
     assert git(clone, "rev-parse", "main") == before
