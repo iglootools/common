@@ -5,69 +5,38 @@ from pathlib import Path
 import pytest
 
 from iglootools.common import release
-from iglootools.common.release import FULL, Plan, Stage as ReleaseStage
+from iglootools.common.release import FULL, Plan, PlanKind, Stage as ReleaseStage
 from iglootools.github import worktree
 from iglootools.github.client import GitHub, Repository
 from tests.conftest import git
 
 
 @pytest.mark.parametrize(
-    ("current", "version", "plugin_tag", "plain_tag", "expected"),
+    ("current", "version", "plugin_tag", "plain_tag", "kind", "stages"),
     [
-        (
-            "1.32.2",
-            "1.33.0",
-            False,
-            False,
-            Plan(FULL, "releasing 1.33.0, after 1.32.2"),
-        ),
+        ("1.32.2", "1.33.0", False, False, PlanKind.FULL, FULL),
         (
             "1.33.0",
             "1.33.0",
             False,
             False,
-            Plan(
-                (ReleaseStage.PLUGIN_TAG, ReleaseStage.PLAIN_TAG),
-                "resuming: the bump has merged",
-            ),
+            PlanKind.RESUME_AFTER_BUMP,
+            (ReleaseStage.PLUGIN_TAG, ReleaseStage.PLAIN_TAG),
         ),
         (
             "1.33.0",
             "1.33.0",
             True,
             False,
-            Plan((ReleaseStage.PLAIN_TAG,), "resuming: iglootools--v1.33.0 exists"),
+            PlanKind.RESUME_AFTER_PLUGIN_TAG,
+            (ReleaseStage.PLAIN_TAG,),
         ),
-        ("1.33.0", "1.33.0", True, True, Plan((), "1.33.0 is already released")),
-        ("1.34.0", "1.33.0", True, True, Plan((), "1.33.0 is already released")),
-        (
-            "1.33.0",
-            "1.33.0",
-            False,
-            True,
-            Plan((), "", "v1.33.0 exists without iglootools--v1.33.0"),
-        ),
-        (
-            "1.32.2",
-            "1.33.0",
-            True,
-            False,
-            Plan((), "", "a 1.33.0 tag exists, but plugin.json is still 1.32.2"),
-        ),
-        (
-            "1.32.2",
-            "1.31.9",
-            False,
-            False,
-            Plan((), "", "1.31.9 is not newer than the current 1.32.2"),
-        ),
-        (
-            "1.32.2",
-            "v1.33.0",
-            False,
-            False,
-            Plan((), "", "give the version as X.Y.Z, not 'v1.33.0'"),
-        ),
+        ("1.33.0", "1.33.0", True, True, PlanKind.ALREADY_RELEASED, ()),
+        ("1.34.0", "1.33.0", True, True, PlanKind.ALREADY_RELEASED, ()),
+        ("1.33.0", "1.33.0", False, True, PlanKind.PLAIN_TAG_ALONE, ()),
+        ("1.32.2", "1.33.0", True, False, PlanKind.TAG_WITHOUT_BUMP, ()),
+        ("1.32.2", "1.31.9", False, False, PlanKind.NOT_NEWER, ()),
+        ("1.32.2", "v1.33.0", False, False, PlanKind.INVALID_VERSION, ()),
     ],
 )
 def test_the_plan_follows_what_github_already_has(
@@ -76,12 +45,25 @@ def test_the_plan_follows_what_github_already_has(
     *,
     plugin_tag: bool,
     plain_tag: bool,
-    expected: Plan,
+    kind: PlanKind,
+    stages: tuple[ReleaseStage, ...],
 ) -> None:
-    assert (
-        release.plan(current, version, plugin_tag=plugin_tag, plain_tag=plain_tag)
-        == expected
-    )
+    assert release.plan(
+        current,
+        version,
+        plugin_tag=plugin_tag,
+        plain_tag=plain_tag,
+    ) == Plan(kind, version, current, stages)
+
+
+def test_only_the_tags_or_versions_a_person_must_resolve_are_refused() -> None:
+    assert release.plan("1.32.2", "1.31.9", plugin_tag=False, plain_tag=False).refused
+    assert not release.plan(
+        "1.33.0",
+        "1.33.0",
+        plugin_tag=True,
+        plain_tag=True,
+    ).refused
 
 
 def test_the_bump_changes_only_the_version() -> None:
@@ -98,24 +80,12 @@ def test_releases_are_cut_only_in_common(tmp_path: Path) -> None:
             GitHub("t"),
             Repository("iglootools", "nbkp"),
             "1.33.0",
-            Plan(FULL, ""),
+            Plan(PlanKind.FULL, "1.33.0", "1.32.2", FULL),
             report=print,
             sleep=lambda _seconds: None,
             now=lambda: 0.0,
         )
     assert raised.value.repository == Repository("iglootools", "nbkp")
-
-
-def test_the_dry_run_of_a_resumed_release_lists_only_what_is_left() -> None:
-    found = Plan((ReleaseStage.PLAIN_TAG,), "resuming: iglootools--v1.33.0 exists")
-    assert release.steps(found, "1.33.0") == [
-        "Resuming: iglootools--v1.33.0 exists.",
-        (
-            "Would tag iglootools--v1.33.0's commit v1.33.0, push it, "
-            "and check both tags name it."
-        ),
-        "Would fast-forward the checkout's default branch, where that is safe.",
-    ]
 
 
 class FakeTagging:

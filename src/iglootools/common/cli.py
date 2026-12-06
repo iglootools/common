@@ -24,7 +24,7 @@ from iglootools.common import (
     usage,
 )
 from iglootools.github.cli import github_session
-from iglootools.github.client import GitHub, GitHubError
+from iglootools.github.client import GitHub, GitHubError, Repository
 from iglootools.github.local import GitStepError
 from iglootools.preflight import requirements
 from iglootools.workspace import output as workspace_output, plugins
@@ -125,19 +125,13 @@ def release(
     if repository != pins.COMMON:
         warn(f"Releases are cut in {pins.COMMON.slug}, not {repository.slug}.")
         raise typer.Exit(2)
-    try:
-        found = releasing.plan_from_github(github, version)
-    except GitHubError as error:
-        warn(f"{repository.slug}: {error.detail}")
-        raise typer.Exit(1) from None
-    if found.problem:
-        warn(f"{found.problem[0].upper()}{found.problem[1:]}.")
-        raise typer.Exit(2 if not pins.VERSION.match(version) else 1)
+    found = _release_plan_or_exit(github, repository, version)
     if not found.stages:
-        say(f"{found.reason[0].upper()}{found.reason[1:]}: nothing to do.")
+        said = output.format_release_plan(found)
+        say(f"{said[0].upper()}{said[1:]}: nothing to do.")
         return
     if dry_run:
-        for line in releasing.steps(found, version):
+        for line in output.format_release_steps(found):
             say(f"[dry-run] {line}")
         return
     try:
@@ -160,6 +154,24 @@ def release(
         warn(f"{repository.slug}{where}: not released, {said}.")
         raise typer.Exit(1)
     say(f"{repository.slug}{where}: {output.format_release_outcome(outcome, version)}.")
+
+
+def _release_plan_or_exit(
+    github: GitHub,
+    repository: Repository,
+    version: str,
+) -> releasing.Plan:
+    """Return the release's plan, or exit when it cannot be read or must not go on."""
+    try:
+        found = releasing.plan_from_github(github, version)
+    except GitHubError as error:
+        warn(f"{repository.slug}: {error.detail}")
+        raise typer.Exit(1) from None
+    if found.refused:
+        said = output.format_release_plan(found)
+        warn(f"{said[0].upper()}{said[1:]}.")
+        raise typer.Exit(2 if found.kind == releasing.PlanKind.INVALID_VERSION else 1)
+    return found
 
 
 @app.command("check-indexes")

@@ -146,14 +146,16 @@ def adopt_common_cmd(
         sha = pins.tag_commit(github, version)
         if dry_run:
             found = adoption.plan(root, version, sha)
-            for line in adoption.preview(
-                root,
-                github,
-                repository,
-                found,
-                merge_it=not no_merge,
-                update_plugin=not skip_plugin and plugin.is_enabled(root),
-                workplace=workplace,
+            for line in common_output.format_adopt_preview(
+                adoption.preview(
+                    root,
+                    github,
+                    repository,
+                    found,
+                    merge_it=not no_merge,
+                    update_plugin=not skip_plugin and plugin.is_enabled(root),
+                    workplace=workplace,
+                ),
             ):
                 say(f"[dry-run] {line}")
             return

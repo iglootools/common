@@ -7,6 +7,7 @@ import pytest
 
 from iglootools.common import adopt
 from iglootools.common.adopt import OutcomeKind, Result, Start
+from iglootools.common.callers import AdditionKind
 from iglootools.github.client import GitHub, Repository
 from iglootools.github.events import Branched, Opened, Pushed
 from iglootools.github.local import GitStepError, GitStepFailureKind
@@ -175,7 +176,7 @@ def test_a_first_run_branches_moves_locks_pushes_and_opens(tmp_path: Path) -> No
         adopt.FileChanged(Path("renovate.json"), 1, 0),
         adopt.FileAdded(
             Path(".github/workflows/uv-dependency-submission.yml"),
-            "the dependency graph submission's caller",
+            AdditionKind.SUBMISSION_CALLER,
         ),
         adopt.Locking(),
         Pushed(BRANCH),
@@ -369,37 +370,13 @@ class TestInWorktree:
         assert not [c for c in tools.commands if c[:2] == ["git", "worktree"]]
 
 
-@pytest.mark.parametrize(
-    ("workplace", "present", "absent"),
-    [
-        (
-            adopt.IN_WORKTREE,
-            [
-                (
-                    f"Would create {BRANCH} from the default branch, up to date, "
-                    "in a temporary worktree."
-                ),
-                "Would remove the worktree.",
-                "Would fast-forward the checkout's default branch, where that is safe.",
-            ],
-            [],
-        ),
-        (
-            adopt.Workplace(keep_worktree=True, skip_fast_forward=True),
-            ["Would remove the worktree, or keep it if a step fails."],
-            ["Would fast-forward the checkout's default branch, where that is safe."],
-        ),
-    ],
-)
-def test_the_preview_says_where_the_work_happens(
+def test_the_preview_plans_a_new_branch_with_each_file_it_would_change(
     tmp_path: Path,
-    workplace: adopt.Workplace,
-    present: list[str],
-    absent: list[str],
 ) -> None:
     root = _project(tmp_path)
     tools = FakeTools()
-    lines = adopt.preview(
+    workplace = adopt.Workplace(keep_worktree=True)
+    found = adopt.preview(
         root,
         GitHub("t", transport=FakeGitHub()),
         REPO,
@@ -409,8 +386,38 @@ def test_the_preview_says_where_the_work_happens(
         workplace=workplace,
         run=tools,
     )
-    assert all(line in lines for line in present), lines
-    assert not [line for line in absent if line in lines], lines
+    assert found == adopt.Preview(
+        adopt.PreviewKind.CHANGE,
+        "1.33.1",
+        BRANCH,
+        merge_it=True,
+        update_plugin=False,
+        workplace=workplace,
+        start=Start.NEW,
+        moves=(
+            adopt.FileChanged(Path("renovate.json"), 1, 0),
+            adopt.FileAdded(
+                Path(".github/workflows/uv-dependency-submission.yml"),
+                AdditionKind.SUBMISSION_CALLER,
+            ),
+        ),
+        locks=True,
+    )
+
+
+def test_the_preview_of_an_open_pull_request_resumes_it(tmp_path: Path) -> None:
+    root = _project(tmp_path)
+    github = FakeGitHub([{"number": 9, "state": "open", "merged_at": None}])
+    found = adopt.preview(
+        root,
+        GitHub("t", transport=github),
+        REPO,
+        adopt.plan(root, "1.33.1", SHA, run=FakeTools()),
+        merge_it=True,
+        update_plugin=True,
+        run=FakeTools(),
+    )
+    assert (found.kind, found.pull_number) == (adopt.PreviewKind.RESUME, 9)
 
 
 def _merged_on_origin(clone: Path, branch: str) -> str:
@@ -496,13 +503,11 @@ def test_adopting_renames_the_commands_the_release_renamed(tmp_path: Path) -> No
     tools = FakeTools()
     found = adopt.plan(root, "1.33.1", SHA, run=tools)
     assert {
-        path.name: rewritten.describe() for path, rewritten in found.files.items()
-    } == {
-        "mise.toml": "1 renamed command(s)",
-        "renovate.json": "1 pin(s)",
-    }
+        path.name: (rewritten.changed, rewritten.renamed)
+        for path, rewritten in found.files.items()
+    } == {"mise.toml": (0, 1), "renovate.json": (1, 0)}
     assert "iglootools repo lint-common-pins" in found.files[root / "mise.toml"].text
-    lines = adopt.preview(
+    planned = adopt.preview(
         root,
         GitHub("t", transport=FakeGitHub()),
         REPO,
@@ -511,4 +516,4 @@ def test_adopting_renames_the_commands_the_release_renamed(tmp_path: Path) -> No
         update_plugin=False,
         run=tools,
     )
-    assert "Would change 1 renamed command(s) in mise.toml" in lines
+    assert adopt.FileChanged(Path("mise.toml"), 0, 1) in planned.moves

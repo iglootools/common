@@ -10,6 +10,7 @@ document that lists the workflows, as `github-workflows lint` requires.
 
 import re
 from dataclasses import dataclass
+from enum import StrEnum
 from importlib import resources
 from pathlib import Path
 
@@ -32,12 +33,22 @@ SUBMISSION_ROW = (
 _WORKFLOWS_HEADING = re.compile(r"^## Workflows\s*$")
 
 
+class AdditionKind(StrEnum):
+    """What adopting adds to a project's file."""
+
+    PROJECT_PLUGINS = "project-plugins"
+    VSCODE_EXTENSIONS = "vscode-extensions"
+    MISE_TASKS = "mise-tasks"
+    SUBMISSION_CALLER = "submission-caller"
+    WORKFLOW_ROW = "workflow-row"
+
+
 @dataclass(frozen=True)
 class Addition:
     """A file's text once a caller is added to the project, and what was added."""
 
     text: str
-    what: str
+    kind: AdditionKind
 
 
 def submission_template() -> str:
@@ -121,7 +132,7 @@ def missing_plugins(
     enabled = plugin.with_project_plugins(current)
     if enabled is None:
         return {}
-    return {path: Addition(enabled, ", ".join(plugin.PROJECT_PLUGINS) + " enabled")}
+    return {path: Addition(enabled, AdditionKind.PROJECT_PLUGINS)}
 
 
 def devcontainer_extensions(
@@ -145,7 +156,7 @@ def devcontainer_extensions(
     )
     if rewritten is None:
         return {}
-    return {container: Addition(rewritten, "the recommended VSCode extensions")}
+    return {container: Addition(rewritten, AdditionKind.VSCODE_EXTENSIONS)}
 
 
 def mise_tasks(
@@ -183,7 +194,7 @@ def mise_tasks(
     )
     if updated == current:
         return {}
-    return {path: Addition(updated, "the release's mise tasks for the checks")}
+    return {path: Addition(updated, AdditionKind.MISE_TASKS)}
 
 
 def missing_callers(
@@ -203,7 +214,7 @@ def missing_callers(
     additions = {
         root / SUBMISSION_WORKFLOW: Addition(
             submission_caller(version, sha),
-            "the dependency graph submission's caller",
+            AdditionKind.SUBMISSION_CALLER,
         ),
     }
     document = root / lint.listing_document(root)
@@ -211,5 +222,5 @@ def missing_callers(
         current = texts.get(document) or document.read_text(encoding="utf-8")
         listed = with_row(current, SUBMISSION_ROW)
         if listed is not None:
-            additions[document] = Addition(listed, "its row in the Workflows table")
+            additions[document] = Addition(listed, AdditionKind.WORKFLOW_ROW)
     return additions
