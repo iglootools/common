@@ -161,7 +161,9 @@ passed down to every step leaves each one to decide for itself, and a step that
 forgets the flag changes data on a dry run.
 
 - **`dry_run` stops where the plan is made**, and never reaches the code that
-  carries out a step.
+  carries out a step. The handler knows it, the loop that walks the plans
+  included: it chooses between carrying out each step and running its preview,
+  and labels the results as a dry run's.
 - **A plan serializes**, to JSON for instance, so a
   [batch marker](#mark-a-batch-in-progress-and-offer-the-command-that-recovers-it)
   stores it and recovery reads it back.
@@ -170,14 +172,20 @@ forgets the flag changes data on a dry run.
   ([cli.md › `--dry-run`](cli.md#offer---dry-run-on-every-command-that-changes-data-or-runs-long)).
 - **A dry run may run a step's own read-only preview**, such as
   `rsync --dry-run`, which reports what the step would change and changes
-  nothing. The plan still decides which steps run.
+  nothing. The plan still decides which steps run. The preview's own option,
+  such as rsync's `--dry-run`, is an input of that step, not `dry_run` passed
+  down.
 - **A plan holds no exception objects**: a caught error goes into it as its
   kind and fields. A result used only in the process, never serialized, may
   keep the exception itself.
 - **When every step either succeeds or raises**, the result holds the plan
   alone: the first failure ends the run as an error, and there is no outcome per
   step to record.
-- An operation that only reads, or takes one step, needs no plan.
+- **A step's outcome is a value of its own**, paired with its step, so the plan
+  stays what was decided, as the marker and the dry run showed it.
+- An operation that only reads, or takes one step, needs no plan. Nor does a
+  batch whose items each take one step and that recovers by running again, such
+  as cloning every repository of a workspace.
 
 ### Escape interpolated text, or keep it apart from markup
 

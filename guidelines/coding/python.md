@@ -252,6 +252,10 @@ context as fields. Never raise `from None`.
 `from None` hides it, and an implicit chain reads as a second bug in the
 handler.
 
+- **Translate where the expected errors are known.** A helper that cannot tell
+  which errors its callers expect, such as a context manager that cleans up,
+  lets the error through, and the caller that expects it raises the more
+  specific error.
 - `add_note` adds a diagnostic to an exception that halts the command with its
   traceback. A note is a sentence, so it never carries what the CLI renders for
   an error it expects.
