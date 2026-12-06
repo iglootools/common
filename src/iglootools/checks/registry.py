@@ -569,6 +569,14 @@ def built_in(context: Context) -> list[Check]:
     fmt = [
         *(
             [
+                # Sorting imports is a lint rule (I001) to ruff, not formatting, so
+                # `ruff format` alone leaves it for lint-ruff to report.
+                _command(
+                    Family.FMT,
+                    "ruff-imports",
+                    "Sort the Python imports with ruff",
+                    *_uv("ruff", "check", "--select", "I", "--fix", "."),
+                ),
                 _command(
                     Family.FMT,
                     "ruff",
