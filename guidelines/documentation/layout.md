@@ -56,10 +56,10 @@ argues.
   govern.
 
 - **Start the entry file from
-  [templates/guidelines.md.template](templates/guidelines.md.template).** Its
-  sections, in this order and each only when it has content, are
-  `## Area conventions`, `## Out of scope`, `## Exceptions`, `## Rules`,
-  `## Tests` (the patch table) and `## Documentation` (the
+  [templates/guidelines.md.template](templates/guidelines.md.template)**,
+  written for nbkp. Its sections, in this order and each only when it has
+  content, are `## Area conventions`, `## Out of scope`, `## Exceptions`,
+  `## Rules`, `## Tests` (the patch table) and `## Documentation` (the
   [checklist](#name-which-document-each-kind-of-change-updates)). Each exception
   is a `###` heading stating what the project does, then
   `Overrides [<file> › <heading>](<link>): <what the project does instead>.`, a
@@ -194,7 +194,7 @@ same name, and an empty placeholder is a promise nobody keeps.
 | `docs/building-and-testing.md` (not `build-test.md`) | the task reference and the testing strategy | always |
 | `docs/continuous-integration.md` (not `ci.md`) | every workflow, what triggers it and what it runs ([workflows.md](../project-setup/workflows.md#list-every-workflow-in-docscontinuous-integrationmd)), and the [GitHub settings](#record-repository-settings-as-commands-in-one-place) the workflows and the merges depend on | the repository has a workflow or a setting to record |
 | `docs/releasing-and-publishing.md` (not `release-publish.md`) | how a release is cut and re-run, and the publishing target's configuration; what each release workflow runs is in `continuous-integration.md` | the project releases anything |
-| `docs/architecture.md` | how the code is organized: modules or layers, what depends on what, the reasoning behind the import contracts, and where a new piece of code goes | there is more than one module |
+| `docs/architecture.md` | how the code is structured: its components, modules or layers, how they relate and what depends on what, the reasoning behind the import contracts, and where a new piece of code goes | there is more than one module |
 | `docs/internals.md` | runtime behavior and the reasoning behind it: algorithms, on-disk formats, the external commands invoked, and design decisions as `Why …` subsections next to the behavior they explain | the behavior is not obvious from the code, or a decision would otherwise be relitigated |
 | `docs/architecture-decision-record.md` (not `adr/`, `decisions.md`) | the [decision log](#record-architectural-decisions-in-an-append-only-log) | a choice worth arguing has been made |
 | `docs/guidelines/<area>.md`, `<dir>/guidelines.md` | an area's conventions, written by the people who own it | an area has [conventions of its own](#keep-the-projects-guidelines-at-conventional-paths-and-the-entry-file-lean) |
@@ -217,6 +217,9 @@ same name, and an empty placeholder is a promise nobody keeps.
 | `docs/tutorial.md` | one end-to-end walkthrough of a realistic setup, when usage examples are not enough |
 
 - **Each document is one kind**, written as [types.md](types.md) describes.
+  What `domain.md`, `architecture.md` and `internals.md` hold, section by
+  section, is in
+  [domain-architecture-internals.md](domain-architecture-internals.md).
 - **Renaming a document changes every file that points at it**: the
   `CONTRIBUTING.md` line, cross-links, the README's
   absolute URLs, and any `description` in `mise.toml`. Search for the old name:

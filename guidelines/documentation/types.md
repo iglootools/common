@@ -184,9 +184,13 @@ option sends them to the code, and then for every option after that.
 
 ### Answer one question, with the reasoning beside it
 
-An explanation answers *what* the project models (`domain.md`), *where* its code
-lives (`architecture.md`), or *how* and *why* it behaves as it does
-(`internals.md`):
+An explanation answers one of three questions: *what* the project models
+(`domain.md`); *which components and modules* its code is made of, and how they
+relate (`architecture.md`); or *how* and *why* it behaves as it does
+(`internals.md`). What each of the three holds, how it is laid out, and where
+the line between them falls is in
+[domain-architecture-internals.md](domain-architecture-internals.md). Every
+explanation:
 
 - **It uses the domain's vocabulary**, defined once in `domain.md`'s glossary.
 - **It puts the reasoning next to what it explains**, as `Why …` subsections. A
