@@ -50,6 +50,11 @@ def test_a_python_project_gets_the_python_checks() -> None:
     assert _names(_context(), Family.TEST) == ["pytest"]
 
 
+def test_fmt_sorts_python_imports_before_formatting() -> None:
+    fmt = _names(_context(), Family.FMT)
+    assert fmt.index("ruff-imports") < fmt.index("ruff")
+
+
 def test_a_site_gets_the_package_json_scripts_and_no_python() -> None:
     context = _context(
         pyproject={"project": {"name": "site"}},
