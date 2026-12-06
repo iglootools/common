@@ -2,7 +2,7 @@ import json
 from collections.abc import Mapping
 from pathlib import Path
 
-from iglootools.github.client import GitHub
+from iglootools.github.client import GitHub, GitHubError
 from iglootools.workspace import status
 from iglootools.workspace.repositories import OrganizationRepository
 from iglootools.workspace.status import RepositoryStatus
@@ -82,4 +82,5 @@ def test_github_refusing_is_the_status_s_problem(clone: Path) -> None:
         fetch=True,
     )
     assert found.cloned
-    assert found.problem.endswith("500 Server Error")
+    assert isinstance(found.problem, GitHubError)
+    assert found.problem.status == 500

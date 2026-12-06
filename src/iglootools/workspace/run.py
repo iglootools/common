@@ -37,18 +37,42 @@ class RunOutcome(StrEnum):
     SKIPPED = "skipped"
 
 
+class RunReasonKind(StrEnum):
+    """Why a task was skipped, or failed, in one repository."""
+
+    NOT_CLONED = "not-cloned"
+    NO_SUCH_TASK = "no-such-task"
+    TASKS_UNLISTED = "tasks-unlisted"
+    EXITED = "exited"
+
+
+@dataclass(frozen=True)
+class RunReason:
+    """
+    Why a task was skipped or failed, with the fields its kind uses.
+
+    *task* is the task the project lacks; *error* why mise could not list its tasks;
+    *exit_status* what the task exited with.
+    """
+
+    kind: RunReasonKind
+    task: str = ""
+    error: tasks.TaskListError | None = None
+    exit_status: int = 0
+
+
 @dataclass(frozen=True)
 class TaskRun:
     """
     How a task ended in one repository.
 
-    *detail* says why it was skipped or could not start; *log* is where its output
-    went, and *tail* the end of it for a failure.
+    *reason* says why it was skipped or failed; *log* is where its output went, and
+    *tail* the end of it for a failure.
     """
 
     name: str
     outcome: RunOutcome
-    detail: str = ""
+    reason: RunReason | None = None
     seconds: float = 0.0
     log: Path | None = None
     tail: list[str] = field(default_factory=list[str])
@@ -134,13 +158,25 @@ def run_in(
     """
     path = clone.checkout_path(workspace, repository)
     if not clone.is_checkout(path):
-        return TaskRun(repository.name, RunOutcome.SKIPPED, "not cloned")
+        return TaskRun(
+            repository.name,
+            RunOutcome.SKIPPED,
+            RunReason(RunReasonKind.NOT_CLONED),
+        )
     try:
         names = {found.name for found in list_tasks(path)}
     except tasks.TaskListError as error:
-        return TaskRun(repository.name, RunOutcome.FAILED, f"mise: {error}")
+        return TaskRun(
+            repository.name,
+            RunOutcome.FAILED,
+            RunReason(RunReasonKind.TASKS_UNLISTED, error=error),
+        )
     if task not in names:
-        return TaskRun(repository.name, RunOutcome.SKIPPED, f"has no task {task!r}")
+        return TaskRun(
+            repository.name,
+            RunOutcome.SKIPPED,
+            RunReason(RunReasonKind.NO_SUCH_TASK, task=task),
+        )
     log = log_dir / f"{repository.name}.log"
     started = now()
     status = run(tasks.mise_command(task, args), path, log)
@@ -151,7 +187,7 @@ def run_in(
     return TaskRun(
         repository.name,
         RunOutcome.FAILED,
-        f"exited {status}",
+        RunReason(RunReasonKind.EXITED, exit_status=status),
         seconds=seconds,
         log=log,
         tail=lines[-TAIL_LINES:],

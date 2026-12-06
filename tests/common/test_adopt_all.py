@@ -12,6 +12,7 @@ from iglootools.common import adopt, adopt_all
 from iglootools.common.adopt_all import Project, Skipped
 from iglootools.github.client import GitHub, GitHubError, GitHubErrorKind, Repository
 from iglootools.github.events import Event, Report, Stage
+from iglootools.workspace.clone import CloneFailure, CloneFailureKind
 from iglootools.workspace.repositories import OrganizationRepository
 from tests.conftest import UnexpectedCallError
 
@@ -82,7 +83,14 @@ def test_discovery_sorts_the_organization_by_what_the_workspace_holds(
     assert found.skipped == [
         Skipped(".github", "pins nothing on common"),
         Skipped("old", "archived"),
-        Skipped("photree", "its origin is someone/photree, not iglootools/photree"),
+        Skipped(
+            "photree",
+            CloneFailure(
+                CloneFailureKind.OTHER_ORIGIN,
+                origin=Repository("someone", "photree"),
+                expected=Repository("iglootools", "photree"),
+            ),
+        ),
     ]
     assert found.not_checked_out == [_repository("newproject")]
 

@@ -17,11 +17,14 @@ from iglootools.workspace.renovate import RENOVATE
 from iglootools.workspace.repositories import OrganizationRepository
 from iglootools.workspace.sync import other_worktrees
 
+type StatusProblem = GitHubError | GitStepError | clone.CloneFailure
+"""What kept a status from being read whole: GitHub's error, git's, or a fetch's."""
+
 
 @dataclass(frozen=True)
 class RepositoryStatus:
     """
-    Where one repository stands; *problem* says what could not be read, if anything.
+    Where one repository stands; *problem* is what could not be read, if anything.
 
     *branch* is empty for a detached HEAD; *ahead* and *behind* count the default
     branch's commits against origin's.
@@ -37,7 +40,7 @@ class RepositoryStatus:
     worktrees: int = 0
     open_pulls: int = 0
     renovate_pulls: int = 0
-    problem: str = ""
+    problem: StatusProblem | None = None
 
 
 def read_status(
@@ -63,7 +66,7 @@ def read_status(
             )
         ]
     except GitHubError as error:
-        return RepositoryStatus(repository.name, cloned=cloned, problem=error.detail)
+        return RepositoryStatus(repository.name, cloned=cloned, problem=error)
     empty = RepositoryStatus(
         repository.name,
         cloned=cloned,
@@ -72,18 +75,18 @@ def read_status(
     )
     if not cloned:
         return empty
-    fetched = clone.fetch_origin(path, run=run) if fetch else ""
+    fetched = clone.fetch_origin(path, run=run) if fetch else None
     try:
         return _checkout_status(path, repository, empty, fetched, run=run)
     except GitStepError as error:
-        return replace(empty, problem=str(error))
+        return replace(empty, problem=error)
 
 
 def _checkout_status(
     path: Path,
     repository: OrganizationRepository,
     empty: RepositoryStatus,
-    problem: str,
+    problem: clone.CloneFailure | None,
     *,
     run: Run,
 ) -> RepositoryStatus:

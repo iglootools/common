@@ -4,9 +4,17 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from iglootools.common.plugin import PROJECT_PLUGINS
+from iglootools.common.plugin import PROJECT_PLUGINS, PluginError, PluginFailureKind
 from iglootools.workspace import plugins
-from iglootools.workspace.plugins import PluginAction, PluginStep, user_scoped
+from iglootools.workspace.plugins import (
+    PluginAction,
+    PluginStep,
+    PluginStepProblem,
+    PluginStepProblemKind,
+    PluginSyncProblem,
+    PluginSyncProblemKind,
+    user_scoped,
+)
 
 IGLOOTOOLS = "iglootools@iglootools-plugins"
 PYRIGHT = "pyright-lsp@claude-plugins-official"
@@ -139,7 +147,10 @@ def test_a_failed_install_is_that_plugin_s_problem_alone(tmp_path: Path) -> None
             "nbkp",
             PYRIGHT,
             PluginAction.INSTALL,
-            problem="claude plugin install failed: network down",
+            problem=PluginStepProblem(
+                PluginStepProblemKind.COMMAND_FAILED,
+                "network down",
+            ),
         ),
     ]
 
@@ -156,7 +167,14 @@ def test_unreadable_settings_are_a_problem_and_the_rest_go_on(tmp_path: Path) ->
         run=FakeClaude({}),
     )
     assert [step.project for step in result.steps] == ["nbkp"]
-    assert result.problems == ["photree: .claude/settings.json: not a JSON object"]
+    [problem] = result.problems
+    assert isinstance(problem, PluginSyncProblem)
+    assert (problem.kind, problem.name) == (
+        PluginSyncProblemKind.UNREADABLE_SETTINGS,
+        "photree",
+    )
+    assert isinstance(problem.error, PluginError)
+    assert problem.error.kind == PluginFailureKind.UNREADABLE_SETTINGS
 
 
 def test_a_marketplace_the_machine_lacks_is_added_from_its_declaration(
@@ -191,9 +209,9 @@ def test_an_unknown_undeclared_marketplace_is_a_problem(tmp_path: Path) -> None:
     )
     assert result.added == []
     assert result.problems == [
-        (
-            "marketplace iglootools-plugins is not known here, and no project "
-            "declares where it is"
+        PluginSyncProblem(
+            PluginSyncProblemKind.UNDECLARED_MARKETPLACE,
+            "iglootools-plugins",
         ),
     ]
 
@@ -211,8 +229,7 @@ def test_a_plugin_installed_but_turned_off_in_its_project_is_a_problem(
             PYRIGHT,
             PluginAction.INSTALL,
             "2.6.0",
-            problem="installed, but not enabled in the project: a "
-            ".claude/settings.local.json may turn it off",
+            problem=PluginStepProblem(PluginStepProblemKind.NOT_ENABLED),
         ),
     ]
     listings = [d for c, d in claude.commands if c[2:4] == ["list", "--json"]]

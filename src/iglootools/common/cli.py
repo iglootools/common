@@ -26,7 +26,7 @@ from iglootools.github.cli import github_session
 from iglootools.github.client import GitHub, GitHubError
 from iglootools.github.local import GitStepError
 from iglootools.preflight import requirements
-from iglootools.workspace import plugins
+from iglootools.workspace import output as workspace_output, plugins
 
 app = typer.Typer(
     help="Maintain a project's link to iglootools/common.",
@@ -355,10 +355,10 @@ def update_plugins(projects: Sequence[tuple[str, Path]], version: str) -> bool:
         return False
     for name in synced.added:
         say(f"Added the Claude Code marketplace {name}.")
-    for problem in synced.problems:
+    for problem in map(workspace_output.format_plugin_sync_problem, synced.problems):
         warn(f"Claude Code plugins: {problem}")
-    for warning in synced.warnings:
-        warn(f"Claude Code plugins: {warning}")
+    for user_scoped in synced.user_scoped:
+        warn(f"Claude Code plugins: {workspace_output.format_user_scoped(user_scoped)}")
     reported = [_report_plugin_step(step, version) for step in synced.steps]
     return not synced.problems and all(reported)
 
@@ -366,8 +366,9 @@ def update_plugins(projects: Sequence[tuple[str, Path]], version: str) -> bool:
 def _report_plugin_step(step: plugins.PluginStep, version: str) -> bool:
     """Say where one project's plugin ended up; tell whether that is fine."""
     name = step.project
-    if step.problem:
-        warn(f"{name}: {step.plugin} not updated: {step.problem}")
+    if step.problem is not None:
+        problem = workspace_output.format_plugin_step_problem(step, step.problem)
+        warn(f"{name}: {step.plugin} not updated: {problem}")
         return False
     if step.plugin != plugin.PLUGIN:
         say(f"{name}: {step.plugin} at {step.version}.")

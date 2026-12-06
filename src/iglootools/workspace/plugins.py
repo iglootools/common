@@ -34,19 +34,67 @@ class PluginAction(StrEnum):
     INSTALL = "install"
 
 
+class PluginStepProblemKind(StrEnum):
+    """Why one plugin of one project did not end up installed and enabled."""
+
+    COMMAND_FAILED = "command-failed"
+    NOT_LISTED = "not-listed"
+    NOT_ENABLED = "not-enabled"
+
+
+@dataclass(frozen=True)
+class PluginStepProblem:
+    """
+    Why one plugin did not end up installed and enabled.
+
+    *output* is what `claude plugin <action>` printed when it failed.
+    """
+
+    kind: PluginStepProblemKind
+    output: str = ""
+
+
 @dataclass(frozen=True)
 class PluginStep:
     """
     One plugin of one project: what it needed, the version it ended on, any failure.
 
-    *version* is None in a dry run, or when it could not be read back.
+    *version* is None in a dry run, or when it could not be read back. *problem* is
+    why the plugin is not installed and enabled, or the error that kept its project's
+    installs from being listed.
     """
 
     project: str
     plugin: str
     action: PluginAction
     version: str | None = None
-    problem: str = ""
+    problem: PluginStepProblem | PluginError | None = None
+
+
+class PluginSyncProblemKind(StrEnum):
+    """What went wrong in syncing the plugins, beyond any one plugin."""
+
+    NO_CLAUDE = "no-claude"
+    UNREADABLE_SETTINGS = "unreadable-settings"
+    UNDECLARED_MARKETPLACE = "undeclared-marketplace"
+    MARKETPLACE_NOT_ADDED = "marketplace-not-added"
+    MARKETPLACE_NOT_REFRESHED = "marketplace-not-refreshed"
+
+
+@dataclass(frozen=True)
+class PluginSyncProblem:
+    """
+    What went wrong beyond any one plugin, with the fields its kind uses.
+
+    *name* is the project whose settings could not be read, with the *error*, or the
+    marketplace concerned; *output* is what a failed `claude plugin marketplace`
+    printed.
+    """
+
+    kind: PluginSyncProblemKind
+    name: str = ""
+    output: str = ""
+    error: PluginError | None = None
 
 
 @dataclass(frozen=True)
@@ -55,14 +103,15 @@ class PluginSync:
     What syncing the plugins did, or would do in a dry run.
 
     Every project's plugin steps, the problems no single plugin has, and the
-    marketplaces added.
+    marketplaces added. *user_scoped* lists the plugins installed at user scope that
+    each project should install for itself: against the conventions, but breaking
+    nothing.
     """
 
     steps: list[PluginStep]
-    problems: list[str]
+    problems: list[PluginSyncProblem | PluginError]
     added: list[str] = field(default_factory=list[str])
-    warnings: list[str] = field(default_factory=list[str])
-    """What is set up against the conventions but breaks nothing, each a sentence."""
+    user_scoped: list[str] = field(default_factory=list[str])
 
 
 type Installs = dict[tuple[str, Path], str]
@@ -107,12 +156,7 @@ def sync_plugins(
         steps=steps if dry_run else _confirm(steps, projects, run=run),
         problems=[*unreadable, *marketplace_problems],
         added=added,
-        warnings=[
-            f"{plugin} is installed at user scope, so it loads in every session,"
-            " iglootools project or not; each project installs it for itself."
-            f" Remove it: claude plugin uninstall {plugin} --scope user"
-            for plugin in user_scoped(listing, PROJECT_PLUGINS)
-        ],
+        user_scoped=user_scoped(listing, PROJECT_PLUGINS),
     )
 
 
@@ -129,44 +173,46 @@ def _confirm(
     each project is asked in its own: a plugin installed but turned off there, as a
     personal `.claude/settings.local.json` can, is a problem of its step.
     """
-    names = {step.project for step in steps if not step.problem}
+    names = {step.project for step in steps if step.problem is None}
     listed = {
         name: _active_or_problem(path, run=run)
         for name, path in projects
         if name in names
     }
     return [
-        step if step.problem else _confirmed(step, listed[step.project])
+        step if step.problem is not None else _confirmed(step, listed[step.project])
         for step in steps
     ]
 
 
-def _active_or_problem(path: Path, *, run: Run) -> dict[str, tuple[str, bool]] | str:
+def _active_or_problem(
+    path: Path,
+    *,
+    run: Run,
+) -> dict[str, tuple[str, bool]] | PluginError:
     try:
         return active_in(path, run=run)
     except PluginError as error:
-        return error.detail
+        return error
 
 
 def _confirmed(
     step: PluginStep,
-    listed: dict[str, tuple[str, bool]] | str,
+    listed: dict[str, tuple[str, bool]] | PluginError,
 ) -> PluginStep:
-    if isinstance(listed, str):
+    if isinstance(listed, PluginError):
         return replace(step, problem=listed)
     match listed.get(step.plugin):
         case None:
             return replace(
                 step,
-                problem=f"claude plugin {step.action} succeeded, but Claude Code does "
-                "not list the plugin for the project",
+                problem=PluginStepProblem(PluginStepProblemKind.NOT_LISTED),
             )
         case (version, False):
             return replace(
                 step,
                 version=version,
-                problem="installed, but not enabled in the project: a "
-                ".claude/settings.local.json may turn it off",
+                problem=PluginStepProblem(PluginStepProblemKind.NOT_ENABLED),
             )
         case (version, True):
             return replace(step, version=version)
@@ -179,7 +225,7 @@ def _prepare_marketplaces(
     *,
     dry_run: bool,
     run: Run,
-) -> tuple[list[str], list[str]]:
+) -> tuple[list[str], list[PluginSyncProblem]]:
     """
     Add the *needed* marketplaces the machine lacks, refresh the others.
 
@@ -191,7 +237,7 @@ def _prepare_marketplaces(
     missing = [name for name in needed if name not in known]
     to_add = [name for name in missing if name in declared]
     undeclared = [
-        f"marketplace {name} is not known here, and no project declares where it is"
+        PluginSyncProblem(PluginSyncProblemKind.UNDECLARED_MARKETPLACE, name)
         for name in missing
         if name not in declared
     ]
@@ -199,10 +245,16 @@ def _prepare_marketplaces(
         return to_add, undeclared
     return to_add, [
         *undeclared,
-        *_marketplace_command(to_add, "add", declared, directory, run=run),
+        *_marketplace_command(
+            to_add,
+            PluginSyncProblemKind.MARKETPLACE_NOT_ADDED,
+            declared,
+            directory,
+            run=run,
+        ),
         *_marketplace_command(
             [name for name in needed if name in known],
-            "update",
+            PluginSyncProblemKind.MARKETPLACE_NOT_REFRESHED,
             {},
             directory,
             run=run,
@@ -254,17 +306,19 @@ def _declared_or_none(path: Path) -> dict[str, str] | None:
 
 def _marketplace_command(
     names: Sequence[str],
-    verb: str,
+    failure: PluginSyncProblemKind,
     sources: dict[str, str],
     directory: Path,
     *,
     run: Run,
-) -> list[str]:
+) -> list[PluginSyncProblem]:
     """
-    Run `claude plugin marketplace <verb>` for each of *names*; a problem per failure.
+    Add or refresh each of *names*; a problem of kind *failure* per failure.
 
-    *add* takes each one's declared source from *sources*; *update* takes its name.
+    Runs `claude plugin marketplace add` with each one's declared source from
+    *sources* for MARKETPLACE_NOT_ADDED, `update` with its name otherwise.
     """
+    verb = "add" if failure == PluginSyncProblemKind.MARKETPLACE_NOT_ADDED else "update"
     results = [
         (
             name,
@@ -275,9 +329,8 @@ def _marketplace_command(
         )
         for name in names
     ]
-    past = {"add": "added", "update": "refreshed"}.get(verb, verb)
     return [
-        f"marketplace {name} not {past}: {_reason(result.stderr, result.stdout)}"
+        PluginSyncProblem(failure, name, _output(result.stderr, result.stdout))
         for name, result in results
         if result.returncode != 0
     ]
@@ -285,20 +338,28 @@ def _marketplace_command(
 
 def _read_enabled(
     projects: Sequence[tuple[str, Path]],
-) -> tuple[dict[str, list[str]], list[str]]:
+) -> tuple[dict[str, list[str]], list[PluginSyncProblem]]:
     """Return each project's enabled plugins, and a problem for each unreadable file."""
     read = {name: _enabled_or_problem(path) for name, path in projects}
     return (
         {name: found for name, found in read.items() if isinstance(found, list)},
-        [f"{name}: {found}" for name, found in read.items() if isinstance(found, str)],
+        [
+            PluginSyncProblem(
+                PluginSyncProblemKind.UNREADABLE_SETTINGS,
+                name,
+                error=found,
+            )
+            for name, found in read.items()
+            if isinstance(found, PluginError)
+        ],
     )
 
 
-def _enabled_or_problem(path: Path) -> list[str] | str:
+def _enabled_or_problem(path: Path) -> list[str] | PluginError:
     try:
         return enabled_plugins(path)
     except PluginError as error:
-        return error.detail
+        return error
 
 
 def installed(directory: Path, *, run: Run = capture) -> Installs:
@@ -392,11 +453,17 @@ def _step(
             name,
             plugin,
             action,
-            problem=f"claude plugin {action} failed: "
-            f"{_reason(result.stderr, result.stdout)}",
+            problem=PluginStepProblem(
+                PluginStepProblemKind.COMMAND_FAILED,
+                _output(result.stderr, result.stdout),
+            ),
         )
     return PluginStep(name, plugin, action)
 
 
+def _output(stderr: str, stdout: str) -> str:
+    return (stderr or stdout).strip()
+
+
 def _reason(stderr: str, stdout: str) -> str:
-    return (stderr or stdout).strip() or "no reason given"
+    return _output(stderr, stdout) or "no reason given"

@@ -6,7 +6,14 @@ from pathlib import Path
 from iglootools.github.client import GitHub
 from iglootools.workspace import sync
 from iglootools.workspace.repositories import OrganizationRepository
-from iglootools.workspace.sync import KeptBranch
+from iglootools.workspace.sync import (
+    MISE_STEPS,
+    SyncProblem,
+    SyncProblemKind,
+    SyncStep,
+    SyncStepKind,
+    SyncWarningKind,
+)
 from tests.conftest import UnexpectedCallError, commit, git
 
 REPOSITORY = OrganizationRepository(
@@ -90,15 +97,41 @@ def _sync(
     )
 
 
+def _switched(from_branch: str) -> SyncStep:
+    return SyncStep(SyncStepKind.SWITCHED, branch="main", from_branch=from_branch)
+
+
+FAST_FORWARDED = SyncStep(SyncStepKind.FAST_FORWARDED, branch="main")
+INSTALLED = SyncStep(SyncStepKind.INSTALLED, commands=MISE_STEPS)
+
+
+def _pruned(result: sync.SyncResult) -> list[str]:
+    """Return what pruning did, as prune words it."""
+    return [
+        *(result.worktrees_pruned.done if result.worktrees_pruned else []),
+        *(line for pruned in result.branches_pruned for line in pruned.done),
+    ]
+
+
+def _prune_problems(result: sync.SyncResult) -> list[str]:
+    return [
+        *(result.worktrees_pruned.problems if result.worktrees_pruned else []),
+        *(line for pruned in result.branches_pruned for line in pruned.problems),
+    ]
+
+
+def _kept(result: sync.SyncResult) -> list[tuple[str, str, str]]:
+    return [(d.branch.name, d.branch.where, d.reason) for d in result.kept]
+
+
 def test_a_merged_branch_is_left_for_an_up_to_date_main_and_deleted(
     clone: Path,
 ) -> None:
     _merged_branch(clone, "feat/x")
     github = FakeGitHub(["feat/x"], {"feat/x": MERGED})
     result = _sync(clone, github)
-    assert result.done == [
-        "switched from feat/x to main",
-        "fast-forwarded main",
+    assert result.steps == [_switched("feat/x"), FAST_FORWARDED]
+    assert _pruned(result) == [
         "deleted feat/x on GitHub (#7 merged)",
         "deleted the local feat/x (#7 merged)",
     ]
@@ -114,9 +147,8 @@ def test_a_dry_run_says_the_same_and_changes_nothing(clone: Path) -> None:
     git(clone, "fetch", "-q", "origin")
     github = FakeGitHub(["feat/x"], {"feat/x": MERGED})
     result = _sync(clone, github, dry_run=True)
-    assert result.done == [
-        "would switch from feat/x to main",
-        "would fast-forward main",
+    assert result.steps == [_switched("feat/x"), FAST_FORWARDED]
+    assert _pruned(result) == [
         "would delete feat/x on GitHub (#7 merged)",
         "would delete the local feat/x (#7 merged)",
     ]
@@ -131,10 +163,10 @@ def test_uncommitted_changes_keep_the_checkout_where_it_is(clone: Path) -> None:
     result = _sync(clone, github)
     assert git(clone, "branch", "--show-current").strip() == "feat/x"
     assert result.problems == [
-        "has uncommitted changes on feat/x; left as it is",
-        "kept the local feat/x: it is checked out",
+        SyncProblem(SyncProblemKind.UNCOMMITTED_CHANGES, branch="feat/x"),
     ]
-    assert "fast-forwarded main" in result.done
+    assert _prune_problems(result) == ["kept the local feat/x: it is checked out"]
+    assert FAST_FORWARDED in result.steps
 
 
 def test_a_branch_with_an_open_pull_request_is_kept_and_reported(
@@ -145,8 +177,9 @@ def test_a_branch_with_an_open_pull_request_is_kept_and_reported(
     git(clone, "switch", "-q", "main")
     github = FakeGitHub([], {"feat/y": OPEN})
     result = _sync(clone, github)
-    assert result.kept == [KeptBranch("feat/y", "local", "#8 open")]
-    assert result.done == []
+    assert _kept(result) == [("feat/y", "local", "#8 open")]
+    assert result.steps == []
+    assert _pruned(result) == []
     assert result.problems == []
 
 
@@ -156,9 +189,10 @@ def test_a_merged_branch_with_local_commits_is_kept_locally(clone: Path) -> None
     git(clone, "switch", "-q", "main")
     github = FakeGitHub(["feat/x"], {"feat/x": MERGED})
     result = _sync(clone, github)
-    assert "deleted feat/x on GitHub (#7 merged)" in result.done
+    assert "deleted feat/x on GitHub (#7 merged)" in _pruned(result)
     assert any(
-        problem.startswith("kept the local feat/x: ") for problem in result.problems
+        problem.startswith("kept the local feat/x: ")
+        for problem in _prune_problems(result)
     )
     assert "feat/x" in git(clone, "branch")
 
@@ -175,13 +209,12 @@ def test_other_worktrees_are_listed_relative_to_the_checkout(clone: Path) -> Non
     git(clone, "worktree", "add", "-q", "-b", "agent", ".claude/worktrees/a")
     git(clone, "worktree", "lock", ".claude/worktrees/a")
     result = _sync(clone, FakeGitHub([], {}))
-    assert result.worktrees == [
-        (
-            ".claude/worktrees/a on agent (locked), kept: locked, so an agent may"
-            " still be using it"
-        ),
+    assert [(w.path, w.branch, w.locked) for w in result.worktrees] == [
+        (Path(".claude/worktrees/a"), "agent", True),
     ]
-    assert result.kept == [KeptBranch("agent", "local", "no pull request")]
+    assert result.worktrees[0].kept is not None
+    assert not result.worktrees[0].kept.remove
+    assert _kept(result) == [("agent", "local", "no pull request")]
 
 
 def test_an_agent_s_merged_worktree_and_branch_are_removed(clone: Path) -> None:
@@ -189,11 +222,13 @@ def test_an_agent_s_merged_worktree_and_branch_are_removed(clone: Path) -> None:
     path = ".claude/worktrees/agent-a1"
     git(clone, "worktree", "add", "-q", "-b", "worktree-agent-a1", path)
     result = _sync(clone, FakeGitHub([], {}))
-    assert result.done == [
+    assert result.steps == []
+    assert _pruned(result) == [
         f"removed the worktree {path} (nothing main lacks)",
         "deleted the local worktree-agent-a1 (Claude Code's, nothing main lacks)",
     ]
     assert result.problems == []
+    assert _prune_problems(result) == []
     assert result.worktrees == []
     assert "worktree-agent-a1" not in git(clone, "branch")
 
@@ -204,12 +239,12 @@ def test_an_agent_s_unmerged_worktree_and_branch_are_kept(clone: Path) -> None:
     git(clone, "worktree", "add", "-q", "-b", "worktree-agent-a1", path)
     commit(clone / path, "work")
     result = _sync(clone, FakeGitHub([], {}))
-    assert result.done == []
-    assert result.worktrees == [
-        f"{path} on worktree-agent-a1, kept: 1 commit(s) main lacks",
+    assert _pruned(result) == []
+    assert [(w.path, w.branch, w.locked) for w in result.worktrees] == [
+        (Path(path), "worktree-agent-a1", False),
     ]
-    assert result.kept == [
-        KeptBranch("worktree-agent-a1", "local", "1 commit(s) main lacks"),
+    assert _kept(result) == [
+        ("worktree-agent-a1", "local", "1 commit(s) main lacks"),
     ]
 
 
@@ -218,9 +253,11 @@ def test_a_clean_checkout_on_unmerged_work_stays_with_a_warning(clone: Path) -> 
     commit(clone, "y")
     result = _sync(clone, FakeGitHub([], {"feat/y": OPEN}))
     assert git(clone, "branch", "--show-current").strip() == "feat/y"
-    assert result.warnings == [
-        "left on feat/y (#8 open), which has not merged; --force switches it to main",
+    assert [(w.kind, w.branch, w.base) for w in result.warnings] == [
+        (SyncWarningKind.LEFT_UNMERGED, "feat/y", "main"),
     ]
+    assert result.warnings[0].decision is not None
+    assert result.warnings[0].decision.reason == "#8 open"
     assert result.problems == []
 
 
@@ -229,8 +266,8 @@ def test_force_switches_a_clean_checkout_off_unmerged_work(clone: Path) -> None:
     commit(clone, "y")
     result = _sync(clone, FakeGitHub([], {"feat/y": OPEN}), force=True)
     assert git(clone, "branch", "--show-current").strip() == "main"
-    assert result.done[0] == "switched from feat/y to main"
-    assert result.kept == [KeptBranch("feat/y", "local", "#8 open")]
+    assert result.steps[0] == _switched("feat/y")
+    assert _kept(result) == [("feat/y", "local", "#8 open")]
 
 
 def test_pruning_deletes_a_merged_branch_and_leaves_main_where_it_is(
@@ -246,8 +283,8 @@ def test_pruning_deletes_a_merged_branch_and_leaves_main_where_it_is(
         GitHub("t", transport=github),
         dry_run=False,
     )
-    assert result.done == [
-        "switched from feat/x to main",
+    assert result.steps == [_switched("feat/x")]
+    assert _pruned(result) == [
         "deleted feat/x on GitHub (#7 merged)",
         "deleted the local feat/x (#7 merged)",
     ]
@@ -308,12 +345,18 @@ def test_a_failed_install_stops_before_deps_as_a_problem(tmp_path: Path) -> None
     mise = FakeMise(failing=("mise", "install"))
     result = sync.install_tools(tmp_path, dry_run=False, run=mise)
     assert mise.ran == [("mise", "install")]
-    assert result.problems == [f"mise install failed: mise ERROR {tmp_path.name}: boom"]
+    assert result.problems == [
+        SyncProblem(
+            SyncProblemKind.INSTALL_FAILED,
+            command=("mise", "install"),
+            output=f"mise ERROR {tmp_path.name}: boom",
+        ),
+    ]
 
 
 def test_a_checkout_without_mise_toml_installs_nothing(tmp_path: Path) -> None:
     mise = FakeMise()
-    assert sync.install_tools(tmp_path, dry_run=False, run=mise).done == []
+    assert sync.install_tools(tmp_path, dry_run=False, run=mise).steps == []
     assert mise.ran == []
 
 
@@ -321,7 +364,7 @@ def test_a_dry_run_says_it_would_install(tmp_path: Path) -> None:
     (tmp_path / "mise.toml").write_text("[tools]\n", encoding="utf-8")
     mise = FakeMise()
     result = sync.install_tools(tmp_path, dry_run=True, run=mise)
-    assert result.done == ["would run mise install and mise deps install"]
+    assert result.steps == [INSTALLED]
     assert mise.ran == []
 
 
@@ -337,5 +380,5 @@ def test_sync_installs_after_bringing_the_checkout_in_line(clone: Path) -> None:
         install=True,
         tools=mise,
     )
-    assert result.done[-1] == "ran mise install and mise deps install"
+    assert result.steps[-1] == INSTALLED
     assert mise.ran == [("mise", "install"), ("mise", "deps", "install")]

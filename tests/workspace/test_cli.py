@@ -4,11 +4,20 @@ import pytest
 from typer.testing import CliRunner
 
 from iglootools.cli import app
+from iglootools.github.client import GitHubError, GitHubErrorKind
 from iglootools.workspace import cli as workspace_cli
 from iglootools.workspace.clone import CloneAction, CloneResult
 from iglootools.workspace.plugins import PluginSync
 from iglootools.workspace.status import RepositoryStatus
-from iglootools.workspace.sync import SyncResult
+from iglootools.workspace.sync import (
+    SyncProblem,
+    SyncProblemKind,
+    SyncResult,
+    SyncStep,
+    SyncStepKind,
+    SyncWarning,
+    SyncWarningKind,
+)
 from iglootools.workspace.toolchain import SetupResult
 
 runner = CliRunner()
@@ -33,7 +42,11 @@ class TestPrintStatus:
             RepositoryStatus("dirty", cloned=True, branch="main", changes=2),
             RepositoryStatus("detached", cloned=True),
             RepositoryStatus("absent", cloned=False),
-            RepositoryStatus("broken", cloned=True, problem="GitHub said no"),
+            RepositoryStatus(
+                "broken",
+                cloned=True,
+                problem=GitHubError(GitHubErrorKind.REQUEST_FAILED, "GitHub said no"),
+            ),
         ]
 
         workspace_cli.print_status(rows, table)
@@ -45,6 +58,11 @@ class TestPrintStatus:
         assert capsys.readouterr().err == "✗ broken: GitHub said no\n"
 
 
+DIRTY = SyncWarning(SyncWarningKind.UNCOMMITTED_ON_MERGED, "feat/x")
+DIVERGED = SyncProblem(SyncProblemKind.DIVERGED, branch="main")
+FAST_FORWARDED = SyncStep(SyncStepKind.FAST_FORWARDED, branch="main")
+
+
 class TestPrintSync:
     def test_a_block_is_marked_by_the_worst_its_repository_had(
         self,
@@ -52,8 +70,8 @@ class TestPrintSync:
     ) -> None:
         synced = [
             SyncResult("quiet"),
-            SyncResult("warned", warnings=["left on feat/x"]),
-            SyncResult("broken", problems=["cannot fast-forward"]),
+            SyncResult("warned", warnings=[DIRTY]),
+            SyncResult("broken", problems=[DIVERGED]),
         ]
 
         ok = workspace_cli.print_sync(
@@ -73,16 +91,19 @@ class TestPrintSync:
             "✗ broken:",
             "3 synced, 0 with branches kept, 1 warning(s), 1 problem(s).",
         ]
-        assert err.splitlines() == ["  ⚠ left on feat/x", "  ✗ cannot fast-forward"]
+        assert err.splitlines() == [
+            "  ⚠ has uncommitted changes on feat/x, which merged; kept",
+            "  ✗ main has commits origin/main lacks; left as it is",
+        ]
 
     def test_by_default_only_warnings_and_problems_follow_a_repository(
         self,
         capsys: pytest.CaptureFixture[str],
     ) -> None:
         synced = [
-            SyncResult("pruned", done=["deleted feat/old"]),
-            SyncResult("warned", done=["fast-forwarded main"], warnings=["dirty"]),
-            SyncResult("broken", problems=["cannot fast-forward"]),
+            SyncResult("pruned", steps=[FAST_FORWARDED]),
+            SyncResult("warned", steps=[FAST_FORWARDED], warnings=[DIRTY]),
+            SyncResult("broken", problems=[DIVERGED]),
         ]
 
         ok = workspace_cli.print_sync(
@@ -105,7 +126,10 @@ class TestPrintSync:
                 "Pass --verbose to list what was done."
             ),
         ]
-        assert err.splitlines() == ["  ⚠ dirty", "  ✗ cannot fast-forward"]
+        assert err.splitlines() == [
+            "  ⚠ has uncommitted changes on feat/x, which merged; kept",
+            "  ✗ main has commits origin/main lacks; left as it is",
+        ]
 
     def test_by_default_nothing_done_needs_no_verbose_hint(
         self,
