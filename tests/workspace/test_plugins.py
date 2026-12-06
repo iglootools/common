@@ -244,3 +244,27 @@ def test_a_project_plugin_installed_at_user_scope_is_found() -> None:
     ]
     assert user_scoped(listing, PROJECT_PLUGINS) == [PYRIGHT]
     assert user_scoped(listing[1:], PROJECT_PLUGINS) == []
+
+
+def test_the_plan_adds_what_is_declared_and_updates_what_is_installed() -> None:
+    planned = plugins.plan_plugins(
+        plugins.PluginFacts(
+            projects=["nbkp"],
+            enabled={"nbkp": [IGLOOTOOLS, PYRIGHT, "x@elsewhere"]},
+            installed={"nbkp": {PYRIGHT}},
+            unreadable=[],
+            known={"claude-plugins-official"},
+            declared={"iglootools-plugins": "iglootools/common"},
+            user_scoped=[],
+        ),
+    )
+    assert planned.to_add == {"iglootools-plugins": "iglootools/common"}
+    assert planned.to_refresh == ["claude-plugins-official"]
+    assert [(step.plugin, step.action) for step in planned.steps] == [
+        (IGLOOTOOLS, PluginAction.INSTALL),
+        (PYRIGHT, PluginAction.UPDATE),
+        ("x@elsewhere", PluginAction.INSTALL),
+    ]
+    assert planned.problems == [
+        PluginSyncProblem(PluginSyncProblemKind.UNDECLARED_MARKETPLACE, "elsewhere"),
+    ]
