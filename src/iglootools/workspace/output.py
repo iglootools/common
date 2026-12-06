@@ -11,6 +11,14 @@ from iglootools.common.plugin import PluginError
 from iglootools.github import prune
 from iglootools.github.client import GitHubError
 from iglootools.github.local import GitStepError
+from iglootools.github.output import (
+    format_decision_reason,
+    format_pruned_done,
+    format_pruned_problems,
+    format_worktree_prune_done,
+    format_worktree_prune_problems,
+    format_worktree_reason,
+)
 from iglootools.workspace.clone import CloneFailure, CloneFailureKind
 from iglootools.workspace.plugins import (
     PluginStep,
@@ -97,7 +105,11 @@ def format_sync_warning(warning: SyncWarning) -> str:
     """Return what sync left alone on purpose, and how to have it act."""
     match warning.kind:
         case SyncWarningKind.LEFT_UNMERGED:
-            why = warning.decision.reason if warning.decision else "no branch"
+            why = (
+                format_decision_reason(warning.decision)
+                if warning.decision
+                else "no branch"
+            )
             return (
                 f"left on {warning.branch or DETACHED} ({why}), which has not merged; "
                 f"--force switches it to {warning.base}"
@@ -136,13 +148,14 @@ def _format_sync_problem(problem: SyncProblem) -> str:
 
 def format_kept_branch(decision: prune.Decision) -> str:
     """Return a branch sync kept, where it is, and why."""
-    return f"kept {decision.branch.name} ({decision.branch.where}): {decision.reason}"
+    reason = format_decision_reason(decision)
+    return f"kept {decision.branch.name} ({decision.branch.where}): {reason}"
 
 
 def format_other_worktree(found: OtherWorktree) -> str:
     """Return another worktree of the checkout's repository, and why it was kept."""
     locked = " (locked)" if found.locked else ""
-    kept = f", kept: {found.kept.reason}" if found.kept else ""
+    kept = f", kept: {format_worktree_reason(found.kept)}" if found.kept else ""
     return f"worktree {found.path} on {found.branch or DETACHED}{locked}{kept}"
 
 
@@ -160,8 +173,16 @@ def format_sync_done(result: SyncResult, *, dry_run: bool) -> list[str]:
             for step in result.steps
             if step.kind != SyncStepKind.INSTALLED
         ),
-        *(result.worktrees_pruned.done if result.worktrees_pruned else []),
-        *(line for pruned in result.branches_pruned for line in pruned.done),
+        *(
+            format_worktree_prune_done(result.worktrees_pruned, dry_run=dry_run)
+            if result.worktrees_pruned
+            else []
+        ),
+        *(
+            line
+            for pruned in result.branches_pruned
+            for line in format_pruned_done(pruned, dry_run=dry_run)
+        ),
         *(format_sync_step(step, dry_run=dry_run) for step in installs),
     ]
 
@@ -170,8 +191,16 @@ def format_sync_problems(result: SyncResult) -> list[str]:
     """Return every problem of a checkout's sync, its pruning's included."""
     return [
         *(format_sync_failure(failure) for failure in result.problems),
-        *(result.worktrees_pruned.problems if result.worktrees_pruned else []),
-        *(line for pruned in result.branches_pruned for line in pruned.problems),
+        *(
+            format_worktree_prune_problems(result.worktrees_pruned)
+            if result.worktrees_pruned
+            else []
+        ),
+        *(
+            line
+            for pruned in result.branches_pruned
+            for line in format_pruned_problems(pruned)
+        ),
     ]
 
 

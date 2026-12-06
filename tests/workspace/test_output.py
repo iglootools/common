@@ -17,6 +17,18 @@ from iglootools.workspace.sync import (
 )
 
 
+def _merged(name: str) -> prune.Decision:
+    branch = prune.Branch(
+        name,
+        on_remote=True,
+        local=False,
+        protected=False,
+        pull=prune.PullState.MERGED,
+        pull_number=7,
+    )
+    return prune.decide(branch, "main")
+
+
 class TestFormatSyncDone:
     def test_the_install_comes_after_the_pruning_as_it_runs_last(self) -> None:
         result = SyncResult(
@@ -25,11 +37,11 @@ class TestFormatSyncDone:
                 SyncStep(SyncStepKind.SWITCHED, branch="main", from_branch=""),
                 SyncStep(SyncStepKind.INSTALLED, commands=MISE_STEPS),
             ],
-            branches_pruned=[prune.Pruned(["deleted feat/x"], [])],
+            branches_pruned=[prune.Pruned(_merged("feat/x"), remote=True, local=False)],
         )
         assert output.format_sync_done(result, dry_run=False) == [
             "switched from a detached HEAD to main",
-            "deleted feat/x",
+            "deleted feat/x on GitHub (#7 merged)",
             "ran mise install and mise deps install",
         ]
 

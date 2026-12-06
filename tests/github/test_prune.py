@@ -6,7 +6,14 @@ import pytest
 
 from iglootools.github import prune
 from iglootools.github.client import GitHub, Repository
-from iglootools.github.prune import AgentWorktree, Branch, PullState
+from iglootools.github.prune import (
+    AgentWorktree,
+    Branch,
+    DecisionReason,
+    PullState,
+    WorktreeDecision,
+    WorktreeReason,
+)
 from tests.conftest import UnexpectedCallError, commit, git
 
 REPO = Repository("iglootools", "nbkp")
@@ -33,29 +40,34 @@ def _branch(
 @pytest.mark.parametrize(
     ("branch", "delete", "reason"),
     [
-        (_branch("feat/x", PullState.MERGED), True, "#3 merged"),
+        (_branch("feat/x", PullState.MERGED), True, DecisionReason.MERGED),
         (
             _branch("renovate/all", PullState.MERGED, ahead=2),
             False,
-            "2 commit(s) pushed after #3 merged",
+            DecisionReason.PUSHED_AFTER_MERGE,
         ),
-        (_branch("renovate/all", PullState.OPEN), False, "#3 open"),
-        (_branch("fix/y", PullState.CLOSED), False, "#3 closed without merging"),
-        (_branch("gh-pages"), False, "no pull request"),
-        (_branch("release", PullState.MERGED, protected=True), False, "protected"),
-        (_branch("main", PullState.MERGED), False, "default branch"),
+        (_branch("renovate/all", PullState.OPEN), False, DecisionReason.OPEN),
+        (_branch("fix/y", PullState.CLOSED), False, DecisionReason.CLOSED),
+        (_branch("gh-pages"), False, DecisionReason.NO_PULL),
+        (
+            _branch("release", PullState.MERGED, protected=True),
+            False,
+            DecisionReason.PROTECTED,
+        ),
+        (_branch("main", PullState.MERGED), False, DecisionReason.DEFAULT_BRANCH),
     ],
 )
 def test_only_a_branch_whose_latest_pull_request_merged_is_deleted(
     branch: Branch,
     *,
     delete: bool,
-    reason: str,
+    reason: DecisionReason,
 ) -> None:
     assert prune.decide(branch, "main") == prune.Decision(
         branch,
         delete=delete,
         reason=reason,
+        default_branch="main",
     )
 
 
@@ -73,22 +85,27 @@ def _local(name: str, *, local_ahead: int = 0) -> Branch:
 @pytest.mark.parametrize(
     ("branch", "delete", "reason"),
     [
-        (_local("worktree-agent-a1"), True, "Claude Code's, nothing main lacks"),
-        (_local("worktree-agent-a1", local_ahead=2), False, "2 commit(s) main lacks"),
-        (_local("feat/x"), False, "no pull request"),
-        (_branch("worktree-agent-a1"), False, "no pull request"),
+        (_local("worktree-agent-a1"), True, DecisionReason.MERGED_AGENT_WORK),
+        (
+            _local("worktree-agent-a1", local_ahead=2),
+            False,
+            DecisionReason.UNMERGED_AGENT_WORK,
+        ),
+        (_local("feat/x"), False, DecisionReason.NO_PULL),
+        (_branch("worktree-agent-a1"), False, DecisionReason.NO_PULL),
     ],
 )
 def test_a_claude_code_branch_is_deleted_only_when_local_and_all_merged(
     branch: Branch,
     *,
     delete: bool,
-    reason: str,
+    reason: DecisionReason,
 ) -> None:
     assert prune.decide(branch, "main") == prune.Decision(
         branch,
         delete=delete,
         reason=reason,
+        default_branch="main",
     )
 
 
@@ -110,26 +127,23 @@ def _worktree(
 @pytest.mark.parametrize(
     ("worktree", "remove", "reason"),
     [
-        (_worktree(), True, "nothing main lacks"),
-        (_worktree(ahead=3), False, "3 commit(s) main lacks"),
-        (_worktree(changed=True), False, "uncommitted changes"),
-        (
-            _worktree(locked=True),
-            False,
-            "locked, so an agent may still be using it",
-        ),
+        (_worktree(), True, WorktreeReason.MERGED),
+        (_worktree(ahead=3), False, WorktreeReason.UNMERGED),
+        (_worktree(changed=True), False, WorktreeReason.UNCOMMITTED),
+        (_worktree(locked=True), False, WorktreeReason.LOCKED),
     ],
 )
 def test_an_agent_worktree_is_removed_only_when_idle_clean_and_merged(
     worktree: AgentWorktree,
     *,
     remove: bool,
-    reason: str,
+    reason: WorktreeReason,
 ) -> None:
-    assert prune.decide_worktree(worktree, "main") == prune.WorktreeDecision(
+    assert prune.decide_worktree(worktree, "main") == WorktreeDecision(
         worktree,
         remove=remove,
         reason=reason,
+        default_branch="main",
     )
 
 
@@ -156,20 +170,18 @@ class TestPruneWorktrees:
         git(clone, "worktree", "lock", str(locked))
         git(clone, "worktree", "add", "-q", "-b", "elsewhere", str(clone.parent / "x"))
         pruned = prune.prune_worktrees(clone, "main", dry_run=False)
-        assert pruned.done == [
-            "removed the worktree .claude/worktrees/agent-merged (nothing main lacks)",
+        assert [str(decision.worktree.path) for decision in pruned.removed] == [
+            ".claude/worktrees/agent-merged",
         ]
-        assert pruned.problems == []
+        assert pruned.failures == []
         assert {
             str(decision.worktree.path): decision.reason
             for decision in pruned.decisions
             if not decision.remove
         } == {
-            ".claude/worktrees/agent-ahead": "1 commit(s) main lacks",
-            ".claude/worktrees/agent-changed": "uncommitted changes",
-            ".claude/worktrees/agent-locked": (
-                "locked, so an agent may still be using it"
-            ),
+            ".claude/worktrees/agent-ahead": WorktreeReason.UNMERGED,
+            ".claude/worktrees/agent-changed": WorktreeReason.UNCOMMITTED,
+            ".claude/worktrees/agent-locked": WorktreeReason.LOCKED,
         }
         assert not (clone / ".claude" / "worktrees" / "agent-merged").exists()
         assert (clone.parent / "x").is_dir()
@@ -180,11 +192,8 @@ class TestPruneWorktrees:
     ) -> None:
         path = _agent(clone, "agent-merged")
         pruned = prune.prune_worktrees(clone, "main", dry_run=True)
-        assert pruned.done == [
-            (
-                "would remove the worktree .claude/worktrees/agent-merged"
-                " (nothing main lacks)"
-            ),
+        assert [str(decision.worktree.path) for decision in pruned.removed] == [
+            ".claude/worktrees/agent-merged",
         ]
         assert path.is_dir()
 
