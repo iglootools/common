@@ -75,8 +75,8 @@ Every task, with its description from `mise.toml`. Regenerate the table with
 | `mise run lint-lock-mise` | Check that mise.lock is up to date with mise.toml (fix with `mise run lock-mise`) |
 | `mise run lint-lock-uv` | Check that uv.lock is up to date with pyproject.toml (fix with `mise run lock-uv`) |
 | `mise run lint-markdown` | Lint the Markdown with rumdl (fix with `mise run fmt-rumdl`) |
-| `mise run lint-mise-tasks` | Check that the iglootools tasks in mise.toml is current (fix with `mise run mise-tasks`) |
-| `mise run lint-project-hooks` | Check that the hooks in .claude/settings.json is current (fix with `mise run project-hooks`) |
+| `mise run lint-mise-tasks` | Check that regenerating the iglootools tasks in mise.toml changes nothing (fix with `mise run mise-tasks`) |
+| `mise run lint-project-hooks` | Check that regenerating the hooks in .claude/settings.json changes nothing (fix with `mise run project-hooks`) |
 | `mise run lint-python` | Check the Python for what the coding guidelines ask and ruff cannot |
 | `mise run lint-renovate` | Run lint-renovate-config, lint-renovate-presets |
 | `mise run lint-renovate-config` | Validate renovate.json with Renovate's validator, strictly |
@@ -84,10 +84,10 @@ Every task, with its description from `mise.toml`. Regenerate the table with
 | `mise run lint-ruff` | Lint the Python with ruff |
 | `mise run lint-setup` | Check the project's files against the project-setup guidelines |
 | `mise run lint-shell` | Lint the tracked shell scripts with shellcheck |
-| `mise run lint-taskdocs` | Check that the task reference in docs/building-and-testing.md is current (fix with `mise run taskdocs`) |
-| `mise run lint-toc` | Check that the tables of contents in the Markdown is current (fix with `mise run toc`) |
+| `mise run lint-taskdocs` | Check that regenerating the task reference in docs/building-and-testing.md changes nothing (fix with `mise run taskdocs`) |
+| `mise run lint-toc` | Check that regenerating the tables of contents in the Markdown changes nothing (fix with `mise run toc`) |
 | `mise run lint-types` | Type-check the Python with pyright |
-| `mise run lint-usage-table` | Check that the command table in guidelines/iglootools-usage.md is current (fix with `mise run usage-table`) |
+| `mise run lint-usage-table` | Check that regenerating the command table in guidelines/iglootools-usage.md changes nothing (fix with `mise run usage-table`) |
 | `mise run lock` | Regenerate every lock file |
 | `mise run lock-mise` | Regenerate mise.lock from mise.toml |
 | `mise run lock-uv` | Regenerate uv.lock from pyproject.toml |
