@@ -21,6 +21,7 @@ it is in [installation.md](installation.md), and running the audits in
   - [Why adopting renames commands](#why-adopting-renames-commands)
 - [Adopting a release everywhere](#adopting-a-release-everywhere)
 - [The workspace commands](#the-workspace-commands)
+  - [Give repo and workspace the same subcommands](#give-repo-and-workspace-the-same-subcommands)
   - [Why sync leaves some checkouts where they are](#why-sync-leaves-some-checkouts-where-they-are)
   - [Why sync installs plugins, not only updates them](#why-sync-installs-plugins-not-only-updates-them)
   - [Why the workspace is set up as a project](#why-the-workspace-is-set-up-as-a-project)
@@ -357,9 +358,27 @@ not a silent refetch. A checkout whose origin is another repository, or a
 directory there that is not a checkout, is reported and left alone. Each command
 runs the repositories at once and reports every one's problems, failing if any
 had one. `iglootools repo` runs the same core on the repository checked out at
-`--root` alone, with the same options and output: `repo sync`, `status`,
-`renovate`, `run` and `adopt-common` are the one-repository forms of the
-workspace commands.
+`--root` alone, with the same options and output.
+
+### Give repo and workspace the same subcommands
+
+Every `workspace` subcommand has a `repo` form, and every `repo` subcommand a
+`workspace` one, under the same name. A command that makes sense at one scope
+only goes in `ONE_SCOPE_ONLY` in
+[tests/test_command_scopes.py](../tests/test_command_scopes.py), with the
+reason the other scope has no use for it. That test fails on a command in one
+group alone that the list leaves out, and on an entry that no longer names
+such a command.
+
+**Why:** what someone runs on one checkout is what they then want on all of
+them, and the reverse. A command added to one group alone leaves the other
+without it until someone notices. The test makes adding a command to one group
+a choice, with its reason written down, not something nobody noticed.
+
+- **Both forms share one core**, as `sync` shares `workspace/sync.py`. The
+  `workspace` form runs it in each checkout at once, and the `repo` form runs it
+  in `--root`. Their options and output match, so neither needs explaining
+  apart.
 
 ### Why sync leaves some checkouts where they are
 
