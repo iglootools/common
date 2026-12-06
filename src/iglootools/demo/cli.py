@@ -22,7 +22,7 @@ def _describe(error: uploads.DemoError, settings: DemoSettings) -> str:
                 f"{error.command[0]} not found. Install it, usually through mise.toml."
             )
         case uploads.DemoErrorKind.COMMAND_FAILED:
-            return f"{command} failed:\n{error.detail}"
+            return f"{command} failed:\n{error.stderr}"
         case uploads.DemoErrorKind.NO_SUCCESSFUL_RUN:
             return (
                 f"No successful run of {settings.workflow} found. Trigger one with "
@@ -32,11 +32,11 @@ def _describe(error: uploads.DemoError, settings: DemoSettings) -> str:
         case uploads.DemoErrorKind.NO_CAST_IN_ARTIFACT:
             return (
                 f"No {settings.cast} in the {settings.artifact} artifact of run "
-                f"{error.detail}."
+                f"{error.run_id}."
             )
         case uploads.DemoErrorKind.UPLOAD_FAILED:
             return (
-                f"asciinema upload failed:\n{error.detail}\n"
+                f"asciinema upload failed:\n{error.stderr}\n"
                 "If it timed out, check that this machine can reach asciinema.org: "
                 "GitHub-hosted runners cannot, which is why this command exists."
             )

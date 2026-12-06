@@ -22,6 +22,7 @@ from rich.progress import (
 from rich.text import Text
 
 from iglootools.preflight import requirements
+from iglootools.preflight.output import format_status
 from iglootools.project import (
     Project,
     ProjectError,
@@ -336,7 +337,7 @@ def ensure(ctx: typer.Context, needed: Sequence[requirements.Requirement]) -> No
     ]
     for result in missing:
         warn(
-            f"Missing {result.requirement.name} ({result.detail}): it "
+            f"Missing {result.requirement.name} ({format_status(result)}): it "
             f"{result.requirement.purpose}. Fix: {result.requirement.fix}.",
         )
     if missing:

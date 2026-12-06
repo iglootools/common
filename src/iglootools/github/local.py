@@ -20,15 +20,17 @@ class LeaveAction(StrEnum):
 @dataclass(frozen=True)
 class LocalCleanup:
     """
-    What tidying the checkout did, and git's message for what it could not do.
+    What tidying the checkout did, and git's own message for what it could not do.
 
-    *base_checkout* is the other worktree that has the base checked out, set when the
-    checkout was detached at origin's base because of it.
+    *stderr* is what git printed when it refused to leave the branch (*left* is
+    FAILED) or to delete it (*deleted* is False); empty otherwise. *base_checkout* is
+    the other worktree that has the base checked out, set when the checkout was
+    detached at origin's base because of it.
     """
 
     left: LeaveAction
     deleted: bool
-    problem: str = ""
+    stderr: str = ""
     base_checkout: Path | None = None
 
 
@@ -74,7 +76,7 @@ def clean_local(
 
     When another worktree has *base* checked out, the checkout is detached at origin's
     *base* instead, and that worktree is left for the caller to fast-forward. Never
-    raises: what git refused is the result's *problem*.
+    raises: what git refused is the result's *stderr*.
 
     `git branch -d`, not `-D`: git refuses to delete a branch whose commits the updated
     base does not contain, which catches a local commit that never reached the pull
@@ -86,20 +88,20 @@ def clean_local(
         return LocalCleanup(
             left=LeaveAction.FAILED,
             deleted=False,
-            problem=error.output,
+            stderr=error.output,
         )
     exists = run(["git", "show-ref", "-q", "--verify", f"refs/heads/{branch}"], root)
     deleted = False
-    problem = ""
+    stderr = ""
     if exists.returncode == 0:
         result = run(["git", "branch", "-q", "-d", branch], root)
         deleted = result.returncode == 0
-        problem = "" if deleted else result.stderr.strip()
+        stderr = "" if deleted else result.stderr.strip()
     run(["git", "fetch", "-q", "--prune"], root)
     return LocalCleanup(
         left=left,
         deleted=deleted,
-        problem=problem,
+        stderr=stderr,
         base_checkout=base_checkout,
     )
 

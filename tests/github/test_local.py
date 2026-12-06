@@ -77,7 +77,7 @@ def test_a_branch_with_unmerged_commits_is_kept_and_reported(tmp_path: Path) -> 
         run=FakeGit(current="main", delete_status=1),
     )
     assert not cleanup.deleted
-    assert "not fully merged" in cleanup.problem
+    assert "not fully merged" in cleanup.stderr
 
 
 def test_a_branch_never_checked_out_needs_nothing(tmp_path: Path) -> None:
@@ -192,7 +192,7 @@ class TestCleanLocalInAWorktree:
         cleanup = local.clean_local(path, "docs/x", "main")
         assert cleanup.left == local.LeaveAction.DETACHED
         assert cleanup.deleted
-        assert cleanup.problem == ""
+        assert cleanup.stderr == ""
         assert cleanup.base_checkout is not None
         assert cleanup.base_checkout.resolve() == clone.resolve()
         assert git(path, "rev-parse", "HEAD") == git(path, "rev-parse", "origin/main")
@@ -208,4 +208,4 @@ class TestCleanLocalInAWorktree:
         cleanup = local.clean_local(path, "docs/x", "main")
         assert cleanup.left == local.LeaveAction.DETACHED
         assert not cleanup.deleted
-        assert "not fully merged" in cleanup.problem
+        assert "not fully merged" in cleanup.stderr

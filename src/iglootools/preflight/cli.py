@@ -7,6 +7,7 @@ import typer
 
 from iglootools.cliwiring import invocation, say
 from iglootools.preflight import requirements
+from iglootools.preflight.output import format_status
 
 
 def preflight(
@@ -41,7 +42,7 @@ def preflight(
         mark = "✓" if result.ok else "✗"
         needed = ", ".join(requirements.needed_by(result.requirement))
         say(
-            f"{mark} {result.requirement.name:<13} {result.detail}"
+            f"{mark} {result.requirement.name:<13} {format_status(result)}"
             f" — {result.requirement.purpose} (iglootools {needed})",
         )
         if not result.ok:

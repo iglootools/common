@@ -13,6 +13,7 @@ from iglootools.preflight.requirements import (
     MISE,
     MISE_TOOLS,
     Result,
+    Status,
 )
 
 
@@ -39,8 +40,8 @@ def test_programs_are_found_on_path(tmp_path: Path) -> None:
         which=_which("git"),
     )
     assert results == [
-        Result(GIT, ok=True, detail="/usr/bin/git"),
-        Result(CLAUDE, ok=False, detail="not on PATH"),
+        Result(GIT, Status.FOUND, path="/usr/bin/git"),
+        Result(CLAUDE, Status.NOT_ON_PATH),
     ]
 
 
@@ -51,35 +52,35 @@ def test_programs_are_found_on_path(tmp_path: Path) -> None:
             {"GH_TOKEN": "t"},
             _which(),
             _gh(""),
-            Result(GITHUB_TOKEN, ok=True, detail="from GH_TOKEN"),
+            Result(GITHUB_TOKEN, Status.TOKEN_FROM_VARIABLE, variable="GH_TOKEN"),
         ),
         (
             {"GITHUB_TOKEN": "t"},
             _which(),
             _gh(""),
-            Result(GITHUB_TOKEN, ok=True, detail="from GITHUB_TOKEN"),
+            Result(
+                GITHUB_TOKEN,
+                Status.TOKEN_FROM_VARIABLE,
+                variable="GITHUB_TOKEN",
+            ),
         ),
         (
             {},
             _which("gh"),
             _gh("gho_x\n"),
-            Result(GITHUB_TOKEN, ok=True, detail="from gh"),
+            Result(GITHUB_TOKEN, Status.TOKEN_FROM_GH),
         ),
         (
             {},
             _which("gh"),
             _gh("", returncode=1),
-            Result(GITHUB_TOKEN, ok=False, detail="gh is not logged in"),
+            Result(GITHUB_TOKEN, Status.GH_NOT_LOGGED_IN),
         ),
         (
             {},
             _which(),
             _gh(""),
-            Result(
-                GITHUB_TOKEN,
-                ok=False,
-                detail="no GH_TOKEN or GITHUB_TOKEN, and no gh",
-            ),
+            Result(GITHUB_TOKEN, Status.NO_TOKEN_NOR_GH),
         ),
     ],
 )
@@ -160,7 +161,7 @@ def test_a_missing_mise_tool_is_named(tmp_path: Path) -> None:
         environ={},
         which=_which("mise"),
         run=_mise(listed),
-    ) == [Result(MISE_TOOLS, ok=False, detail="missing rumdl@0.2.0")]
+    ) == [Result(MISE_TOOLS, Status.TOOLS_MISSING, items=("rumdl@0.2.0",))]
 
 
 def test_stale_dependencies_say_what_changed(tmp_path: Path) -> None:
@@ -171,7 +172,13 @@ def test_stale_dependencies_say_what_changed(tmp_path: Path) -> None:
         environ={},
         which=_which("mise"),
         run=_mise(dry_run),
-    ) == [Result(DEPENDENCIES, ok=False, detail="stale: uv (uv.lock changed)")]
+    ) == [
+        Result(
+            DEPENDENCIES,
+            Status.DEPENDENCIES_STALE,
+            items=("uv (uv.lock changed)",),
+        ),
+    ]
 
 
 def test_installed_dependencies_are_up_to_date(tmp_path: Path) -> None:
@@ -181,4 +188,9 @@ def test_installed_dependencies_are_up_to_date(tmp_path: Path) -> None:
         environ={},
         which=_which("mise"),
         run=_mise(""),
-    ) == [Result(DEPENDENCIES, ok=True, detail="up to date")]
+    ) == [Result(DEPENDENCIES, Status.DEPENDENCIES_UP_TO_DATE)]
+
+
+def test_a_met_status_is_ok_and_a_missing_one_is_not() -> None:
+    assert Result(GIT, Status.FOUND, path="/usr/bin/git").ok
+    assert not Result(GIT, Status.NOT_ON_PATH).ok
