@@ -120,7 +120,7 @@ def _invoke(root: Path, output: Path, *args: str) -> tuple[int, str, str]:
         [
             "--root",
             str(root),
-            "github",
+            "github-workflows",
             "checkout-release",
             "--github-output",
             str(output),

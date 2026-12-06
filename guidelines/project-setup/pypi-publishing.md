@@ -90,9 +90,10 @@ one deciding it per release.
   [git.md › Mark no commit as breaking before 1.0.0](../coding/git.md#mark-no-commit-as-breaking-before-100)
   explains, so the action never reaches 1.0.0 on its own: release it by hand,
   as [below](#pick-the-bump-by-hand-when-the-commits-undersell-the-change).
-- **Commit messages are the input, and nothing checks them.** The action's
-  `default_bump` is `patch`, so a range of `chore:` and `docs:` commits, or
-  messages that are not conventional at all, still releases as a patch.
+- **Commit messages are the input**, which `iglootools repo lint commits` checks
+  against [git.md](../coding/git.md) in every preflight. The action's
+  `default_bump` is `patch`, so a range of `chore:` and `docs:` commits still
+  releases as a patch.
   Merging with a merge commit
   ([repository.md](repository.md#merge-pull-requests-with-a-merge-commit)) is
   what keeps each branch commit's type visible to the action.
