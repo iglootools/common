@@ -541,6 +541,17 @@ contracts and the test catch what it cannot.
 
 - `<cli helpers>` is the package the CLI's shared helpers live in, such as
   `cliwiring`.
+- **A top-level `<pkg>/output.py`** is not matched by `<pkg>.**.output`: add
+  `"<pkg>.output"` to the protected modules and to the allowed importers.
+- **CLI code that several sub-apps share**, or a group's CLI built from other
+  groups' commands (iglootools' `repo` and `workspace`), is listed in
+  `allowed_importers` of "Only the root app imports a CLI sub-app", with a
+  comment saying why, and the independence contract leaves those modules out.
+- **Drop an `ignore_imports` line that matches no import in the package**:
+  `unmatched_ignore_imports_alerting` fails the check on it.
+- The core-imports test only sees Rich and Typer. Output modules that return
+  markup as plain strings, without importing Rich, are caught only by the
+  protected contract.
 
 ### Prefer contracts whose coverage follows the code
 

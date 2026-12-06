@@ -139,6 +139,13 @@ See [Presentation at the edges](../philosophy.md#presentation-at-the-edges).
   [cli.md › Report progress](cli.md#report-progress-from-the-core-through-callbacks-and-draw-it-at-the-edge)
   asks.
 - **Tests assert on kinds and fields**, never on the wording.
+- **Text from another program or library is data**, such as a tool's standard
+  error or a third-party exception's message: keep it in a field of its own
+  (`stderr`), or keep the exception as the cause, and print it as it is at the
+  edge.
+- **Where the language requires an error to have a message**, as JavaScript's
+  `Error` and Python's `__str__` do, make it a plain fallback built from the
+  kind and fields, for logs and tracebacks. The edge never shows it to a user.
 - Formatting helpers return unindented lines; the call site indents.
 
 ### Decide a plan, then carry it out
@@ -161,6 +168,15 @@ forgets the flag changes data on a dry run.
 - **A plan holds values, not sentences**: the edge words its steps, "Would …"
   included
   ([cli.md › `--dry-run`](cli.md#offer---dry-run-on-every-command-that-changes-data-or-runs-long)).
+- **A dry run may run a step's own read-only preview**, such as
+  `rsync --dry-run`, which reports what the step would change and changes
+  nothing. The plan still decides which steps run.
+- **A plan holds no exception objects**: a caught error goes into it as its
+  kind and fields. A result used only in the process, never serialized, may
+  keep the exception itself.
+- **When every step either succeeds or raises**, the result holds the plan
+  alone: the first failure ends the run as an error, and there is no outcome per
+  step to record.
 - An operation that only reads, or takes one step, needs no plan.
 
 ### Escape interpolated text, or keep it apart from markup
