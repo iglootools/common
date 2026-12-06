@@ -57,6 +57,10 @@ _MESSAGES: dict[SetupRule, str] = {
     SetupRule.INVALID_IGNORE: (
         "the ignore comment for {subject!r} names no setup rule, or gives no reason"
     ),
+    SetupRule.TOOLCHAIN_DEPENDENCY: (
+        'task {subject!r} runs a command without `depends = ["{expected}"]`, so a'
+        " missing tool or stale environment fails it unexplained (mise.md)"
+    ),
 }
 
 

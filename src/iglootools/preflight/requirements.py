@@ -6,12 +6,14 @@ command cleanly, with how to fix it, instead of half way: a release whose versio
 has merged but whose tags could not be made. `iglootools preflight` checks them all.
 """
 
+import json
 import shutil
 import subprocess
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
+from typing import cast
 
 type Which = Callable[[str], str | None]
 """Finds a program on PATH, as shutil.which does."""
@@ -26,6 +28,8 @@ class Kind(StrEnum):
 
     PROGRAM = "program"
     GITHUB_TOKEN = "github-token"  # noqa: S105 - a requirement kind, not a secret
+    MISE_TOOLS = "mise-tools"
+    DEPENDENCIES = "dependencies"
 
 
 @dataclass(frozen=True)
@@ -60,12 +64,27 @@ GITHUB_TOKEN = Requirement(
     Kind.GITHUB_TOKEN,
 )
 
+MISE_TOOLS = Requirement(
+    "mise tools",
+    "the tools the project's mise.toml pins, which its tasks run",
+    "run `mise install`",
+    Kind.MISE_TOOLS,
+)
+DEPENDENCIES = Requirement(
+    "dependencies",
+    "the project's environment, installed from its lock files by mise deps",
+    "run `mise deps install`",
+    Kind.DEPENDENCIES,
+)
+
 GITHUB = (GIT, GITHUB_TOKEN)
 """What every command that calls GitHub needs."""
 COMMON = (GIT, GITHUB_TOKEN, MISE, CLAUDE)
 """What adopting or releasing iglootools/common needs."""
 BUILD = (MISE,)
 """What `iglootools repo run` needs."""
+TASKS = (GIT, MISE, MISE_TOOLS, DEPENDENCIES)
+"""What a project's mise tasks need: `iglootools preflight --tasks` checks it."""
 WORKSPACE_MISE = (*GITHUB, MISE)
 """
 What `iglootools workspace sync` and `run` need.
@@ -83,6 +102,7 @@ SUBSYSTEMS = {
     "workspace run": WORKSPACE_MISE,
     "workspace adopt-common": COMMON,
     "repo run": BUILD,
+    "preflight --tasks": TASKS,
 }
 ALL = tuple(
     dict.fromkeys(
@@ -150,6 +170,68 @@ def _check(
             )
         case Kind.GITHUB_TOKEN:
             return _token(requirement, root, environ, which, run)
+        case Kind.MISE_TOOLS:
+            return _mise_tools(requirement, root, which, run)
+        case Kind.DEPENDENCIES:
+            return _dependencies(requirement, root, which, run)
+
+
+def _mise_tools(
+    requirement: Requirement,
+    root: Path,
+    which: Which,
+    run: Run,
+) -> Result:
+    """Whether every tool the config files at *root* pin is installed."""
+    if which("mise") is None:
+        return Result(requirement, ok=False, detail="mise is not on PATH")
+    result = run(["mise", "ls", "--current", "--json"], root)
+    if result.returncode != 0:
+        return Result(requirement, ok=False, detail=_last_line(result))
+    listed = cast(
+        "dict[str, list[dict[str, object]]]",
+        json.loads(result.stdout or "{}"),
+    )
+    missing = sorted(
+        f"{tool}@{version.get('version')}"
+        for tool, versions in listed.items()
+        for version in versions
+        if not version.get("installed")
+    )
+    return Result(
+        requirement,
+        ok=not missing,
+        detail=f"missing {', '.join(missing)}" if missing else "all installed",
+    )
+
+
+def _dependencies(
+    requirement: Requirement,
+    root: Path,
+    which: Which,
+    run: Run,
+) -> Result:
+    """Whether `mise deps install` would install nothing at *root*."""
+    if which("mise") is None:
+        return Result(requirement, ok=False, detail="mise is not on PATH")
+    result = run(["mise", "deps", "install", "--dry-run"], root)
+    if result.returncode != 0:
+        return Result(requirement, ok=False, detail=_last_line(result))
+    stale = [
+        line.split("Would install:", 1)[1].strip()
+        for line in (result.stdout + result.stderr).splitlines()
+        if "Would install:" in line
+    ]
+    return Result(
+        requirement,
+        ok=not stale,
+        detail=f"stale: {'; '.join(stale)}" if stale else "up to date",
+    )
+
+
+def _last_line(result: subprocess.CompletedProcess[str]) -> str:
+    lines = (result.stderr or result.stdout).strip().splitlines()
+    return lines[-1] if lines else f"exited {result.returncode}"
 
 
 def _token(

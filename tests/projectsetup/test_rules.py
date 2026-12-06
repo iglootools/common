@@ -18,19 +18,26 @@ python = "3.15.2"
 [tasks.lint]
 run = [{ task = "lint-ruff" }, { task = "lint-lock-uv" }, { task = "lint-setup" }]
 
+[tasks.lint-toolchain]
+run = "uv run --no-sync iglootools preflight --tasks"
+
 [tasks.lint-ruff]
+depends = ["lint-toolchain"]
 run = "uv run --no-sync ruff check ."
 
 [tasks.lint-lock-uv]
+depends = ["lint-toolchain"]
 run = "uv lock --check"
 
 [tasks.lint-setup]
+depends = ["lint-toolchain"]
 run = "uv run --no-sync iglootools repo lint-setup"
 
 [tasks.test]
 run = [{ task = "test-unit" }]
 
 [tasks.test-unit]
+depends = ["lint-toolchain"]
 run = "uv run --no-sync pytest tests/"
 
 [tasks.preflight]
@@ -116,7 +123,9 @@ class TestTasks:
         self,
         tmp_path: Path,
     ) -> None:
-        mise = MISE + '\n[tasks.lint-extra]\nrun = "dprint check"\n'
+        mise = MISE + (
+            '\n[tasks.lint-extra]\ndepends = ["lint-toolchain"]\nrun = "dprint check"\n'
+        )
         assert _project(tmp_path, **{"mise.toml": mise}) == [
             SetupRule.TASK_UNREACHED,
         ]
@@ -128,9 +137,10 @@ class TestTasks:
         mise = (
             MISE.replace(
                 'run = [{ task = "test-unit" }]',
-                'run = "uv run --no-sync pytest tests/"',
+                'depends = ["lint-toolchain"]\nrun = "uv run --no-sync pytest tests/"',
             )
-            + '\n[tasks.test-other]\nrun = "uv run --no-sync pytest other/"\n'
+            + '\n[tasks.test-other]\ndepends = ["lint-toolchain"]\n'
+            + 'run = "uv run --no-sync pytest other/"\n'
         )
         assert _project(tmp_path, **{"mise.toml": mise}) == []
 
@@ -157,6 +167,31 @@ class TestTasks:
         mise = MISE.replace("uv run --no-sync ruff check .", "ruff check .")
         assert _project(tmp_path, **{"mise.toml": mise}) == [SetupRule.BARE_TOOL]
 
+    def test_a_command_without_the_toolchain_check_is_reported(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        mise = MISE.replace(
+            'depends = ["lint-toolchain"]\nrun = "uv lock --check"',
+            'run = "uv lock --check"',
+        )
+        assert _project(tmp_path, **{"mise.toml": mise}) == [
+            SetupRule.TOOLCHAIN_DEPENDENCY,
+        ]
+
+    def test_a_file_task_without_the_toolchain_check_is_reported(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        mise = MISE.replace(
+            '{ task = "lint-setup" }]',
+            '{ task = "lint-setup" }, { task = "lint-links" }]',
+        )
+        assert _project(
+            tmp_path,
+            **{"mise.toml": mise, "mise-tasks/lint-links": "#!/bin/sh\nlychee .\n"},
+        ) == [SetupRule.TOOLCHAIN_DEPENDENCY]
+
     def test_an_unchecked_uv_lock_is_reported(self, tmp_path: Path) -> None:
         mise = MISE.replace('run = "uv lock --check"', 'run = "uv lock"')
         assert _project(tmp_path, **{"mise.toml": mise}) == [SetupRule.LOCK_UV_TASK]
@@ -171,8 +206,13 @@ class TestTasks:
                 tmp_path,
                 **{
                     "mise.toml": mise,
-                    "mise-tasks/lint-all-files": "#!/bin/sh\nmise run lint-links\n",
-                    "mise-tasks/lint-links": "#!/bin/sh\nlychee .\n",
+                    "mise-tasks/lint-all-files": (
+                        '#!/bin/sh\n#MISE depends=["lint-toolchain"]\n'
+                        "mise run lint-links\n"
+                    ),
+                    "mise-tasks/lint-links": (
+                        '#!/bin/sh\n#MISE depends=["lint-toolchain"]\nlychee .\n'
+                    ),
                 },
             )
             == []

@@ -12,6 +12,7 @@ installs mise is in [workflows.md](workflows.md).
 **On this page**
 
 - [Name tasks by family](#name-tasks-by-family)
+- [Check the toolchain before each task](#check-the-toolchain-before-each-task)
 - [Give each workflow job one `ci-*` task](#give-each-workflow-job-one-ci--task)
 - [Put a multi-line task body in a file task under `mise-tasks/`](#put-a-multi-line-task-body-in-a-file-task-under-mise-tasks)
 - [Lint every shell script with shellcheck](#lint-every-shell-script-with-shellcheck)
@@ -64,6 +65,40 @@ family name can run the whole family.
   each line with its task, so the interleaved output stays attributable.
 - **There is no `check`, `check-all` or `format` task**: a task under an old
   name is one nobody finds by the convention.
+
+## Check the toolchain before each task
+
+A `lint-toolchain` task runs `iglootools preflight --tasks`, and every `lint-*`,
+`fmt-*` and `test*` task that runs a command depends on it:
+
+```toml
+[tasks.lint-toolchain]
+description = "Check that git, mise, the mise tools and the dependencies are installed (fix with `mise install` and `mise deps install`)"
+run = "uv run --no-sync iglootools preflight --tasks"
+
+[tasks.lint-ruff]
+description = "Lint the Python with ruff"
+depends = ["lint-toolchain"]
+run = "uv run --no-sync ruff check ."
+```
+
+**Why:** a tool missing after a pull that bumped `mise.toml`, or an environment
+older than `uv.lock`, otherwise fails a task with an error about something else:
+an unknown command, an import error, a lint about code nobody changed. The check
+names what is missing or stale and the command that fixes it, in under a second.
+
+- **It goes on the tasks that run a command**, not on `lint`, `fmt` or `test`
+  when they only run other tasks: those get it through their members, and a
+  member run alone still gets it.
+- **`--tasks` checks only what tasks need** (git, mise, the tools `mise.toml`
+  pins, and the dependencies `mise deps` installs), and prints only what fails,
+  so a passing check adds no line to the output.
+- **mise runs it once per run**, however many tasks depend on it, but again in
+  each branch of a parallel group and in each group a task runs: `preflight`'s
+  `{ tasks = ["lint", "test"] }` runs it two or three times. Each run costs
+  under a second, less than giving up the parallel group.
+- `iglootools repo lint-setup` reports a task that leaves it out
+  ([iglootools-cli.md](iglootools-cli.md#check-the-projects-setup-with-lint-setup)).
 
 ## Give each workflow job one `ci-*` task
 

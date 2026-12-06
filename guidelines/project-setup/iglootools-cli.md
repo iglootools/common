@@ -109,7 +109,8 @@ checks the code against one version and runs it on another.
 
   | Rule | Checks |
   |---|---|
-  | `task-missing`, `task-unreached`, `task-name` | [Name tasks by family](mise.md#name-tasks-by-family): `lint`, `preflight` and `preflight-quick` exist, each family task runs its members, each preflight runs `lint` |
+  | `task-missing`, `task-unreached`, `task-name` | [Name tasks by family](mise.md#name-tasks-by-family): `lint`, `preflight`, `preflight-quick` and `lint-toolchain` exist, each family task runs its members, each preflight runs `lint` |
+  | `toolchain-dependency` | [Check the toolchain before each task](mise.md#check-the-toolchain-before-each-task) |
   | `multi-line-task` | [Put a multi-line task body in a file task](mise.md#put-a-multi-line-task-body-in-a-file-task-under-mise-tasks) |
   | `bare-tool` | [Invoke tools through `uv run --no-sync`](python-tooling.md#invoke-tools-through-uv-run---no-sync-tool-in-mise-tasks-not-bare) |
   | `lock-uv-task` | [Assert the lock in `lint` with `uv lock --check`](python-tooling.md#assert-the-lock-in-ci-with-uv_locked1-and-in-lint-with-uv-lock---check) |

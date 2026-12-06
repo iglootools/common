@@ -69,6 +69,7 @@ run = [
 
 [tasks.test]
 description = "Run the tests"
+depends = ["lint-toolchain"]
 # -n auto: the tests are isolated (tmp_path, plain values), so they parallelize cleanly.
 run = "uv run --no-sync pytest -n auto -v"
 
@@ -84,14 +85,17 @@ run = [
 
 [tasks.fmt-ruff]
 description = "Format the Python with ruff"
+depends = ["lint-toolchain"]
 run = "uv run --no-sync ruff format ."
 
 [tasks.fmt-dprint]
 description = "Format the JSON, TOML, YAML and Dockerfiles with dprint"
+depends = ["lint-toolchain"]
 run = "dprint fmt"
 
 [tasks.fmt-rumdl]
 description = "Format the Markdown with rumdl"
+depends = ["lint-toolchain"]
 run = "rumdl fmt ."
 
 # The agent, skill and audit runbook files, the plugin's and this repository's own under .claude/,
@@ -112,6 +116,13 @@ description = "Regenerate the command table in guidelines/iglootools-usage.md fr
 run = "uv run --no-sync iglootools common usage-table"
 
 # Lints: each fails without writing anything.
+# guidelines/project-setup/mise.md › Check the toolchain before each task: every task below that
+# runs a command depends on lint-toolchain, which names a missing tool or a stale environment
+# with its fix.
+[tasks.lint-toolchain]
+description = "Check that git, mise, the mise tools and the dependencies are installed (fix with `mise install` and `mise deps install`)"
+run = "uv run --no-sync iglootools preflight --tasks"
+
 [tasks.lint]
 description = "Run every lint"
 run = [
@@ -143,66 +154,81 @@ run = [
 
 [tasks.lint-fmt-ruff]
 description = "Check that the Python is formatted (fix with `mise run fmt-ruff`)"
+depends = ["lint-toolchain"]
 run = "uv run --no-sync ruff format --check ."
 
 [tasks.lint-fmt-dprint]
 description = "Check that the JSON, TOML, YAML and Dockerfiles are formatted (fix with `mise run fmt-dprint`)"
+depends = ["lint-toolchain"]
 run = "dprint check"
 
 [tasks.lint-ruff]
 description = "Lint the Python with ruff"
+depends = ["lint-toolchain"]
 run = "uv run --no-sync ruff check ."
 
 [tasks.lint-shell]
 description = "Lint the tracked shell scripts with shellcheck"
+depends = ["lint-toolchain"]
 run = "uv run --no-sync iglootools shell lint"
 
 [tasks.lint-github-actions]
 description = "Lint the tracked GitHub Actions workflows"
+depends = ["lint-toolchain"]
 run = "uv run --no-sync iglootools github-workflows lint"
 
 [tasks.lint-markdown]
 description = "Lint the Markdown with rumdl (configured in .rumdl.toml; fix what it can with `mise run fmt-rumdl`)"
+depends = ["lint-toolchain"]
 run = "rumdl check ."
 
 [tasks.lint-types]
 description = "Type-check with pyright"
+depends = ["lint-toolchain"]
 run = "uv run --no-sync pyright"
 
 [tasks.lint-boundaries]
 description = "Check module boundaries (import-linter contracts in pyproject.toml)"
+depends = ["lint-toolchain"]
 run = "uv run --no-sync lint-imports"
 
 [tasks.lint-dead-code]
 description = "Check for unused code (deadcode, configured in pyproject.toml)"
+depends = ["lint-toolchain"]
 run = "uv run --no-sync deadcode src tests"
 
 [tasks.lint-lock-mise]
 description = "Check that mise.lock is up to date with mise.toml"
+depends = ["lint-toolchain"]
 run = "uv run --no-sync iglootools mise lock-check"
 
 # guidelines/project-setup/python-tooling.md › Assert the lock in CI with UV_LOCKED=1 and in lint
 # with uv lock --check.
 [tasks.lint-lock-uv]
 description = "Check that uv.lock is up to date with pyproject.toml"
+depends = ["lint-toolchain"]
 run = "uv lock --check"
 
 [tasks.lint-toc]
 description = "Check that every Markdown document has an up-to-date table of contents (fix with `mise run toc`)"
+depends = ["lint-toolchain"]
 run = "uv run --no-sync iglootools docs toc --check --exclude 'agents/*.md' --exclude 'skills/**' --exclude 'audit/**' --exclude '.claude/**'"
 
 # guidelines/documentation/documents/guidelines.md › Register a new or renamed guideline
 # in its directory's index.
 [tasks.lint-guideline-indexes]
 description = "Check that every guideline is listed in its directory's index"
+depends = ["lint-toolchain"]
 run = "uv run --no-sync iglootools common check-indexes"
 
 [tasks.lint-project-hooks]
 description = "Check that the hooks in .claude/settings.json match the plugin's (fix with `mise run project-hooks`)"
+depends = ["lint-toolchain"]
 run = "uv run --no-sync iglootools common project-hooks --check"
 
 [tasks.lint-usage-table]
 description = "Check that the command table in guidelines/iglootools-usage.md matches the CLI (fix with `mise run usage-table`)"
+depends = ["lint-toolchain"]
 run = "uv run --no-sync iglootools common usage-table --check"
 
 # --strict: guidelines/project-setup/dependency-automation.md › Validate and preview the config
@@ -211,6 +237,7 @@ run = "uv run --no-sync iglootools common usage-table --check"
 # guidelines/project-setup/iglootools-cli.md › Check the project's setup with lint-setup.
 [tasks.lint-setup]
 description = "Check the project's files against the project-setup guidelines"
+depends = ["lint-toolchain"]
 run = "uv run --no-sync iglootools repo lint-setup"
 
 [tasks.lint-renovate]
@@ -222,8 +249,10 @@ run = [
 
 [tasks.lint-renovate-config]
 description = "Validate renovate.json as repository config, strictly"
+depends = ["lint-toolchain"]
 run = "renovate-config-validator --strict"
 
 [tasks.lint-renovate-presets]
 description = "Validate the presets every project extends, strictly"
+depends = ["lint-toolchain"]
 run = "renovate-config-validator --strict renovate/base.json renovate/python.json"

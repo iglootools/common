@@ -48,6 +48,7 @@ class SetupRule(StrEnum):
     RENOVATE_PRESET = "renovate-preset"
     CLAUDE_PLUGIN = "claude-plugin"
     INVALID_IGNORE = "invalid-ignore"
+    TOOLCHAIN_DEPENDENCY = "toolchain-dependency"
 
 
 @dataclass(frozen=True)
@@ -76,7 +77,10 @@ CLAUDE_SETTINGS = Path(".claude/settings.json")
 FAMILIES = (("lint-", "lint"), ("test-", "test"), ("fmt-", "fmt"))
 """Each family's prefix, and the task that runs every member (mise.md)."""
 
-REQUIRED_TASKS = ("lint", "preflight", "preflight-quick")
+TOOLCHAIN_TASK = "lint-toolchain"
+"""The task checking the tools the others run, which each of them depends on."""
+
+REQUIRED_TASKS = ("lint", "preflight", "preflight-quick", TOOLCHAIN_TASK)
 """The tasks every project has, so the same command works in each (mise.md)."""
 
 OLD_TASK_NAMES = frozenset({"check", "check-all", "format", "test-all"})
@@ -250,23 +254,12 @@ def task_line(project: Project, name: str) -> int:
 def task_references(project: Project, name: str) -> list[str]:
     """Return the tasks *name* runs: its `depends`, its `run` entries, `mise run`."""
     if name in project.file_tasks:
-        text = project.file_tasks[name]
-        depends = re.findall(r"#\s*MISE\s+depends\s*=\s*\[([^\]]*)\]", text)
-        return [
-            *_MISE_RUN.findall(text),
-            *(
-                item.strip().strip("\"'")
-                for found in depends
-                for item in found.split(",")
-            ),
-        ]
-    task = project.tasks.get(name, {})
-    depends = task.get("depends", [])
+        return [*_MISE_RUN.findall(project.file_tasks[name]), *_depends(project, name)]
     return [
-        *([depends] if isinstance(depends, str) else cast("list[str]", depends)),
+        *_depends(project, name),
         *(
             reference
-            for entry in _run_entries(task)
+            for entry in _run_entries(project.tasks.get(name, {}))
             for reference in _entry_references(entry)
         ),
     ]
@@ -315,6 +308,7 @@ def check_tasks(project: Project) -> list[SetupFinding]:
         ),
         *check_task_bodies(project),
         *check_lock_uv_task(project),
+        *check_toolchain_dependency(project, names),
     ]
 
 
@@ -375,6 +369,54 @@ def check_families(project: Project, names: Sequence[str]) -> list[SetupFinding]
             if member not in reached
         )
     return findings
+
+
+def check_toolchain_dependency(
+    project: Project,
+    names: Sequence[str],
+) -> list[SetupFinding]:
+    """
+    Check that each lint, fmt and test task running a command depends on lint-toolchain.
+
+    The check then runs before the task even when it is called on its own, and a
+    missing tool or stale environment is named, with its fix, before the task fails
+    on it. A task that only runs other tasks gets the check through them.
+    """
+    if TOOLCHAIN_TASK not in names:
+        return []
+    return [
+        SetupFinding(
+            MISE_TOML,
+            task_line(project, name),
+            SetupRule.TOOLCHAIN_DEPENDENCY,
+            name,
+            expected=TOOLCHAIN_TASK,
+        )
+        for name in names
+        if name != TOOLCHAIN_TASK
+        and any(
+            name == family or name.startswith(prefix) for prefix, family in FAMILIES
+        )
+        and _runs_a_command(project, name)
+        and TOOLCHAIN_TASK not in _depends(project, name)
+    ]
+
+
+def _runs_a_command(project: Project, name: str) -> bool:
+    if name in project.file_tasks:
+        return True
+    return bool(_commands(project.tasks.get(name, {})))
+
+
+def _depends(project: Project, name: str) -> list[str]:
+    if name in project.file_tasks:
+        found = re.findall(
+            r"#\s*MISE\s+depends\s*=\s*\[([^\]]*)\]",
+            project.file_tasks[name],
+        )
+        return [item.strip().strip("\"'") for text in found for item in text.split(",")]
+    depends = project.tasks.get(name, {}).get("depends", [])
+    return [depends] if isinstance(depends, str) else cast("list[str]", depends)
 
 
 def _commands(task: Mapping[str, object]) -> list[str]:
