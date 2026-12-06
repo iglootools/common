@@ -11,6 +11,7 @@ the toolchain the editor points at in [python-tooling.md](python-tooling.md).
 - [Pin the venv for pyright in `[tool.pyright]`](#pin-the-venv-for-pyright-in-toolpyright)
 - [VSCode](#vscode)
   - [Commit the extension set to `.vscode/extensions.json`](#commit-the-extension-set-to-vscodeextensionsjson)
+  - [Install the recommended extensions in the dev container](#install-the-recommended-extensions-in-the-dev-container)
   - [Format on save with the tools the tasks run](#format-on-save-with-the-tools-the-tasks-run)
   - [Check the in-project venv into `.vscode/settings.json`](#check-the-in-project-venv-into-vscodesettingsjson)
   - [Let `hverlin.mise-vscode` write the other tools' paths, but fence it in](#let-hverlinmise-vscode-write-the-other-tools-paths-but-fence-it-in)
@@ -81,6 +82,38 @@ listed.
 | `tombi-toml.tombi` | every project with TOML, which is all of them | no validation of `pyproject.toml` and the other TOML files it has schemas for |
 | `dprint.dprint` | projects with a `dprint.json` ([formatting.md](formatting.md)) | format-on-save stops for JSON, TOML and YAML |
 | `rvben.rumdl` | projects with a `.rumdl.toml` | no Markdown lint findings in the editor, and format-on-save stops for Markdown |
+
+- `iglootools repo lint-setup` fails a formatter `.vscode/settings.json` names,
+  as `editor.defaultFormatter` in any language block, that
+  `.vscode/extensions.json` does not recommend (`formatter-recommended`).
+
+### Install the recommended extensions in the dev container
+
+A project with a `.devcontainer/devcontainer.json` lists under
+`customizations.vscode.extensions` exactly what `.vscode/extensions.json`
+recommends, and sets no `customizations.vscode.settings`:
+
+```jsonc
+"customizations": {
+  "vscode": {
+    // Mirrors .vscode/extensions.json, which lint-setup checks.
+    "extensions": ["hverlin.mise-vscode", "tombi-toml.tombi", "dprint.dprint", "rvben.rumdl"]
+  }
+}
+```
+
+**Why:** a container installs its own list and does not offer the
+recommendations, so an extension recommended but not listed is missing there,
+and the settings that name it silently do nothing: alberta-hiking-resources'
+format-on-save did nothing in Codespaces until its container installed dprint
+and rumdl. The container opens the workspace, so `.vscode/settings.json`
+applies inside it already; settings repeated in `devcontainer.json` could only
+drift from it.
+
+- `iglootools repo lint-setup` checks both (`devcontainer-extensions`,
+  `devcontainer-settings`). An extension only the container needs, or a setting
+  only it can carry, takes a `// iglootools: ignore=<rule> <reason>` comment on
+  its line or the line above.
 
 ### Format on save with the tools the tasks run
 

@@ -103,6 +103,20 @@ _MESSAGES: dict[SetupRule, str] = {
         " Renovate's: give it `open-pull-requests-limit: 0` (dependency-automation.md"
         " › Split Renovate and Dependabot by job)"
     ),
+    SetupRule.FORMATTER_RECOMMENDED: (
+        "names {subject} as a formatter, which .vscode/extensions.json does not"
+        " recommend, so format-on-save does nothing without it (ide.md › Commit the"
+        " extension set to .vscode/extensions.json)"
+    ),
+    SetupRule.DEVCONTAINER_EXTENSIONS: (
+        "{subject}: install exactly the recommendations (ide.md › Install the"
+        " recommended extensions in the dev container)"
+    ),
+    SetupRule.DEVCONTAINER_SETTINGS: (
+        "sets {subject}: keep VSCode settings in .vscode/settings.json, which the"
+        " container reads with the workspace (ide.md › Install the recommended"
+        " extensions in the dev container)"
+    ),
     SetupRule.DEMO_CAST: (
         "{subject} is a recording, kept out of git (cli-demo.md › Keep the cast out of"
         " git)"

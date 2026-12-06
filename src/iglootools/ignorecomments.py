@@ -2,8 +2,8 @@
 The comments that silence one finding of an iglootools lint, with the reason why.
 
 The workflow rules, the project setup rules and the documentation rules read the same
-comment, after `#` in a file whose syntax has `#` comments, and in an HTML comment in
-Markdown:
+comment, after `#` in a file whose syntax has `#` comments, after `//` in JSON with
+comments, and in an HTML comment in Markdown:
 
     name: renovate-mise-lock  # iglootools: ignore=manual-dispatch <reason>
     <!-- iglootools: ignore=rule-why <reason> -->
@@ -18,9 +18,9 @@ from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 
 _IGNORE = re.compile(
-    r"(?:#|<!--)\s*iglootools:\s*ignore=(?P<rule>[\w-]+)(?P<reason>.*?)\s*(?:-->)?\s*$",
+    r"(?:#|<!--|//)\s*iglootools:\s*ignore=(?P<rule>[\w-]+)(?P<reason>.*?)\s*(?:-->)?\s*$",
 )
-_ALONE = ("#", "<!--")
+_ALONE = ("#", "<!--", "//")
 
 
 @dataclass(frozen=True)

@@ -132,6 +132,9 @@ checks the code against one version and runs it on another.
   | `community-file` | [Inherit the code of conduct and security policy](repository.md#inherit-the-code-of-conduct-and-security-policy-from-the-organization) |
   | `demo-cast` | [Keep the cast out of git](cli-demo.md#keep-the-cast-out-of-git) |
   | `iglootools-pin` | [Install it as a dev dependency, pinned to a release](#install-it-as-a-dev-dependency-pinned-to-a-release) |
+  | `formatter-recommended` | [Recommend every extension a setting names](ide.md#commit-the-extension-set-to-vscodeextensionsjson) as a formatter |
+  | `devcontainer-extensions` | [The dev container installs exactly the recommended extensions](ide.md#install-the-recommended-extensions-in-the-dev-container) |
+  | `devcontainer-settings` | [The dev container sets no VSCode settings of its own](ide.md#install-the-recommended-extensions-in-the-dev-container) |
   | `dependabot-uv` | [Every project with a `uv.lock` lists `uv` in `dependabot.yml`](dependency-automation.md#split-renovate-and-dependabot-by-job-not-by-ecosystem) |
   | `dependabot-version-updates` | [Every `dependabot.yml` entry keeps version updates off with `open-pull-requests-limit: 0`](dependency-automation.md#split-renovate-and-dependabot-by-job-not-by-ecosystem) |
   | `claude-plugin` | [Install pyright-lsp](claude-code.md#install-pyright-lsp-at-project-scope-wherever-there-is-python-never-at-user-scope), and [commit `.claude/settings.json`](claude-code.md#commit-claudesettingsjson-so-the-team-gets-the-plugins) |

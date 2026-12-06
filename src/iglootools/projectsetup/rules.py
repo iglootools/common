@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import cast
 
 from iglootools.common.plugin import PROJECT_PLUGINS
+from iglootools.projectsetup import jsonc
 
 
 class SetupRule(StrEnum):
@@ -62,6 +63,9 @@ class SetupRule(StrEnum):
     IGLOOTOOLS_PIN = "iglootools-pin"
     DEPENDABOT_UV = "dependabot-uv"
     DEPENDABOT_VERSION_UPDATES = "dependabot-version-updates"
+    FORMATTER_RECOMMENDED = "formatter-recommended"
+    DEVCONTAINER_EXTENSIONS = "devcontainer-extensions"
+    DEVCONTAINER_SETTINGS = "devcontainer-settings"
 
 
 @dataclass(frozen=True)
@@ -86,6 +90,9 @@ PYPROJECT = Path("pyproject.toml")
 GITIGNORE = Path(".gitignore")
 RENOVATE = Path("renovate.json")
 DEPENDABOT = Path(".github/dependabot.yml")
+VSCODE_SETTINGS = Path(".vscode/settings.json")
+VSCODE_EXTENSIONS = Path(".vscode/extensions.json")
+DEVCONTAINER = Path(".devcontainer/devcontainer.json")
 CLAUDE_SETTINGS = Path(".claude/settings.json")
 
 FAMILIES = (
@@ -168,6 +175,14 @@ class Project:
     """The name of the directory the project is checked out in."""
     dependabot: tuple[str, ...] | None = None
     """The lines of `.github/dependabot.yml`, None when there is none."""
+    vscode_settings: object = None
+    """`.vscode/settings.json`, read with its comments left out; None if absent."""
+    vscode_settings_lines: tuple[str, ...] = ()
+    vscode_extensions: object = None
+    """`.vscode/extensions.json`, read as vscode_settings is."""
+    devcontainer: object = None
+    """`.devcontainer/devcontainer.json`, read as vscode_settings is."""
+    devcontainer_lines: tuple[str, ...] = ()
 
     @property
     def tasks(self) -> Mapping[str, Mapping[str, object]]:
@@ -235,7 +250,27 @@ def read_project(root: Path, tracked: Iterable[str]) -> Project:
         dependabot=tuple(text.splitlines())
         if (text := _text(root / DEPENDABOT)) is not None
         else None,
+        vscode_settings=_jsonc(root / VSCODE_SETTINGS),
+        vscode_settings_lines=_lines(root / VSCODE_SETTINGS),
+        vscode_extensions=_jsonc(root / VSCODE_EXTENSIONS),
+        devcontainer=_jsonc(root / DEVCONTAINER),
+        devcontainer_lines=_lines(root / DEVCONTAINER),
     )
+
+
+def _jsonc(path: Path) -> object:
+    """Read *path* as JSON with comments; None when absent, {} when unreadable."""
+    text = _text(path)
+    if text is None:
+        return None
+    try:
+        return jsonc.loads(text)
+    except ValueError:
+        return {}
+
+
+def _lines(path: Path) -> tuple[str, ...]:
+    return tuple((_text(path) or "").splitlines())
 
 
 def _text(path: Path) -> str | None:

@@ -7,7 +7,7 @@ running and shipping); this applies the ignore comments over all of them.
 """
 
 from iglootools import ignorecomments
-from iglootools.projectsetup import rules
+from iglootools.projectsetup import editor, rules
 from iglootools.projectsetup.environment import check_environment
 from iglootools.projectsetup.rules import (
     GITIGNORE,
@@ -28,12 +28,15 @@ def check_project(project: Project) -> list[SetupFinding]:
         *rules.check_renovate(project),
         *rules.check_claude(project),
         *check_environment(project),
+        *editor.check_editor(project),
     ]
     known = set(SetupRule)
     commented = {
         MISE_TOML: project.mise_lines,
         PYPROJECT: project.pyproject_lines,
         GITIGNORE: project.gitignore or (),
+        editor.VSCODE_SETTINGS: project.vscode_settings_lines,
+        editor.DEVCONTAINER: project.devcontainer_lines,
     }
     ignores = {path: ignorecomments.find(lines) for path, lines in commented.items()}
     return [
