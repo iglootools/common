@@ -452,6 +452,22 @@ class TestEnvironment:
             **{".github/workflows/preflight.yml": "name: preflight\n"},
         ) == [SetupRule.TASK_MISSING]
 
+    def test_a_preflight_split_into_jobs_needs_no_ci_preflight(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        mise = MISE + (
+            '\n[tasks.ci-preflight-quick]\nrun = [{ task = "install" },'
+            ' { task = "preflight-quick" }]\n'
+        )
+        assert (
+            _project(
+                tmp_path,
+                **{"mise.toml": mise, ".github/workflows/preflight.yml": "name: x\n"},
+            )
+            == []
+        )
+
     def test_a_ci_preflight_that_skips_install_is_reported(
         self,
         tmp_path: Path,

@@ -399,13 +399,32 @@ def required_tasks(project: Project) -> dict[str, str]:
         "mise-tasks": "mise.md",
         "taskdocs": "mise.md",
     }
-    ci = {"ci-preflight": "mise.md"} if PREFLIGHT_WORKFLOW in project.tracked else {}
+    ci = (
+        {"ci-preflight": "mise.md"}
+        if PREFLIGHT_WORKFLOW in project.tracked and not _splits_preflight(project)
+        else {}
+    )
     uv = (
         {"install": "python-tooling.md", "reinstall": "python-tooling.md"}
         if project.is_python and project.has_uv_lock
         else {}
     )
     return every | ci | uv
+
+
+def _splits_preflight(project: Project) -> bool:
+    """
+    Whether CI runs preflight as several jobs, rather than one `ci-preflight`.
+
+    mise.md › Give each workflow job one ci-* task allows it: a `ci-*` task other than
+    `ci-preflight` then reaches `preflight` or `preflight-quick`, and the others run
+    what the preflight leaves out.
+    """
+    return any(
+        {"preflight", "preflight-quick"} & reached_from(project, name)
+        for name in project.tasks
+        if name.startswith("ci-") and name != "ci-preflight"
+    )
 
 
 def check_required_tasks(project: Project, names: Sequence[str]) -> list[SetupFinding]:

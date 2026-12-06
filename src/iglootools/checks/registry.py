@@ -490,7 +490,7 @@ def built_in(context: Context) -> list[Check]:
             _iglootools(
                 Family.LINT,
                 name,
-                f"Check that {what} is current",
+                f"Check that regenerating {what} changes nothing",
                 *args,
                 "--check",
                 fix=name,
