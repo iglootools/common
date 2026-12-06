@@ -34,11 +34,9 @@ script in the project.
 | `iglootools docs cli` | Regenerate the CLI reference from the project's Typer app. |
 | `iglootools docs depgraph` | Regenerate the Module Overview graph in the architecture document from pydeps. |
 | `iglootools docs toc` | Give every Markdown document a table of contents, and keep each one up to date. |
-| `iglootools github checkout-release` | Check out the release a workflow run builds: the tag asked for, or the one on HEAD. |
-| `iglootools github link-report` | Keep one issue reporting broken links, from a lychee report. |
-| `iglootools github lint` | Lint every tracked workflow with jactionlint, then with the iglootools rules. |
-| `iglootools github merge-when-green <pr>` | Merge a pull request once every check has passed, then delete its branch. |
-| `iglootools github prune-branches` | Delete every branch whose latest pull request has merged, on GitHub and locally. |
+| `iglootools github-workflows checkout-release` | Check out the release a workflow run builds: the tag asked for, or the one on HEAD. |
+| `iglootools github-workflows link-report` | Keep one issue reporting broken links, from a lychee report. |
+| `iglootools github-workflows lint` | Lint every tracked workflow with jactionlint, then with the iglootools rules. |
 | `iglootools mise lock-check` | Fail if the staged mise.lock is not what `mise lock` makes of the staged mise.toml. |
 | `iglootools preflight` | Check that every program and credential the iglootools commands use is there. |
 | `iglootools python build` | Build the sdist and wheel into an emptied dist/. |
@@ -49,6 +47,8 @@ script in the project.
 | `iglootools repo adopt-common [<version>]` | Move every pin on iglootools/common to a release, through a pull request. |
 | `iglootools repo github-settings` | Apply the GitHub settings every iglootools repository shares, to this one. |
 | `iglootools repo lint-common-pins` | Fail when the project's pins on iglootools/common disagree or adopt would miss one. |
+| `iglootools repo merge-when-green <pr>` | Merge a pull request once every check has passed, then delete its branch. |
+| `iglootools repo prune-branches` | Delete every merged branch of this repository, on GitHub and locally. |
 | `iglootools repo renovate` | List this repository's open Renovate and Dependabot pull requests, and merge them. |
 | `iglootools repo run [<task>]` | Run one of the project's mise tasks: preflight, lint-\*, test-\*, fmt, ci-\*, …. |
 | `iglootools repo status` | Show where this repository stands, as workspace status does for every one. |
@@ -58,6 +58,7 @@ script in the project.
 | `iglootools workspace clone` | Clone every repository of the organization the workspace lacks, and fetch the rest. |
 | `iglootools workspace github-settings` | Apply the GitHub settings every iglootools repository shares, to every one. |
 | `iglootools workspace init` | Set the current directory, or --root, up as the iglootools workspace. |
+| `iglootools workspace prune-branches` | Delete every merged branch of every checkout, on GitHub and locally. |
 | `iglootools workspace renovate` | List the open Renovate and Dependabot pull requests, and merge them. |
 | `iglootools workspace run <task>` | Run one mise task in every project of the workspace, and say where it passed. |
 | `iglootools workspace status` | Show where every repository stands, changing nothing but fetched refs. |

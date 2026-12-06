@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
-from iglootools.github.workflowfacts import Input, Job, Step, Workflow
+from iglootools.githubworkflows.workflowfacts import Input, Job, Step, Workflow
 
 
 class WorkflowRule(StrEnum):

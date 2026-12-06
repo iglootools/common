@@ -61,7 +61,7 @@ GITHUB_TOKEN = Requirement(
 )
 
 GITHUB = (GIT, GITHUB_TOKEN)
-"""What every `iglootools github` command needs."""
+"""What every command that calls GitHub needs."""
 COMMON = (GIT, GITHUB_TOKEN, MISE, CLAUDE)
 """What adopting or releasing iglootools/common needs."""
 BUILD = (MISE,)
@@ -74,7 +74,8 @@ Both run mise: sync to install the workspace's own iglootools, run to run each t
 """
 
 SUBSYSTEMS = {
-    "github": GITHUB,
+    "repo": GITHUB,
+    "github-workflows link-report": GITHUB,
     "common": COMMON,
     "repo adopt-common": COMMON,
     "workspace": GITHUB,

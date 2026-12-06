@@ -93,7 +93,8 @@ def test_the_github_token_comes_from_the_environment_or_gh(
 
 def test_each_requirement_names_the_subsystems_that_need_it() -> None:
     assert requirements.needed_by(GIT) == [
-        "github",
+        "repo",
+        "github-workflows link-report",
         "common",
         "repo adopt-common",
         "workspace",

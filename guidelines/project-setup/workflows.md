@@ -161,7 +161,7 @@ reproduces it: `mise run preflight`.
 
 Pin [jactionlint](https://jactionlint.jdx.dev) and shellcheck in `[tools]`, and
 add a `lint-github-actions` task to `lint` that runs
-[`iglootools github lint`](../iglootools-usage.md):
+[`iglootools github-workflows lint`](../iglootools-usage.md):
 
 ```toml
 [tools]
@@ -170,7 +170,7 @@ shellcheck = "<version>"
 
 [tasks.lint-github-actions]
 description = "Lint the tracked GitHub Actions workflows"
-run = "uv run --no-sync iglootools github lint"
+run = "uv run --no-sync iglootools github-workflows lint"
 ```
 
 **Why:** a workflow is only parsed when GitHub runs it, so a misspelled
@@ -428,15 +428,15 @@ version number. [Rationale](#queue-runs-whose-partial-state-cannot-be-redone-1)
 A job that a release starts (publish, demo, a site deploy) resolves the
 release's `v*` tag and checks it out, right after `actions/checkout`: the tag a
 dispatch names, otherwise the `v*` tag on the commit the run started on.
-`iglootools github checkout-release` does both, after a `jdx/mise-action` step
-that installs only `python uv`:
+`iglootools github-workflows checkout-release` does both, after a
+`jdx/mise-action` step that installs only `python uv`:
 
 ```yaml
 - name: Check out the release tag
   id: release
   env:
     REQUESTED: ${{ inputs.tag || github.event.client_payload.tag }}
-  run: uv run iglootools github checkout-release --tag "$REQUESTED"
+  run: uv run iglootools github-workflows checkout-release --tag "$REQUESTED"
 ```
 
 Later steps carry `if: steps.release.outputs.skip != 'true'`. nbkp's

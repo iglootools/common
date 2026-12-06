@@ -230,3 +230,43 @@ def test_force_switches_a_clean_checkout_off_unmerged_work(clone: Path) -> None:
     assert git(clone, "branch", "--show-current").strip() == "main"
     assert result.done[0] == "switched from feat/y to main"
     assert result.kept == [KeptBranch("feat/y", "local", "#8 open")]
+
+
+def test_pruning_deletes_a_merged_branch_and_leaves_main_where_it_is(
+    clone: Path,
+) -> None:
+    _merged_branch(clone, "feat/x")
+    git(clone, "fetch", "-q", "origin")
+    before = git(clone, "rev-parse", "main")
+    github = FakeGitHub(["feat/x"], {"feat/x": MERGED})
+    result = sync.prune_one(
+        clone,
+        REPOSITORY,
+        GitHub("t", transport=github),
+        dry_run=False,
+    )
+    assert result.done == [
+        "switched from feat/x to main",
+        "deleted feat/x on GitHub (#7 merged)",
+        "deleted the local feat/x (#7 merged)",
+    ]
+    assert result.problems == []
+    assert git(clone, "rev-parse", "main") == before
+    assert "feat/x" not in git(clone, "branch")
+
+
+def test_pruning_leaves_a_checkout_with_changes_on_unmerged_work_alone(
+    clone: Path,
+) -> None:
+    git(clone, "switch", "-q", "-c", "feat/y")
+    (clone / "wip.txt").write_text("wip\n", encoding="utf-8")
+    github = FakeGitHub(["feat/y"], {"feat/y": OPEN})
+    result = sync.prune_one(
+        clone,
+        REPOSITORY,
+        GitHub("t", transport=github),
+        dry_run=False,
+    )
+    assert result.problems == []
+    assert result.warnings == []
+    assert git(clone, "branch", "--show-current").strip() == "feat/y"

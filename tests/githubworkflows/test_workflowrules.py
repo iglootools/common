@@ -1,8 +1,8 @@
 from pathlib import Path
 from textwrap import dedent
 
-from iglootools.github import workflowfacts
-from iglootools.github.workflowrules import (
+from iglootools.githubworkflows import workflowfacts
+from iglootools.githubworkflows.workflowrules import (
     WorkflowFinding,
     WorkflowRule,
     check_listing,

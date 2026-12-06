@@ -242,14 +242,15 @@ instead of leaving it to be guessed change by change.
   prompt.
 - Once a pull request is merged, delete its branch, locally and on the remote,
   and remove its worktree (`git worktree remove <path>`). A merged branch left
-  behind looks like work in progress. `iglootools github prune-branches`
-  deletes every one left over.
+  behind looks like work in progress. `iglootools repo prune-branches`
+  deletes every one left over, and `workspace prune-branches` does so in every
+  checkout.
 - The session that starts an agent in a worktree of its own removes that
   worktree, and deletes the agent's branches, once the agent's work has landed
   elsewhere or been dropped: cherry-picked or restaged onto another branch,
   merged under another name, or abandoned. Claude Code removes an agent's
   worktree only when the agent changed nothing, and
-  `iglootools github prune-branches` only one whose commits all reached the
+  `iglootools repo prune-branches` only one whose commits all reached the
   default branch unchanged, so restaged work would otherwise stay behind
   forever, looking unmerged.
 - When the modes apply is refined as they are used.
@@ -289,7 +290,7 @@ projects, realigning a project with the guidelines, or bumping dependencies:
 work in a separate worktree of each repository, as
 [PR-driven](#pr-driven-one-reviewed-pull-request-at-a-time) work does, open each
 pull request, merge it once its checks pass with
-`iglootools github merge-when-green <pr>`, and carry on. Stop and
+`iglootools repo merge-when-green <pr>`, and carry on. Stop and
 ask when a check fails for a reason that is not mechanical, or when a judgment
 call appears. At the end, list what was merged in each project, with links, so
 the person can review after the merge.

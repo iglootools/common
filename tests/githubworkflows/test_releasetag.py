@@ -5,8 +5,8 @@ import pytest
 from typer.testing import CliRunner
 
 from iglootools.cli import app
-from iglootools.github import releasetag
-from iglootools.github.releasetag import CheckoutAction, CheckoutPlan
+from iglootools.githubworkflows import releasetag
+from iglootools.githubworkflows.releasetag import CheckoutAction, CheckoutPlan
 
 
 @pytest.mark.parametrize(

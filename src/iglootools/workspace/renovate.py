@@ -7,7 +7,7 @@ update waiting unseen beside the routine ones defeats its being opened at once.
 
 What a pull request needs next is merge-when-green's own verdict, read once without
 waiting; merging goes through merge-when-green itself, so both agree with `iglootools
-github merge-when-green` on every rule: required checks, merge commits, the branch
+repo merge-when-green` on every rule: required checks, merge commits, the branch
 deleted after.
 """
 

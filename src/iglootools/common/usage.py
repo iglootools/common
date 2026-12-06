@@ -24,7 +24,7 @@ class CommandRow:
     """
     One command of the table.
 
-    *words* is the command's path under `iglootools` (`github merge-when-green`), then
+    *words* is the command's path under `iglootools` (`repo merge-when-green`), then
     its arguments, `<name>` when required and `[<name>]` when not; *summary* the first
     paragraph of its help.
     """

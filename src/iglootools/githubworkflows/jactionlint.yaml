@@ -1,6 +1,6 @@
 # The jactionlint settings every iglootools project shares, under the project's own
-# .github/jactionlint.yaml, which `iglootools github lint` layers over it. The default
-# profile, plus the rules of workflows.md it leaves to the pedantic one, raised to errors
+# .github/jactionlint.yaml, which `iglootools github-workflows lint` layers over it. The
+# default profile, plus the rules of workflows.md it leaves to the pedantic one, raised to errors
 # so they fail the lint rather than print a note.
 rules:
   # workflows.md › Pin every action to a commit SHA, with the tag in a trailing comment.

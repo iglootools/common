@@ -1,0 +1,397 @@
+"""
+The `iglootools github-workflows` commands: what GitHub Actions workflows are and run.
+
+`lint` checks the project's workflow files; `checkout-release` and `link-report` are
+steps the workflows run, in a release's jobs and in the shared link checker.
+"""
+
+import os
+import shutil
+import tempfile
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Annotated
+
+import typer
+
+from iglootools.cliwiring import display_path, ensure, invocation, say, warn
+from iglootools.github.cli import github_session
+from iglootools.github.client import GitHub, GitHubError
+from iglootools.githubworkflows import (
+    linkreport,
+    lint,
+    releasetag,
+    workflowfacts,
+    workflowrules,
+)
+from iglootools.githubworkflows.actions import (
+    AnnotationLevel,
+    append_outputs,
+    format_annotation,
+)
+from iglootools.preflight import requirements
+
+app = typer.Typer(
+    help="Lint the project's GitHub Actions workflows, and run their shared steps.",
+    no_args_is_help=True,
+)
+
+
+GITHUB_OUTPUT_OPTION = typer.Option(
+    "--github-output",
+    envvar="GITHUB_OUTPUT",
+    help="Step output file to append to; default: $GITHUB_OUTPUT.",
+)
+
+
+def _annotate(level: AnnotationLevel, message: str) -> None:
+    say(format_annotation(level, message))
+
+
+def _outputs(path: Path | None, values: dict[str, str]) -> None:
+    if path is not None:
+        append_outputs(path, values)
+
+
+@app.command("checkout-release")
+def checkout_release_cmd(
+    ctx: typer.Context,
+    tag: Annotated[
+        str,
+        typer.Option(
+            help="Release tag to check out, such as v1.2.0; empty: the v* tag on HEAD.",
+        ),
+    ] = "",
+    event: Annotated[
+        str,
+        typer.Option(
+            envvar="GITHUB_EVENT_NAME",
+            help="Event that started the run; default: $GITHUB_EVENT_NAME.",
+        ),
+    ] = "",
+    github_output: Annotated[Path | None, GITHUB_OUTPUT_OPTION] = None,
+    *,
+    allow_untagged: Annotated[
+        bool,
+        typer.Option(
+            "--allow-untagged",
+            help="Build HEAD when there is no tag, rather than failing.",
+        ),
+    ] = False,
+) -> None:
+    """
+    Check out the release a workflow run builds: the tag asked for, or the one on HEAD.
+
+    For the jobs a release starts (publish, demo, a site deploy), right after
+    actions/checkout. With no tag anywhere, a workflow_run sets the `skip` output, since
+    the release run released nothing; any other run fails, unless --allow-untagged.
+    Refuses a tag not shaped v<digit>… or that the repository does not have. Sets the
+    `skip` and `tag` step outputs.
+    """
+    ensure(ctx, (requirements.GIT,))
+    root = invocation(ctx).root
+    plan = releasetag.plan_checkout(
+        requested=tag,
+        head_tag=releasetag.head_release_tag(root),
+        event=event,
+        allow_untagged=allow_untagged,
+    )
+    head = releasetag.short_head(root)
+    match plan.action:
+        case releasetag.CheckoutAction.SKIP:
+            _annotate(
+                AnnotationLevel.NOTICE,
+                f"{head} carries no v* tag, so the release run did not release. "
+                "Nothing to do.",
+            )
+            _outputs(github_output, {"skip": "true", "tag": ""})
+        case releasetag.CheckoutAction.USE_HEAD:
+            _annotate(
+                AnnotationLevel.NOTICE,
+                f"{head} carries no v* tag; building the branch head as dispatched.",
+            )
+            _outputs(github_output, {"skip": "false", "tag": ""})
+        case releasetag.CheckoutAction.REFUSE:
+            _annotate(
+                AnnotationLevel.ERROR,
+                f"{head} carries no v* tag. "
+                "Dispatch with -f tag=vX.Y.Z, or --ref vX.Y.Z.",
+            )
+            raise typer.Exit(1)
+        case releasetag.CheckoutAction.CHECKOUT:
+            _checkout_release(root, plan.tag)
+            _outputs(github_output, {"skip": "false", "tag": plan.tag})
+
+
+def _checkout_release(root: Path, tag: str) -> None:
+    if not releasetag.is_release_tag(root, tag):
+        _annotate(
+            AnnotationLevel.ERROR,
+            f"{tag} is not a release tag of this repository.",
+        )
+        raise typer.Exit(1)
+    try:
+        releasetag.checkout_tag(root, tag)
+    except releasetag.CheckoutError as error:
+        _annotate(AnnotationLevel.ERROR, f"Could not check out {tag}: {error.detail}")
+        raise typer.Exit(1) from None
+    say(f"Checked out {tag} ({releasetag.short_head(root)}).")
+
+
+def _run_url(environ: dict[str, str]) -> str:
+    """Return the run's page, from the variables every Actions run sets, or empty."""
+    parts = [environ.get(name, "") for name in _RUN_VARIABLES]
+    return "{}/{}/actions/runs/{}".format(*parts) if all(parts) else ""
+
+
+_RUN_VARIABLES = ("GITHUB_SERVER_URL", "GITHUB_REPOSITORY", "GITHUB_RUN_ID")
+
+
+def _read_report(path: Path, root: Path) -> str | None:
+    try:
+        return path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return None
+    except (OSError, UnicodeDecodeError) as error:
+        warn(f"{display_path(path, root)} exists but cannot be read: {error}")
+        raise typer.Exit(1) from None
+
+
+@app.command("link-report")
+def link_report_cmd(
+    ctx: typer.Context,
+    *,
+    report: Annotated[
+        Path,
+        typer.Option(help="lychee's Markdown report."),
+    ] = Path("lychee/out.md"),
+    title: Annotated[
+        str,
+        typer.Option(help="Title of the issue that reports broken links."),
+    ] = "Link Checker Report",
+    labels: Annotated[
+        str,
+        typer.Option(help="Comma-separated labels for that issue."),
+    ] = "report, automated issue",
+    repo: Annotated[
+        str | None,
+        typer.Option(
+            "--repo",
+            envvar="GITHUB_REPOSITORY",
+            help="owner/name of the repository; default: $GITHUB_REPOSITORY, "
+            "else the origin remote.",
+        ),
+    ] = None,
+    run_url: Annotated[
+        str | None,
+        typer.Option(help="The run to link to; default: the current Actions run."),
+    ] = None,
+) -> None:
+    """
+    Keep one issue reporting broken links, from a lychee report.
+
+    Files the issue when links are broken, or updates the open one, and closes it once
+    none are. Fails, showing the report, when lychee did not complete a run, rather than
+    filing an empty issue. Run by the shared link checker, reusable-check-links.yml.
+    """
+    root = invocation(ctx).root
+    path = report if report.is_absolute() else root / report
+    text = _read_report(path, root)
+    outcome = linkreport.classify_report(text)
+    if outcome == linkreport.LinkCheckOutcome.NOT_RAN:
+        _annotate(
+            AnnotationLevel.ERROR,
+            f"lychee did not complete a run: {display_path(path, root)} has no "
+            "summary. Check the arguments in reusable-check-links.yml.",
+        )
+        say(text if text is not None else "(no report)")
+        raise typer.Exit(1)
+    ensure(ctx, requirements.GITHUB)
+    repository, github = github_session(ctx, repo)
+    url = run_url if run_url is not None else _run_url(dict(os.environ))
+    issue = linkreport.ReportIssue(
+        repository,
+        title,
+        [label.strip() for label in labels.split(",") if label.strip()],
+    )
+    try:
+        _act_on_report(
+            github,
+            issue,
+            outcome,
+            linkreport.fit_body(text or "", url),
+            url,
+        )
+    except GitHubError as error:
+        warn(f"{repository.slug}: {error.detail}")
+        raise typer.Exit(1) from None
+
+
+def _act_on_report(
+    github: GitHub,
+    issue: linkreport.ReportIssue,
+    outcome: linkreport.LinkCheckOutcome,
+    body: str,
+    run_url: str,
+) -> None:
+    open_report = linkreport.find_open_report(github, issue)
+    action = linkreport.plan_report(
+        broken=outcome == linkreport.LinkCheckOutcome.BROKEN,
+        open_report=open_report,
+    )
+    slug = issue.repository.slug
+    match (action, open_report):
+        case (linkreport.ReportAction.CREATE, _):
+            number = linkreport.file_report(github, issue, body)
+            say(f"Broken links: filed {slug}#{number}.")
+        case (linkreport.ReportAction.UPDATE, int() as number):
+            linkreport.update_report(github, issue, number, body)
+            say(f"Broken links: updated {slug}#{number}.")
+        case (linkreport.ReportAction.CLOSE, int() as number):
+            linkreport.close_report(github, issue, number, run_url)
+            say(f"No broken links: closed {slug}#{number}.")
+        case _:
+            say("No broken links, and no open report.")
+
+
+_JACTIONLINT_MISSING = (
+    'jactionlint not found. Pin it in mise.toml: jactionlint = "2.6.0".'
+)
+
+
+@app.command("lint")
+def lint_cmd(ctx: typer.Context) -> None:
+    """
+    Lint every tracked workflow with jactionlint, then with the iglootools rules.
+
+    Lints the .yml and .yaml files under .github/workflows/: jactionlint with the shared
+    settings under the project's .github/jactionlint.yaml, shellcheck on each run:
+    script, then the rules of workflows.md jactionlint has no check for, and that
+    docs/continuous-integration.md lists every workflow. Fails when shellcheck is
+    missing rather than skipping it, as jactionlint alone would.
+    """
+    root = invocation(ctx).root
+    workflows = lint.workflow_files(root)
+    if not workflows:
+        say(f"No workflows to lint under {lint.WORKFLOWS_DIR}.")
+        return
+    shellcheck = shutil.which("shellcheck")
+    if shellcheck is None:
+        warn('shellcheck not found. Pin it in mise.toml: shellcheck = "0.11.0".')
+        raise typer.Exit(1)
+    say(f"Linting {len(workflows)} workflow(s) with jactionlint")
+    status = _run_jactionlint(root, workflows, shellcheck)
+    findings = _check_workflows_or_exit(root, workflows)
+    for finding in findings:
+        say(format_finding(finding, root))
+    match (status, findings):
+        case (0, []):
+            pass
+        case (0, _):
+            raise typer.Exit(1)
+        case _:
+            raise typer.Exit(status)
+
+
+def _run_jactionlint(root: Path, workflows: Sequence[Path], shellcheck: str) -> int:
+    project_config = root / lint.PROJECT_CONFIG
+    with tempfile.TemporaryDirectory() as scratch:
+        config = Path(scratch, "jactionlint.yaml")
+        config.write_text(
+            lint.compose_config(
+                lint.SHARED_CONFIG,
+                project_config if project_config.is_file() else None,
+            ),
+            encoding="utf-8",
+        )
+        try:
+            return lint.run_in(
+                lint.jactionlint_command(workflows, shellcheck, config),
+                root,
+            )
+        except FileNotFoundError:
+            warn(_JACTIONLINT_MISSING)
+            raise typer.Exit(1) from None
+
+
+def _check_workflows_or_exit(
+    root: Path,
+    workflows: Sequence[Path],
+) -> list[workflowrules.WorkflowFinding]:
+    try:
+        facts = workflowfacts.load_workflows(root, workflows)
+    except FileNotFoundError:
+        warn(_JACTIONLINT_MISSING)
+        raise typer.Exit(1) from None
+    except workflowfacts.WorkflowFactsError as error:
+        warn(f"Could not read the workflows' facts: {error.stderr.strip()}")
+        raise typer.Exit(1) from None
+    doc_path = lint.listing_document(root)
+    doc = root / doc_path
+    return [
+        *(
+            finding
+            for workflow in facts
+            for finding in workflowrules.check_workflow(workflow)
+        ),
+        *workflowrules.check_listing(
+            workflows,
+            doc_path,
+            doc.read_text(encoding="utf-8") if doc.is_file() else None,
+        ),
+    ]
+
+
+_FINDING_MESSAGES: dict[workflowrules.WorkflowRule, str] = {
+    workflowrules.WorkflowRule.WORKFLOW_NAME: (
+        "name: is {subject!r}; name the workflow after its file: name: {expected}"
+    ),
+    workflowrules.WorkflowRule.WORKFLOW_DESCRIPTION: (
+        "no description: add a comment right after name: saying what it does"
+    ),
+    workflowrules.WorkflowRule.WORKFLOW_UNLISTED: (
+        "not listed in the {section} section of {expected}"
+    ),
+    workflowrules.WorkflowRule.LISTED_WORKFLOW_MISSING: (
+        "{subject} is listed, but {workflows_dir} has no such workflow"
+    ),
+    workflowrules.WorkflowRule.CI_SECTION_MISSING: (
+        "no {section} section listing the workflows"
+    ),
+    workflowrules.WorkflowRule.MANUAL_DISPATCH: (
+        "no {subject} trigger: add it, so the workflow can be run on demand"
+    ),
+    workflowrules.WorkflowRule.DISPATCH_HINT: (
+        "no comment saying how to run it by hand: "
+        "add `# {expected} --ref <branch>` above workflow_dispatch"
+    ),
+    workflowrules.WorkflowRule.JOB_NAME: (
+        "job {subject!r} runs ci-{expected}: name it {expected!r}"
+    ),
+    workflowrules.WorkflowRule.ONE_CI_TASK: (
+        "job {subject!r} runs several ci-* tasks ({expected}): "
+        "run one, which chains the others"
+    ),
+    workflowrules.WorkflowRule.MISE_VERSION_PIN: (
+        "pin the mise version in a version: line right under `{marker}`"
+    ),
+    workflowrules.WorkflowRule.MISE_INSTALL_ENV: (
+        "install: false without env: false: add env: false"
+    ),
+    workflowrules.WorkflowRule.INVALID_IGNORE: (
+        "the ignore comment for {subject!r} names no known rule, or gives no reason"
+    ),
+}
+
+
+def format_finding(finding: workflowrules.WorkflowFinding, root: Path) -> str:
+    """Return the line reporting *finding*, as `path:line: message [rule]`."""
+    message = _FINDING_MESSAGES[finding.rule].format(
+        subject=finding.subject,
+        expected=finding.expected,
+        section=workflowrules.CI_SECTION,
+        workflows_dir=lint.WORKFLOWS_DIR,
+        marker=workflowrules.MISE_VERSION_MARKER,
+    )
+    location = f"{display_path(root / finding.path, root)}:{finding.line}"
+    return f"{location}: {message} [{finding.rule}]"

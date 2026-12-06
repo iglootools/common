@@ -22,6 +22,18 @@ from tests.conftest import track
             "iglootools workspace adopt-common --latest",
         ),
         ("iglootools build --fix preflight", "iglootools repo run --fix preflight"),
+        (
+            'run = "uv run --no-sync iglootools github lint"',
+            'run = "uv run --no-sync iglootools github-workflows lint"',
+        ),
+        (
+            "uv run iglootools github checkout-release --tag",
+            "uv run iglootools github-workflows checkout-release --tag",
+        ),
+        ("iglootools github link-report", "iglootools github-workflows link-report"),
+        ("iglootools github merge-when-green 7", "iglootools repo merge-when-green 7"),
+        ("iglootools github prune-branches -n", "iglootools repo prune-branches -n"),
+        ("iglootools github-workflows lint", "iglootools github-workflows lint"),
         ("iglootools python build", "iglootools python build"),
         ("iglootools common release 2.5.0", "iglootools common release 2.5.0"),
         ("iglootools common adoption", "iglootools common adoption"),

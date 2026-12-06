@@ -66,6 +66,55 @@ def sync_one(
     kept and the other worktrees. A dry run changes nothing and says what it would do.
     Each failure is a problem of its result, never an exception.
     """
+    return _tidy(
+        path,
+        repository,
+        github,
+        force=force,
+        fast_forward=True,
+        dry_run=dry_run,
+        run=run,
+    )
+
+
+def prune_one(
+    path: Path,
+    repository: OrganizationRepository,
+    github: GitHub,
+    *,
+    dry_run: bool,
+    run: Run = capture,
+) -> SyncResult:
+    """
+    Delete the merged branches of the checkout at *path*, after it was fetched.
+
+    What sync does without moving the default branch: leaves a clean checkout on a
+    merged branch for the default branch, removes the agents' worktrees with nothing
+    unmerged, deletes the branches whose pull request merged, on GitHub and locally,
+    and the agents' with nothing unmerged. A branch with commits the default branch
+    lacks is kept, and every branch kept is listed with why.
+    """
+    return _tidy(
+        path,
+        repository,
+        github,
+        force=False,
+        fast_forward=False,
+        dry_run=dry_run,
+        run=run,
+    )
+
+
+def _tidy(
+    path: Path,
+    repository: OrganizationRepository,
+    github: GitHub,
+    *,
+    force: bool,
+    fast_forward: bool,
+    dry_run: bool,
+    run: Run,
+) -> SyncResult:
     base = repository.default_branch
     try:
         default_branch, branches = prune.gather(
@@ -75,15 +124,23 @@ def sync_one(
         )
         branches = prune.count_local_work(path, default_branch, branches, run=run)
         decisions = prune.plan(branches, default_branch)
-        switched = _switch_to_base(
-            path,
-            base,
-            decisions,
-            force=force,
-            dry_run=dry_run,
-            run=run,
+        switched = (
+            _switch_to_base(
+                path,
+                base,
+                decisions,
+                force=force,
+                dry_run=dry_run,
+                run=run,
+            )
+            if fast_forward
+            else _leave_merged(path, base, decisions, dry_run=dry_run, run=run)
         )
-        moved = _fast_forward(path, base, dry_run=dry_run, run=run)
+        moved = (
+            _fast_forward(path, base, dry_run=dry_run, run=run)
+            if fast_forward
+            else SyncResult(path.name)
+        )
         # Before the branches: git deletes none a worktree has checked out.
         removed = prune.prune_worktrees(path, base, dry_run=dry_run, run=run)
         # In a dry run the switch has not happened, so delete from where it would
@@ -167,6 +224,35 @@ def _switch_to_base(
         return SyncResult(path.name, done=[f"would switch from {on} to {base}"])
     local.git(path, "switch", "-q", base, run=run)
     return SyncResult(path.name, done=[f"switched from {on} to {base}"])
+
+
+def _leave_merged(
+    path: Path,
+    base: str,
+    decisions: list[prune.Decision],
+    *,
+    dry_run: bool,
+    run: Run,
+) -> SyncResult:
+    """
+    Switch the checkout to *base* when the branch it is on is about to be deleted.
+
+    Pruning, unlike sync, leaves a checkout on any other branch where it is, and only
+    warns when one with uncommitted changes holds its merged branch in place.
+    """
+    current = local.git(path, "branch", "--show-current", run=run).strip()
+    merged = {decision.branch.name for decision in decisions if decision.delete}
+    if current not in merged:
+        return SyncResult(path.name)
+    if local.git(path, "status", "--porcelain", run=run).strip():
+        return SyncResult(
+            path.name,
+            warnings=[f"has uncommitted changes on {current}, which merged; kept"],
+        )
+    if dry_run:
+        return SyncResult(path.name, done=[f"would switch from {current} to {base}"])
+    local.git(path, "switch", "-q", base, run=run)
+    return SyncResult(path.name, done=[f"switched from {current} to {base}"])
 
 
 def _fast_forward(path: Path, base: str, *, dry_run: bool, run: Run) -> SyncResult:

@@ -298,7 +298,7 @@ def sync_cmd(
     uncommitted changes, and warns of one left on unmerged work; fast-forwards it where
     safe and checks
     it matches origin's, and deletes every branch whose latest pull request merged, on
-    GitHub and locally, as `github prune-branches` does; a local branch with commits
+    GitHub and locally, as `repo prune-branches` does; a local branch with commits
     the default branch lacks is kept. Then installs or updates, at project scope, every
     Claude Code plugin each project enables. Marks each repository, with its warnings
     and problems; with --verbose, also what was done, the branches kept and the other
@@ -361,6 +361,69 @@ def sync_cmd(
     )
     if not ok:
         raise typer.Exit(1)
+
+
+@app.command("prune-branches")
+def prune_branches_cmd(
+    ctx: typer.Context,
+    *,
+    cache_ttl: Annotated[str, CACHE_TTL_OPTION] = DEFAULT_MAX_AGE,
+    refresh: Annotated[bool, REFRESH_OPTION] = False,
+    verbose: Annotated[bool, VERBOSE_OPTION] = False,
+    dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
+) -> None:
+    """
+    Delete every merged branch of every checkout, on GitHub and locally.
+
+    What sync does to branches, without cloning, moving the default branch or updating
+    plugins. In each checkout the workspace has: fetches, leaves a clean checkout on a
+    merged branch for the default branch, removes the worktrees Claude Code's agents
+    left with nothing unmerged, and deletes every branch whose latest pull request
+    merged; a local branch with commits the default branch lacks is kept. Marks each
+    repository, with its warnings and problems; with --verbose, also what was deleted
+    and the branches kept. Fails if there was any problem.
+    """
+    session = _session(ctx, cache_ttl=cache_ttl, refresh=refresh)
+    present = [
+        repository
+        for repository in session.repositories
+        if clone.is_checkout(clone.checkout_path(session.workspace, repository))
+    ]
+    with progress("Pruning", [r.name for r in present]) as done:
+        pruned = parallel.each(
+            present,
+            lambda repository: prune_checkout(
+                clone.checkout_path(session.workspace, repository),
+                repository,
+                session.github,
+                dry_run=dry_run,
+            ),
+            on_done=lambda repository, _: done(repository.name),
+        )
+    if not print_sync(
+        toolchain.SetupResult(),
+        [],
+        pruned,
+        plugins.PluginSync([], []),
+        verbose=verbose,
+        dry_run=dry_run,
+        did="pruned",
+    ):
+        raise typer.Exit(1)
+
+
+def prune_checkout(
+    path: Path,
+    repository: OrganizationRepository,
+    github: GitHub,
+    *,
+    dry_run: bool,
+) -> sync.SyncResult:
+    """Fetch the checkout at *path*, unless *dry_run*, then prune its merged ones."""
+    fetched = "" if dry_run else clone.fetch_origin(path)
+    if fetched:
+        return sync.SyncResult(repository.name, problems=[fetched])
+    return sync.prune_one(path, repository, github, dry_run=dry_run)
 
 
 def _set_up_workspace(
@@ -458,6 +521,7 @@ def print_sync(
     *,
     verbose: bool,
     dry_run: bool,
+    did: str = "synced",
 ) -> bool:
     """
     Print each repository's block, then a summary; tell whether nothing failed.
@@ -505,7 +569,7 @@ def print_sync(
     warnings = sum(len(result.warnings) for result in synced)
     summary = tally(
         [
-            (len(synced), "synced", Mark.OK),
+            (len(synced), did, Mark.OK),
             (kept, "with branches kept", Mark.WARNING),
             (warnings, "warning(s)", Mark.WARNING),
             (len(everything), "problem(s)", Mark.FAILED),
