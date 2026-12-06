@@ -1,5 +1,6 @@
 import json
-from collections.abc import Mapping
+import subprocess
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from iglootools.github.client import GitHub
@@ -270,3 +271,71 @@ def test_pruning_leaves_a_checkout_with_changes_on_unmerged_work_alone(
     assert result.problems == []
     assert result.warnings == []
     assert git(clone, "branch", "--show-current").strip() == "feat/y"
+
+
+class FakeMise:
+    """Answers each mise command with *failing* failed, and records them."""
+
+    def __init__(self, failing: tuple[str, ...] = ()) -> None:
+        self.failing = failing
+        self.ran: list[tuple[str, ...]] = []
+
+    def __call__(
+        self,
+        command: Sequence[str],
+        directory: Path,
+    ) -> subprocess.CompletedProcess[str]:
+        self.ran.append(tuple(command))
+        failed = tuple(command) == self.failing
+        return subprocess.CompletedProcess(
+            list(command),
+            1 if failed else 0,
+            "",
+            f"mise ERROR {directory.name}: boom\n" if failed else "",
+        )
+
+
+def test_installing_runs_mise_install_then_deps(tmp_path: Path) -> None:
+    (tmp_path / "mise.toml").write_text("[tools]\n", encoding="utf-8")
+    mise = FakeMise()
+    result = sync.install_tools(tmp_path, dry_run=False, run=mise)
+    assert mise.ran == [("mise", "install"), ("mise", "deps", "install")]
+    assert result.problems == []
+
+
+def test_a_failed_install_stops_before_deps_as_a_problem(tmp_path: Path) -> None:
+    (tmp_path / "mise.toml").write_text("[tools]\n", encoding="utf-8")
+    mise = FakeMise(failing=("mise", "install"))
+    result = sync.install_tools(tmp_path, dry_run=False, run=mise)
+    assert mise.ran == [("mise", "install")]
+    assert result.problems == [f"mise install failed: mise ERROR {tmp_path.name}: boom"]
+
+
+def test_a_checkout_without_mise_toml_installs_nothing(tmp_path: Path) -> None:
+    mise = FakeMise()
+    assert sync.install_tools(tmp_path, dry_run=False, run=mise).done == []
+    assert mise.ran == []
+
+
+def test_a_dry_run_says_it_would_install(tmp_path: Path) -> None:
+    (tmp_path / "mise.toml").write_text("[tools]\n", encoding="utf-8")
+    mise = FakeMise()
+    result = sync.install_tools(tmp_path, dry_run=True, run=mise)
+    assert result.done == ["would run mise install and mise deps install"]
+    assert mise.ran == []
+
+
+def test_sync_installs_after_bringing_the_checkout_in_line(clone: Path) -> None:
+    commit(clone, "mise.toml")
+    mise = FakeMise()
+    result = sync.sync_one(
+        clone,
+        REPOSITORY,
+        GitHub("t", transport=FakeGitHub([], {})),
+        force=False,
+        dry_run=False,
+        install=True,
+        tools=mise,
+    )
+    assert result.done[-1] == "ran mise install and mise deps install"
+    assert mise.ran == [("mise", "install"), ("mise", "deps", "install")]

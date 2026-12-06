@@ -91,6 +91,10 @@ SKIP_PLUGINS_OPTION = typer.Option(
     "--skip-plugins",
     help="Leave the Claude Code plugins the projects enable as they are.",
 )
+SKIP_INSTALL_OPTION = typer.Option(
+    "--skip-install",
+    help="Do not run mise install and mise deps install in each checkout.",
+)
 FORCE_OPTION = typer.Option(
     "--force",
     help="Switch a clean checkout to the default branch even from a branch "
@@ -287,6 +291,7 @@ def sync_cmd(
     cache_ttl: Annotated[str, CACHE_TTL_OPTION] = DEFAULT_MAX_AGE,
     refresh: Annotated[bool, REFRESH_OPTION] = False,
     skip_plugins: Annotated[bool, SKIP_PLUGINS_OPTION] = False,
+    skip_install: Annotated[bool, SKIP_INSTALL_OPTION] = False,
     force: Annotated[bool, FORCE_OPTION] = False,
     verbose: Annotated[bool, VERBOSE_OPTION] = False,
     dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
@@ -300,7 +305,9 @@ def sync_cmd(
     safe and checks
     it matches origin's, and deletes every branch whose latest pull request merged, on
     GitHub and locally, as `repo prune-branches` does; a local branch with commits
-    the default branch lacks is kept. Then installs or updates, at project scope, every
+    the default branch lacks is kept; and runs mise install and mise deps install, so
+    its tools and dependencies match what it now pins (--skip-install leaves them).
+    Then installs or updates, at project scope, every
     Claude Code plugin each project enables. Marks each repository, with its warnings
     and problems; with --verbose, also what was done, the branches kept and the other
     worktrees. Fails if there was any problem.
@@ -340,6 +347,8 @@ def sync_cmd(
                 session.github,
                 force=force,
                 dry_run=dry_run,
+                install=not skip_install,
+                tools=run.captured(run.child_environment(os.environ)),
             ),
             on_done=lambda repository, _: done(repository.name),
         )

@@ -8,8 +8,9 @@ follows prune-branches: those whose latest pull request merged, on GitHub and lo
 and the worktrees and branches Claude Code's agents left with nothing unmerged.
 """
 
+import shlex
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from iglootools.github import local, prune, worktree
@@ -53,7 +54,9 @@ def sync_one(
     *,
     force: bool,
     dry_run: bool,
+    install: bool = False,
     run: Run = capture,
+    tools: Run = capture,
 ) -> SyncResult:
     """
     Sync the checkout at *path* of *repository*, after clone has fetched it.
@@ -63,10 +66,12 @@ def sync_one(
     Fast-forwards the default branch where safe and checks it matches origin's,
     removes the agents' worktrees with nothing unmerged, deletes the branches whose
     pull request merged and the agents' with nothing unmerged, and lists the branches
-    kept and the other worktrees. A dry run changes nothing and says what it would do.
-    Each failure is a problem of its result, never an exception.
+    kept and the other worktrees. Then, when *install*, installs the project's tools and
+    dependencies as they now stand, running mise with *tools*. A dry run changes nothing
+    and says what it would do. Each failure is a problem of its result, never an
+    exception.
     """
-    return _tidy(
+    tidied = _tidy(
         path,
         repository,
         github,
@@ -75,6 +80,43 @@ def sync_one(
         dry_run=dry_run,
         run=run,
     )
+    if not install:
+        return tidied
+    installed = install_tools(path, dry_run=dry_run, run=tools)
+    return replace(
+        tidied,
+        done=[*tidied.done, *installed.done],
+        problems=[*tidied.problems, *installed.problems],
+    )
+
+
+MISE_STEPS = (("mise", "install"), ("mise", "deps", "install"))
+"""What brings a checkout's tools, then its dependencies, in line with its files."""
+
+
+def install_tools(path: Path, *, dry_run: bool, run: Run) -> SyncResult:
+    """
+    Run `mise install`, then `mise deps install`, in the checkout at *path*.
+
+    Sync moves the files that pin the tools (mise.toml, mise.lock) and the dependencies
+    (uv.lock, a package manager's lock); these bring the checkout's own installs in line
+    with them, so its tasks run with what it now pins. A checkout with no mise.toml has
+    nothing to install. The first step to fail stops the second, as a problem.
+    """
+    if not (path / "mise.toml").is_file():
+        return SyncResult(path.name)
+    steps = " and ".join(shlex.join(step) for step in MISE_STEPS)
+    if dry_run:
+        return SyncResult(path.name, done=[f"would run {steps}"])
+    for step in MISE_STEPS:
+        result = run(list(step), path)
+        if result.returncode != 0:
+            lines = (result.stderr or result.stdout).strip().splitlines()
+            return SyncResult(
+                path.name,
+                problems=[f"{shlex.join(step)} failed: {lines[-1] if lines else ''}"],
+            )
+    return SyncResult(path.name, done=[f"ran {steps}"])
 
 
 def prune_one(

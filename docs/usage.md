@@ -168,7 +168,7 @@ What each command does:
 | Command | `workspace` | `repo` | What it does |
 |---|---|---|---|
 | `status` | ✓ | ✓ | Shows where each checkout stands: its branch, uncommitted changes, how its default branch compares with origin's, its other branches and worktrees, and its open pull requests. Changes nothing but fetched refs. |
-| `sync` | ✓ | ✓ | Brings each checkout in line with GitHub: clones what is missing (`workspace` only), fetches, switches off a merged branch to the default branch, fast-forwards it, deletes the branches whose pull request merged, and installs or updates the Claude Code plugins the project enables. |
+| `sync` | ✓ | ✓ | Brings each checkout in line with GitHub: clones what is missing (`workspace` only), fetches, switches off a merged branch to the default branch, fast-forwards it, deletes the branches whose pull request merged, runs `mise install` and `mise deps install` so the tools and dependencies match what the checkout now pins (`--skip-install` leaves them), and installs or updates the Claude Code plugins the project enables. |
 | `run <task>` | ✓ | ✓ | Runs one mise task, such as `preflight`, in each project's own environment. |
 | `preflight`, `preflight-quick` | ✓ | ✓ | Runs that mise task: `run preflight` and `run preflight-quick`, with the same options. |
 | `renovate` | ✓ | ✓ | Lists the open Renovate and Dependabot pull requests and what merge-when-green would do with each; `--merge` merges the ones it would not refuse. |
@@ -186,7 +186,7 @@ A typical round across every project:
 ```bash
 uv run --no-sync iglootools workspace status       # where every checkout stands
 uv run --no-sync iglootools workspace sync -n      # what sync would do
-uv run --no-sync iglootools workspace sync         # clone, update, prune, plugins
+uv run --no-sync iglootools workspace sync         # clone, update, prune, install, plugins
 uv run --no-sync iglootools workspace preflight
 uv run --no-sync iglootools workspace renovate --merge
 ```

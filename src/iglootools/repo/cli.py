@@ -10,6 +10,7 @@ has no workspace form: it merges one pull request, then tidies this checkout.
 
 import dataclasses
 import json
+import os
 import time
 from pathlib import Path
 from typing import Annotated
@@ -47,6 +48,7 @@ from iglootools.workspace import (
     cli as workspace_cli,
     clone,
     plugins,
+    run as workspace_run,
     status,
     sync,
     toolchain,
@@ -251,6 +253,7 @@ def sync_cmd(
     ctx: typer.Context,
     *,
     skip_plugins: Annotated[bool, workspace_cli.SKIP_PLUGINS_OPTION] = False,
+    skip_install: Annotated[bool, workspace_cli.SKIP_INSTALL_OPTION] = False,
     force: Annotated[bool, workspace_cli.FORCE_OPTION] = False,
     verbose: Annotated[bool, workspace_cli.VERBOSE_OPTION] = False,
     dry_run: Annotated[bool, workspace_cli.DRY_RUN_OPTION] = False,
@@ -261,11 +264,13 @@ def sync_cmd(
     Fetches, then switches to the default branch when the branch the checkout is on
     merged (with --force, from any branch), never with uncommitted changes;
     fast-forwards it where safe and checks it matches origin's; deletes every branch
-    whose latest pull request merged, on GitHub and locally; and installs or updates the
-    Claude Code plugins the project enables. Marks the repository, with its warnings
-    and problems; with --verbose, also what was done, the branches kept and the other
-    worktrees. Fails if there was any problem.
+    whose latest pull request merged, on GitHub and locally; runs mise install and mise
+    deps install, so its tools and dependencies match what it now pins (--skip-install
+    leaves them); and installs or updates the Claude Code plugins the project enables.
+    Marks the repository, with its warnings and problems; with --verbose, also what was
+    done, the branches kept and the other worktrees. Fails if there was any problem.
     """
+    ensure(ctx, requirements.WORKSPACE_MISE)
     github, repository, root = _this_repository(ctx)
     with spinning(f"Syncing {repository.name}"):
         fetched = "" if dry_run else clone.fetch_origin(root)
@@ -273,7 +278,17 @@ def sync_cmd(
             []
             if fetched
             else [
-                sync.sync_one(root, repository, github, force=force, dry_run=dry_run),
+                sync.sync_one(
+                    root,
+                    repository,
+                    github,
+                    force=force,
+                    dry_run=dry_run,
+                    install=not skip_install,
+                    tools=workspace_run.captured(
+                        workspace_run.child_environment(os.environ),
+                    ),
+                ),
             ]
         )
     cloned = [
