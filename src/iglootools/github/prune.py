@@ -235,13 +235,12 @@ class LocalKeep:
 
 
 @dataclass(frozen=True)
-class Pruned:
+class Deletion:
     """
-    Deleting one merged branch: a step of the plan, and once carried out, its outcome.
+    Deleting one merged branch: a step of the plan.
 
-    *remote* and *local* say whether the branch goes, or went, on GitHub and in the
-    checkout; *kept* why the local copy stays, when it does: checked out, as the plan
-    decides, or refused by git, as carrying it out finds.
+    *remote* and *local* say whether the branch goes on GitHub and in the checkout;
+    *kept* why the local copy stays, when the plan keeps it: it is checked out.
     """
 
     decision: Decision
@@ -250,7 +249,45 @@ class Pruned:
     kept: LocalKeep | None = None
 
 
-def plan_deletion(decision: Decision, *, current: str) -> Pruned:
+@dataclass(frozen=True)
+class Pruned:
+    """
+    What came of a *deletion*, or would: the step as planned, and git's refusal.
+
+    *refused* is the standard error of a `git branch -d` that kept the local copy,
+    holding commits the default branch lacks; None when git deleted it, or was not
+    asked to.
+    """
+
+    deletion: Deletion
+    refused: str | None = None
+
+    @property
+    def decision(self) -> Decision:
+        """The decision that chose the branch."""
+        return self.deletion.decision
+
+    @property
+    def remote(self) -> bool:
+        """Whether the branch went, or would go, on GitHub."""
+        return self.deletion.remote
+
+    @property
+    def local(self) -> bool:
+        """Whether the local branch went, or would go."""
+        return self.deletion.local and self.refused is None
+
+    @property
+    def kept(self) -> LocalKeep | None:
+        """Why the local copy stays, when it does: as planned, or refused by git."""
+        return (
+            self.deletion.kept
+            if self.refused is None
+            else LocalKeep(LocalKeepKind.REFUSED, self.refused)
+        )
+
+
+def plan_deletion(decision: Decision, *, current: str) -> Deletion:
     """
     Decide where to delete the branch *decision* chose, from a checkout on *current*.
 
@@ -258,21 +295,21 @@ def plan_deletion(decision: Decision, *, current: str) -> Pruned:
     """
     branch = decision.branch
     if not branch.local:
-        return Pruned(decision, remote=branch.on_remote, local=False)
+        return Deletion(decision, remote=branch.on_remote, local=False)
     if branch.name == current:
-        return Pruned(
+        return Deletion(
             decision,
             remote=branch.on_remote,
             local=False,
             kept=LocalKeep(LocalKeepKind.CHECKED_OUT),
         )
-    return Pruned(decision, remote=branch.on_remote, local=True)
+    return Deletion(decision, remote=branch.on_remote, local=True)
 
 
 def delete_merged(
     github: GitHub,
     repository: Repository,
-    planned: Pruned,
+    planned: Deletion,
     root: Path,
     *,
     run: Run = capture,
@@ -280,8 +317,8 @@ def delete_merged(
     """
     Delete the branch as *planned*, on GitHub and in the checkout at *root*.
 
-    Returns *planned* with its outcome: a local branch `git branch -d` refuses,
-    holding commits the default branch lacks, is kept, and the result says why.
+    Returns the outcome of *planned*: a local branch `git branch -d` refuses, holding
+    commits the default branch lacks, is kept, and the outcome holds git's refusal.
     Raises GitHubError when GitHub refuses.
 
     A Claude Code branch is deleted with `-D`: it has no upstream, so `-d` would weigh
@@ -292,16 +329,13 @@ def delete_merged(
     if planned.remote:
         delete_remote(github, repository, branch.name)
     if not planned.local:
-        return planned
+        return Pruned(planned)
     delete = "-D" if branch.is_claude_code else "-d"
     result = run(["git", "branch", "-q", delete, branch.name], root)
-    if result.returncode != 0:
-        return replace(
-            planned,
-            local=False,
-            kept=LocalKeep(LocalKeepKind.REFUSED, result.stderr.strip()),
-        )
-    return planned
+    return Pruned(
+        planned,
+        refused=result.stderr.strip() if result.returncode != 0 else None,
+    )
 
 
 def count_local_work(

@@ -38,7 +38,11 @@ class TestFormatSyncDone:
                 SyncStep(SyncStepKind.SWITCHED, branch="main", from_branch=""),
                 SyncStep(SyncStepKind.INSTALLED, commands=MISE_STEPS),
             ],
-            branches_pruned=[prune.Pruned(_merged("feat/x"), remote=True, local=False)],
+            branches_pruned=[
+                prune.Pruned(
+                    prune.Deletion(_merged("feat/x"), remote=True, local=False),
+                ),
+            ],
         )
         assert output.format_sync_done(result, dry_run=False) == [
             "switched from a detached HEAD to main",
