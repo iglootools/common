@@ -10,6 +10,8 @@ changing what a command prints or exits with.
 <!-- toc -->
 **On this page**
 
+- [Layers](#layers)
+  - [Split a command into its CLI, a handler and the core](#split-a-command-into-its-cli-a-handler-and-the-core)
 - [Commands](#commands)
   - [Make the CLI navigable from its own output](#make-the-cli-navigable-from-its-own-output)
   - [Give the same operation the same verb in every command group](#give-the-same-operation-the-same-verb-in-every-command-group)
@@ -30,6 +32,36 @@ changing what a command prints or exits with.
   - [Report errors and choose the exit code only at the CLI edge](#report-errors-and-choose-the-exit-code-only-at-the-cli-edge)
   - [Exit with 0, 1 or 2](#exit-with-0-1-or-2)
 <!-- tocstop -->
+
+## Layers
+
+### Split a command into its CLI, a handler and the core
+
+A command runs through four layers, each importing only those below it:
+
+| Layer | Holds | Does |
+|---|---|---|
+| CLI | the commands, the output modules, the shared CLI helpers | parses arguments, reads ambient state, prompts, words and prints every output, picks the exit code |
+| Handler | one function per use case | opens and closes sessions, locks and connections; loads configuration from the path the CLI resolved; [checks the batch](#check-every-item-of-a-batch-before-changing-any); gets the [plan](general.md#decide-a-plan-then-carry-it-out) and carries it out; sends progress events; returns the result |
+| Core effects | executors and stores on the domain's data | one step each, returning a typed result or raising a typed error |
+| Core decisions | deciders, models, parsing | no input or output at all |
+
+**Why:** the handler is the use case without its presentation, so another
+command, the recovery command and a test call it as they find it. Every
+sentence lives in the CLI, where rewording it breaks nothing else.
+
+- **The CLI and the handler are both the edge**: a handler reads configuration
+  as
+  [general.md › Pass the clock, the environment and configuration in](general.md#pass-the-clock-the-environment-and-configuration-in)
+  lets the entry point do, but words nothing, prints nothing and never exits.
+  Only the CLI imports an output module.
+- **A command that changes data or takes several steps has a handler.** A
+  read-only command of one step, such as a listing, may call the core from the
+  CLI.
+- **`--dry-run` reaches the handler**, which returns the plan without carrying
+  it out.
+- The Python form, with the names and the import contracts, is
+  [python.md › Name a package after its domain slice](python.md#name-a-package-after-its-domain-slice-and-its-layers-by-fixed-names).
 
 ## Commands
 
@@ -116,6 +148,9 @@ does it, and a dry run's output is never mistaken for a real run's. See
 - Another program's output, such as `rsync --dry-run`'s, is printed as that
   program wrote it; the label goes on the tool's own title.
 - One helper builds the label, so it reads the same in every command.
+- The output renders the plan the handler returned
+  ([general.md › Decide a plan](general.md#decide-a-plan-then-carry-it-out)),
+  never steps the CLI works out again.
 
 ## Output
 
@@ -149,9 +184,10 @@ the output is not a terminal, or on a reader who cannot tell the colours apart.
 
 ### Report progress from the core through callbacks, and draw it at the edge
 
-A long operation in the core reports its progress by calling the callbacks it is
-given (`on_start`, `on_end`), and the command layer passes the ones that draw
-it.
+A long operation reports its progress by calling the callbacks it is given
+(`on_start`, `on_end`), and the CLI passes the ones that draw it. A callback
+receives values (the step, the item, the outcome's kind), never a finished
+sentence.
 
 **Why:** the core stays free of the terminal, as
 [general.md › Return data from the core](general.md#return-data-from-the-core-and-render-it-at-the-edge)
@@ -219,6 +255,9 @@ error or exits the process.
 **Why:** the core stays usable from another command, a test or a library, and
 every error reaches the user worded and coded the same way.
 
+- **One function renders the errors every command can meet**, such as invalid
+  configuration, a held lock or a missing program, and picks their exit code. A
+  command catches only the errors of its own operation.
 - An error the command layer does not expect is a bug: leave it uncaught, so it
   halts the command with its traceback.
 - The Python helpers that exit are `_or_exit` and live in `cli/`

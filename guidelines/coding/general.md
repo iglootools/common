@@ -18,6 +18,7 @@ before any code change.
   - [Prefer pure functions and immutable data](#prefer-pure-functions-and-immutable-data)
   - [Pass the clock, the environment and configuration in](#pass-the-clock-the-environment-and-configuration-in)
   - [Return data from the core, and render it at the edge](#return-data-from-the-core-and-render-it-at-the-edge)
+  - [Decide a plan, then carry it out](#decide-a-plan-then-carry-it-out)
   - [Escape interpolated text, or keep it apart from markup](#escape-interpolated-text-or-keep-it-apart-from-markup)
 - [Errors](#errors)
   - [Surface every error; never swallow one](#surface-every-error-never-swallow-one)
@@ -88,8 +89,12 @@ A compiler, type checker, linter, import contract or test, rather than prose.
 
 ## The Core and Its Edges
 
-The core computes on values it is given; the edges read the clock, the
-environment, configuration, the filesystem and the user, and render the results.
+The core decides with pure functions, and reads and writes the domain's own
+data, local or remote (files, git, a remote host, a web API), through what it is
+given. The edges read ambient state (the clock, the environment, configuration,
+the platform, the current directory, the user), pass it in, and word the
+results. A command line splits its edge and its core into the layers
+[cli.md › Layers](cli.md#layers) names.
 
 ### Prefer pure functions and immutable data
 
@@ -123,7 +128,40 @@ indentation and escaping are chosen where the data is presented.
 not break when a message is reworded.
 See [Presentation at the edges](../philosophy.md#presentation-at-the-edges).
 
+- **No field holds a sentence.** A `reason`, `detail` or `problem` is a kind
+  with its fields, and never names a command-line option: the edge words it,
+  and suggests the option.
+- **Branch on a kind, never on text.** Code that compares a message to decide
+  what to do next breaks when the message is reworded.
+- **An error caught and passed on keeps its kind and fields**, never folded
+  into a string.
+- **Progress reaches the edge as values**, as
+  [cli.md › Report progress](cli.md#report-progress-from-the-core-through-callbacks-and-draw-it-at-the-edge)
+  asks.
+- **Tests assert on kinds and fields**, never on the wording.
 - Formatting helpers return unindented lines; the call site indents.
+
+### Decide a plan, then carry it out
+
+An operation that changes data first gets a plan from a pure decider: the steps
+it will take, each a typed value with its inputs. It then carries out the steps
+and returns the plan with each step's outcome. A dry run stops once it has the
+plan, and returns it.
+
+**Why:** a dry run then shows what the real run would do, because both come from
+the same plan, and the decision is tested with plain values. A `dry_run` flag
+passed down to every step leaves each one to decide for itself, and a step that
+forgets the flag changes data on a dry run.
+
+- **`dry_run` stops where the plan is made**, and never reaches the code that
+  carries out a step.
+- **A plan serializes**, to JSON for instance, so a
+  [batch marker](#mark-a-batch-in-progress-and-offer-the-command-that-recovers-it)
+  stores it and recovery reads it back.
+- **A plan holds values, not sentences**: the edge words its steps, "Would …"
+  included
+  ([cli.md › `--dry-run`](cli.md#offer---dry-run-on-every-command-that-changes-data-or-runs-long)).
+- An operation that only reads, or takes one step, needs no plan.
 
 ### Escape interpolated text, or keep it apart from markup
 
@@ -258,7 +296,7 @@ Without a marker, the next command cannot tell a half-done batch from a finished
 one, and acts on missing files as if the user had deleted them.
 
 - **The marker holds the plan**: the operation, its inputs and its steps, as
-  the core [decided them](#return-data-from-the-core-and-render-it-at-the-edge).
+  the core [decided them](#decide-a-plan-then-carry-it-out).
   Recovery needs the plan to finish or undo the work. An empty file would only
   block.
 - **It lives in the tool's own metadata directory**, such as photree's

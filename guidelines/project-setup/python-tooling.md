@@ -41,6 +41,7 @@ applies to it all the same.
   - [Lint and format with ruff](#lint-and-format-with-ruff)
   - [Type-check with pyright, in strict mode, tests included](#type-check-with-pyright-in-strict-mode-tests-included)
   - [Declare module boundaries as import-linter contracts](#declare-module-boundaries-as-import-linter-contracts)
+  - [Start from the standard contracts for the CLI and the core](#start-from-the-standard-contracts-for-the-cli-and-the-core)
   - [Prefer contracts whose coverage follows the code](#prefer-contracts-whose-coverage-follows-the-code)
   - [Give every `ignore_imports` entry its reason](#give-every-ignore_imports-entry-its-reason)
   - [Find unused code with deadcode](#find-unused-code-with-deadcode)
@@ -490,6 +491,56 @@ include_external_packages = true   # lets a contract name rich and typer
   such as "the ML stack is imported lazily" is not a contract. Test it as
   [python.md › Import at module level](../coding/python.md#import-at-module-level-and-defer-with-lazy-import)
   describes.
+
+### Start from the standard contracts for the CLI and the core
+
+Declare these contracts, which hold the
+[layers](../coding/cli.md#split-a-command-into-its-cli-a-handler-and-the-core),
+then add the project's own, such as the order of its domain packages:
+
+```toml
+[[tool.importlinter.contracts]]
+name = "Core modules and handlers do not depend on presentation"
+type = "forbidden"
+source_modules = ["<pkg>.*"]
+forbidden_modules = ["rich", "typer", "<pkg>.cli", "<pkg>.*.cli", "<pkg>.<cli helpers>"]
+ignore_imports = [
+  # The presentation layers themselves.
+  "<pkg>.cli -> **", "<pkg>.cli.** -> **",
+  "<pkg>.*.cli -> **", "<pkg>.*.cli.** -> **",
+  "<pkg>.<cli helpers>.** -> **",
+  # Output modules render with Rich.
+  "<pkg>.**.output -> rich", "<pkg>.**.output.** -> rich",
+]
+
+[[tool.importlinter.contracts]]
+name = "Only presentation code imports output modules"
+type = "protected"
+protected_modules = ["<pkg>.**.output"]
+allowed_importers = ["<pkg>.cli", "<pkg>.*.cli", "<pkg>.<cli helpers>", "<pkg>.**.output"]
+
+[[tool.importlinter.contracts]]
+name = "Only the root app imports a CLI sub-app"
+type = "protected"
+protected_modules = ["<pkg>.*.cli"]
+allowed_importers = ["<pkg>.cli"]
+
+[[tool.importlinter.contracts]]
+name = "CLI sub-apps do not import each other"
+type = "independence"
+modules = ["<pkg>.*.cli"]
+```
+
+Add a test that imports every core module in a fresh interpreter and asserts
+that neither `rich` nor `typer` is loaded, as nbkp's
+`tests/test_core_imports.py` does.
+
+**Why:** the forbidden contract skips a source and a target that overlap, so it
+misses a core module importing its own `cli/` or `output`; the protected
+contracts and the test catch what it cannot.
+
+- `<cli helpers>` is the package the CLI's shared helpers live in, such as
+  `cliwiring`.
 
 ### Prefer contracts whose coverage follows the code
 
