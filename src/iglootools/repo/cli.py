@@ -41,11 +41,17 @@ from iglootools.common import (
 )
 from iglootools.github import cli as github_cli, local, merge, settings, worktree
 from iglootools.github.cli import REPO_OPTION, github_session
-from iglootools.github.client import GitHub, GitHubError, Repository, origin_repository
+from iglootools.github.client import (
+    GitHub,
+    GitHubError,
+    Repository,
+    capture,
+    origin_repository,
+)
 from iglootools.github.local import GitStepError
 from iglootools.preflight import requirements
 from iglootools.projectsetup import cli as setup_cli
-from iglootools.repo import commitlint
+from iglootools.repo import commitlint, locks
 from iglootools.workspace import (
     cli as workspace_cli,
     clone,
@@ -339,6 +345,87 @@ def lint_commits_cmd(
     if findings:
         raise typer.Exit(1)
     say(marked(Mark.OK, f"{len(commits)} commit(s) follow the git guidelines."))
+
+
+def _regenerate(ctx: typer.Context, lock: locks.Lock) -> None:
+    """Regenerate *lock* at --root, then say which of its files changed."""
+    ensure(ctx, (requirements.GIT, requirements.MISE))
+    root = invocation(ctx).root
+    files = locks.FILES[lock]
+    if not (root / files.manifest).is_file():
+        warn(f"No {files.manifest} at {root}, so no {lock} lock to regenerate.")
+        raise typer.Exit(2)
+    tool = "mise" if lock == locks.Lock.MISE else _mise_tool(root, lock)
+    python = _mise_which(root, "python") if lock == locks.Lock.UV else None
+    command = locks.lock_command(lock, tool, ctx.args)
+    status = locks.run_in(
+        command,
+        root,
+        locks.lock_environment(lock, os.environ, python),
+    )
+    if status != 0:
+        warn(f"{' '.join(command)} exited {status}.")
+        raise typer.Exit(1)
+    changed = locks.changed_files(
+        local.git(root, "status", "--porcelain", "--", *files.written),
+    )
+    if not changed:
+        say(marked(Mark.OK, f"{files.written[0]} was already up to date."))
+        return
+    say(marked(Mark.OK, f"Regenerated: {', '.join(changed)}. Stage and commit them."))
+
+
+def _mise_which(root: Path, tool: str) -> str | None:
+    """Return the path of mise's *tool* for *root*, None when it has none installed."""
+    found = capture(["mise", "which", tool], root)
+    path = found.stdout.strip()
+    return path if found.returncode == 0 and path else None
+
+
+def _mise_tool(root: Path, tool: str) -> str:
+    """Return the path of mise's *tool* for *root*, or exit 1 saying to install it."""
+    path = _mise_which(root, tool)
+    if path is None:
+        warn(f"mise has no {tool} installed for {root}: run `mise install` first.")
+        raise typer.Exit(1)
+    return path
+
+
+@app.command("lock-mise", context_settings=build_cli.EXTRA_ARGS)
+def lock_mise_cmd(ctx: typer.Context) -> None:
+    """
+    Regenerate mise.lock from mise.toml, as the shared lock regenerator does on CI.
+
+    Runs `mise lock` in place, without MISE_PYTHON_VERSION, which mise would lock
+    instead of the pinned Python, and lists what changed: mise.lock, and the dependency
+    locks of npm tools under .mise/locks/, which must be committed with it. Arguments
+    after the command go to `mise lock`.
+    """
+    _regenerate(ctx, locks.Lock.MISE)
+
+
+@app.command("lock-uv", context_settings=build_cli.EXTRA_ARGS)
+def lock_uv_cmd(ctx: typer.Context) -> None:
+    """
+    Regenerate uv.lock from pyproject.toml, on mise's Python.
+
+    Runs mise's uv by its path, so mise's [deps] auto-sync installs nothing, with
+    UV_PYTHON set to mise's Python unless the environment sets it, and downloads
+    turned off. Arguments after the command go to `uv lock`, such as
+    `--upgrade-package <name>`.
+    """
+    _regenerate(ctx, locks.Lock.UV)
+
+
+@app.command("lock-pnpm", context_settings=build_cli.EXTRA_ARGS)
+def lock_pnpm_cmd(ctx: typer.Context) -> None:
+    """
+    Regenerate pnpm-lock.yaml from package.json, installing nothing.
+
+    Runs mise's pnpm by its path with `install --lockfile-only`, which writes the lock
+    alone and leaves node_modules as it is. Arguments after the command go to pnpm.
+    """
+    _regenerate(ctx, locks.Lock.PNPM)
 
 
 def _this_repository(ctx: typer.Context) -> tuple[GitHub, OrganizationRepository, Path]:

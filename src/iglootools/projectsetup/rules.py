@@ -86,11 +86,30 @@ RENOVATE = Path("renovate.json")
 DEPENDABOT = Path(".github/dependabot.yml")
 CLAUDE_SETTINGS = Path(".claude/settings.json")
 
-FAMILIES = (("lint-", "lint"), ("test-", "test"), ("fmt-", "fmt"))
+FAMILIES = (
+    ("lint-", "lint"),
+    ("test-", "test"),
+    ("fmt-", "fmt"),
+    ("lock-", "lock"),
+    ("lint-lock-", "lint-lock"),
+)
 """Each family's prefix, and the task that runs every member (mise.md)."""
 
 TOOLCHAIN_TASK = "lint-toolchain"
 """The task checking the tools the others run, which each of them depends on."""
+
+LOCK_TASKS = {
+    "mise.lock": ("lock-mise", "lint-lock-mise"),
+    "uv.lock": ("lock-uv", "lint-lock-uv"),
+    "pnpm-lock.yaml": ("lock-pnpm", "lint-lock-pnpm"),
+}
+"""The tasks regenerating and checking each lock file (mise.md)."""
+
+WRITERS_BEFORE_TOOLCHAIN = frozenset({"lock"})
+"""
+Families that run without the toolchain check: lint-toolchain fails on a stale
+environment, which regenerating a lock is how to fix.
+"""
 
 PREFLIGHT_WORKFLOW = ".github/workflows/preflight.yml"
 SHELL_SUFFIXES = (".sh", ".bash")
@@ -365,7 +384,13 @@ def required_tasks(project: Project) -> dict[str, str]:
         if project.is_python
         else {}
     )
-    return every | ci | shell | uv | python
+    locks = {
+        task: "mise.md"
+        for lockfile, tasks in LOCK_TASKS.items()
+        if lockfile in project.tracked
+        for task in tasks
+    }
+    return every | ci | shell | uv | python | locks
 
 
 def check_required_tasks(project: Project, names: Sequence[str]) -> list[SetupFinding]:
@@ -461,7 +486,9 @@ def check_toolchain_dependency(
         for name in names
         if name != TOOLCHAIN_TASK
         and any(
-            name == family or name.startswith(prefix) for prefix, family in FAMILIES
+            name == family or name.startswith(prefix)
+            for prefix, family in FAMILIES
+            if family not in WRITERS_BEFORE_TOOLCHAIN
         )
         and _runs_a_command(project, name)
         and TOOLCHAIN_TASK not in _depends(project, name)

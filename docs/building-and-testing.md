@@ -66,6 +66,7 @@ Every task, with its description from `mise.toml`. Regenerate the table with
 | `mise run lint-fmt-ruff` | Check that the Python is formatted (fix with `mise run fmt-ruff`) |
 | `mise run lint-github-actions` | Lint the tracked GitHub Actions workflows |
 | `mise run lint-guideline-indexes` | Check that every guideline is listed in its directory's index |
+| `mise run lint-lock` | Check that every lock file is up to date (fix with `mise run lock`) |
 | `mise run lint-lock-mise` | Check that mise.lock is up to date with mise.toml |
 | `mise run lint-lock-uv` | Check that uv.lock is up to date with pyproject.toml |
 | `mise run lint-markdown` | Lint the Markdown with rumdl (configured in .rumdl.toml; fix what it can with `mise run fmt-rumdl`) |
@@ -82,6 +83,9 @@ Every task, with its description from `mise.toml`. Regenerate the table with
 | `mise run lint-toolchain` | Check that git, mise, the mise tools and the dependencies are installed (fix with `mise install` and `mise deps install`) |
 | `mise run lint-types` | Type-check with pyright |
 | `mise run lint-usage-table` | Check that the command table in guidelines/iglootools-usage.md matches the CLI (fix with `mise run usage-table`) |
+| `mise run lock` | Regenerate every lock file: mise.lock, then uv.lock |
+| `mise run lock-mise` | Regenerate mise.lock from mise.toml |
+| `mise run lock-uv` | Regenerate uv.lock from pyproject.toml |
 | `mise run preflight` | Run every lint and every test (what CI runs) |
 | `mise run preflight-quick` | Run every lint and the fast tests (here, every test) |
 | `mise run project-hooks` | Generate the hooks in .claude/settings.json from the plugin's hooks/hooks.json |

@@ -111,6 +111,20 @@ description = "Generate the hooks in .claude/settings.json from the plugin's hoo
 run = "uv run --no-sync iglootools common project-hooks"
 
 # guidelines/iglootools-usage.md › its command table, made from the command line.
+# guidelines/project-setup/mise.md › Regenerate every lock with the lock tasks. One after the
+# other, mise.lock first: a uv or Python bump is then locked before uv.lock is.
+[tasks.lock]
+description = "Regenerate every lock file: mise.lock, then uv.lock"
+run = [{ task = "lock-mise" }, { task = "lock-uv" }]
+
+[tasks.lock-mise]
+description = "Regenerate mise.lock from mise.toml"
+run = "uv run --no-sync iglootools repo lock-mise"
+
+[tasks.lock-uv]
+description = "Regenerate uv.lock from pyproject.toml"
+run = "uv run --no-sync iglootools repo lock-uv"
+
 # guidelines/project-setup/mise.md › Generate the task reference from the task descriptions.
 [tasks.taskdocs]
 description = "Regenerate the task reference in docs/building-and-testing.md from these descriptions"
@@ -141,8 +155,7 @@ run = [
   { task = "lint-boundaries" },
   { task = "lint-dead-code" },
   { task = "lint-python" },
-  { task = "lint-lock-mise" },
-  { task = "lint-lock-uv" },
+  { task = "lint-lock" },
   { task = "lint-toc" },
   { task = "lint-guideline-indexes" },
   { task = "lint-project-hooks" },
@@ -217,6 +230,11 @@ run = "uv run --no-sync deadcode src tests"
 description = "Check the Python for what the coding guidelines ask and ruff cannot"
 depends = ["lint-toolchain"]
 run = "uv run --no-sync iglootools python lint"
+
+# guidelines/project-setup/mise.md › Regenerate every lock with the lock tasks.
+[tasks.lint-lock]
+description = "Check that every lock file is up to date (fix with `mise run lock`)"
+run = [{ task = "lint-lock-mise" }, { task = "lint-lock-uv" }]
 
 [tasks.lint-lock-mise]
 description = "Check that mise.lock is up to date with mise.toml"

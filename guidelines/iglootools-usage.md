@@ -52,6 +52,9 @@ script in the project.
 | `iglootools repo lint-commits` | Fail when a commit of the branch breaks a rule of git.md for its message. |
 | `iglootools repo lint-common-pins` | Fail when the project's pins on iglootools/common disagree or adopt would miss one. |
 | `iglootools repo lint-setup` | Fail when the project's own files break a rule of the project-setup guidelines. |
+| `iglootools repo lock-mise` | Regenerate mise.lock from mise.toml, as the shared lock regenerator does on CI. |
+| `iglootools repo lock-pnpm` | Regenerate pnpm-lock.yaml from package.json, installing nothing. |
+| `iglootools repo lock-uv` | Regenerate uv.lock from pyproject.toml, on mise's Python. |
 | `iglootools repo merge-when-green <pr>` | Merge a pull request once every check has passed, then delete its branch. |
 | `iglootools repo preflight` | Run the project's preflight task: every lint and test, what CI runs. |
 | `iglootools repo preflight-quick` | Run the project's preflight-quick task: every lint and the fast tests. |

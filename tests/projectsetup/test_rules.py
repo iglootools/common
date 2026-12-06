@@ -46,7 +46,7 @@ run = [
   { task = "lint-types" },
   { task = "lint-boundaries" },
   { task = "lint-dead-code" },
-  { task = "lint-lock-uv" },
+  { task = "lint-lock" },
   { task = "lint-setup" },
   { task = "lint-shell" },
   { task = "lint-docs" },
@@ -84,9 +84,18 @@ run = "uv run --no-sync lint-imports"
 depends = ["lint-toolchain"]
 run = "uv run --no-sync deadcode src tests"
 
+[tasks.lint-lock]
+run = [{ task = "lint-lock-uv" }]
+
 [tasks.lint-lock-uv]
 depends = ["lint-toolchain"]
 run = "uv lock --check"
+
+[tasks.lock]
+run = [{ task = "lock-uv" }]
+
+[tasks.lock-uv]
+run = "uv run --no-sync iglootools repo lock-uv"
 
 [tasks.lint-setup]
 depends = ["lint-toolchain"]
