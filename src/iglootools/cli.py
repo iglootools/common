@@ -6,7 +6,6 @@ from typing import Annotated
 
 import typer
 
-from iglootools.build import cli as build_cli
 from iglootools.cliwiring import Invocation, say
 from iglootools.common import cli as common_cli
 from iglootools.demo import cli as demo_cli
@@ -35,26 +34,6 @@ app.add_typer(common_cli.app, name="common")
 app.add_typer(workspace_cli.app, name="workspace")
 app.add_typer(repo_cli.app, name="repo")
 app.command("preflight")(preflight_cli.preflight)
-# `iglootools build` is now `iglootools repo run`. Kept, hidden, for the release that
-# renames it, while projects still name it; adopting that release rewrites the name in
-# a project's files (common.renames). Remove it with the next release.
-app.command("build", hidden=True, context_settings=build_cli.EXTRA_ARGS)(
-    build_cli.build,
-)
-
-# The `iglootools github` commands moved: those about workflows to github-workflows,
-# those about the checkout to repo. Kept, hidden, for the release that moves them, while
-# projects still name them; adopting that release rewrites the names (common.renames).
-# Remove them with the next release.
-_moved = typer.Typer(hidden=True, no_args_is_help=True)
-_moved.command("lint", hidden=True)(githubworkflows_cli.lint_cmd)
-_moved.command("checkout-release", hidden=True)(
-    githubworkflows_cli.checkout_release_cmd,
-)
-_moved.command("link-report", hidden=True)(githubworkflows_cli.link_report_cmd)
-_moved.command("merge-when-green", hidden=True)(repo_cli.merge_when_green)
-_moved.command("prune-branches", hidden=True)(repo_cli.prune_branches_cmd)
-app.add_typer(_moved, name="github", hidden=True)
 
 
 def _print_version(*, requested: bool) -> None:
