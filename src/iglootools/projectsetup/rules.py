@@ -137,6 +137,10 @@ _FLOOR = re.compile(r">=\s*3\.(\d+)")
 _CEILING = re.compile(r"<\s*3\.(\d+)")
 
 
+REFACTORING_SCRIPTS = "tmp-refactoring/"
+"""Where a reproducible refactoring's script lives while its pull request is open."""
+
+
 @dataclass(frozen=True)
 class Project:
     """A project's files, as the rules read them: parsed, and as lines."""
@@ -159,7 +163,11 @@ class Project:
     conftest: str | None = None
     """The root `tests/conftest.py`, when there is one."""
     runs_git: bool = False
-    """Whether a tracked Python file runs git, as a command's first word."""
+    """Whether a tracked Python file runs git, as a command's first word.
+
+    A refactoring script under `tmp-refactoring/` is left out: no test runs it, and
+    its pull request deletes it (git.md).
+    """
     name: str = ""
     """The name of the directory the project is checked out in."""
     dependabot: tuple[str, ...] | None = None
@@ -252,7 +260,7 @@ def read_project(root: Path, tracked: Iterable[str]) -> Project:
         runs_git=any(
             _RUNS_GIT.search(_text(root / path) or "")
             for path in sorted(tracked_paths)
-            if path.endswith(".py")
+            if path.endswith(".py") and not path.startswith(REFACTORING_SCRIPTS)
         ),
         name=root.resolve().name,
         dependabot=tuple(text.splitlines())
