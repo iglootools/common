@@ -109,18 +109,29 @@ checks the code against one version and runs it on another.
 
   | Rule | Checks |
   |---|---|
-  | `task-missing`, `task-unreached`, `task-name` | [Name tasks by family](mise.md#name-tasks-by-family): `lint`, `preflight`, `preflight-quick` and `lint-toolchain` exist, each family task runs its members, each preflight runs `lint` |
+  | `task-missing`, `task-unreached`, `task-name` | [Name tasks by family](mise.md#name-tasks-by-family): the tasks the guidelines ask for exist, from `lint`, the preflights and `lint-toolchain` to the formatting tasks, `lint-shell` where there are shell scripts, `ci-preflight` where there is a `preflight.yml`, and the Python lints and `install` in a Python project; each family task runs its members, each preflight runs `lint`, and `ci-preflight` runs `install` and `preflight` |
   | `toolchain-dependency` | [Check the toolchain before each task](mise.md#check-the-toolchain-before-each-task) |
   | `multi-line-task` | [Put a multi-line task body in a file task](mise.md#put-a-multi-line-task-body-in-a-file-task-under-mise-tasks) |
   | `bare-tool` | [Invoke tools through `uv run --no-sync`](python-tooling.md#invoke-tools-through-uv-run---no-sync-tool-in-mise-tasks-not-bare) |
   | `lock-uv-task` | [Assert the lock in `lint` with `uv lock --check`](python-tooling.md#assert-the-lock-in-ci-with-uv_locked1-and-in-lint-with-uv-lock---check) |
+  | `uv-interpreter` | [Pin uv to mise's interpreter by absolute path](python-tooling.md#pin-uv-to-mises-interpreter-by-absolute-path), where there is a `uv.lock` |
+  | `deps-uv` | [Let `[deps.uv]` install the environment](python-tooling.md#let-depsuv-install-the-environment-and-mise-only-source-it), where there is a `uv.lock` |
+  | `install-tasks` | [Keep `install` and `reinstall` as tasks over `mise deps`](python-tooling.md#keep-install-and-reinstall-as-tasks-over-mise-deps) |
+  | `pytest-xdist` | [Run test suites in parallel with pytest-xdist](python-tooling.md#run-test-suites-in-parallel-with-pytest-xdist): a suite sharing one expensive resource leaves `-n` off with an ignore comment saying which |
+  | `format-tools` | [Pin dprint and rumdl in mise](formatting.md#pin-dprint-and-rumdl-in-mise) |
+  | `versioning` | [Build with hatchling and uv-dynamic-versioning](python-tooling.md#build-with-hatchling-and-uv-dynamic-versioning), [Guard against a `0.0.0` release](python-tooling.md#guard-against-a-000-release) and [Keep the version honest](python-tooling.md#keep-the-version-honest-in-editable-installs), all reported at the `build-backend` line |
+  | `packaging` | [Tell hatchling what to package](python-tooling.md#tell-hatchling-what-to-package) |
+  | `git-environment` | [Run the tests apart from the repository that starts them](python-tooling.md#run-the-tests-apart-from-the-repository-that-starts-them), where the code runs git |
   | `python-version` | [Name the version in the four places that pin it](python-tooling.md#name-the-version-in-the-four-places-that-pin-it) |
   | `build-constraints` | [Pin the build backend explicitly](python-tooling.md#pin-the-build-backend-explicitly) |
-  | `pyright-config` | [Type-check with pyright, in strict mode, tests included](python-tooling.md#type-check-with-pyright-in-strict-mode-tests-included) |
+  | `pyright-config` | [Type-check with pyright, in strict mode, tests included](python-tooling.md#type-check-with-pyright-in-strict-mode-tests-included), and [Pin the venv for pyright](ide.md#pin-the-venv-for-pyright-in-toolpyright) |
   | `patching-ban` | [Enforce the patching rule](python-tooling.md#enforce-the-patching-rule) |
   | `ignore-imports-reason` | [Give every `ignore_imports` entry its reason](python-tooling.md#give-every-ignore_imports-entry-its-reason) |
   | `gitignore-entry` | [Ignore OS and editor cruft, and iglootools output](repository.md#ignore-os-and-editor-cruft-and-generated-iglootools-output-in-the-committed-gitignore) |
   | `renovate-preset` | [Extend the shared Renovate presets](dependency-automation.md#extend-the-shared-renovate-presets), pinned to a release |
+  | `community-file` | [Inherit the code of conduct and security policy](repository.md#inherit-the-code-of-conduct-and-security-policy-from-the-organization) |
+  | `demo-cast` | [Keep the cast out of git](cli-demo.md#keep-the-cast-out-of-git) |
+  | `iglootools-pin` | [Install it as a dev dependency, pinned to a release](#install-it-as-a-dev-dependency-pinned-to-a-release) |
   | `claude-plugin` | [Install pyright-lsp](claude-code.md#install-pyright-lsp-at-project-scope-in-every-python-project), and [commit `.claude/settings.json`](claude-code.md#commit-claudesettingsjson-so-the-team-gets-the-plugins) |
 
 - The Python rules apply to a Python project only, one whose `pyproject.toml`

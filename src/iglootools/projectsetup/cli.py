@@ -8,11 +8,11 @@ through this one, so a finding reads the same at either scope.
 from pathlib import Path
 
 from iglootools.github.local import git
-from iglootools.projectsetup import rules
+from iglootools.projectsetup import check, rules
 from iglootools.projectsetup.rules import SetupFinding, SetupRule
 
 _MESSAGES: dict[SetupRule, str] = {
-    SetupRule.TASK_MISSING: "no {subject!r} task: every project has one (mise.md)",
+    SetupRule.TASK_MISSING: "no {subject!r} task, which {expected} asks for",
     SetupRule.TASK_UNREACHED: (
         "{expected!r} does not run {subject!r}: a family task runs every member, "
         "and each preflight runs lint (mise.md)"
@@ -57,6 +57,48 @@ _MESSAGES: dict[SetupRule, str] = {
     SetupRule.INVALID_IGNORE: (
         "the ignore comment for {subject!r} names no setup rule, or gives no reason"
     ),
+    SetupRule.UV_INTERPRETER: (
+        "{subject} is not {expected!r}: uv may build the venv on another interpreter"
+        " (python-tooling.md › Pin uv to mise's interpreter)"
+    ),
+    SetupRule.DEPS_UV: (
+        "{subject} should be {expected!r}: [deps.uv] installs the environment, and mise"
+        " only sources it (python-tooling.md)"
+    ),
+    SetupRule.INSTALL_TASKS: (
+        "task {subject!r} should run {expected!r} (python-tooling.md › Keep install"
+        " and reinstall as tasks over mise deps)"
+    ),
+    SetupRule.PYTEST_XDIST: (
+        "{subject!r} should run the tests in parallel, with pytest-xdist and -n auto"
+        " (python-tooling.md › Run test suites in parallel)"
+    ),
+    SetupRule.FORMAT_TOOLS: "{subject} is not pinned in [tools] (formatting.md)",
+    SetupRule.VERSIONING: (
+        "{subject!r} is missing: the version comes from the git tag, guarded against"
+        " 0.0.0 (python-tooling.md › Build with hatchling and uv-dynamic-versioning)"
+    ),
+    SetupRule.PACKAGING: (
+        "[tool.hatch.build] {subject!r} is not set: say what the wheel and sdist ship,"
+        " without .DS_Store (python-tooling.md › Tell hatchling what to package)"
+    ),
+    SetupRule.GIT_ENVIRONMENT: (
+        "the code runs git, so tests/conftest.py clears git's variables in"
+        " pytest_configure (python-tooling.md › Run the tests apart from the"
+        " repository that starts them)"
+    ),
+    SetupRule.COMMUNITY_FILE: (
+        "{subject} overrides the organization's (repository.md › Inherit the code of"
+        " conduct and security policy)"
+    ),
+    SetupRule.DEMO_CAST: (
+        "{subject} is a recording, kept out of git (cli-demo.md › Keep the cast out of"
+        " git)"
+    ),
+    SetupRule.IGLOOTOOLS_PIN: (
+        "the dev dependency group does not pin {subject} as {expected!r}"
+        " (iglootools-cli.md › Install it as a dev dependency)"
+    ),
     SetupRule.TOOLCHAIN_DEPENDENCY: (
         'task {subject!r} runs a command without `depends = ["{expected}"]`, so a'
         " missing tool or stale environment fails it unexplained (mise.md)"
@@ -67,7 +109,7 @@ _MESSAGES: dict[SetupRule, str] = {
 def lint_project(root: Path) -> list[SetupFinding]:
     """Read the project at *root*, and return what it breaks."""
     tracked = git(root, "ls-files").splitlines()
-    return rules.check_project(rules.read_project(root, tracked))
+    return check.check_project(rules.read_project(root, tracked))
 
 
 def format_finding(finding: SetupFinding) -> str:

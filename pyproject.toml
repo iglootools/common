@@ -40,6 +40,7 @@ dev = [
 
 [build-system]
 requires = ["hatchling"]
+# iglootools: ignore=versioning the version is the plugin's, set by hand (below)
 build-backend = "hatchling.build"
 
 # Not uv-dynamic-versioning, unlike nbkp and photree: the version is the plugin's, set by

@@ -27,8 +27,6 @@ from enum import StrEnum
 from pathlib import Path
 from typing import cast
 
-from iglootools import ignorecomments
-
 
 class SetupRule(StrEnum):
     """A rule of the project-setup guidelines a project breaks."""
@@ -49,6 +47,17 @@ class SetupRule(StrEnum):
     CLAUDE_PLUGIN = "claude-plugin"
     INVALID_IGNORE = "invalid-ignore"
     TOOLCHAIN_DEPENDENCY = "toolchain-dependency"
+    UV_INTERPRETER = "uv-interpreter"
+    DEPS_UV = "deps-uv"
+    INSTALL_TASKS = "install-tasks"
+    PYTEST_XDIST = "pytest-xdist"
+    FORMAT_TOOLS = "format-tools"
+    VERSIONING = "versioning"
+    PACKAGING = "packaging"
+    GIT_ENVIRONMENT = "git-environment"
+    COMMUNITY_FILE = "community-file"
+    DEMO_CAST = "demo-cast"
+    IGLOOTOOLS_PIN = "iglootools-pin"
 
 
 @dataclass(frozen=True)
@@ -80,8 +89,8 @@ FAMILIES = (("lint-", "lint"), ("test-", "test"), ("fmt-", "fmt"))
 TOOLCHAIN_TASK = "lint-toolchain"
 """The task checking the tools the others run, which each of them depends on."""
 
-REQUIRED_TASKS = ("lint", "preflight", "preflight-quick", TOOLCHAIN_TASK)
-"""The tasks every project has, so the same command works in each (mise.md)."""
+PREFLIGHT_WORKFLOW = ".github/workflows/preflight.yml"
+SHELL_SUFFIXES = (".sh", ".bash")
 
 OLD_TASK_NAMES = frozenset({"check", "check-all", "format", "test-all"})
 """Names a task had before the families; nobody finds a task under them."""
@@ -101,6 +110,7 @@ PATCHING_APIS = ("unittest.mock", "pytest.MonkeyPatch")
 
 COMMON_PACKAGE = "iglootools"
 
+_RUNS_GIT = re.compile(r"""[\[(]\s*["']git["']\s*,""")
 _MISE_RUN = re.compile(r"\bmise run ([\w:-]+)")
 _SPLIT = re.compile(r"&&|\|\||[;|]")
 _ASSIGNMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
@@ -125,6 +135,14 @@ class Project:
     has_uv_lock: bool
     directories: frozenset[str]
     """The top-level directories of the project."""
+    tracked: frozenset[str] = frozenset()
+    """Every file git tracks, as a path relative to the root."""
+    conftest: str | None = None
+    """The root `tests/conftest.py`, when there is one."""
+    runs_git: bool = False
+    """Whether a tracked Python file runs git, as a command's first word."""
+    name: str = ""
+    """The name of the directory the project is checked out in."""
 
     @property
     def tasks(self) -> Mapping[str, Mapping[str, object]]:
@@ -139,7 +157,7 @@ class Project:
     @property
     def is_common(self) -> bool:
         """Whether the project is iglootools/common, whose package is iglootools."""
-        return _table(self.pyproject, "project").get("name") == COMMON_PACKAGE
+        return table(self.pyproject, "project").get("name") == COMMON_PACKAGE
 
 
 def read_project(root: Path, tracked: Iterable[str]) -> Project:
@@ -169,6 +187,14 @@ def read_project(root: Path, tracked: Iterable[str]) -> Project:
         claude_settings_tracked=CLAUDE_SETTINGS.as_posix() in tracked_paths,
         has_uv_lock=(root / "uv.lock").is_file(),
         directories=frozenset(p.name for p in root.iterdir() if p.is_dir()),
+        tracked=frozenset(tracked_paths),
+        conftest=_text(root / "tests" / "conftest.py"),
+        runs_git=any(
+            _RUNS_GIT.search(_text(root / path) or "")
+            for path in sorted(tracked_paths)
+            if path.endswith(".py")
+        ),
+        name=root.resolve().name,
     )
 
 
@@ -190,7 +216,7 @@ def _json(path: Path) -> Mapping[str, object] | None:
     return cast("Mapping[str, object]", loaded) if isinstance(loaded, dict) else None
 
 
-def _table(data: Mapping[str, object] | None, *keys: str) -> Mapping[str, object]:
+def table(data: Mapping[str, object] | None, *keys: str) -> Mapping[str, object]:
     """Return the table at *keys* under *data*, empty when any is missing."""
     current: object = data or {}
     for key in keys:
@@ -198,41 +224,6 @@ def _table(data: Mapping[str, object] | None, *keys: str) -> Mapping[str, object
         if not isinstance(current, dict):
             return {}
     return cast("Mapping[str, object]", current)
-
-
-def check_project(project: Project) -> list[SetupFinding]:
-    """Return what *project* breaks, less the findings its comments silence."""
-    findings = [
-        *check_tasks(project),
-        *check_python(project),
-        *check_gitignore(project),
-        *check_renovate(project),
-        *check_claude(project),
-    ]
-    rules = set(SetupRule)
-    commented = {
-        MISE_TOML: project.mise_lines,
-        PYPROJECT: project.pyproject_lines,
-        GITIGNORE: project.gitignore or (),
-    }
-    ignores = {path: ignorecomments.find(lines) for path, lines in commented.items()}
-    return [
-        *(
-            finding
-            for finding in findings
-            if not ignorecomments.silences(
-                ignores.get(finding.path, []),
-                finding.rule,
-                finding.line,
-                rules,
-            )
-        ),
-        *(
-            SetupFinding(path, ignore.line, SetupRule.INVALID_IGNORE, ignore.rule)
-            for path, found in ignores.items()
-            for ignore in ignorecomments.invalid(found, rules)
-        ),
-    ]
 
 
 # mise.md
@@ -312,11 +303,63 @@ def check_tasks(project: Project) -> list[SetupFinding]:
     ]
 
 
+def required_tasks(project: Project) -> dict[str, str]:
+    """
+    Return the tasks *project* must have, each with the guideline that asks for it.
+
+    Every project has the same commands, so the same `mise run` works in each; some
+    come with what the project has: Python, a `uv.lock`, shell scripts, a workflow.
+    """
+    every = {
+        "lint": "mise.md",
+        "preflight": "mise.md",
+        "preflight-quick": "mise.md",
+        TOOLCHAIN_TASK: "mise.md",
+        "fmt": "formatting.md",
+        "fmt-dprint": "formatting.md",
+        "fmt-rumdl": "formatting.md",
+        "lint-fmt": "formatting.md",
+        "lint-fmt-dprint": "formatting.md",
+        "lint-markdown": "formatting.md",
+        "lint-setup": "iglootools-cli.md",
+    }
+    ci = {"ci-preflight": "mise.md"} if PREFLIGHT_WORKFLOW in project.tracked else {}
+    shell = (
+        {"lint-shell": "mise.md"}
+        if any(
+            path.endswith(SHELL_SUFFIXES) or path.startswith(f"{MISE_TASKS}/")
+            for path in project.tracked
+        )
+        else {}
+    )
+    uv = (
+        {"install": "python-tooling.md", "reinstall": "python-tooling.md"}
+        if project.is_python and project.has_uv_lock
+        else {}
+    )
+    python = (
+        dict.fromkeys(
+            (
+                "fmt-ruff",
+                "lint-fmt-ruff",
+                "lint-ruff",
+                "lint-types",
+                "lint-boundaries",
+                "lint-dead-code",
+            ),
+            "python-tooling.md",
+        )
+        if project.is_python
+        else {}
+    )
+    return every | ci | shell | uv | python
+
+
 def check_required_tasks(project: Project, names: Sequence[str]) -> list[SetupFinding]:
-    """Check that lint and the preflights exist, and that each preflight runs lint."""
+    """Check that the required tasks exist, and that each runs what it must."""
     missing = [
-        SetupFinding(MISE_TOML, 1, SetupRule.TASK_MISSING, name)
-        for name in REQUIRED_TASKS
+        SetupFinding(MISE_TOML, 1, SetupRule.TASK_MISSING, name, expected=guideline)
+        for name, guideline in required_tasks(project).items()
         if name not in names
     ]
     unreached = [
@@ -331,6 +374,8 @@ def check_required_tasks(project: Project, names: Sequence[str]) -> list[SetupFi
             ("preflight", "lint"),
             ("preflight-quick", "lint"),
             ("preflight", "test"),
+            ("ci-preflight", "install"),
+            ("ci-preflight", "preflight"),
         )
         if preflight in names
         and needed in names
@@ -352,9 +397,17 @@ def check_families(project: Project, names: Sequence[str]) -> list[SetupFinding]
         if not members:
             continue
         if family not in names:
-            findings.append(SetupFinding(MISE_TOML, 1, SetupRule.TASK_MISSING, family))
+            findings.append(
+                SetupFinding(
+                    MISE_TOML,
+                    1,
+                    SetupRule.TASK_MISSING,
+                    family,
+                    expected="mise.md",
+                ),
+            )
             continue
-        if family == "test" and _commands(project.tasks.get(family, {})):
+        if family == "test" and task_commands(project.tasks.get(family, {})):
             continue
         reached = reached_from(project, family)
         findings.extend(
@@ -405,7 +458,7 @@ def check_toolchain_dependency(
 def _runs_a_command(project: Project, name: str) -> bool:
     if name in project.file_tasks:
         return True
-    return bool(_commands(project.tasks.get(name, {})))
+    return bool(task_commands(project.tasks.get(name, {})))
 
 
 def _depends(project: Project, name: str) -> list[str]:
@@ -419,16 +472,17 @@ def _depends(project: Project, name: str) -> list[str]:
     return [depends] if isinstance(depends, str) else cast("list[str]", depends)
 
 
-def _commands(task: Mapping[str, object]) -> list[str]:
+def task_commands(task: Mapping[str, object]) -> list[str]:
+    """Return the commands *task* runs itself, leaving out the tasks it runs."""
     return [entry for entry in _run_entries(task) if isinstance(entry, str)]
 
 
 def check_task_bodies(project: Project) -> list[SetupFinding]:
     """Check that each `run` is one command, and calls the venv's tools through uv."""
-    tools = VENV_TOOLS | set(_table(project.pyproject, "project", "scripts"))
+    tools = VENV_TOOLS | set(table(project.pyproject, "project", "scripts"))
     findings: list[SetupFinding] = []
     for name, task in project.tasks.items():
-        commands = _commands(task)
+        commands = task_commands(task)
         line = task_line(project, name)
         if len(commands) > 1 or any(_is_multi_line(command) for command in commands):
             findings.append(
@@ -486,7 +540,7 @@ def check_lock_uv_task(project: Project) -> list[SetupFinding]:
     checks_lock = any(
         "uv lock --check" in command
         for task in project.tasks.values()
-        for command in _commands(task)
+        for command in task_commands(task)
     )
     return (
         [SetupFinding(MISE_TOML, 1, SetupRule.LOCK_UV_TASK, "lint-lock-uv")]
@@ -531,13 +585,13 @@ def check_python_version(project: Project) -> list[SetupFinding]:
     `[tools] python` names the latest `3.L.Y`, `requires-python` is `>=3.F,<3.(L+1)`,
     and ruff's and pyright's targets name the floor `F`.
     """
-    python = _table(project.mise, "tools").get("python")
+    python = table(project.mise, "tools").get("python")
     latest = re.match(r"3\.(\d+)\.\d+$", str(python)) if python is not None else None
-    requires = str(_table(project.pyproject, "project").get("requires-python", ""))
+    requires = str(table(project.pyproject, "project").get("requires-python", ""))
     floor = _FLOOR.search(requires)
     ceiling = _CEILING.search(requires)
-    ruff = _table(project.pyproject, "tool", "ruff").get("target-version")
-    pyright = _table(project.pyproject, "tool", "pyright").get("pythonVersion")
+    ruff = table(project.pyproject, "tool", "ruff").get("target-version")
+    pyright = table(project.pyproject, "tool", "pyright").get("pythonVersion")
     if latest is None:
         return [
             SetupFinding(MISE_TOML, 1, SetupRule.PYTHON_VERSION, f"python = {python}"),
@@ -573,11 +627,11 @@ def check_python_version(project: Project) -> list[SetupFinding]:
 
 def check_build_constraints(project: Project) -> list[SetupFinding]:
     """Check that the build backend is pinned in `build-constraint-dependencies`."""
-    backend = str(_table(project.pyproject, "build-system").get("build-backend", ""))
+    backend = str(table(project.pyproject, "build-system").get("build-backend", ""))
     name = backend.split(".", maxsplit=1)[0]
     pins = cast(
         "list[str]",
-        _table(project.pyproject, "tool", "uv").get(
+        table(project.pyproject, "tool", "uv").get(
             "build-constraint-dependencies",
             [],
         ),
@@ -597,12 +651,15 @@ def check_build_constraints(project: Project) -> list[SetupFinding]:
 
 
 def check_pyright(project: Project) -> list[SetupFinding]:
-    """Check pyright's strict mode, its stale-ignore check, and what it includes."""
-    pyright = _table(project.pyproject, "tool", "pyright")
+    """Check pyright's strict mode, stale-ignore check, venv, and what it includes."""
+    pyright = table(project.pyproject, "tool", "pyright")
     include = cast("list[str]", pyright.get("include", []))
     wanted = {
         "typeCheckingMode": "strict",
         "reportUnnecessaryTypeIgnoreComment": "error",
+        # ide.md › Pin the venv for pyright in [tool.pyright].
+        "venvPath": ".",
+        "venv": ".venv",
     }
     return [
         *(
@@ -632,7 +689,7 @@ def check_pyright(project: Project) -> list[SetupFinding]:
 
 def check_patching_ban(project: Project) -> list[SetupFinding]:
     """Check that ruff bans the APIs that patch (python-tooling.md)."""
-    banned = _table(project.pyproject, "tool", "ruff", "lint", "flake8-tidy-imports")
+    banned = table(project.pyproject, "tool", "ruff", "lint", "flake8-tidy-imports")
     apis = cast("Mapping[str, object]", banned.get("banned-api", {}))
     return [
         SetupFinding(PYPROJECT, 1, SetupRule.PATCHING_BAN, api)

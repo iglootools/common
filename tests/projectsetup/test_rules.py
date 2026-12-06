@@ -4,26 +4,81 @@ from textwrap import dedent
 
 import pytest
 
+from iglootools.projectsetup.check import check_project
 from iglootools.projectsetup.rules import (
     SetupRule,
     bare_tools,
-    check_project,
     read_project,
 )
 
 MISE = """\
 [tools]
 python = "3.15.2"
+dprint = "0.65.0"
+rumdl = "0.3.5"
+
+[env]
+UV_PYTHON = { value = "{{ tools.python.path }}", tools = true }
+UV_PYTHON_DOWNLOADS = "never"
+UV_PYTHON_PREFERENCE = "only-system"
+
+[settings]
+experimental = true
+python.uv_venv_auto = "source"
+
+[deps.uv]
+auto = true
+
+[tasks.install]
+run = "mise deps install uv"
+
+[tasks.reinstall]
+run = "uv run --no-sync iglootools python reinstall"
+
+[tasks.build-verify]
+run = "uv run --no-sync iglootools python verify-version"
 
 [tasks.lint]
-run = [{ task = "lint-ruff" }, { task = "lint-lock-uv" }, { task = "lint-setup" }]
+run = [
+  { task = "lint-fmt" },
+  { task = "lint-ruff" },
+  { task = "lint-markdown" },
+  { task = "lint-types" },
+  { task = "lint-boundaries" },
+  { task = "lint-dead-code" },
+  { task = "lint-lock-uv" },
+  { task = "lint-setup" },
+  { task = "lint-shell" },
+]
 
 [tasks.lint-toolchain]
 run = "uv run --no-sync iglootools preflight --tasks"
 
+[tasks.lint-fmt]
+run = [{ task = "lint-fmt-ruff" }, { task = "lint-fmt-dprint" }]
+
+[tasks.fmt]
+run = [{ task = "fmt-ruff" }, { task = "fmt-dprint" }, { task = "fmt-rumdl" }]
+
 [tasks.lint-ruff]
 depends = ["lint-toolchain"]
 run = "uv run --no-sync ruff check ."
+
+[tasks.lint-markdown]
+depends = ["lint-toolchain"]
+run = "rumdl check ."
+
+[tasks.lint-types]
+depends = ["lint-toolchain"]
+run = "uv run --no-sync pyright"
+
+[tasks.lint-boundaries]
+depends = ["lint-toolchain"]
+run = "uv run --no-sync lint-imports"
+
+[tasks.lint-dead-code]
+depends = ["lint-toolchain"]
+run = "uv run --no-sync deadcode src tests"
 
 [tasks.lint-lock-uv]
 depends = ["lint-toolchain"]
@@ -33,12 +88,36 @@ run = "uv lock --check"
 depends = ["lint-toolchain"]
 run = "uv run --no-sync iglootools repo lint-setup"
 
-[tasks.test]
-run = [{ task = "test-unit" }]
+[tasks.lint-fmt-ruff]
+depends = ["lint-toolchain"]
+run = "uv run --no-sync ruff format --check ."
+
+[tasks.lint-fmt-dprint]
+depends = ["lint-toolchain"]
+run = "dprint check"
+
+[tasks.fmt-ruff]
+depends = ["lint-toolchain"]
+run = "uv run --no-sync ruff format ."
+
+[tasks.fmt-dprint]
+depends = ["lint-toolchain"]
+run = "dprint fmt"
+
+[tasks.fmt-rumdl]
+depends = ["lint-toolchain"]
+run = "rumdl fmt ."
 
 [tasks.test-unit]
 depends = ["lint-toolchain"]
-run = "uv run --no-sync pytest tests/"
+run = "uv run --no-sync pytest tests/ -n auto"
+
+[tasks.lint-shell]
+depends = ["lint-toolchain"]
+run = "uv run --no-sync iglootools shell lint"
+
+[tasks.test]
+run = [{ task = "test-unit" }]
 
 [tasks.preflight]
 run = [{ tasks = ["lint", "test"] }]
@@ -52,12 +131,34 @@ PYPROJECT = """\
 name = "demo"
 requires-python = ">=3.14,<3.16"
 
+[dependency-groups]
+dev = [
+  "pytest-xdist>=3.5.0,<4.0",
+  "iglootools @ git+https://github.com/iglootools/common@v4.5.0",
+]
+
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling", "uv-dynamic-versioning"]
 build-backend = "hatchling.build"
+
+[tool.hatch.version]
+source = "uv-dynamic-versioning"
+
+[tool.uv-dynamic-versioning]
+fallback-version = "0.0.0"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/demo"]
+
+[tool.hatch.build.targets.sdist]
+only-include = ["src/demo"]
+
+[tool.hatch.build]
+exclude = [".DS_Store"]
 
 [tool.uv]
 build-constraint-dependencies = ["hatchling==1.33.0"]
+cache-keys = [{ file = "pyproject.toml" }, { git = { commit = true, tags = true } }]
 
 [tool.ruff]
 target-version = "py314"
@@ -71,6 +172,8 @@ pythonVersion = "3.14"
 include = ["src", "tests"]
 typeCheckingMode = "strict"
 reportUnnecessaryTypeIgnoreComment = "error"
+venvPath = "."
+venv = ".venv"
 
 [[tool.importlinter.contracts]]
 name = "Layers"
@@ -109,7 +212,7 @@ def _project(tmp_path: Path, **files: str | None) -> list[SetupRule]:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(dedent(text), encoding="utf-8")
     for directory in ("src", "tests"):
-        (tmp_path / directory).mkdir()
+        (tmp_path / directory).mkdir(parents=True, exist_ok=True)
     tracked = [name for name, text in contents.items() if text is not None]
     return [finding.rule for finding in check_project(read_project(tmp_path, tracked))]
 
@@ -137,10 +240,10 @@ class TestTasks:
         mise = (
             MISE.replace(
                 'run = [{ task = "test-unit" }]',
-                'depends = ["lint-toolchain"]\nrun = "uv run --no-sync pytest tests/"',
+                'depends = ["lint-toolchain"]\nrun = "uv run --no-sync pytest -n auto"',
             )
             + '\n[tasks.test-other]\ndepends = ["lint-toolchain"]\n'
-            + 'run = "uv run --no-sync pytest other/"\n'
+            + 'run = "uv run --no-sync pytest other/ -n auto"\n'
         )
         assert _project(tmp_path, **{"mise.toml": mise}) == []
 
@@ -184,8 +287,8 @@ class TestTasks:
         tmp_path: Path,
     ) -> None:
         mise = MISE.replace(
-            '{ task = "lint-setup" }]',
-            '{ task = "lint-setup" }, { task = "lint-links" }]',
+            '{ task = "lint-shell" },',
+            '{ task = "lint-shell" }, { task = "lint-links" },',
         )
         assert _project(
             tmp_path,
@@ -198,8 +301,8 @@ class TestTasks:
 
     def test_a_file_task_is_reached_through_mise_run(self, tmp_path: Path) -> None:
         mise = MISE.replace(
-            '{ task = "lint-setup" }]',
-            '{ task = "lint-setup" }, { task = "lint-all-files" }]',
+            '{ task = "lint-shell" },',
+            '{ task = "lint-shell" }, { task = "lint-all-files" },',
         )
         assert (
             _project(
@@ -292,7 +395,11 @@ class TestPython:
         self,
         tmp_path: Path,
     ) -> None:
-        pyproject = '[project]\nname = "site"\nrequires-python = ">=3.15"\n'
+        pyproject = (
+            '[project]\nname = "site"\nrequires-python = ">=3.15"\n'
+            "[dependency-groups]\n"
+            'dev = ["iglootools @ git+https://github.com/iglootools/common@v4.5.0"]\n'
+        )
         renovate = {"extends": ["github>iglootools/common//renovate/base#v4.5.0"]}
         assert (
             _project(
@@ -369,3 +476,122 @@ class TestIgnoreComments:
         assert sorted(_project(tmp_path, **{"mise.toml": mise})) == sorted(
             [SetupRule.BARE_TOOL, SetupRule.INVALID_IGNORE],
         )
+
+
+class TestEnvironment:
+    def test_uv_left_to_find_its_own_interpreter_is_reported(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        mise = MISE.replace('UV_PYTHON_DOWNLOADS = "never"\n', "")
+        assert _project(tmp_path, **{"mise.toml": mise}) == [SetupRule.UV_INTERPRETER]
+
+    def test_mise_creating_the_venv_is_reported(self, tmp_path: Path) -> None:
+        mise = MISE.replace('uv_venv_auto = "source"', 'uv_venv_auto = "create|source"')
+        assert _project(tmp_path, **{"mise.toml": mise}) == [SetupRule.DEPS_UV]
+
+    def test_an_install_running_uv_sync_is_reported(self, tmp_path: Path) -> None:
+        mise = MISE.replace('"mise deps install uv"', '"uv sync"')
+        assert _project(tmp_path, **{"mise.toml": mise}) == [SetupRule.INSTALL_TASKS]
+
+    def test_a_serial_pytest_task_is_reported(self, tmp_path: Path) -> None:
+        mise = MISE.replace("pytest tests/ -n auto", "pytest tests/")
+        assert _project(tmp_path, **{"mise.toml": mise}) == [SetupRule.PYTEST_XDIST]
+
+    def test_an_unpinned_formatter_is_reported(self, tmp_path: Path) -> None:
+        mise = MISE.replace('rumdl = "0.3.5"\n', "")
+        assert _project(tmp_path, **{"mise.toml": mise}) == [SetupRule.FORMAT_TOOLS]
+
+    def test_a_shell_script_needs_lint_shell(self, tmp_path: Path) -> None:
+        mise = MISE.replace('  { task = "lint-shell" },\n', "").replace(
+            "[tasks.lint-shell]",
+            "[tasks.unused-shell]",
+        )
+        assert _project(
+            tmp_path,
+            **{"mise.toml": mise, "scripts/run.sh": "#!/bin/sh\n"},
+        ) == [SetupRule.TASK_MISSING]
+
+    def test_a_preflight_workflow_needs_ci_preflight(self, tmp_path: Path) -> None:
+        assert _project(
+            tmp_path,
+            **{".github/workflows/preflight.yml": "name: preflight\n"},
+        ) == [SetupRule.TASK_MISSING]
+
+    def test_a_ci_preflight_that_skips_install_is_reported(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        mise = MISE + '\n[tasks.ci-preflight]\nrun = [{ task = "preflight" }]\n'
+        assert _project(
+            tmp_path,
+            **{"mise.toml": mise, ".github/workflows/preflight.yml": "name: x\n"},
+        ) == [SetupRule.TASK_UNREACHED]
+
+    def test_pyright_without_the_venv_is_reported(self, tmp_path: Path) -> None:
+        pyproject = PYPROJECT.replace('venv = ".venv"\n', "")
+        assert _project(tmp_path, **{"pyproject.toml": pyproject}) == [
+            SetupRule.PYRIGHT_CONFIG,
+        ]
+
+    def test_a_version_not_from_git_is_reported_once_per_setting(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        pyproject = PYPROJECT.replace(
+            '[tool.uv-dynamic-versioning]\nfallback-version = "0.0.0"\n',
+            "",
+        )
+        assert _project(tmp_path, **{"pyproject.toml": pyproject}) == [
+            SetupRule.VERSIONING,
+        ]
+
+    def test_one_comment_excuses_the_versioning(self, tmp_path: Path) -> None:
+        pyproject = PYPROJECT.replace(
+            'requires = ["hatchling", "uv-dynamic-versioning"]',
+            'requires = ["hatchling"]\n'
+            "# iglootools: ignore=versioning the version is set by hand",
+        ).replace('source = "uv-dynamic-versioning"', 'path = "VERSION"')
+        mise = MISE.replace("[tasks.build-verify]", "[tasks.other-verify]")
+        assert (
+            _project(tmp_path, **{"pyproject.toml": pyproject, "mise.toml": mise}) == []
+        )
+
+    def test_a_package_hatchling_must_guess_is_reported(self, tmp_path: Path) -> None:
+        pyproject = PYPROJECT.replace('exclude = [".DS_Store"]', "exclude = []")
+        assert _project(tmp_path, **{"pyproject.toml": pyproject}) == [
+            SetupRule.PACKAGING,
+        ]
+
+    def test_code_running_git_needs_the_conftest_hook(self, tmp_path: Path) -> None:
+        run_git = 'import subprocess\nsubprocess.run(["git", "status"], check=True)\n'
+        assert _project(tmp_path, **{"src/demo/vcs.py": run_git}) == [
+            SetupRule.GIT_ENVIRONMENT,
+        ]
+        hook = "def pytest_configure() -> None:\n    names('--local-env-vars')\n"
+        other = tmp_path / "other"
+        assert (
+            _project(
+                other,
+                **{"src/demo/vcs.py": run_git, "tests/conftest.py": hook},
+            )
+            == []
+        )
+
+    def test_a_copied_security_policy_is_reported(self, tmp_path: Path) -> None:
+        assert _project(tmp_path, **{".github/SECURITY.md": "# Security\n"}) == [
+            SetupRule.COMMUNITY_FILE,
+        ]
+
+    def test_a_tracked_recording_is_reported(self, tmp_path: Path) -> None:
+        gitignore = ".DS_Store\n.iglootools/\ndemo/demo.cast\ndemo/demo.gif\n"
+        assert _project(
+            tmp_path,
+            **{"demo/session.cast": "{}\n", ".gitignore": gitignore},
+        ) == [SetupRule.DEMO_CAST]
+
+    def test_an_unpinned_iglootools_is_reported(self, tmp_path: Path) -> None:
+        pyproject = PYPROJECT.replace("common@v4.5.0", "common@main")
+        assert _project(tmp_path, **{"pyproject.toml": pyproject}) == [
+            SetupRule.IGLOOTOOLS_PIN,
+        ]
