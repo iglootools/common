@@ -196,8 +196,9 @@ mistakes no run exposes, so nothing else catches them.
 - The command layers the project's `.github/jactionlint.yaml` over settings
   shipped with it, which raise to errors the `pedantic` rules this file asks
   for: `missing-version-comment`, `undocumented-permissions`,
-  `unused-workflow-input` and `unused-workflow-secret`. Its project file still
-  wins, for an `ignores:` entry or a level.
+  `unused-workflow-input` and `unused-workflow-secret`, and cap
+  `timeout-minutes` with `timeout-too-long`. Its project file still wins, for
+  an `ignores:` entry or a level.
 
 - Then it checks the rules jactionlint has no check for, each finding naming its
   rule:
@@ -211,6 +212,10 @@ mistakes no run exposes, so nothing else catches them.
   | `mise-version-pin` | [Pin the mise version](#pin-the-mise-version-in-every-jdxmise-action-step-under-a--renovate-marker) |
   | `mise-install-env` | [Pair `install: false` with `env: false`](#pair-install-false-with-env-false) |
   | `manual-dispatch`, `dispatch-hint` | [Allow manual dispatch](#allow-manual-dispatch-except-where-it-reaches-production) |
+  | `concurrency-main` | [Supersede runs that can be redone, but never a push to `main`](#supersede-runs-that-can-be-redone-but-never-a-push-to-main) |
+  | `reusable-concurrency` | [Keep triggers and concurrency in the caller](shared-workflows.md#keep-triggers-and-concurrency-in-the-caller) |
+  | `version-input` | [Pass the mise version as an input named `version`](shared-workflows.md#pass-the-mise-version-as-an-input-named-version) |
+  | `uv-locked` | [Assert the lock in CI with `UV_LOCKED=1`](python-tooling.md#assert-the-lock-in-ci-with-uv_locked1-and-in-lint-with-uv-lock---check), in a project with `uv.lock` |
 
 - Silence one of those findings with a comment naming the rule and the reason,
   at the end of the line it is reported at, or alone on the line above. A
@@ -473,6 +478,12 @@ than per-step timeouts.
 **Why:** a hung step, such as a stalled `apt-get` or a network call that never
 returns, otherwise runs until GitHub's 6-hour default, wasting minutes and
 delaying feedback.
+
+- jactionlint's `missing-timeout` fails a job without one. A job that calls a
+  reusable workflow is exempt: GitHub does not allow the key there.
+- The shared settings cap it at 30 minutes (`timeout-too-long`). A job that
+  needs longer says why, with `# jactionlint ignore=timeout-too-long <reason>`
+  on the line above it.
 
 ### Allow manual dispatch, except where it reaches production
 

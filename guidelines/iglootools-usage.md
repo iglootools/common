@@ -47,6 +47,7 @@ script in the project.
 | `iglootools repo adopt-common [<version>]` | Move every pin on iglootools/common to a release, through a pull request. |
 | `iglootools repo github-settings` | Apply the GitHub settings every iglootools repository shares, to this one. |
 | `iglootools repo lint-common-pins` | Fail when the project's pins on iglootools/common disagree or adopt would miss one. |
+| `iglootools repo lint-setup` | Fail when the project's own files break a rule of the project-setup guidelines. |
 | `iglootools repo merge-when-green <pr>` | Merge a pull request once every check has passed, then delete its branch. |
 | `iglootools repo preflight` | Run the project's preflight task: every lint and test, what CI runs. |
 | `iglootools repo preflight-quick` | Run the project's preflight-quick task: every lint and the fast tests. |
@@ -61,6 +62,7 @@ script in the project.
 | `iglootools workspace github-settings` | Apply the GitHub settings every iglootools repository shares, to every one. |
 | `iglootools workspace init` | Set the current directory, or --root, up as the iglootools workspace. |
 | `iglootools workspace lint-common-pins` | Fail when any project's pins on iglootools/common disagree or adopt would miss one. |
+| `iglootools workspace lint-setup` | Fail when any project's own files break a rule of the project-setup guidelines. |
 | `iglootools workspace preflight` | Run every project's preflight task: every lint and test, what CI runs. |
 | `iglootools workspace preflight-quick` | Run every project's preflight-quick task: every lint and the fast tests. |
 | `iglootools workspace prune-branches` | Delete every merged branch of every checkout, on GitHub and locally. |

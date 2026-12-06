@@ -177,6 +177,7 @@ What each command does:
 | `prune-branches` | ✓ | ✓ | Deletes the branches whose pull request merged, on GitHub and locally, and the worktrees Claude Code's agents left with nothing unmerged: what `sync` does to branches, without fast-forwarding, cloning or plugins. |
 | `init` | ✓ | | Sets a directory up as the workspace. |
 | `clone` | ✓ | | Clones the repositories the workspace lacks and fetches the rest; `sync` does this too. |
+| `lint-setup` | ✓ | ✓ | Fails when a project's own files break a rule of the project-setup guidelines: task families, Python settings, `.gitignore`, Renovate presets, plugins. |
 | `lint-common-pins` | ✓ | ✓ | Fails when a project's pins on iglootools/common disagree; `workspace` also says which release each project pins. |
 | `merge-when-green <pr>` | | ✓ | Merges a pull request once every check has passed, deletes its branch, and leaves this checkout on an up-to-date default branch. |
 

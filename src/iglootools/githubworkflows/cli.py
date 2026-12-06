@@ -332,7 +332,10 @@ def _check_workflows_or_exit(
         *(
             finding
             for workflow in facts
-            for finding in workflowrules.check_workflow(workflow)
+            for finding in workflowrules.check_workflow(
+                workflow,
+                uses_uv=(root / "uv.lock").is_file(),
+            )
         ),
         *workflowrules.check_listing(
             workflows,
@@ -377,6 +380,20 @@ _FINDING_MESSAGES: dict[workflowrules.WorkflowRule, str] = {
     ),
     workflowrules.WorkflowRule.MISE_INSTALL_ENV: (
         "install: false without env: false: add env: false"
+    ),
+    workflowrules.WorkflowRule.CONCURRENCY_MAIN: (
+        "concurrency group {subject!r} cancels runs on main: give each commit on "
+        "main its own group, keyed by its SHA"
+    ),
+    workflowrules.WorkflowRule.REUSABLE_CONCURRENCY: (
+        "a reusable workflow sets concurrency: move it to each caller"
+    ),
+    workflowrules.WorkflowRule.VERSION_INPUT: (
+        "pass the mise version as an input named {expected!r}, not {subject!r}"
+    ),
+    workflowrules.WorkflowRule.UV_LOCKED: (
+        "runs a ci-* task without UV_LOCKED: 1 in its env, so a stale uv.lock is "
+        "re-resolved instead of failing"
     ),
     workflowrules.WorkflowRule.INVALID_IGNORE: (
         "the ignore comment for {subject!r} names no known rule, or gives no reason"

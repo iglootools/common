@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
+from iglootools import ignorecomments
 from iglootools.githubworkflows.workflowfacts import Input, Job, Step, Workflow
 
 
@@ -36,6 +37,10 @@ class WorkflowRule(StrEnum):
     ONE_CI_TASK = "one-ci-task"
     MISE_VERSION_PIN = "mise-version-pin"
     MISE_INSTALL_ENV = "mise-install-env"
+    CONCURRENCY_MAIN = "concurrency-main"
+    REUSABLE_CONCURRENCY = "reusable-concurrency"
+    VERSION_INPUT = "version-input"
+    UV_LOCKED = "uv-locked"
     INVALID_IGNORE = "invalid-ignore"
 
 
@@ -70,27 +75,70 @@ Its callers run on Renovate's branches only: dispatched on any other, the run wo
 there, `main` included.
 """
 
+SHARED_MISE_WORKFLOWS = frozenset(
+    {
+        "reusable-check-links.yml",
+        "reusable-demo.yml",
+        "reusable-renovate-mise-lock.yml",
+    },
+)
+"""
+Common's shared workflows that set mise up, and so take the caller's `version`.
+
+tests/githubworkflows/test_workflowrules.py checks it against the workflows themselves.
+"""
+
+VERSION_FROM_INPUT = "${{ inputs.version }}"
+"""How a shared workflow passes its caller's mise version on (shared-workflows.md)."""
+
 CI_SECTION = "Workflows"
 """The heading of the section that lists a project's workflows, at any level."""
 
-_IGNORE = re.compile(r"#\s*iglootools:\s*ignore=(?P<rule>[\w-]+)(?P<reason>.*)$")
 _CI_TASK = re.compile(r"\bmise run (ci-[\w-]+)")
 _HEADING = re.compile(r"^(?P<level>#{1,6})\s+(?P<title>.+?)\s*$")
 _LISTED_FILE = re.compile(r"`([^`/]+\.ya?ml)`")
 
 
-def check_workflow(workflow: Workflow) -> list[WorkflowFinding]:
-    """Return what *workflow* breaks, less the findings its comments silence."""
+def check_workflow(
+    workflow: Workflow,
+    *,
+    uses_uv: bool = False,
+) -> list[WorkflowFinding]:
+    """
+    Return what *workflow* breaks, less the findings its comments silence.
+
+    *uses_uv* says the project has a `uv.lock`, which its CI must not re-resolve.
+    """
     findings = [
+        *(check_uv_locked(workflow) if uses_uv else []),
         *check_name(workflow),
         *check_description(workflow),
         *check_dispatch(workflow),
+        *check_concurrency(workflow),
         *(finding for job in workflow.jobs for finding in check_job(workflow, job)),
+        *(
+            finding
+            for job in workflow.jobs
+            for finding in check_version_input(workflow, job)
+        ),
     ]
-    ignores = _ignores(workflow)
+    ignores = ignorecomments.find(workflow.lines)
+    rules = set(WorkflowRule)
     return [
-        *(f for f in findings if not _is_ignored(f, ignores)),
-        *_invalid_ignores(workflow, ignores),
+        *(
+            f
+            for f in findings
+            if not ignorecomments.silences(ignores, f.rule, f.line, rules)
+        ),
+        *(
+            WorkflowFinding(
+                workflow.path,
+                ignore.line,
+                WorkflowRule.INVALID_IGNORE,
+                subject=ignore.rule,
+            )
+            for ignore in ignorecomments.invalid(ignores, rules)
+        ),
     ]
 
 
@@ -174,6 +222,130 @@ def check_dispatch(workflow: Workflow) -> list[WorkflowFinding]:
             ]
             if unhinted
             else []
+        ),
+    ]
+
+
+_UV_LOCKED = re.compile(r"^\s*UV_LOCKED:")
+
+
+def check_uv_locked(workflow: Workflow) -> list[WorkflowFinding]:
+    """
+    Check that a workflow running a `ci-*` task sets `UV_LOCKED`.
+
+    Each `ci-*` task installs first, which syncs the environment from `uv.lock`; with
+    UV_LOCKED set, a stale lock fails the sync instead of being re-resolved on the
+    runner (python-tooling.md › Assert the lock in CI).
+    """
+    runs_ci = any(ci_tasks(job) for job in workflow.jobs)
+    locked = any(_UV_LOCKED.match(line) for line in workflow.lines)
+    return (
+        [
+            WorkflowFinding(
+                workflow.path,
+                _anchor(workflow),
+                WorkflowRule.UV_LOCKED,
+                subject=workflow.path.name,
+            ),
+        ]
+        if runs_ci and not locked
+        else []
+    )
+
+
+def check_concurrency(workflow: Workflow) -> list[WorkflowFinding]:
+    """
+    Check where the concurrency group lives, and that it never cancels `main`.
+
+    A reusable workflow leaves the group to its caller (shared-workflows.md › Keep
+    triggers and concurrency in the caller). A group that cancels the run in flight
+    gives each commit on `main` a group of its own, by its SHA, when a push to `main`
+    starts the workflow (workflows.md › Supersede runs that can be redone).
+    """
+    concurrency = workflow.concurrency
+    if concurrency is None:
+        return []
+    if workflow.callable:
+        return [
+            WorkflowFinding(
+                workflow.path,
+                concurrency.line,
+                WorkflowRule.REUSABLE_CONCURRENCY,
+                subject=workflow.path.name,
+            ),
+        ]
+    cancels_main = (
+        concurrency.cancel_in_progress
+        and workflow.pushes_main
+        and "sha" not in concurrency.group
+    )
+    return (
+        [
+            WorkflowFinding(
+                workflow.path,
+                concurrency.line,
+                WorkflowRule.CONCURRENCY_MAIN,
+                subject=concurrency.group,
+            ),
+        ]
+        if cancels_main
+        else []
+    )
+
+
+def check_version_input(workflow: Workflow, job: Job) -> list[WorkflowFinding]:
+    """
+    Check that the mise version crosses a workflow call as an input named `version`.
+
+    A shared workflow hands its `version` input to `jdx/mise-action`, and a caller of
+    one that sets mise up passes `version`: the preset's Renovate manager reads the pin
+    only from a literal `version:` line (shared-workflows.md › Pass the mise version).
+    """
+    handed_on = (
+        [
+            WorkflowFinding(
+                workflow.path,
+                version.line,
+                WorkflowRule.VERSION_INPUT,
+                subject=version.value,
+                expected=VERSION_FROM_INPUT,
+            )
+            for step in job.steps
+            if step.uses is not None
+            and step.uses.split("@")[0] == MISE_ACTION
+            and (version := step.input("version")) is not None
+            and version.value != VERSION_FROM_INPUT
+        ]
+        if workflow.callable
+        else []
+    )
+    called = job.calls.split("@")[0].rsplit("/", 1)[-1] if job.calls else ""
+    names = {call_input.name for call_input in job.call_inputs}
+    return [
+        *handed_on,
+        *(
+            [
+                WorkflowFinding(
+                    workflow.path,
+                    job.line,
+                    WorkflowRule.VERSION_INPUT,
+                    subject=job.id,
+                    expected="version",
+                ),
+            ]
+            if called in SHARED_MISE_WORKFLOWS and "version" not in names
+            else []
+        ),
+        *(
+            WorkflowFinding(
+                workflow.path,
+                call_input.line,
+                WorkflowRule.VERSION_INPUT,
+                subject=call_input.name,
+                expected="version",
+            )
+            for call_input in job.call_inputs
+            if "mise" in call_input.name and call_input.name != "version"
         ),
     ]
 
@@ -309,62 +481,6 @@ def check_version_pin(workflow: Workflow, version: Input) -> list[WorkflowFindin
             ),
         ]
     )
-
-
-@dataclass(frozen=True)
-class _Ignore:
-    line: int
-    rule: str
-    reason: str
-    covers: frozenset[int]
-
-
-def _ignores(workflow: Workflow) -> list[_Ignore]:
-    """
-    Find the ignore comments, and the lines each covers.
-
-    A comment at the end of a line covers that line. One alone on its line covers the
-    line under it.
-    """
-    return [
-        _Ignore(
-            line=number,
-            rule=match["rule"],
-            reason=match["reason"].strip(),
-            covers=frozenset([number + 1 if text.lstrip().startswith("#") else number]),
-        )
-        for number, text in enumerate(workflow.lines, start=1)
-        if (match := _IGNORE.search(text)) is not None
-    ]
-
-
-def _is_valid(ignore: _Ignore) -> bool:
-    return ignore.rule in set(WorkflowRule) and bool(ignore.reason)
-
-
-def _is_ignored(finding: WorkflowFinding, ignores: Sequence[_Ignore]) -> bool:
-    return any(
-        _is_valid(ignore)
-        and ignore.rule == finding.rule
-        and finding.line in ignore.covers
-        for ignore in ignores
-    )
-
-
-def _invalid_ignores(
-    workflow: Workflow,
-    ignores: Sequence[_Ignore],
-) -> list[WorkflowFinding]:
-    return [
-        WorkflowFinding(
-            workflow.path,
-            ignore.line,
-            WorkflowRule.INVALID_IGNORE,
-            subject=ignore.rule,
-        )
-        for ignore in ignores
-        if not _is_valid(ignore)
-    ]
 
 
 def check_listing(

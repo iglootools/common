@@ -192,10 +192,10 @@ one by one, so a new directory needs no change to either.
 
 The shared command lives in `src/iglootools/`, one package per domain (`build`,
 `common`, `demo`, `docs`, `github`, `githubworkflows`, `mise`, `preflight`,
-`python`, `repo`, `shell`, `workspace`), each with a `cli` module that is the
-only place it prints, through the helpers in `cliwiring.py`. Its tests are under
-`tests/`. How projects install, configure and pin it, and how to try a change
-against one of them before releasing, is in
+`projectsetup`, `python`, `repo`, `shell`, `workspace`), each with a `cli`
+module that is the only place it prints, through the helpers in `cliwiring.py`.
+Its tests are under `tests/`. How projects install, configure and pin it, and
+how to try a change against one of them before releasing, is in
 [guidelines/project-setup/iglootools-cli.md](../guidelines/project-setup/iglootools-cli.md).
 
 ### Why each command checks its own requirements

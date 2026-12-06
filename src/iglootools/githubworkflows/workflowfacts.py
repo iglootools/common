@@ -20,9 +20,20 @@ class _LocationFact(TypedDict):
     line: int
 
 
-class _NamedFact(TypedDict):
+class _EventFact(TypedDict):
     name: str
     location: _LocationFact
+    filters: NotRequired[dict[str, list[str]]]
+
+
+class _GroupFact(TypedDict):
+    value: str
+
+
+class _ConcurrencyFact(TypedDict):
+    location: _LocationFact
+    group: NotRequired[_GroupFact]
+    cancel_in_progress: NotRequired[str]
 
 
 class _ValueFact(TypedDict):
@@ -59,8 +70,9 @@ class _WorkflowFact(TypedDict):
     path: str
     parsed: bool
     name: NotRequired[_ValueFact]
-    events: NotRequired[list[_NamedFact]]
+    events: NotRequired[list[_EventFact]]
     callable: NotRequired[bool]
+    concurrency: NotRequired[_ConcurrencyFact | None]
     jobs: NotRequired[list[_JobFact]]
 
 
@@ -113,6 +125,20 @@ class Job:
 
 
 @dataclass(frozen=True)
+class Concurrency:
+    """
+    A workflow's `concurrency:`: its group, and whether it cancels the run in flight.
+
+    *cancel_in_progress* is true only for a literal `cancel-in-progress: true`: an
+    expression may cancel on some refs only, which no rule can judge.
+    """
+
+    group: str
+    cancel_in_progress: bool
+    line: int
+
+
+@dataclass(frozen=True)
 class Workflow:
     """
     One workflow file, as the rules see it.
@@ -128,6 +154,9 @@ class Workflow:
     callable: bool
     jobs: tuple[Job, ...]
     lines: tuple[str, ...]
+    concurrency: Concurrency | None = None
+    pushes_main: bool = False
+    """Whether a push to `main` starts the workflow."""
 
 
 class WorkflowFactsError(Exception):
@@ -209,7 +238,41 @@ def _workflow(fact: _WorkflowFact, lines: tuple[str, ...]) -> Workflow:
             _job(job, lines, end) for job, end in zip(job_facts, job_ends, strict=True)
         ),
         lines=lines,
+        concurrency=_concurrency(fact.get("concurrency")),
+        pushes_main=any(
+            _pushes_main(event)
+            for event in fact.get("events", [])
+            if event["name"] == "push"
+        ),
     )
+
+
+def _concurrency(fact: _ConcurrencyFact | None) -> Concurrency | None:
+    if fact is None:
+        return None
+    group = fact.get("group")
+    return Concurrency(
+        group=group["value"] if group is not None else "",
+        cancel_in_progress="cancel_in_progress" in fact
+        and fact["cancel_in_progress"] == "true",
+        line=fact["location"]["line"],
+    )
+
+
+def _pushes_main(event: _EventFact) -> bool:
+    """
+    Whether a `push` trigger fires for `main`.
+
+    It does when its branches name `main` or a pattern matching every branch, or when
+    it filters neither branches nor tags; a push filtered by tags alone is a tag push.
+    """
+    filters = event.get("filters", {})
+    branches = filters.get("branches")
+    if branches is not None:
+        return any(branch in {"main", "*", "**"} for branch in branches)
+    if "branches-ignore" in filters:
+        return "main" not in filters["branches-ignore"]
+    return "tags" not in filters and "tags-ignore" not in filters
 
 
 def _job(fact: _JobFact, lines: tuple[str, ...], end: int) -> Job:

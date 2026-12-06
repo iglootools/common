@@ -130,6 +130,7 @@ run = [
   { task = "lint-project-hooks" },
   { task = "lint-usage-table" },
   { task = "lint-renovate" },
+  { task = "lint-setup" },
 ]
 
 # guidelines/project-setup/formatting.md › Gate formatting with lint-fmt and lint-markdown.
@@ -207,9 +208,22 @@ run = "uv run --no-sync iglootools common usage-table --check"
 # --strict: guidelines/project-setup/dependency-automation.md › Validate and preview the config
 # with Renovate itself. Run with no argument it validates renovate.json as repository config; the
 # presets every project extends are validated as files.
+# guidelines/project-setup/iglootools-cli.md › Check the project's setup with lint-setup.
+[tasks.lint-setup]
+description = "Check the project's files against the project-setup guidelines"
+run = "uv run --no-sync iglootools repo lint-setup"
+
 [tasks.lint-renovate]
 description = "Validate the Renovate config and presets with Renovate's validator, strictly"
 run = [
-  "renovate-config-validator --strict",
-  "renovate-config-validator --strict renovate/base.json renovate/python.json",
+  { task = "lint-renovate-config" },
+  { task = "lint-renovate-presets" },
 ]
+
+[tasks.lint-renovate-config]
+description = "Validate renovate.json as repository config, strictly"
+run = "renovate-config-validator --strict"
+
+[tasks.lint-renovate-presets]
+description = "Validate the presets every project extends, strictly"
+run = "renovate-config-validator --strict renovate/base.json renovate/python.json"

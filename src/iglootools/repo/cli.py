@@ -42,6 +42,7 @@ from iglootools.github.cli import REPO_OPTION, github_session
 from iglootools.github.client import GitHub, GitHubError, Repository, origin_repository
 from iglootools.github.local import GitStepError
 from iglootools.preflight import requirements
+from iglootools.projectsetup import cli as setup_cli
 from iglootools.workspace import (
     cli as workspace_cli,
     clone,
@@ -205,6 +206,27 @@ def lint_common_pins_cmd(ctx: typer.Context) -> None:
             f"{checked}.",
         ),
     )
+
+
+@app.command("lint-setup")
+def lint_setup_cmd(ctx: typer.Context) -> None:
+    """
+    Fail when the project's own files break a rule of the project-setup guidelines.
+
+    Reads mise.toml and its file tasks, pyproject.toml, .gitignore, renovate.json and
+    .claude/settings.json: the task families, one-command tasks, tools run through
+    uv, the Python version settings, pyright and ruff, the build pins, the ignored
+    files, the shared Renovate presets and the plugins. Silence a finding with a
+    comment giving the reason: `# iglootools: ignore=<rule> <reason>`. Runs offline,
+    as the `lint-setup` task it is named after does in `lint`.
+    """
+    ensure(ctx, (requirements.GIT,))
+    findings = setup_cli.lint_project(invocation(ctx).root)
+    for finding in findings:
+        say(setup_cli.format_finding(finding))
+    if findings:
+        raise typer.Exit(1)
+    say(marked(Mark.OK, "The project follows the project-setup guidelines."))
 
 
 def _this_repository(ctx: typer.Context) -> tuple[GitHub, OrganizationRepository, Path]:

@@ -3,6 +3,7 @@ from textwrap import dedent
 
 from iglootools.githubworkflows import workflowfacts
 from iglootools.githubworkflows.workflowrules import (
+    SHARED_MISE_WORKFLOWS,
     WorkflowFinding,
     WorkflowRule,
     check_listing,
@@ -220,6 +221,179 @@ class TestCheckWorkflow:
             "                  env: false",
         )
         assert _rules(tmp_path, text) == []
+
+
+class TestConcurrency:
+    def test_a_cancelling_group_on_a_push_to_main_needs_a_group_per_commit(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        text = _compliant().replace(
+            "  pull_request:\n",
+            "  pull_request:\n          push:\n            branches: [main]\n",
+        )
+        assert WorkflowRule.CONCURRENCY_MAIN in _rules(tmp_path, text)
+
+    def test_a_group_keyed_by_the_sha_on_main_passes(self, tmp_path: Path) -> None:
+        text = (
+            _compliant()
+            .replace(
+                "  pull_request:\n",
+                "  pull_request:\n          push:\n            branches: [main]\n",
+            )
+            .replace(
+                "-${{ github.ref }}",
+                "-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}",
+            )
+        )
+        assert WorkflowRule.CONCURRENCY_MAIN not in _rules(tmp_path, text)
+
+    def test_a_tag_push_cancels_freely(self, tmp_path: Path) -> None:
+        text = _compliant().replace(
+            "  pull_request:\n",
+            "  pull_request:\n          push:\n            tags: ['v*']\n",
+        )
+        assert WorkflowRule.CONCURRENCY_MAIN not in _rules(tmp_path, text)
+
+    def test_a_reusable_workflow_leaves_concurrency_to_its_caller(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        text = """\
+            name: reusable-x
+
+            # Does x for its caller.
+
+            on:
+              workflow_call:
+
+            concurrency:
+              group: x
+              cancel-in-progress: false
+
+            jobs:
+              x:
+                runs-on: ubuntu-latest
+                timeout-minutes: 10
+                permissions:
+                  contents: read
+                steps:
+                  - run: echo x
+            """
+        assert WorkflowRule.REUSABLE_CONCURRENCY in _rules(
+            tmp_path,
+            text,
+            "reusable-x.yml",
+        )
+
+
+SHARED_LINK_CHECKER = (
+    "iglootools/common/.github/workflows/reusable-check-links.yml"
+    "@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4.5.0"
+)
+
+
+def _caller(inputs: str) -> str:
+    return f"""\
+        name: check-links
+
+        # Checks the links every week.
+
+        on:
+          # gh workflow run check-links.yml --ref <branch>
+          workflow_dispatch:
+          repository_dispatch:
+
+        concurrency:
+          group: ${{{{ github.workflow }}}}
+          cancel-in-progress: false
+
+        jobs:
+          check:
+            permissions:
+              contents: read
+              issues: write
+            uses: {SHARED_LINK_CHECKER}
+            with:
+              {inputs}
+        """
+
+
+class TestVersionInput:
+    def test_a_caller_of_a_shared_mise_workflow_passes_version(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        text = _caller(f"{MARKER}\n              version: 2026.11.12")
+        assert WorkflowRule.VERSION_INPUT not in _rules(
+            tmp_path,
+            text,
+            "check-links.yml",
+        )
+
+    def test_a_caller_without_version_is_reported(self, tmp_path: Path) -> None:
+        text = _caller("paths: docs")
+        assert WorkflowRule.VERSION_INPUT in _rules(tmp_path, text, "check-links.yml")
+
+    def test_a_reusable_workflow_hands_on_its_version_input(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        text = f"""\
+            name: reusable-x
+
+            # Does x for its caller.
+
+            on:
+              workflow_call:
+                inputs:
+                  version:
+                    type: string
+                    required: true
+
+            jobs:
+              x:
+                runs-on: ubuntu-latest
+                timeout-minutes: 10
+                permissions:
+                  contents: read
+                steps:
+                  - uses: {MISE}
+                    with:
+                      {MARKER}
+                      version: 2026.11.12
+            """
+        assert WorkflowRule.VERSION_INPUT in _rules(tmp_path, text, "reusable-x.yml")
+
+    def test_the_shared_list_names_the_shared_workflows_that_set_mise_up(
+        self,
+    ) -> None:
+        workflows = Path(__file__).parents[2] / ".github" / "workflows"
+        setting_up = {
+            path.name
+            for path in workflows.glob("reusable-*.yml")
+            if "jdx/mise-action" in path.read_text(encoding="utf-8")
+        }
+        assert setting_up == SHARED_MISE_WORKFLOWS
+
+
+class TestUvLocked:
+    def test_a_ci_task_without_uv_locked_is_reported(self, tmp_path: Path) -> None:
+        workflow = _load(tmp_path, _compliant())
+        rules = [f.rule for f in check_workflow(workflow, uses_uv=True)]
+        assert WorkflowRule.UV_LOCKED in rules
+
+    def test_uv_locked_in_the_env_passes(self, tmp_path: Path) -> None:
+        text = _compliant().replace(
+            "        jobs:\n",
+            "        env:\n          UV_LOCKED: 1\n\n        jobs:\n",
+        )
+        workflow = _load(tmp_path, text)
+        rules = [f.rule for f in check_workflow(workflow, uses_uv=True)]
+        assert WorkflowRule.UV_LOCKED not in rules
+
+    def test_a_project_without_uv_lock_is_not_checked(self, tmp_path: Path) -> None:
+        assert WorkflowRule.UV_LOCKED not in _rules(tmp_path, _compliant())
 
 
 class TestIgnoreComments:

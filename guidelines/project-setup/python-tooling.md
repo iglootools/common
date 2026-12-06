@@ -516,7 +516,8 @@ module added later is unchecked, and the run still passes.
 ### Give every `ignore_imports` entry its reason
 
 Put a comment on each `ignore_imports` entry saying why the edge is acceptable,
-and leave `unmatched_ignore_imports_alerting` at its default, `error`.
+on its line or above it; one comment may head a group of entries that share
+its reason. Leave `unmatched_ignore_imports_alerting` at its default, `error`.
 
 **Why:** an entry that no longer matches then fails the check instead of
 lingering as an exemption for code that has moved.

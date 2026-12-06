@@ -12,6 +12,7 @@ and how to find one, is [iglootools-usage.md](../iglootools-usage.md).
 - [Install it as a dev dependency, pinned to a release](#install-it-as-a-dev-dependency-pinned-to-a-release)
 - [Check that every pin on common agrees](#check-that-every-pin-on-common-agrees)
 - [Call it from one-line mise tasks](#call-it-from-one-line-mise-tasks)
+- [Check the project's setup with `lint-setup`](#check-the-projects-setup-with-lint-setup)
 - [Configure it in `[tool.iglootools]`, only where the defaults do not fit](#configure-it-in-tooliglootools-only-where-the-defaults-do-not-fit)
 - [Teach iglootools a project's difference instead of working around it](#teach-iglootools-a-projects-difference-instead-of-working-around-it)
 - [Try a change from a local checkout before releasing it](#try-a-change-from-a-local-checkout-before-releasing-it)
@@ -87,6 +88,54 @@ run = "uv run --no-sync iglootools docs depgraph --check"
 
 - Arguments after the task name reach the command:
   `mise run toc --add docs/new.md`, with `--add` repeated for each file.
+
+## Check the project's setup with `lint-setup`
+
+Give `lint` a `lint-setup` task that runs `iglootools repo lint-setup`:
+
+```toml
+[tasks.lint-setup]
+description = "Check the project's files against the project-setup guidelines"
+run = "uv run --no-sync iglootools repo lint-setup"
+```
+
+**Why:** a rule only reviewers check is broken in the first rushed change, and
+the files these rules govern change rarely, so the break goes unseen until it
+bites: a lint left out of `lint` never runs, and a Python version out of step
+checks the code against one version and runs it on another.
+
+- It reads the files git tracks at the root and reports each finding with its
+  rule:
+
+  | Rule | Checks |
+  |---|---|
+  | `task-missing`, `task-unreached`, `task-name` | [Name tasks by family](mise.md#name-tasks-by-family): `lint`, `preflight` and `preflight-quick` exist, each family task runs its members, each preflight runs `lint` |
+  | `multi-line-task` | [Put a multi-line task body in a file task](mise.md#put-a-multi-line-task-body-in-a-file-task-under-mise-tasks) |
+  | `bare-tool` | [Invoke tools through `uv run --no-sync`](python-tooling.md#invoke-tools-through-uv-run---no-sync-tool-in-mise-tasks-not-bare) |
+  | `lock-uv-task` | [Assert the lock in `lint` with `uv lock --check`](python-tooling.md#assert-the-lock-in-ci-with-uv_locked1-and-in-lint-with-uv-lock---check) |
+  | `python-version` | [Name the version in the four places that pin it](python-tooling.md#name-the-version-in-the-four-places-that-pin-it) |
+  | `build-constraints` | [Pin the build backend explicitly](python-tooling.md#pin-the-build-backend-explicitly) |
+  | `pyright-config` | [Type-check with pyright, in strict mode, tests included](python-tooling.md#type-check-with-pyright-in-strict-mode-tests-included) |
+  | `patching-ban` | [Enforce the patching rule](python-tooling.md#enforce-the-patching-rule) |
+  | `ignore-imports-reason` | [Give every `ignore_imports` entry its reason](python-tooling.md#give-every-ignore_imports-entry-its-reason) |
+  | `gitignore-entry` | [Ignore OS and editor cruft, and iglootools output](repository.md#ignore-os-and-editor-cruft-and-generated-iglootools-output-in-the-committed-gitignore) |
+  | `renovate-preset` | [Extend the shared Renovate presets](dependency-automation.md#extend-the-shared-renovate-presets), pinned to a release |
+  | `claude-plugin` | [Install pyright-lsp](claude-code.md#install-pyright-lsp-at-project-scope-in-every-python-project), and [commit `.claude/settings.json`](claude-code.md#commit-claudesettingsjson-so-the-team-gets-the-plugins) |
+
+- The Python rules apply to a Python project only, one whose `pyproject.toml`
+  has a `[build-system]`. The rules of workflow files are
+  `github-workflows lint`'s
+  ([workflows.md](workflows.md#lint-every-workflow-with-jactionlint-and-the-iglootools-rules)).
+
+- Silence a finding in `mise.toml`, `pyproject.toml` or `.gitignore` with a
+  comment naming the rule and the reason, as for a workflow, at the end of the
+  line it is reported at or alone on the line above:
+
+  ```toml
+  run = "ruff check ."  # iglootools: ignore=bare-tool <reason>
+  ```
+
+- `iglootools workspace lint-setup` checks every project of the workspace.
 
 ## Configure it in `[tool.iglootools]`, only where the defaults do not fit
 
