@@ -34,6 +34,11 @@ python.uv_venv_auto = "source"
 [deps.uv]
 auto = true
 
+# `mise install` creates .venv too, so an editor opened on a fresh clone finds the
+# interpreter (python-tooling.md › Create .venv on mise install with a postinstall hook).
+[hooks]
+postinstall = "mise deps install"
+
 [tasks.install]
 description = "Install dependencies"
 # install and reinstall: guidelines/project-setup/python-tooling.md › Keep install and reinstall

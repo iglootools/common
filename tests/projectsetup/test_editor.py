@@ -11,7 +11,8 @@ EXTENSIONS = (
     '  "recommendations": ["dprint.dprint", "rvben.rumdl",],\n}\n'
 )
 SETTINGS = (
-    '{\n  "[json]": { "editor.defaultFormatter": "dprint.dprint" },\n'
+    '{\n  "mise.configureExtensionsAutomatically": false,\n'
+    '  "[json]": { "editor.defaultFormatter": "dprint.dprint" },\n'
     '  "[markdown]": { "editor.defaultFormatter": "rvben.rumdl" },\n}\n'
 )
 
@@ -28,6 +29,7 @@ def _rules(tmp_path: Path, **files: str) -> list[SetupRule]:
     contents = {
         ".vscode/extensions.json": EXTENSIONS,
         ".vscode/settings.json": SETTINGS,
+        "mise.toml": "[tools]\nnode = '24'\n",
         **files,
     }
     for name, text in contents.items():
@@ -40,6 +42,7 @@ def _rules(tmp_path: Path, **files: str) -> list[SetupRule]:
         SetupRule.DEVCONTAINER_EXTENSIONS,
         SetupRule.DEVCONTAINER_SETTINGS,
         SetupRule.INVALID_IGNORE,
+        SetupRule.MISE_WRITES_SETTINGS,
     }
     return [f.rule for f in check_project(project) if f.rule in editor_rules]
 
@@ -186,3 +189,18 @@ def test_a_container_without_a_list_is_left_to_a_person() -> None:
 def test_recommendations_are_read_from_jsonc() -> None:
     assert recommendations(EXTENSIONS) == ["dprint.dprint", "rvben.rumdl"]
     assert recommendations("{ not json") == []
+
+
+def test_settings_letting_mise_vscode_write_them_are_reported(tmp_path: Path) -> None:
+    settings = SETTINGS.replace("false", "true")
+    assert _rules(tmp_path, **{".vscode/settings.json": settings}) == [
+        SetupRule.MISE_WRITES_SETTINGS,
+    ]
+
+
+def test_settings_silent_on_mise_vscode_are_reported(tmp_path: Path) -> None:
+    line = '  "mise.configureExtensionsAutomatically": false,\n'
+    settings = SETTINGS.replace(line, "")
+    assert _rules(tmp_path, **{".vscode/settings.json": settings}) == [
+        SetupRule.MISE_WRITES_SETTINGS,
+    ]

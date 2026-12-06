@@ -14,11 +14,11 @@ the toolchain the editor points at in [python-tooling.md](python-tooling.md).
   - [Install the recommended extensions in the dev container](#install-the-recommended-extensions-in-the-dev-container)
   - [Format on save with the tools the tasks run](#format-on-save-with-the-tools-the-tasks-run)
   - [Check the in-project venv into `.vscode/settings.json`](#check-the-in-project-venv-into-vscodesettingsjson)
-  - [Let `hverlin.mise-vscode` write the other tools' paths, but fence it in](#let-hverlinmise-vscode-write-the-other-tools-paths-but-fence-it-in)
+  - [Never let `hverlin.mise-vscode` write `.vscode/settings.json`](#never-let-hverlinmise-vscode-write-vscodesettingsjson)
   - [Reload after changing interpreter or pyright settings](#reload-after-changing-interpreter-or-pyright-settings)
   - [Keep projects apart in a multi-root workspace with per-project settings](#keep-projects-apart-in-a-multi-root-workspace-with-per-project-settings)
 - [Rationale](#rationale)
-  - [Let `hverlin.mise-vscode` write the other tools' paths, but fence it in](#let-hverlinmise-vscode-write-the-other-tools-paths-but-fence-it-in-1)
+  - [Never let `hverlin.mise-vscode` write `.vscode/settings.json`](#never-let-hverlinmise-vscode-write-vscodesettingsjson-1)
   - [Keep projects apart in a multi-root workspace with per-project settings](#keep-projects-apart-in-a-multi-root-workspace-with-per-project-settings-1)
 <!-- tocstop -->
 
@@ -163,54 +163,58 @@ the debugger, the environment new terminals activate), instead of each developer
 running **Python: Select Interpreter**. A committed `ms-python.python:system`
 would point everyone who clones at the system interpreter.
 
+- **Both Python extensions find `.venv` on their own**; the pin makes the
+  choice explicit and wins over an interpreter a developer set in their user
+  settings. Each also accepts the environment directory and looks for
+  `bin/python` in it, but the interpreter is the value both document.
+- **`.venv` exists once `mise install` has run**, through the `postinstall`
+  hook
+  [python-tooling.md › Create `.venv` on `mise install`](python-tooling.md#create-venv-on-mise-install-with-a-postinstall-hook)
+  sets up. Opened before that, the window has no interpreter to select:
+  reload it after the install.
 - **Leave `packageManager` out.** `ms-python.vscode-python-envs` (checked at
   1.36.0) registers no uv package manager, and naming another tool would point
   at one the project does not use. The default, `:pip`, drives only the
   extension's install and uninstall UI. Add it once the extension registers uv.
 
-### Let `hverlin.mise-vscode` write the other tools' paths, but fence it in
+### Never let `hverlin.mise-vscode` write `.vscode/settings.json`
 
-Let the extension derive each extension's tool path from `mise.toml`, as
-symlinks, from the project's tools only, and never for `ms-python.python`, as
-the `mise.*` keys in common's
-[.vscode/settings.json](../../.vscode/settings.json) do.
+Commit `"mise.configureExtensionsAutomatically": false`. Where a committed
+setting needs a tool mise installs, point it by hand at the symlink the
+extension keeps under `.vscode/mise-tools/`, and turn the symlinks on:
 
 ```json
 {
     "mise.enable": true,
-    "mise.configureExtensionsAutomatically": true,
+    "mise.configureExtensionsAutomatically": false,
+    // Only where a setting below points at .vscode/mise-tools/.
     "mise.configureExtensionsUseSymLinks": true,
-    "mise.configureExtensionsIncludeGlobalTools": false,
-    "mise.configureExtensionsAutomaticallyIgnoreList": [
-        "biomejs.biome",
-        "oxc.oxc-vscode",
-        "ms-python.python"
-    ]
+    "debug.javascript.defaultRuntimeExecutable": {
+        "pwa-node": "${workspaceFolder}/.vscode/mise-tools/node"
+    }
 }
 ```
 
-**Why:** each extension has its own key for its toolchain (`metals.javaHome`,
-`deno.path`, `go.goroot`, …), and keys maintained by hand against `mise.toml`
-drift.
-[Rationale](#let-hverlinmise-vscode-write-the-other-tools-paths-but-fence-it-in-1)
+**Why:** automatic configuration writes a key into the committed file for every
+installed extension whose tool `mise.toml` lists, so opening the project changes
+it, differently on each machine, and some of those keys are absolute paths into
+one person's home directory.
+[Rationale](#never-let-hverlinmise-vscode-write-vscodesettingsjson-1)
 
-- **`configureExtensionsUseSymLinks: true`** writes
-  `${workspaceFolder}/.vscode/mise-tools/<tool>` rather than an absolute install
-  path, which is version- and home-directory-specific and does not exist on
-  anyone else's machine.
-- **`configureExtensionsIncludeGlobalTools: false`**, the value the extension's
-  documentation recommends, keeps tools from `~/.config/mise/config.toml` out of
-  the project's settings.
-- **Repeat the two default ignore-list entries**, `biomejs.biome` and
-  `oxc.oxc-vscode`: supplying the setting replaces the default array. Both write
-  absolute paths whatever the symlink setting says.
-- **Ignore `ms-python.python`**, and keep the explicit `.venv` pin above: its
-  generated value is wrong.
+- **The explicit `false`** also overrides a developer who turned automatic
+  configuration on in their user settings.
+- **With automatic configuration off and the symlinks on**, the extension still
+  creates and updates each symlink, and writes no setting. The path is
+  relative to `${workspaceFolder}`, and the symlink behind it is per machine.
 - **Ignore `.vscode/mise-tools/` in the committed `.gitignore`**, not only in
   `.git/info/exclude`, as
   [repository.md › the committed `.gitignore`](repository.md#ignore-os-and-editor-cruft-and-generated-iglootools-output-in-the-committed-gitignore)
   describes: the symlinks are per machine, and the extension's documentation
   makes this a condition of sharing the settings file.
+- **A tool the project installs with uv**, such as ruff or pyright, needs no
+  setting: its extension finds it in the selected interpreter's environment.
+- `iglootools repo lint-setup` fails a `.vscode/settings.json` without the
+  `false` (`mise-writes-settings`).
 
 ### Reload after changing interpreter or pyright settings
 
@@ -222,11 +226,9 @@ Server" command.
 
 ### Keep projects apart in a multi-root workspace with per-project settings
 
-Rely on the per-project mechanisms below to keep projects apart, and never
-accept or commit settings mise-vscode generates into a `.code-workspace` file.
-Turn `configureExtensionsAutomatically` on per project, so it writes only in
-single-folder windows, and repeat `"mise.enable": true` in the
-`.code-workspace` file's `settings` block.
+Rely on the per-project mechanisms below to keep projects apart, never commit
+settings mise-vscode generates into a `.code-workspace` file, and repeat
+`"mise.enable": true` in its `settings` block.
 
 | Consumer | Mechanism | Scope |
 |---|---|---|
@@ -235,44 +237,41 @@ single-folder windows, and repeat `"mise.enable": true` in the
 | terminals and tasks | `uv run --no-sync <tool>` for a tool in the project's environment, which resolves from the project root and ignores `PATH`; `mise exec -- <tool>` for one mise installs; a bare name only in an interactive, mise-activated terminal with no other virtualenv active | per invocation |
 
 **Why:** every `mise.*` setting is window-scoped, so a folder's value is ignored
-in a multi-root window, and the extension writes one folder's tools into the
-workspace file, where they apply to every folder.
+in a multi-root window, and the extension, when configuring automatically,
+writes one folder's tools into the workspace file, where they apply to every
+folder.
 [Rationale](#keep-projects-apart-in-a-multi-root-workspace-with-per-project-settings-1)
 
 - The workspace file is a view onto projects, not a place for any one project's
   toolchain.
-- The `configureExtensions*` keys serve toolchains with no equivalent of
-  `.venv`; they replace no row of the table.
+- A folder's own symlinks are not created in a multi-root window, since
+  `configureExtensionsUseSymLinks` is window-scoped too: a setting pointing at
+  one works when the project is opened on its own.
 
 ## Rationale
 
-### Let `hverlin.mise-vscode` write the other tools' paths, but fence it in
+### Never let `hverlin.mise-vscode` write `.vscode/settings.json`
 
-**The ignore list.** `biomejs.biome` and `oxc.oxc-vscode` are upstream's
-defaults, added as opt-in integrations ("biome extension support (disabled by
-default)" in 0.57.0, "optional oxc-vscode support" in 1.8.0); the ignore list is
-the only way to opt in. Both pass `useSymLinks: false` internally, so they write
-absolute `~/.local/share/mise/installs/…` paths regardless of
-`configureExtensionsUseSymLinks`. `oxc.oxc-vscode` also has a registry entry
-keyed on `node`, so it fires for any project with `node` in `mise.toml`.
+Read in `hverlin.mise-vscode` 1.32.0. Automatic configuration covers every
+extension of its registry that is installed and whose tool the project's mise
+configuration lists, with keys that depend on the machine:
 
-**Global tools.** With global tools included, a Nuxt repository declaring only
-`node` and `pnpm` acquired `metals.javaHome` and a
-`python.defaultInterpreterPath` pointing at a global mise interpreter, because
-those tools were in `~/.config/mise/config.toml`.
+- **`ms-vscode.js-debug`**, built into VSCode, is configured from `node`, which
+  every iglootools project lists for Renovate: opening any of them adds
+  `debug.javascript.defaultRuntimeExecutable`.
+- **`timonwong.shellcheck`** adds `shellcheck.executablePath`, only on the
+  machines that have the extension.
+- **`ms-python.python`** gets mise's `VIRTUAL_ENV`, the environment directory,
+  or, before `.venv` exists, mise's own interpreter, which has none of the
+  project's dependencies.
+- **`biomejs.biome`, `oxc.oxc-vscode` and `denoland.vscode-deno`** get absolute
+  `~/.local/share/mise/installs/…` paths whatever
+  `configureExtensionsUseSymLinks` says, which is why upstream keeps the first
+  two in its default ignore list.
 
-**Why `ms-python.python` is excluded.** The extension prefers mise's
-`VIRTUAL_ENV` and writes it verbatim, so the generated value is the environment
-directory, `"${workspaceFolder}/.venv"`, not the interpreter
-`${workspaceFolder}/.venv/bin/python` that `ms-python.python` documents ("Path
-to default Python"). It shows up as an unexplained modification to a committed
-`settings.json`. When `VIRTUAL_ENV` is absent, the extension writes the mise
-toolchain interpreter instead, which is the state of a fresh clone, since
-`mise install` does not create `.venv`
-([Mise and uv](python-tooling.md#mise-and-uv)): generation then commits a Python
-with none of the project's dependencies. Nothing is lost by excluding it:
-Python already has `.venv`, pinned in `python.defaultInterpreterPath` and
-`[tool.pyright]`.
+An ignore list fenced these in one at a time, had to repeat upstream's defaults
+because supplying it replaces them, and missed each extension the registry
+added since, as `ms-vscode.js-debug` shows.
 
 ### Keep projects apart in a multi-root workspace with per-project settings
 
