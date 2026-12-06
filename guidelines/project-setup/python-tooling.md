@@ -33,6 +33,7 @@ applies to it all the same.
 - [Mise and uv](#mise-and-uv)
   - [Pin uv to mise's interpreter by absolute path](#pin-uv-to-mises-interpreter-by-absolute-path)
   - [Let `[deps.uv]` install the environment, and mise only source it](#let-depsuv-install-the-environment-and-mise-only-source-it)
+  - [Create `.venv` on `mise install` with a `postinstall` hook](#create-venv-on-mise-install-with-a-postinstall-hook)
   - [Assert the lock in CI with `UV_LOCKED=1` and in `lint` with `uv lock --check`](#assert-the-lock-in-ci-with-uv_locked1-and-in-lint-with-uv-lock---check)
   - [Invoke tools through `uv run --no-sync <tool>` in mise tasks, not bare](#invoke-tools-through-uv-run---no-sync-tool-in-mise-tasks-not-bare)
   - [Add and remove dependencies with `uv add` and `uv remove`, then run `fmt`](#add-and-remove-dependencies-with-uv-add-and-uv-remove-then-run-fmt)
@@ -314,9 +315,25 @@ and the two collide when both try.
 - The built-in command is a bare `uv sync`. Set `run = "uv sync --all-extras"`
   only in a project with extras. Overriding `run` keeps the source hashing and
   the `.venv` tracking.
-- On a fresh clone, `.venv` does not exist until the first `mise run`:
-  `mise install` alone does not create it, so nothing is on `PATH` for that
-  first run.
+- `mise install` alone does not create `.venv`; the `postinstall` hook
+  [below](#create-venv-on-mise-install-with-a-postinstall-hook) makes it.
+
+### Create `.venv` on `mise install` with a `postinstall` hook
+
+```toml
+[hooks]
+postinstall = "mise deps install"
+```
+
+**Why:** an editor picks the project's interpreter when the window opens. On a
+fresh clone `mise install` installs the tools and stops, and `[deps.uv]` creates
+`.venv` only before a `mise run` or `mise exec`, so the Python extension finds
+no environment, warns, and settles on another interpreter.
+
+- The hook runs after every `mise install`, including the one the mise VSCode
+  extension offers when a tool is missing, and `[deps.uv]` skips the sync when
+  `uv.lock`, `pyproject.toml` and `.venv` are unchanged.
+- It is for every project with a `uv.lock`, as `[deps.uv]` is.
 
 ### Assert the lock in CI with `UV_LOCKED=1` and in `lint` with `uv lock --check`
 

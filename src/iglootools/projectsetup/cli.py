@@ -115,6 +115,11 @@ _MESSAGES: dict[SetupRule, str] = {
         " container reads with the workspace (ide.md › Install the recommended"
         " extensions in the dev container)"
     ),
+    SetupRule.MISE_WRITES_SETTINGS: (
+        "{subject} should be {expected}: mise-vscode would otherwise write each"
+        " machine's tool paths into the committed file (ide.md › Never let"
+        " hverlin.mise-vscode write .vscode/settings.json)"
+    ),
     SetupRule.DEMO_CAST: (
         "{subject} is a recording, kept out of git (cli-demo.md › Keep the cast out of"
         " git)"

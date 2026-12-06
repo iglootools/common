@@ -29,6 +29,9 @@ python.uv_venv_auto = "source"
 [deps.uv]
 auto = true
 
+[hooks]
+postinstall = "mise deps install"
+
 [tasks.install]
 run = "mise deps install uv"
 
@@ -433,6 +436,17 @@ class TestEnvironment:
     def test_mise_creating_the_venv_is_reported(self, tmp_path: Path) -> None:
         mise = MISE.replace('uv_venv_auto = "source"', 'uv_venv_auto = "create|source"')
         assert _project(tmp_path, **{"mise.toml": mise}) == [SetupRule.DEPS_UV]
+
+    def test_an_install_that_leaves_no_venv_is_reported(self, tmp_path: Path) -> None:
+        mise = MISE.replace('postinstall = "mise deps install"', 'postinstall = "true"')
+        assert _project(tmp_path, **{"mise.toml": mise}) == [SetupRule.DEPS_UV]
+
+    def test_a_postinstall_list_running_the_deps_passes(self, tmp_path: Path) -> None:
+        mise = MISE.replace(
+            'postinstall = "mise deps install"',
+            'postinstall = ["echo hi", { run = "mise deps install" }]',
+        )
+        assert _project(tmp_path, **{"mise.toml": mise}) == []
 
     def test_an_install_running_uv_sync_is_reported(self, tmp_path: Path) -> None:
         mise = MISE.replace('"mise deps install uv"', '"uv sync"')

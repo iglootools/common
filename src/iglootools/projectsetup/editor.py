@@ -23,6 +23,7 @@ from iglootools.projectsetup.rules import (
 )
 
 FORMATTER = "editor.defaultFormatter"
+MISE_CONFIGURES = "mise.configureExtensionsAutomatically"
 
 
 def check_editor(project: Project) -> list[SetupFinding]:
@@ -31,7 +32,28 @@ def check_editor(project: Project) -> list[SetupFinding]:
     return [
         *check_formatters(project, recommended),
         *check_devcontainer(project, recommended),
+        *check_mise_settings(project),
     ]
+
+
+def check_mise_settings(project: Project) -> list[SetupFinding]:
+    """Report a `.vscode/settings.json` that lets mise-vscode write to it."""
+    if project.vscode_settings is None or not project.mise:
+        return []
+    configures = _mapping(project.vscode_settings).get(MISE_CONFIGURES)
+    return (
+        []
+        if configures is False
+        else [
+            SetupFinding(
+                VSCODE_SETTINGS,
+                _line(project.vscode_settings_lines, MISE_CONFIGURES),
+                SetupRule.MISE_WRITES_SETTINGS,
+                MISE_CONFIGURES,
+                expected="false",
+            ),
+        ]
+    )
 
 
 def formatters(settings: Mapping[str, object]) -> list[str]:

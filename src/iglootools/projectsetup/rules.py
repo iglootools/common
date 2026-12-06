@@ -64,6 +64,7 @@ class SetupRule(StrEnum):
     FORMATTER_RECOMMENDED = "formatter-recommended"
     DEVCONTAINER_EXTENSIONS = "devcontainer-extensions"
     DEVCONTAINER_SETTINGS = "devcontainer-settings"
+    MISE_WRITES_SETTINGS = "mise-writes-settings"
 
 
 @dataclass(frozen=True)

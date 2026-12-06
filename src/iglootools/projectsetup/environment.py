@@ -45,6 +45,8 @@ COMMUNITY_FILES = ("CODE_OF_CONDUCT.md", "SECURITY.md")
 ORGANIZATION_REPOSITORY = ".github"
 DEMO_OUTPUTS = ("demo/demo.cast", "demo/demo.gif")
 GIT_VARIABLES_HOOK = "--local-env-vars"
+POSTINSTALL = "mise deps install"
+"""What `[hooks] postinstall` runs, so `mise install` creates .venv."""
 
 
 def check_environment(project: Project) -> list[SetupFinding]:
@@ -121,6 +123,7 @@ def check_deps_uv(project: Project) -> list[SetupFinding]:
         "env",
         "_",
     )
+    hooked = _runs(table(project.mise, "hooks").get("postinstall"), POSTINSTALL)
     return [
         *(
             SetupFinding(
@@ -138,7 +141,33 @@ def check_deps_uv(project: Project) -> list[SetupFinding]:
             if venv
             else []
         ),
+        *(
+            []
+            if hooked
+            else [
+                SetupFinding(
+                    MISE_TOML,
+                    mise_line(project, "postinstall"),
+                    SetupRule.DEPS_UV,
+                    "hooks.postinstall",
+                    expected=POSTINSTALL,
+                ),
+            ]
+        ),
     ]
+
+
+def _runs(hook: object, command: str) -> bool:
+    """Return whether a mise *hook*, a command or a list of them, runs *command*."""
+    match hook:
+        case str():
+            return command in hook
+        case list():
+            return any(_runs(entry, command) for entry in cast("list[object]", hook))
+        case dict():
+            return _runs(cast("dict[str, object]", hook).get("run"), command)
+        case _:
+            return False
 
 
 def check_install_tasks(project: Project) -> list[SetupFinding]:
