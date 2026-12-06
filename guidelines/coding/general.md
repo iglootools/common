@@ -2,7 +2,8 @@
 
 The rules for writing code in any language in an iglootools project. Read it
 before any code change.
-[python.md](python.md) gives the Python form of these rules, and
+[python.md](python.md) gives the Python form of these rules,
+[cli.md](cli.md) the rules for a command-line interface, and
 [git.md](git.md) how the change is committed.
 
 <!-- toc -->
@@ -23,6 +24,7 @@ before any code change.
   - [Return the errors a caller is expected to handle, and raise the rest](#return-the-errors-a-caller-is-expected-to-handle-and-raise-the-rest)
   - [Raise or return the most specific error that describes the condition](#raise-or-return-the-most-specific-error-that-describes-the-condition)
   - [Give an error every diagnostic needed to handle and report it](#give-an-error-every-diagnostic-needed-to-handle-and-report-it)
+  - [Treat a file that exists but cannot be read as an error, never as absent](#treat-a-file-that-exists-but-cannot-be-read-as-an-error-never-as-absent)
 - [Failure and Recovery](#failure-and-recovery)
   - [Bound every network operation with a timeout, and retry only where the context calls for it](#bound-every-network-operation-with-a-timeout-and-retry-only-where-the-context-calls-for-it)
   - [Make operations idempotent, and leave state consistent when one fails partway](#make-operations-idempotent-and-leave-state-consistent-when-one-fails-partway)
@@ -40,17 +42,6 @@ before any code change.
   - [Document every public module, class and function](#document-every-public-module-class-and-function)
 - [Naming](#naming)
   - [Name from the domain's vocabulary, then the surface's conventions](#name-from-the-domains-vocabulary-then-the-surfaces-conventions)
-- [Command Line](#command-line)
-  - [Make the CLI navigable from its own output](#make-the-cli-navigable-from-its-own-output)
-  - [Provide preflight checks and troubleshooting commands](#provide-preflight-checks-and-troubleshooting-commands)
-  - [Treat a file that exists but cannot be read as an error, never as absent](#treat-a-file-that-exists-but-cannot-be-read-as-an-error-never-as-absent)
-  - [Check every item of a batch before changing any](#check-every-item-of-a-batch-before-changing-any)
-  - [Report every failure in a batch, apart from the skips](#report-every-failure-in-a-batch-apart-from-the-skips)
-  - [Expand `~` in every path a user writes](#expand--in-every-path-a-user-writes)
-  - [Select the output format with `-o/--output`, and write a file with `-f/--file`](#select-the-output-format-with--o--output-and-write-a-file-with--f--file)
-  - [Offer `--dry-run` on every command that changes data or runs long](#offer---dry-run-on-every-command-that-changes-data-or-runs-long)
-  - [Report errors and choose the exit code only at the CLI edge](#report-errors-and-choose-the-exit-code-only-at-the-cli-edge)
-  - [Exit with 0, 1 or 2](#exit-with-0-1-or-2)
 - [Version Management](#version-management)
   - [Pin or lock every dependency, and have CI assert the lock](#pin-or-lock-every-dependency-and-have-ci-assert-the-lock)
 <!-- tocstop -->
@@ -151,7 +142,7 @@ for the inputs nobody tested.
 Validate inputs and configuration early, and let every failure reach someone
 who sees it. Catch an error only to handle it with a defined outcome, to
 translate it into a more specific one, or to report it at the
-[edge](#report-errors-and-choose-the-exit-code-only-at-the-cli-edge).
+[edge](cli.md#report-errors-and-choose-the-exit-code-only-at-the-cli-edge).
 
 **Why:** a silent failure surfaces later, far from its cause. See
 [Errors as first-class values](../philosophy.md#errors-as-first-class-values).
@@ -207,6 +198,15 @@ precise failure into a guess.
 - The Python form of keeping the cause is
   [python.md › Chain the exceptions you translate](python.md#catch-only-the-exceptions-you-handle-and-chain-the-ones-you-translate).
 
+### Treat a file that exists but cannot be read as an error, never as absent
+
+Report a file as missing only when it does not exist. One that exists but is
+empty, truncated or invalid raises an error that says so.
+
+**Why:** code that treats a corrupt file as absent recreates it with fresh
+values, silently orphaning whatever referred to the old ones, as photree learned
+when a truncated `album.yaml` lost its album ID.
+
 ## Failure and Recovery
 
 ### Bound every network operation with a timeout, and retry only where the context calls for it
@@ -253,9 +253,9 @@ every command that would take the half-done state for real refuses and names
 the command that recovers it, which completes the batch or reverts it.
 
 **Why:** a batch can still fail partway (a full disk, Ctrl-C, a crash) after
-[every check passed](#check-every-item-of-a-batch-before-changing-any). Without
-a marker, the next command cannot tell a half-done batch from a finished one,
-and acts on missing files as if the user had deleted them.
+[every check passed](cli.md#check-every-item-of-a-batch-before-changing-any).
+Without a marker, the next command cannot tell a half-done batch from a finished
+one, and acts on missing files as if the user had deleted them.
 
 - **The marker holds the plan**: the operation, its inputs and its steps, as
   the core [decided them](#return-data-from-the-core-and-render-it-at-the-edge).
@@ -277,7 +277,7 @@ and acts on missing files as if the user had deleted them.
   batch were never written, not deleted, and forcing a command through would
   act on that difference.
 - **The check command lists unfinished batches**
-  ([below](#provide-preflight-checks-and-troubleshooting-commands)).
+  ([cli.md](cli.md#provide-preflight-checks-and-troubleshooting-commands)).
 - photree does part of this: `album refresh` marks a directory incomplete in
   `.photree/incomplete/` until every file is in place, and `album fix
   --rm-upstream` refuses a marked one, even with `--force`. Its marks record
@@ -426,127 +426,6 @@ See [Name things precisely](../philosophy.md#name-things-precisely).
   (`timeout_seconds`).
 - **Abbreviate only what the domain abbreviates**, listed in the project's
   `docs/domain.md` glossary (`ms` for media source, `src`/`dst`).
-
-## Command Line
-
-### Make the CLI navigable from its own output
-
-Commands point to each other (`check` suggests `troubleshoot`, which suggests
-`rebuild`). Paths show relative to the base directory; a suggested command uses
-paths relative to the working directory.
-
-**Why:** the user follows the output, and copies a suggested command as-is.
-
-### Provide preflight checks and troubleshooting commands
-
-Check preconditions before acting wherever a failure is predictable, and print
-the exact commands that fix a failure.
-
-**Why:** an error that names its fix is resolved in seconds.
-
-- Declare each external program the tool runs in one module, with what it is
-  for and how to install it, and check for it once per run, before the first
-  change, not once per item.
-
-### Treat a file that exists but cannot be read as an error, never as absent
-
-Report a file as missing only when it does not exist. One that exists but is
-empty, truncated or invalid raises an error that says so.
-
-**Why:** code that treats a corrupt file as absent recreates it with fresh
-values, silently orphaning whatever referred to the old ones, as photree learned
-when a truncated `album.yaml` lost its album ID.
-
-### Check every item of a batch before changing any
-
-A command that works on many items (albums, files, repositories) first checks
-all of them, and changes nothing when any check fails: it reports every failed
-check, not only the first, and exits 1.
-
-**Why:** a batch that stops at its tenth item leaves nine changed and the rest
-not, and the user has to work out which before running it again. Checked up
-front, a bad item costs nothing.
-
-- **The check covers what can be known without changing anything**: each
-  item's inputs exist and are valid, the configuration is complete, and the
-  preconditions hold, such as a free destination, no
-  [unfinished batch](#mark-a-batch-in-progress-and-offer-the-command-that-recovers-it)
-  in the way, and the programs and credentials it needs
-  ([above](#provide-preflight-checks-and-troubleshooting-commands)).
-- **What can only fail during the work**, such as a full disk or a refused
-  push, is reported as it happens
-  ([next rule](#report-every-failure-in-a-batch-apart-from-the-skips)).
-- **A dry run runs the same check**, reports the same failures and exits the
-  same way, so it tells whether the real run would start.
-- `iglootools workspace adopt-common` checks every project before it changes
-  any.
-
-### Report every failure in a batch, apart from the skips
-
-Print each item that failed, with its reason, count failures separately from
-skipped items, and exit non-zero if any item failed.
-
-**Why:** a failure counted as a skip, or summed into a total, reads as success
-in a script and on the screen alike.
-
-- This covers the failures the
-  [up-front check](#check-every-item-of-a-batch-before-changing-any) could not
-  foresee.
-
-### Expand `~` in every path a user writes
-
-Expand `~` in each path read from configuration or from an argument the shell
-did not already expand.
-
-**Why:** users write `~` in configuration files as they do on the command line,
-and only the shell expands it there.
-
-### Select the output format with `-o/--output`, and write a file with `-f/--file`
-
-A command that prints a result takes `-o/--output`: `human`, the default, or
-`json`. A project may add other formats, such as `csv`. `-f/--file PATH` writes
-the output to that file instead of stdout.
-
-**Why:** a script then asks every iglootools tool for JSON, or for a file, with
-the same flags, and `-o` never means a format in one tool and a file in
-another.
-
-### Offer `--dry-run` on every command that changes data or runs long
-
-`--dry-run`, or `-n`, shows what the command would do and changes nothing.
-
-**Why:** the user sees what a destructive or slow operation would do before it
-does it, and a dry run's output is never mistaken for a real run's. See
-[Correctness over convenience](../philosophy.md#correctness-over-convenience).
-
-- A line describing one action starts with `[dry-run]` and is worded
-  "Would …": `[dry-run] Would mount enc`.
-- A table, block or summary carries the label once, at the start of its title:
-  `[dry-run] Sync results:`.
-- JSON output carries `"dry_run": true`.
-
-### Report errors and choose the exit code only at the CLI edge
-
-The command layer catches the errors the core raises or returns, renders each
-one as a message, and exits with the code
-[Exit with 0, 1 or 2](#exit-with-0-1-or-2) gives. The core never prints an
-error or exits the process.
-
-**Why:** the core stays usable from another command, a test or a library, and
-every error reaches the user worded and coded the same way.
-
-- An error the command layer does not expect is a bug: leave it uncaught, so it
-  halts the command with its traceback.
-- The Python helpers that exit are `_or_exit` and live in `cli/`
-  ([python.md](python.md#start-a-functions-name-with-the-verb-that-says-what-the-caller-gets)).
-
-### Exit with 0, 1 or 2
-
-Exit 0 on success, including when there is nothing to do; 1 when the operation
-or a check fails; 2 on a usage or configuration error.
-
-**Why:** a script can tell "fix the input" from "the work failed", and 2 is what
-the CLI framework already uses for a usage error, so the two agree.
 
 ## Version Management
 

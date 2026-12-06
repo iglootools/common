@@ -2,10 +2,10 @@
 The rules of the coding guidelines that ruff has no check for, read from the AST.
 
 Each rule parses a tracked Python file and returns findings as values, worded by the
-CLI: a data class left mutable (python.md), an exit code outside 0, 1 and 2, a network
-call with no timeout, and an output or file option without its short form
-(general.md). A finding is silenced by a comment naming the rule and the reason, on its
-line or the line above (iglootools.ignorecomments):
+CLI: a data class left mutable (python.md), a network call with no timeout
+(general.md), an exit code outside 0, 1 and 2, and an output or file option without
+its short form (cli.md). A finding is silenced by a comment naming the rule and the
+reason, on its line or the line above (iglootools.ignorecomments):
 
     @dataclass  # iglootools: ignore=frozen-dataclass <reason>
 """
@@ -44,7 +44,7 @@ class CodeFinding:
 
 
 EXIT_CODES = frozenset({0, 1, 2})
-"""general.md › Exit with 0, 1 or 2."""
+"""cli.md › Exit with 0, 1 or 2."""
 
 EXITS = frozenset({"Exit", "exit", "SystemExit"})
 """`typer.Exit`, `sys.exit` and `SystemExit`, by the name a call ends in."""
@@ -58,7 +58,7 @@ TIMEOUT_POSITION = {
 """Each network call with no default timeout, and where `timeout` sits positionally."""
 
 SHORT_OPTIONS = {"--output": "-o", "--file": "-f"}
-"""general.md › Select the output format with `-o/--output`, a file with `-f/--file`."""
+"""cli.md › Select the output format with `-o/--output`, a file with `-f/--file`."""
 
 _ERROR_SUFFIXES = ("Error", "Exception", "Exit", "Warning")
 

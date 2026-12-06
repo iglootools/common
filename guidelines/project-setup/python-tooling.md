@@ -571,9 +571,9 @@ to miss in review: one `@dataclass` among frozen ones, an exit code of 3, a
   | Rule | Checks |
   |---|---|
   | `frozen-dataclass` | [Freeze every data class](../coding/python.md#freeze-every-data-class-but-write-exceptions-as-plain-classes), an exception's excepted |
-  | `exit-code` | [Exit with 0, 1 or 2](../coding/general.md#exit-with-0-1-or-2), for a literal code given to `typer.Exit`, `sys.exit` or `SystemExit` |
+  | `exit-code` | [Exit with 0, 1 or 2](../coding/cli.md#exit-with-0-1-or-2), for a literal code given to `typer.Exit`, `sys.exit` or `SystemExit` |
   | `network-timeout` | [Bound every network operation with a timeout](../coding/general.md#bound-every-network-operation-with-a-timeout-and-retry-only-where-the-context-calls-for-it), for `urlopen`, `socket.create_connection` and `http.client`'s connections; ruff's `S113` covers `requests` |
-  | `output-option` | [Select the output format with `-o/--output`](../coding/general.md#select-the-output-format-with--o--output-and-write-a-file-with--f--file), for an `Option` declaring `--output` or `--file` |
+  | `output-option` | [Select the output format with `-o/--output`](../coding/cli.md#select-the-output-format-with--o--output-and-write-a-file-with--f--file), for an `Option` declaring `--output` or `--file` |
 
 - Silence a finding with a comment naming the rule and the reason, on its line
   or alone on the line above: a data class that a lock guards while it changes
