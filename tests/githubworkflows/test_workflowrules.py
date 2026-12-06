@@ -7,6 +7,7 @@ from iglootools.githubworkflows.workflowrules import (
     WorkflowFinding,
     WorkflowRule,
     check_listing,
+    check_shared_workflows,
     check_workflow,
 )
 
@@ -537,3 +538,110 @@ class TestCheckListing:
         assert [f.rule for f in check_listing([PREFLIGHT], DOC, None)] == [
             WorkflowRule.CI_SECTION_MISSING,
         ]
+
+
+PYPI = "pypa/gh-action-pypi-publish@ed0c53931b1dc9bd32cbe73a98c7f6766f8a527e # v1.13.0"
+
+
+def _publish(*, permissions: str = "id-token: write", checkout: str = "") -> str:
+    return f"""\
+        name: publish
+
+        # Publishes the release to PyPI.
+
+        on:
+          # gh workflow run publish.yml --ref <tag>
+          workflow_dispatch:
+          repository_dispatch:
+
+        concurrency:
+          group: ${{{{ github.workflow }}}}
+          cancel-in-progress: false
+
+        jobs:
+          publish:
+            runs-on: ubuntu-latest
+            timeout-minutes: 10
+            permissions:
+              {permissions} # trusted publishing
+              contents: read # checkout
+            steps:
+              - uses: {CHECKOUT}
+                with:
+                  {checkout or "fetch-depth: 0"}
+                  fetch-tags: true
+              - uses: {PYPI}
+        """
+
+
+class TestReleases:
+    def test_a_release_that_cancels_is_reported(self, tmp_path: Path) -> None:
+        text = _compliant(job="release", task="ci-release")
+        assert _rules(tmp_path, text) == [WorkflowRule.RELEASE_QUEUE]
+
+    def test_a_queued_release_passes(self, tmp_path: Path) -> None:
+        text = _compliant(job="release", task="ci-release").replace(
+            "group: ${{ github.workflow }}-${{ github.ref }}\n"
+            "          cancel-in-progress: true",
+            "group: ${{ github.workflow }}\n          cancel-in-progress: false",
+        )
+        assert _rules(tmp_path, text) == []
+
+    def test_a_trusted_publish_passes(self, tmp_path: Path) -> None:
+        assert _rules(tmp_path, _publish(), "publish.yml") == []
+
+    def test_a_publish_without_the_oidc_token_is_reported(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        text = _publish(permissions="actions: read")
+        assert _rules(tmp_path, text, "publish.yml") == [
+            WorkflowRule.TRUSTED_PUBLISHING,
+        ]
+
+    def test_a_publish_with_a_token_is_reported(self, tmp_path: Path) -> None:
+        text = _publish().replace(
+            f"- uses: {PYPI}",
+            f"- uses: {PYPI}\n                with:\n"
+            "                  password: ${{ secrets.PYPI_TOKEN }}",
+        )
+        assert WorkflowRule.TRUSTED_PUBLISHING in _rules(tmp_path, text, "publish.yml")
+
+    def test_a_shallow_checkout_is_reported(self, tmp_path: Path) -> None:
+        text = _publish(checkout="fetch-depth: 1")
+        assert _rules(tmp_path, text, "publish.yml") == [
+            WorkflowRule.RELEASE_CHECKOUT,
+        ]
+
+
+class TestSharedWorkflows:
+    def test_the_plugin_tag_in_the_comment_is_reported(self, tmp_path: Path) -> None:
+        text = _caller(f"{MARKER}\n              version: 2026.11.12").replace(
+            "# v4.5.0",
+            "# iglootools--v4.5.0",
+        )
+        assert _rules(tmp_path, text, "check-links.yml") == [
+            WorkflowRule.SHARED_WORKFLOW_TAG,
+        ]
+
+    def test_a_uv_project_without_the_submission_is_reported(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        workflows = [_load(tmp_path, _compliant())]
+        findings = check_shared_workflows(workflows, uses_uv=True, locks_mise=False)
+        assert [(f.rule, f.subject) for f in findings] == [
+            (
+                WorkflowRule.SHARED_WORKFLOW_USED,
+                "reusable-uv-dependency-submission.yml",
+            ),
+        ]
+
+    def test_a_copy_of_the_link_checker_is_reported(self, tmp_path: Path) -> None:
+        text = _compliant().replace("- run: mise run ci-preflight", "- run: lychee .")
+        findings = check_shared_workflows(
+            [_load(tmp_path, text)],
+            uses_uv=False,
+            locks_mise=False,
+        )
+        assert [f.rule for f in findings] == [WorkflowRule.SHARED_WORKFLOW_USED]

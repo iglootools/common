@@ -41,6 +41,11 @@ class WorkflowRule(StrEnum):
     REUSABLE_CONCURRENCY = "reusable-concurrency"
     VERSION_INPUT = "version-input"
     UV_LOCKED = "uv-locked"
+    RELEASE_QUEUE = "release-queue"
+    TRUSTED_PUBLISHING = "trusted-publishing"
+    RELEASE_CHECKOUT = "release-checkout"
+    SHARED_WORKFLOW_TAG = "shared-workflow-tag"
+    SHARED_WORKFLOW_USED = "shared-workflow-used"
     INVALID_IGNORE = "invalid-ignore"
 
 
@@ -91,6 +96,22 @@ tests/githubworkflows/test_workflowrules.py checks it against the workflows them
 VERSION_FROM_INPUT = "${{ inputs.version }}"
 """How a shared workflow passes its caller's mise version on (shared-workflows.md)."""
 
+PYPI_PUBLISH = "pypa/gh-action-pypi-publish"
+CHECKOUT = "actions/checkout"
+RELEASE_WORKFLOW = "reusable-release.yml"
+RELEASE_TASKS = frozenset({"ci-release", "ci-publish", "ci-deploy"})
+"""The `ci-*` tasks that write what no later run can redo (workflows.md)."""
+
+COMMON_WORKFLOWS = "iglootools/common/.github/workflows/"
+UV_SUBMISSION = "reusable-uv-dependency-submission.yml"
+LINK_CHECKER = "reusable-check-links.yml"
+LYCHEE_ACTION = "lycheeverse/lychee-action"
+WORKFLOWS_DIRECTORY = Path(".github/workflows")
+
+_ID_TOKEN = re.compile(r"^\s*id-token:\s*write\b")
+_VERSION_COMMENT = re.compile(r"#\s*(\S+)")
+_LYCHEE_COMMAND = re.compile(r"(?:^|run:|&&|;|\|)\s*lychee\b")
+
 CI_SECTION = "Workflows"
 """The heading of the section that lists a project's workflows, at any level."""
 
@@ -115,6 +136,7 @@ def check_workflow(
         *check_description(workflow),
         *check_dispatch(workflow),
         *check_concurrency(workflow),
+        *check_release_queue(workflow),
         *(finding for job in workflow.jobs for finding in check_job(workflow, job)),
         *(
             finding
@@ -366,7 +388,203 @@ def check_job(workflow: Workflow, job: Job) -> list[WorkflowFinding]:
             if call_input.name == "version"
             for finding in check_version_pin(workflow, call_input)
         ),
+        *check_publishing(workflow, job),
+        *check_shared_tag(workflow, job),
     ]
+
+
+def _action(step: Step) -> str | None:
+    return step.uses.split("@")[0] if step.uses is not None else None
+
+
+def _called(job: Job) -> str:
+    return (job.calls or "").split("@")[0]
+
+
+def job_lines(workflow: Workflow, job: Job) -> list[str]:
+    """Return the lines of *job*, from its id to the next job's or the file's end."""
+    later = sorted(other.line for other in workflow.jobs if other.line > job.line)
+    end = later[0] - 1 if later else len(workflow.lines)
+    return list(workflow.lines[job.line - 1 : end])
+
+
+def releases(workflow: Workflow) -> bool:
+    """
+    Whether *workflow* writes what a run killed partway leaves for no run to redo.
+
+    It publishes to PyPI, calls the shared release workflow, or runs a `ci-*` task
+    that releases, publishes or deploys.
+    """
+    return any(
+        any(_action(step) == PYPI_PUBLISH for step in job.steps)
+        or _called(job).endswith(RELEASE_WORKFLOW)
+        or RELEASE_TASKS.intersection(ci_tasks(job))
+        for job in workflow.jobs
+    )
+
+
+def check_release_queue(workflow: Workflow) -> list[WorkflowFinding]:
+    """
+    Check that a workflow that releases queues its runs rather than cancel them.
+
+    Its group carries no ref or SHA, so runs aimed at the same version from different
+    triggers cannot overlap (workflows.md › Queue runs whose partial state cannot be
+    redone). A reusable workflow leaves concurrency to its caller.
+    """
+    if workflow.callable or not releases(workflow):
+        return []
+    concurrency = workflow.concurrency
+    queued = (
+        concurrency is not None
+        and not concurrency.cancel_in_progress
+        and not any(part in concurrency.group for part in ("ref", "sha"))
+    )
+    return (
+        []
+        if queued
+        else [
+            WorkflowFinding(
+                workflow.path,
+                concurrency.line if concurrency is not None else _anchor(workflow),
+                WorkflowRule.RELEASE_QUEUE,
+                subject=concurrency.group if concurrency is not None else "none",
+                expected="group: ${{ github.workflow }}, cancel-in-progress: false",
+            ),
+        ]
+    )
+
+
+def check_publishing(workflow: Workflow, job: Job) -> list[WorkflowFinding]:
+    """
+    Check a job that publishes to PyPI: trusted publishing, and what it checks out.
+
+    No `password:` and `id-token: write` on the job (pypi-publishing.md › Publish
+    with trusted publishing); a checkout with the history and tags, and under
+    `workflow_run` the commit the release tagged (› Check out the released commit).
+    """
+    publishes = [step for step in job.steps if _action(step) == PYPI_PUBLISH]
+    if not publishes:
+        return []
+    token = [
+        WorkflowFinding(
+            workflow.path,
+            password.line,
+            WorkflowRule.TRUSTED_PUBLISHING,
+            subject="password",
+        )
+        for step in publishes
+        if (password := step.input("password")) is not None
+    ]
+    oidc = (
+        []
+        if any(_ID_TOKEN.match(line) for line in job_lines(workflow, job))
+        else [
+            WorkflowFinding(
+                workflow.path,
+                job.line,
+                WorkflowRule.TRUSTED_PUBLISHING,
+                subject=job.id,
+                expected="id-token: write",
+            ),
+        ]
+    )
+    return [*token, *oidc, *_check_release_checkout(workflow, job)]
+
+
+def _check_release_checkout(workflow: Workflow, job: Job) -> list[WorkflowFinding]:
+    wanted = [("fetch-depth", "0"), ("fetch-tags", "true")]
+    if "workflow_run" in workflow.events:
+        wanted.append(("ref", "github.event.workflow_run.head_sha"))
+    findings: list[WorkflowFinding] = []
+    for step in job.steps:
+        if _action(step) != CHECKOUT:
+            continue
+        for name, value in wanted:
+            given = step.input(name)
+            if given is None or value not in given.value:
+                findings.append(
+                    WorkflowFinding(
+                        workflow.path,
+                        step.line,
+                        WorkflowRule.RELEASE_CHECKOUT,
+                        subject=name,
+                        expected=value,
+                    ),
+                )
+    return findings
+
+
+def check_shared_tag(workflow: Workflow, job: Job) -> list[WorkflowFinding]:
+    """
+    Check that a call to a shared workflow names its plain `v*` release in a comment.
+
+    Not `iglootools--v*`, the tag the plugin installs by (shared-workflows.md › Pin
+    `uses:` to the commit a `v*` tag names).
+    """
+    if not _called(job).startswith(COMMON_WORKFLOWS):
+        return []
+    findings: list[WorkflowFinding] = []
+    for offset, line in enumerate(job_lines(workflow, job)):
+        if COMMON_WORKFLOWS not in line or "uses:" not in line:
+            continue
+        comment = _VERSION_COMMENT.search(line.split("@", 1)[-1])
+        if comment is None or not re.fullmatch(r"v\d[\w.-]*", comment[1]):
+            findings.append(
+                WorkflowFinding(
+                    workflow.path,
+                    job.line + offset,
+                    WorkflowRule.SHARED_WORKFLOW_TAG,
+                    subject=comment[1] if comment is not None else "no comment",
+                    expected="v<version>",
+                ),
+            )
+    return findings
+
+
+def check_shared_workflows(
+    workflows: Sequence[Workflow],
+    *,
+    uses_uv: bool,
+    locks_mise: bool,
+) -> list[WorkflowFinding]:
+    """
+    Check that the project calls the shared workflows its files call for.
+
+    A `uv.lock` calls for the dependency graph submission, a `mise.lock` for the lock
+    regenerator, and link checking is the shared checker's, never a copy of lychee
+    (shared-workflows.md).
+    """
+    called = {_called(job).rsplit("/", 1)[-1] for w in workflows for job in w.jobs}
+    wanted = [
+        (UV_SUBMISSION, uses_uv),
+        (LOCK_REGENERATOR, locks_mise),
+    ]
+    missing = [
+        WorkflowFinding(
+            WORKFLOWS_DIRECTORY,
+            1,
+            WorkflowRule.SHARED_WORKFLOW_USED,
+            subject=name,
+        )
+        for name, needed in wanted
+        if needed and name not in called
+    ]
+    copies = [
+        WorkflowFinding(
+            workflow.path,
+            step.line,
+            WorkflowRule.SHARED_WORKFLOW_USED,
+            subject=LINK_CHECKER,
+            expected="a call",
+        )
+        for workflow in workflows
+        if not workflow.callable
+        for job in workflow.jobs
+        for step in job.steps
+        if _action(step) == LYCHEE_ACTION
+        or any(_LYCHEE_COMMAND.search(line) for line in step.script)
+    ]
+    return [*missing, *copies]
 
 
 def ci_tasks(job: Job) -> list[str]:

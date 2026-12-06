@@ -22,6 +22,7 @@ changed rather than as last released
 |---|---|---|
 | `preflight.yml` | every pull request, pushes to `main` | job `preflight`: `mise run ci-preflight` |
 | `check-links.yml` | weekly, Monday 18:00 UTC | `reusable-check-links.yml` over the guidelines and documentation |
+| `uv-dependency-submission.yml` | pushes to `main` that change `uv.lock`, weekly, Monday 18:30 UTC | `reusable-uv-dependency-submission.yml`, which submits `uv.lock` to the dependency graph |
 | `renovate-mise-lock.yml` | pushes to `renovate/**` branches | `reusable-renovate-mise-lock.yml`, which regenerates the locks and pushes them |
 | `reusable-check-links.yml`, `reusable-renovate-mise-lock.yml`, `reusable-release.yml`, `reusable-demo.yml`, `reusable-uv-dependency-submission.yml` | a caller | see [shared-workflows.md](../guidelines/project-setup/shared-workflows.md) |
 

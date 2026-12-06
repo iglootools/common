@@ -337,6 +337,11 @@ def _check_workflows_or_exit(
                 uses_uv=(root / "uv.lock").is_file(),
             )
         ),
+        *workflowrules.check_shared_workflows(
+            facts,
+            uses_uv=(root / "uv.lock").is_file(),
+            locks_mise=(root / "mise.lock").is_file(),
+        ),
         *workflowrules.check_listing(
             workflows,
             doc_path,
@@ -394,6 +399,26 @@ _FINDING_MESSAGES: dict[workflowrules.WorkflowRule, str] = {
     workflowrules.WorkflowRule.UV_LOCKED: (
         "runs a ci-* task without UV_LOCKED: 1 in its env, so a stale uv.lock is "
         "re-resolved instead of failing"
+    ),
+    workflowrules.WorkflowRule.RELEASE_QUEUE: (
+        "releases, so a cancelled run leaves what no run can redo; queue it instead,"
+        " with concurrency {expected} (group now {subject!r})"
+    ),
+    workflowrules.WorkflowRule.TRUSTED_PUBLISHING: (
+        "publish to PyPI through trusted publishing: no {subject!r} input, and"
+        " id-token: write on the job (pypi-publishing.md)"
+    ),
+    workflowrules.WorkflowRule.RELEASE_CHECKOUT: (
+        "the publishing job's checkout needs {subject}: {expected}, or it builds"
+        " something other than the tagged version (pypi-publishing.md)"
+    ),
+    workflowrules.WorkflowRule.SHARED_WORKFLOW_TAG: (
+        "the comment after the shared workflow's SHA is {subject!r}; name the plain"
+        " release tag, {expected} (shared-workflows.md)"
+    ),
+    workflowrules.WorkflowRule.SHARED_WORKFLOW_USED: (
+        "call iglootools/common's {subject} rather than doing without or copying it"
+        " (shared-workflows.md)"
     ),
     workflowrules.WorkflowRule.INVALID_IGNORE: (
         "the ignore comment for {subject!r} names no known rule, or gives no reason"
