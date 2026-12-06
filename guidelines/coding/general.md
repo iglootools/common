@@ -161,12 +161,20 @@ passed down to every step leaves each one to decide for itself, and a step that
 forgets the flag changes data on a dry run.
 
 - **`dry_run` stops where the plan is made**, and never reaches the code that
-  carries out a step. The handler knows it, the loop that walks the plans
-  included: it chooses between carrying out each step and running its preview,
-  and labels the results as a dry run's.
-- **A plan serializes**, to JSON for instance, so a
+  carries out a step. The CLI, the output modules and the handler know it, the
+  loop that walks the plans included: it chooses between carrying out each step
+  and running its preview, and labels the results as a dry run's.
+- **A dry run returns the plan, or the result the plan predicts**: the same
+  value a real run returns, built from the plan without carrying it out, so the
+  edge renders both alike.
+- **A plan a
   [batch marker](#mark-a-batch-in-progress-and-offer-the-command-that-recovers-it)
-  stores it and recovery reads it back.
+  stores serializes**, to JSON for instance, so recovery reads it back. A plan
+  that only lives in the process may hold domain objects, such as a loaded
+  album or an index.
+- **A decider that can refuse returns the refusal as a value**, typed as a union
+  with the plan (`Plan | Refusal`), when the refusal is a finding the edge
+  reports; it raises when the refusal is an error.
 - **A plan holds values, not sentences**: the edge words its steps, "Would …"
   included
   ([cli.md › `--dry-run`](cli.md#offer---dry-run-on-every-command-that-changes-data-or-runs-long)).
@@ -175,9 +183,9 @@ forgets the flag changes data on a dry run.
   nothing. The plan still decides which steps run. The preview's own option,
   such as rsync's `--dry-run`, is an input of that step, not `dry_run` passed
   down.
-- **A plan holds no exception objects**: a caught error goes into it as its
-  kind and fields. A result used only in the process, never serialized, may
-  keep the exception itself.
+- **A serialized plan holds no exception objects**: a caught error goes into it
+  as its kind and fields. A plan or result used only in the process may keep the
+  exception itself.
 - **When every step either succeeds or raises**, the result holds the plan
   alone: the first failure ends the run as an error, and there is no outcome per
   step to record.
