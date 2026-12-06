@@ -56,10 +56,39 @@ app = typer.Typer(
     help="Work on the repository at --root, as workspace does on every one.",
     no_args_is_help=True,
 )
-app.command(
-    "run",
-    context_settings={"allow_extra_args": True, "ignore_unknown_options": True},
-)(build_cli.build)
+app.command("run", context_settings=build_cli.EXTRA_ARGS)(build_cli.build)
+
+
+@app.command("preflight", context_settings=build_cli.EXTRA_ARGS)
+def preflight_cmd(
+    ctx: typer.Context,
+    *,
+    dry_run: Annotated[bool, build_cli.DRY_RUN_OPTION] = False,
+    fix: Annotated[bool, build_cli.FIX_OPTION] = False,
+) -> None:
+    """
+    Run the project's preflight task: every lint and test, what CI runs.
+
+    `iglootools repo run preflight`, with the same options; arguments after them go to
+    the task. Run it before review, and after a change it might break.
+    """
+    build_cli.build(ctx, "preflight", dry_run=dry_run, fix=fix)
+
+
+@app.command("preflight-quick", context_settings=build_cli.EXTRA_ARGS)
+def preflight_quick_cmd(
+    ctx: typer.Context,
+    *,
+    dry_run: Annotated[bool, build_cli.DRY_RUN_OPTION] = False,
+    fix: Annotated[bool, build_cli.FIX_OPTION] = False,
+) -> None:
+    """
+    Run the project's preflight-quick task: every lint and the fast tests.
+
+    `iglootools repo run preflight-quick`, with the same options; arguments after them
+    go to the task. Run it before each commit.
+    """
+    build_cli.build(ctx, "preflight-quick", dry_run=dry_run, fix=fix)
 
 
 @app.command("adopt-common")
@@ -160,22 +189,20 @@ def lint_common_pins_cmd(ctx: typer.Context) -> None:
     Runs offline, as the `lint-common-pins` task it is named after does in `lint`.
     """
     ensure(ctx, (requirements.GIT,))
-    root = invocation(ctx).root
-    found, lock = pins.scan(root)
-    issues = pins.problems(found, lock, root)
-    for issue in issues:
+    linted = pins.lint(invocation(ctx).root)
+    for issue in linted.issues:
         warn(marked(Mark.FAILED, issue))
-    if issues:
+    if linted.issues:
         raise typer.Exit(1)
-    versions = sorted({r.version for r in found if r.version})
-    if not found:
+    if not linted.count:
         say("No pins on iglootools/common.")
         return
-    checked = " and uv.lock" if lock else ""
+    checked = " and uv.lock" if linted.locked else ""
     say(
         marked(
             Mark.OK,
-            f"{len(found)} pins on iglootools/common, all at v{versions[0]}{checked}.",
+            f"{linted.count} pins on iglootools/common, all at v{linted.release}"
+            f"{checked}.",
         ),
     )
 

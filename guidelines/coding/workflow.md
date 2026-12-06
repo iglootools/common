@@ -62,11 +62,12 @@ reordering change what it checked anyway, so one run at the end covers them.
 An earlier run pays only when a break would otherwise be built on: found at the
 end, it means reworking every commit made on top of it.
 
-- **A change made in several projects at once is checked in all of them with
-  one command**, from anywhere in the workspace:
-  `uv run --no-sync iglootools workspace run preflight` (or
-  `preflight-quick`). It runs the task in each project's own environment,
-  writes each one's output to a log, and shows the end of a failing one.
+- **A change made in several projects at once is checked in all of them with one
+  command**, from anywhere in the workspace:
+  `uv run --no-sync iglootools workspace preflight` (or
+  `workspace preflight-quick`). It runs the task in each project's own
+  environment, writes each one's output to a log, and shows the end of a failing
+  one.
 
 ## Sharing through common
 

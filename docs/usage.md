@@ -170,13 +170,14 @@ What each command does:
 | `status` | ✓ | ✓ | Shows where each checkout stands: its branch, uncommitted changes, how its default branch compares with origin's, its other branches and worktrees, and its open pull requests. Changes nothing but fetched refs. |
 | `sync` | ✓ | ✓ | Brings each checkout in line with GitHub: clones what is missing (`workspace` only), fetches, switches off a merged branch to the default branch, fast-forwards it, deletes the branches whose pull request merged, and installs or updates the Claude Code plugins the project enables. |
 | `run <task>` | ✓ | ✓ | Runs one mise task, such as `preflight`, in each project's own environment. |
+| `preflight`, `preflight-quick` | ✓ | ✓ | Runs that mise task: `run preflight` and `run preflight-quick`, with the same options. |
 | `renovate` | ✓ | ✓ | Lists the open Renovate and Dependabot pull requests and what merge-when-green would do with each; `--merge` merges the ones it would not refuse. |
 | `adopt-common` | ✓ | ✓ | Moves each project's pins on iglootools/common to a release, through a pull request merged once green. |
 | `github-settings` | ✓ | ✓ | Sets the GitHub settings every repository shares (rulesets, Dependabot, private vulnerability reporting, a read-only workflow token) where they differ, and checks the Renovate apps and secrets; `-n` only reports, failing if anything differs, and `--audit` also prints the `gh api` commands that would set them, to read or run yourself. Needs admin. |
 | `prune-branches` | ✓ | ✓ | Deletes the branches whose pull request merged, on GitHub and locally, and the worktrees Claude Code's agents left with nothing unmerged: what `sync` does to branches, without fast-forwarding, cloning or plugins. |
 | `init` | ✓ | | Sets a directory up as the workspace. |
 | `clone` | ✓ | | Clones the repositories the workspace lacks and fetches the rest; `sync` does this too. |
-| `lint-common-pins` | | ✓ | Fails when the project's pins on iglootools/common disagree. |
+| `lint-common-pins` | ✓ | ✓ | Fails when a project's pins on iglootools/common disagree; `workspace` also says which release each project pins. |
 | `merge-when-green <pr>` | | ✓ | Merges a pull request once every check has passed, deletes its branch, and leaves this checkout on an up-to-date default branch. |
 
 A typical round across every project:
@@ -185,7 +186,7 @@ A typical round across every project:
 uv run --no-sync iglootools workspace status       # where every checkout stands
 uv run --no-sync iglootools workspace sync -n      # what sync would do
 uv run --no-sync iglootools workspace sync         # clone, update, prune, plugins
-uv run --no-sync iglootools workspace run preflight
+uv run --no-sync iglootools workspace preflight
 uv run --no-sync iglootools workspace renovate --merge
 ```
 

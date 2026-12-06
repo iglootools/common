@@ -23,7 +23,7 @@ from rich.spinner import Spinner
 from rich.table import Table
 from rich.text import Text
 
-from iglootools.build import tasks
+from iglootools.build import cli as build_cli, tasks
 from iglootools.cliwiring import (
     FILE_OPTION,
     OUTPUT_OPTION,
@@ -780,25 +780,22 @@ def _status_cells(row: status.RepositoryStatus) -> list[Text]:
     ]
 
 
-@app.command(
-    "run",
-    context_settings={"allow_extra_args": True, "ignore_unknown_options": True},
+JOBS_OPTION = typer.Option(
+    "--jobs",
+    "-j",
+    min=0,
+    help="How many projects run at once; 0, the default, runs them all.",
 )
+
+
+@app.command("run", context_settings=build_cli.EXTRA_ARGS)
 def run_cmd(
     ctx: typer.Context,
     task: Annotated[str, typer.Argument(help="The mise task to run in each project.")],
     *,
     cache_ttl: Annotated[str, CACHE_TTL_OPTION] = DEFAULT_MAX_AGE,
     refresh: Annotated[bool, REFRESH_OPTION] = False,
-    jobs: Annotated[
-        int,
-        typer.Option(
-            "--jobs",
-            "-j",
-            min=0,
-            help="How many projects run at once; 0, the default, runs them all.",
-        ),
-    ] = 0,
+    jobs: Annotated[int, JOBS_OPTION] = 0,
     dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
 ) -> None:
     """
@@ -841,6 +838,108 @@ def run_cmd(
             on_done=finished,
         )
     if not _print_run_summary(results, log_dir):
+        raise typer.Exit(1)
+
+
+@app.command("preflight", context_settings=build_cli.EXTRA_ARGS)
+def preflight_cmd(
+    ctx: typer.Context,
+    *,
+    cache_ttl: Annotated[str, CACHE_TTL_OPTION] = DEFAULT_MAX_AGE,
+    refresh: Annotated[bool, REFRESH_OPTION] = False,
+    jobs: Annotated[int, JOBS_OPTION] = 0,
+    dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
+) -> None:
+    """
+    Run every project's preflight task: every lint and test, what CI runs.
+
+    `iglootools workspace run preflight`, with the same options; arguments after them
+    go to the task. Run it before review of a change made in several projects at once.
+    """
+    run_cmd(
+        ctx,
+        "preflight",
+        cache_ttl=cache_ttl,
+        refresh=refresh,
+        jobs=jobs,
+        dry_run=dry_run,
+    )
+
+
+@app.command("preflight-quick", context_settings=build_cli.EXTRA_ARGS)
+def preflight_quick_cmd(
+    ctx: typer.Context,
+    *,
+    cache_ttl: Annotated[str, CACHE_TTL_OPTION] = DEFAULT_MAX_AGE,
+    refresh: Annotated[bool, REFRESH_OPTION] = False,
+    jobs: Annotated[int, JOBS_OPTION] = 0,
+    dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
+) -> None:
+    """
+    Run every project's preflight-quick task: every lint and the fast tests.
+
+    `iglootools workspace run preflight-quick`, with the same options; arguments after
+    them go to the task. Run it before each commit of a change made in several projects.
+    """
+    run_cmd(
+        ctx,
+        "preflight-quick",
+        cache_ttl=cache_ttl,
+        refresh=refresh,
+        jobs=jobs,
+        dry_run=dry_run,
+    )
+
+
+@app.command("lint-common-pins")
+def lint_common_pins_cmd(
+    ctx: typer.Context,
+    *,
+    cache_ttl: Annotated[str, CACHE_TTL_OPTION] = DEFAULT_MAX_AGE,
+    refresh: Annotated[bool, REFRESH_OPTION] = False,
+) -> None:
+    """
+    Fail when any project's pins on iglootools/common disagree or adopt would miss one.
+
+    `repo lint-common-pins` in every checkout the workspace has, which says the release
+    each project pins, then whether they all pin the same one: `adopt-common` moves
+    them to one. A repository that is not cloned is skipped, and so is common, which
+    pins nothing of itself. Fails if any project's pins have a problem.
+    """
+    session = _session(ctx, cache_ttl=cache_ttl, refresh=refresh)
+    releases: dict[str, list[str]] = {}
+    failed = False
+    for repository in session.repositories:
+        path = clone.checkout_path(session.workspace, repository)
+        if repository.repository == pins.COMMON:
+            # Its pins are the examples its tests and docs give, not pins of its own.
+            continue
+        if not clone.is_checkout(path):
+            say(marked(Mark.SKIPPED, f"{repository.name}: not cloned"))
+            continue
+        linted = pins.lint(path)
+        if linted.issues:
+            failed = True
+            say(marked(Mark.FAILED, f"{repository.name}:"))
+            for issue in linted.issues:
+                warn(marked(Mark.FAILED, issue, indent=1))
+        elif linted.count:
+            releases.setdefault(linted.release, []).append(repository.name)
+            say(marked(Mark.OK, f"{repository.name}: v{linted.release}"))
+        else:
+            say(
+                marked(
+                    Mark.SKIPPED,
+                    f"{repository.name}: no pins on iglootools/common",
+                ),
+            )
+    if len(releases) > 1:
+        on = "; ".join(
+            f"v{release}: {', '.join(names)}"
+            for release, names in sorted(releases.items())
+        )
+        say(marked(Mark.WARNING, f"The projects pin different releases ({on})."))
+    if failed:
         raise typer.Exit(1)
 
 

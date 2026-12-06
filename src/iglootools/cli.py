@@ -38,11 +38,9 @@ app.command("preflight")(preflight_cli.preflight)
 # `iglootools build` is now `iglootools repo run`. Kept, hidden, for the release that
 # renames it, while projects still name it; adopting that release rewrites the name in
 # a project's files (common.renames). Remove it with the next release.
-app.command(
-    "build",
-    hidden=True,
-    context_settings={"allow_extra_args": True, "ignore_unknown_options": True},
-)(build_cli.build)
+app.command("build", hidden=True, context_settings=build_cli.EXTRA_ARGS)(
+    build_cli.build,
+)
 
 # The `iglootools github` commands moved: those about workflows to github-workflows,
 # those about the checkout to repo. Kept, hidden, for the release that moves them, while
