@@ -53,15 +53,6 @@ class Rewrite:
     changed: int
     renamed: int = 0
 
-    def describe(self) -> str:
-        """Say what changed in the file: "1 pin(s)", "2 renamed command(s)", or both."""
-        return " and ".join(
-            [
-                *([f"{self.changed} pin(s)"] if self.changed else []),
-                *([f"{self.renamed} renamed command(s)"] if self.renamed else []),
-            ],
-        )
-
 
 def rewrite(text: str, version: str, sha: str) -> Rewrite:
     """Move every pin on common in *text* to *version* (tags) and *sha* (workflows)."""

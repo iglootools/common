@@ -14,10 +14,22 @@ from iglootools.common.adopt import (
     Locking,
     Outcome as AdoptOutcome,
     OutcomeKind,
+    Preview as AdoptPreview,
+    PreviewKind,
     Result,
+    Start,
 )
-from iglootools.common.plugin import PluginError
-from iglootools.common.release import Outcome as ReleaseOutcome, ReleaseEvent, Tagged
+from iglootools.common.callers import AdditionKind
+from iglootools.common.plugin import PROJECT_PLUGINS, PluginError
+from iglootools.common.release import (
+    PLUGIN_JSON,
+    Outcome as ReleaseOutcome,
+    Plan as ReleasePlan,
+    PlanKind,
+    ReleaseEvent,
+    Stage,
+    Tagged,
+)
 from iglootools.github.client import GitHubError
 from iglootools.github.events import Branched, Opened, Pushed
 from iglootools.github.local import GitStepError
@@ -48,7 +60,7 @@ def format_adopt_event(event: AdoptEvent) -> str:
         case FileChanged():
             return f"Changed {format_counts(event.pins, event.renamed)} in {event.path}"
         case FileAdded():
-            return f"Added {event.what} in {event.path}"
+            return f"Added {format_addition(event.kind)} in {event.path}"
         case Locking():
             return "Updating uv.lock"
         case FastForwarded():
@@ -137,3 +149,165 @@ def format_release_outcome(outcome: ReleaseOutcome, version: str) -> str:
         else ""
     )
     return f"released {version}; {said}"
+
+
+def format_release_plan(found: ReleasePlan) -> str:
+    """Return where the release stands, or why it cannot go on, as a clause."""
+    version, current = found.version, found.current
+    match found.kind:
+        case PlanKind.FULL:
+            return f"releasing {version}, after {current}"
+        case PlanKind.RESUME_AFTER_BUMP:
+            return "resuming: the bump has merged"
+        case PlanKind.RESUME_AFTER_PLUGIN_TAG:
+            return f"resuming: iglootools--v{version} exists"
+        case PlanKind.ALREADY_RELEASED:
+            return f"{version} is already released"
+        case PlanKind.INVALID_VERSION:
+            return f"give the version as X.Y.Z, not {version!r}"
+        case PlanKind.PLAIN_TAG_ALONE:
+            return f"v{version} exists without iglootools--v{version}"
+        case PlanKind.NOT_NEWER:
+            return f"{version} is not newer than the current {current}"
+        case PlanKind.TAG_WITHOUT_BUMP:
+            return f"a {version} tag exists, but plugin.json is still {current}"
+
+
+def format_release_steps(found: ReleasePlan) -> list[str]:
+    """Return what a release would do for *found*, one step per line."""
+    version = found.version
+    said = format_release_plan(found)
+    return [
+        said[0].upper() + said[1:] + ".",
+        *(line for stage in found.stages for line in _stage_lines(stage, version)),
+        "Would fast-forward the checkout's default branch, where that is safe.",
+    ]
+
+
+def _stage_lines(stage: Stage, version: str) -> list[str]:
+    match stage:
+        case Stage.BUMP:
+            return [
+                (
+                    f"Would create chore/release-{version} from the default branch, "
+                    "up to date, in a temporary worktree."
+                ),
+                (
+                    f"Would set {PLUGIN_JSON} to {version}, commit, push and open a "
+                    "pull request."
+                ),
+                "Would merge it once every check has passed, then delete the branch.",
+            ]
+        case Stage.PLUGIN_TAG:
+            return [
+                (
+                    "Would run `claude plugin validate .` and "
+                    "`claude plugin tag --push` on the default branch, in a "
+                    f"temporary worktree, creating iglootools--v{version}."
+                ),
+            ]
+        case Stage.PLAIN_TAG:
+            return [
+                (
+                    f"Would tag iglootools--v{version}'s commit v{version}, push it, "
+                    "and check both tags name it."
+                ),
+            ]
+
+
+def format_addition(kind: AdditionKind) -> str:
+    """Return what adopting adds to a file, as a noun phrase."""
+    match kind:
+        case AdditionKind.PROJECT_PLUGINS:
+            return ", ".join(PROJECT_PLUGINS) + " enabled"
+        case AdditionKind.VSCODE_EXTENSIONS:
+            return "the recommended VSCode extensions"
+        case AdditionKind.MISE_TASKS:
+            return "the release's mise tasks for the checks"
+        case AdditionKind.SUBMISSION_CALLER:
+            return "the dependency graph submission's caller"
+        case AdditionKind.WORKFLOW_ROW:
+            return "its row in the Workflows table"
+
+
+def format_adopt_preview(found: AdoptPreview) -> list[str]:
+    """Return what an adopt would do, from *found*, one step per line."""
+    plugin = (
+        ["Would update the Claude Code plugin installed for the project."]
+        if found.update_plugin
+        else []
+    )
+    match found.kind:
+        case PreviewKind.ALREADY_MERGED:
+            return [f"Already merged in #{found.pull_number}: nothing to do.", *plugin]
+        case PreviewKind.CLOSED_UNMERGED:
+            return [f"Would refuse: #{found.pull_number} was closed without merging."]
+        case PreviewKind.RESUME:
+            return [f"Would resume #{found.pull_number}.", *_finish_lines(found)]
+        case PreviewKind.NEWER_PIN:
+            return [f"Would refuse: the project already pins the newer {found.newer}."]
+        case PreviewKind.ALREADY_ON_RELEASE:
+            return [
+                f"Already on iglootools {found.version}: nothing to do.",
+                *plugin,
+            ]
+        case PreviewKind.CHANGE:
+            return _change_lines(found)
+
+
+def _change_lines(found: AdoptPreview) -> list[str]:
+    branch = found.branch
+    match found.start:
+        case Start.NEW:
+            opening = f"Would create {branch} from the default branch, up to date"
+        case Start.LOCAL:
+            opening = f"Would continue on the local {branch} an earlier run left"
+        case Start.REMOTE:
+            opening = (
+                f"Would continue from {branch} on GitHub, which an earlier run pushed"
+            )
+    removal = "Would remove the worktree" + (
+        ", or keep it if a step fails." if found.workplace.keep_worktree else "."
+    )
+    return [
+        opening + ", in a temporary worktree.",
+        *(_move_line(move) for move in found.moves),
+        *(["Would regenerate uv.lock."] if found.locks else []),
+        (
+            "Would commit what still differs, and push: "
+            f"chore: move to iglootools {found.version}."
+        ),
+        removal,
+        "Would open a pull request into the default branch.",
+        *_finish_lines(found),
+    ]
+
+
+def _move_line(move: FileChanged | FileAdded) -> str:
+    match move:
+        case FileChanged():
+            return (
+                f"Would change {format_counts(move.pins, move.renamed)} in {move.path}"
+            )
+        case FileAdded():
+            return f"Would add {format_addition(move.kind)} in {move.path}"
+
+
+def _finish_lines(found: AdoptPreview) -> list[str]:
+    if not found.merge_it:
+        return ["Would stop there (--no-merge)."]
+    return [
+        "Would merge it once every check has passed, then delete the branch.",
+        *(
+            []
+            if found.workplace.skip_fast_forward
+            else [
+                "Would fast-forward the checkout's default branch, where that is safe.",
+            ]
+        ),
+        *(
+            ["Would update the Claude Code plugin installed for the project."]
+            if found.update_plugin
+            else []
+        ),
+    ]

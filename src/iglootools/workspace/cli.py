@@ -1672,14 +1672,16 @@ def _preview_all(
         except plugin.PluginError as error:
             warn(f"[{p.name}] {error.detail}")
             update_plugin = False
-        for line in adoption.preview(
-            p.root,
-            github,
-            p.repository,
-            found,
-            merge_it=merge_it,
-            update_plugin=update_plugin,
-            workplace=workplace,
+        for line in common_output.format_adopt_preview(
+            adoption.preview(
+                p.root,
+                github,
+                p.repository,
+                found,
+                merge_it=merge_it,
+                update_plugin=update_plugin,
+                workplace=workplace,
+            ),
         ):
             say(f"[dry-run] [{p.name}] {line}")
 

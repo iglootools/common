@@ -82,13 +82,48 @@ class Stage(StrEnum):
     PLAIN_TAG = "plain-tag"
 
 
+class PlanKind(StrEnum):
+    """Where a release stands, which decides the stages left to run."""
+
+    FULL = "full"
+    RESUME_AFTER_BUMP = "resume-after-bump"
+    RESUME_AFTER_PLUGIN_TAG = "resume-after-plugin-tag"
+    ALREADY_RELEASED = "already-released"
+    INVALID_VERSION = "invalid-version"
+    PLAIN_TAG_ALONE = "plain-tag-alone"
+    NOT_NEWER = "not-newer"
+    TAG_WITHOUT_BUMP = "tag-without-bump"
+
+
+REFUSALS = frozenset(
+    {
+        PlanKind.INVALID_VERSION,
+        PlanKind.PLAIN_TAG_ALONE,
+        PlanKind.NOT_NEWER,
+        PlanKind.TAG_WITHOUT_BUMP,
+    },
+)
+"""The kinds a person has to resolve before the release can go on."""
+
+
 @dataclass(frozen=True)
 class Plan:
-    """What a release still has to do, from what GitHub already has."""
+    """
+    What a release still has to do, from what GitHub already has.
 
-    stages: tuple[Stage, ...]
-    reason: str
-    problem: str | None = None
+    *version* is the release asked for, *current* the default branch's plugin.json
+    version. *stages* is empty when the release is complete or refused.
+    """
+
+    kind: PlanKind
+    version: str
+    current: str
+    stages: tuple[Stage, ...] = ()
+
+    @property
+    def refused(self) -> bool:
+        """Tell whether a person has to resolve something before the release goes on."""
+        return self.kind in REFUSALS
 
 
 FULL = (Stage.BUMP, Stage.PLUGIN_TAG, Stage.PLAIN_TAG)
@@ -105,62 +140,30 @@ def plan(current: str, version: str, *, plugin_tag: bool, plain_tag: bool) -> Pl
     complete changes nothing. Tags that disagree with plugin.json are left to a person.
     """
     if not VERSION.match(version):
-        return Plan((), "", f"give the version as X.Y.Z, not {version!r}")
+        return Plan(PlanKind.INVALID_VERSION, version, current)
     if plugin_tag and plain_tag:
-        return Plan((), f"{version} is already released")
+        return Plan(PlanKind.ALREADY_RELEASED, version, current)
     if version_tuple(current) == version_tuple(version):
         if plain_tag:
-            return Plan((), "", f"v{version} exists without iglootools--v{version}")
+            return Plan(PlanKind.PLAIN_TAG_ALONE, version, current)
         if plugin_tag:
-            return Plan((Stage.PLAIN_TAG,), f"resuming: iglootools--v{version} exists")
+            return Plan(
+                PlanKind.RESUME_AFTER_PLUGIN_TAG,
+                version,
+                current,
+                (Stage.PLAIN_TAG,),
+            )
         return Plan(
+            PlanKind.RESUME_AFTER_BUMP,
+            version,
+            current,
             (Stage.PLUGIN_TAG, Stage.PLAIN_TAG),
-            "resuming: the bump has merged",
         )
     if version_tuple(version) < version_tuple(current):
-        return Plan((), "", f"{version} is not newer than the current {current}")
+        return Plan(PlanKind.NOT_NEWER, version, current)
     if plugin_tag or plain_tag:
-        return Plan(
-            (),
-            "",
-            f"a {version} tag exists, but plugin.json is still {current}",
-        )
-    return Plan(FULL, f"releasing {version}, after {current}")
-
-
-def steps(found: Plan, version: str) -> list[str]:
-    """List what release would do for *found*, one step per line."""
-    lines = {
-        Stage.BUMP: [
-            (
-                f"Would create chore/release-{version} from the default branch, "
-                "up to date, in a temporary worktree."
-            ),
-            (
-                f"Would set {PLUGIN_JSON} to {version}, commit, push and open a "
-                "pull request."
-            ),
-            "Would merge it once every check has passed, then delete the branch.",
-        ],
-        Stage.PLUGIN_TAG: [
-            (
-                "Would run `claude plugin validate .` and "
-                "`claude plugin tag --push` on the default branch, in a temporary "
-                f"worktree, creating iglootools--v{version}."
-            ),
-        ],
-        Stage.PLAIN_TAG: [
-            (
-                f"Would tag iglootools--v{version}'s commit v{version}, push it, "
-                "and check both tags name it."
-            ),
-        ],
-    }
-    return [
-        found.reason[0].upper() + found.reason[1:] + ".",
-        *(line for stage in found.stages for line in lines[stage]),
-        "Would fast-forward the checkout's default branch, where that is safe.",
-    ]
+        return Plan(PlanKind.TAG_WITHOUT_BUMP, version, current)
+    return Plan(PlanKind.FULL, version, current, FULL)
 
 
 def tag_exists(github: GitHub, name: str) -> bool:

@@ -1,7 +1,9 @@
+from dataclasses import replace
 from pathlib import Path
 
 from iglootools.common import adopt, output, release
 from iglootools.common.adopt import Outcome, OutcomeKind, Result
+from iglootools.common.callers import AdditionKind
 from iglootools.github import merge
 from iglootools.github.client import GitHubError, GitHubErrorKind
 from iglootools.github.worktree import FastForward, FastForwardAction
@@ -80,3 +82,76 @@ def test_a_completed_release_says_what_became_of_the_default_branch() -> None:
     assert output.format_release_outcome(outcome, "1.33.0") == (
         "released 1.33.0; fast-forwarded main"
     )
+
+
+def test_the_dry_run_of_a_resumed_release_lists_only_what_is_left() -> None:
+    found = release.Plan(
+        release.PlanKind.RESUME_AFTER_PLUGIN_TAG,
+        "1.33.0",
+        "1.33.0",
+        (release.Stage.PLAIN_TAG,),
+    )
+    assert output.format_release_steps(found) == [
+        "Resuming: iglootools--v1.33.0 exists.",
+        (
+            "Would tag iglootools--v1.33.0's commit v1.33.0, push it, "
+            "and check both tags name it."
+        ),
+        "Would fast-forward the checkout's default branch, where that is safe.",
+    ]
+
+
+def test_a_version_not_newer_names_the_current_one() -> None:
+    found = release.Plan(release.PlanKind.NOT_NEWER, "1.31.9", "1.32.2")
+    assert output.format_release_plan(found) == (
+        "1.31.9 is not newer than the current 1.32.2"
+    )
+
+
+def _change(workplace: adopt.Workplace) -> adopt.Preview:
+    return adopt.Preview(
+        adopt.PreviewKind.CHANGE,
+        "1.33.1",
+        "chore/iglootools-1.33.1",
+        merge_it=True,
+        update_plugin=False,
+        workplace=workplace,
+        moves=(adopt.FileAdded(Path("mise.toml"), AdditionKind.MISE_TASKS),),
+        locks=True,
+    )
+
+
+def test_the_adopt_dry_run_says_each_step_in_order() -> None:
+    assert output.format_adopt_preview(_change(adopt.IN_WORKTREE)) == [
+        (
+            "Would create chore/iglootools-1.33.1 from the default branch, up to "
+            "date, in a temporary worktree."
+        ),
+        "Would add the release's mise tasks for the checks in mise.toml",
+        "Would regenerate uv.lock.",
+        "Would commit what still differs, and push: chore: move to iglootools 1.33.1.",
+        "Would remove the worktree.",
+        "Would open a pull request into the default branch.",
+        "Would merge it once every check has passed, then delete the branch.",
+        "Would fast-forward the checkout's default branch, where that is safe.",
+    ]
+
+
+def test_the_adopt_dry_run_says_where_the_work_is_kept_and_left() -> None:
+    workplace = adopt.Workplace(keep_worktree=True, skip_fast_forward=True)
+    lines = output.format_adopt_preview(_change(workplace))
+    assert "Would remove the worktree, or keep it if a step fails." in lines
+    assert not [line for line in lines if "fast-forward" in line]
+
+
+def test_the_adopt_dry_run_of_a_merged_release_offers_only_the_plugin() -> None:
+    found = replace(
+        _change(adopt.IN_WORKTREE),
+        kind=adopt.PreviewKind.ALREADY_MERGED,
+        pull_number=9,
+        update_plugin=True,
+    )
+    assert output.format_adopt_preview(found) == [
+        "Already merged in #9: nothing to do.",
+        "Would update the Claude Code plugin installed for the project.",
+    ]

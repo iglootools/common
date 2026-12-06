@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 from contextlib import AbstractContextManager, nullcontext
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from pathlib import Path
 
@@ -156,10 +156,10 @@ class FileChanged:
 
 @dataclass(frozen=True)
 class FileAdded:
-    """A progress event: adopt added *what* in *path*."""
+    """A progress event: adopt added what *kind* names in *path*."""
 
     path: Path
-    what: str
+    kind: callers.AdditionKind
 
 
 @dataclass(frozen=True)
@@ -250,7 +250,41 @@ class Outcome:
         return self.result in (Result.MERGED, Result.UP_TO_DATE)
 
 
-PLUGIN_STEP = "Would update the Claude Code plugin installed for the project."
+class PreviewKind(StrEnum):
+    """Where an adopt would start from, which decides what it would do."""
+
+    ALREADY_MERGED = "already-merged"
+    CLOSED_UNMERGED = "closed-unmerged"
+    RESUME = "resume"
+    NEWER_PIN = "newer-pin"
+    ALREADY_ON_RELEASE = "already-on-release"
+    CHANGE = "change"
+
+
+@dataclass(frozen=True)
+class Preview:
+    """
+    What an adopt would do, from the state a run starts from.
+
+    The fields *kind* uses: *pull_number*, the pull request already there
+    (ALREADY_MERGED, CLOSED_UNMERGED, RESUME); *newer*, the release already pinned
+    (NEWER_PIN); and for CHANGE, *start*, where the branch would come from, *moves*, the
+    files it would change or add, as the events a run would report, and *locks*,
+    whether it would regenerate uv.lock. *merge_it*, *update_plugin* and *workplace*
+    are what the run was asked to do once the pull request is open.
+    """
+
+    kind: PreviewKind
+    version: str
+    branch: str
+    merge_it: bool
+    update_plugin: bool
+    workplace: Workplace
+    pull_number: int | None = None
+    newer: str = ""
+    start: Start = Start.NEW
+    moves: tuple[FileChanged | FileAdded, ...] = ()
+    locks: bool = False
 
 
 def preview(
@@ -263,79 +297,58 @@ def preview(
     update_plugin: bool,
     workplace: Workplace = IN_WORKTREE,
     run: Run = capture,
-) -> list[str]:
+) -> Preview:
     """
-    List what adopt would do, from the state a run starts from, one step per line.
+    Decide what adopt would do, from the state a run starts from, changing nothing.
 
-    *update_plugin* adds the plugin update to every path that ends on the release.
+    *update_plugin* says whether the plugin would be updated on every path that ends
+    on the release.
     """
     branch = branch_name(found.version)
     state, number = prune.latest_pull(github, repository, branch)
-    plugin = [PLUGIN_STEP] if update_plugin else []
-    fast_forward = (
-        []
-        if workplace.skip_fast_forward
-        else ["Would fast-forward the checkout's default branch, where that is safe."]
-    )
-    finish = (
-        [
-            "Would merge it once every check has passed, then delete the branch.",
-            *fast_forward,
-            *plugin,
-        ]
-        if merge_it
-        else ["Would stop there (--no-merge)."]
+    decided = Preview(
+        PreviewKind.CHANGE,
+        found.version,
+        branch,
+        merge_it=merge_it,
+        update_plugin=update_plugin,
+        workplace=workplace,
+        pull_number=number,
     )
     match state:
         case prune.PullState.MERGED:
-            return [f"Already merged in #{number}: nothing to do.", *plugin]
+            return replace(decided, kind=PreviewKind.ALREADY_MERGED)
         case prune.PullState.CLOSED:
-            return [f"Would refuse: #{number} was closed without merging."]
+            return replace(decided, kind=PreviewKind.CLOSED_UNMERGED)
         case prune.PullState.OPEN:
-            return [f"Would resume #{number}.", *finish]
+            return replace(decided, kind=PreviewKind.RESUME)
         case prune.PullState.NONE:
             pass  # no pull request yet: plan one below
     newer = newer_pin(root, found.version, run=run)
     if newer:
-        return [f"Would refuse: the project already pins the newer {newer}."]
+        return replace(decided, kind=PreviewKind.NEWER_PIN, newer=newer)
     start = where_to_start(
         local_branch=local.has_local_branch(root, branch, run=run),
         remote_branch=local.has_remote_branch(root, branch, run=run),
     )
     if start == Start.NEW and not found.changed:
-        return [f"Already on iglootools {found.version}: nothing to do.", *plugin]
-    moves = [
+        return replace(decided, kind=PreviewKind.ALREADY_ON_RELEASE)
+    moves = (
         *(
-            f"Would change {rewritten.describe()} in {path.relative_to(root)}"
+            FileChanged(path.relative_to(root), rewritten.changed, rewritten.renamed)
             for path, rewritten in found.files.items()
         ),
         *(
-            f"Would add {addition.what} in {path.relative_to(root)}"
+            FileAdded(path.relative_to(root), addition.kind)
             for path, addition in found.additions.items()
         ),
-    ]
-    opening = {
-        Start.NEW: f"Would create {branch} from the default branch, up to date",
-        Start.LOCAL: f"Would continue on the local {branch} an earlier run left",
-        Start.REMOTE: (
-            f"Would continue from {branch} on GitHub, which an earlier run pushed"
-        ),
-    }[start]
-    removal = "Would remove the worktree" + (
-        ", or keep it if a step fails." if workplace.keep_worktree else "."
     )
-    return [
-        opening + ", in a temporary worktree.",
-        *moves,
-        *(["Would regenerate uv.lock."] if (root / "uv.lock").is_file() else []),
-        (
-            "Would commit what still differs, and push: "
-            f"chore: move to iglootools {found.version}."
-        ),
-        removal,
-        "Would open a pull request into the default branch.",
-        *finish,
-    ]
+    return replace(
+        decided,
+        start=start,
+        moves=moves,
+        locks=(root / "uv.lock").is_file(),
+    )
 
 
 def adopt(
@@ -510,7 +523,7 @@ def _move_pins(root: Path, found: Plan, report: Report, *, run: Run) -> list[str
     for path, addition in found.additions.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(addition.text, encoding="utf-8")
-        report(FileAdded(path.relative_to(root), addition.what))
+        report(FileAdded(path.relative_to(root), addition.kind))
     moved = sorted(
         {str(path.relative_to(root)) for path in [*found.files, *found.additions]},
     )
