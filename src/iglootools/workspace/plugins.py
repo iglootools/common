@@ -269,20 +269,11 @@ def known_marketplaces(directory: Path, *, run: Run = capture) -> set[str]:
     Raises PluginError when `claude plugin marketplace list --json` fails or prints
     no JSON list.
     """
-    result = run(["claude", "plugin", "marketplace", "list", "--json"], directory)
-    if result.returncode != 0:
-        raise PluginError(
-            PluginFailureKind.COMMAND_FAILED,
-            "claude plugin marketplace list --json failed: "
-            f"{_reason(result.stderr, result.stdout)}",
-        )
-    try:
-        entries = json.loads(result.stdout)
-    except ValueError as error:
-        raise PluginError(
-            PluginFailureKind.COMMAND_FAILED,
-            f"claude plugin marketplace list --json printed no JSON: {error}",
-        ) from error
+    entries = _run_json(
+        ["claude", "plugin", "marketplace", "list", "--json"],
+        directory,
+        run=run,
+    )
     return {str(entry["name"]) for entry in entries}
 
 
@@ -414,19 +405,30 @@ def active_in(path: Path, *, run: Run = capture) -> dict[str, tuple[str, bool]]:
 
 def _list(directory: Path, *, run: Run) -> list[dict[str, Any]]:
     """Return what `claude plugin list --json` prints, run in *directory*."""
-    result = run(["claude", "plugin", "list", "--json"], directory)
+    return _run_json(["claude", "plugin", "list", "--json"], directory, run=run)
+
+
+def _run_json(
+    command: list[str],
+    directory: Path,
+    *,
+    run: Run,
+) -> list[dict[str, Any]]:
+    """Run *command* in *directory*; return the JSON list it prints, or raise."""
+    result = run(command, directory)
     if result.returncode != 0:
         raise PluginError(
             PluginFailureKind.COMMAND_FAILED,
-            "claude plugin list --json failed: "
-            f"{_reason(result.stderr, result.stdout)}",
+            command=command,
+            output=_output(result.stderr, result.stdout),
         )
     try:
         entries = json.loads(result.stdout)
     except ValueError as error:
         raise PluginError(
-            PluginFailureKind.COMMAND_FAILED,
-            f"claude plugin list --json printed no JSON: {error}",
+            PluginFailureKind.INVALID_OUTPUT,
+            command=command,
+            output=str(error),
         ) from error
     return list(entries)
 
@@ -463,7 +465,3 @@ def _step(
 
 def _output(stderr: str, stdout: str) -> str:
     return (stderr or stdout).strip()
-
-
-def _reason(stderr: str, stdout: str) -> str:
-    return _output(stderr, stdout) or "no reason given"

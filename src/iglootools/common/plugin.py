@@ -7,6 +7,7 @@ them. After an adopt, the iglootools plugin is classified against the adopted re
 """
 
 import json
+from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
@@ -27,17 +28,42 @@ class PluginFailureKind(StrEnum):
     """How reading the project's settings or running `claude plugin` went wrong."""
 
     UNREADABLE_SETTINGS = "unreadable-settings"
+    INVALID_SETTINGS = "invalid-settings"
     COMMAND_FAILED = "command-failed"
+    INVALID_OUTPUT = "invalid-output"
 
 
 class PluginError(RuntimeError):
-    """The project's plugin could not be checked or updated: kind and detail."""
+    """
+    The project's plugin could not be checked or updated, with the fields its kind uses.
 
-    def __init__(self, kind: PluginFailureKind, detail: str) -> None:
-        """Build the error from its kind and what went wrong."""
-        super().__init__(f"{kind}: {detail}")
+    *path* is the settings file that could not be read (UNREADABLE_SETTINGS) or is
+    not a JSON object (INVALID_SETTINGS); *command* the `claude` command that failed
+    (COMMAND_FAILED) or printed no JSON (INVALID_OUTPUT). *output* is what the
+    command, the JSON parser or the system said, empty when nothing was.
+    """
+
+    def __init__(
+        self,
+        kind: PluginFailureKind,
+        *,
+        path: Path | None = None,
+        command: Sequence[str] = (),
+        output: str = "",
+    ) -> None:
+        """Build the error from its kind and the fields that kind uses."""
+        super().__init__(kind)
         self.kind = kind
-        self.detail = detail
+        self.path = path
+        self.command = tuple(command)
+        self.output = output
+
+    def __str__(self) -> str:
+        """Return a plain fallback for logs and tracebacks; the CLI words the error."""
+        return (
+            f"{self.kind}: path={self.path} command={list(self.command)!r}"
+            f" output={self.output!r}"
+        )
 
 
 class Sync(StrEnum):
@@ -60,7 +86,8 @@ def is_enabled(root: Path) -> bool:
     """
     Tell whether the project at *root* enables the plugin in its committed settings.
 
-    Raises PluginError when `.claude/settings.json` exists but is not a JSON object.
+    Raises PluginError when `.claude/settings.json` exists but cannot be read, or is
+    not a JSON object.
     """
     return PLUGIN in enabled_plugins(root)
 
@@ -129,13 +156,11 @@ def _settings(root: Path) -> dict[str, object]:
     except (OSError, ValueError) as error:
         raise PluginError(
             PluginFailureKind.UNREADABLE_SETTINGS,
-            f"{SETTINGS}: {error}",
+            path=SETTINGS,
+            output=str(error),
         ) from error
     if not isinstance(settings, dict):
-        raise PluginError(
-            PluginFailureKind.UNREADABLE_SETTINGS,
-            f"{SETTINGS}: not a JSON object",
-        )
+        raise PluginError(PluginFailureKind.INVALID_SETTINGS, path=SETTINGS)
     return cast("dict[str, object]", settings)
 
 

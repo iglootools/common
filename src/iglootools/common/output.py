@@ -52,7 +52,7 @@ from iglootools.github.output import (
     format_git_step_error,
     format_merge_outcome,
 )
-from iglootools.workspace.output import format_clone_failure
+from iglootools.workspace.output import format_clone_failure, format_plugin_error
 from iglootools.workspace.parallel import CancelledError
 
 
@@ -137,8 +137,10 @@ def format_adopt_failure(
     match error:
         case CancelledError():
             detail = "interrupted; run again to resume"
-        case GitHubError() | PluginError():
+        case GitHubError():
             detail = error.detail
+        case PluginError():
+            detail = format_plugin_error(error)
         case GitStepError():
             detail = format_git_step_error(error)
     return " ".join([detail, *getattr(error, "__notes__", [])])

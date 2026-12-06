@@ -174,7 +174,7 @@ def test_unreadable_settings_are_a_problem_and_the_rest_go_on(tmp_path: Path) ->
         "photree",
     )
     assert isinstance(problem.error, PluginError)
-    assert problem.error.kind == PluginFailureKind.UNREADABLE_SETTINGS
+    assert problem.error.kind == PluginFailureKind.INVALID_SETTINGS
 
 
 def test_a_marketplace_the_machine_lacks_is_added_from_its_declaration(
