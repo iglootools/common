@@ -43,6 +43,7 @@ and
   - [Prefer contracts whose coverage follows the code](#prefer-contracts-whose-coverage-follows-the-code)
   - [Give every `ignore_imports` entry its reason](#give-every-ignore_imports-entry-its-reason)
   - [Find unused code with deadcode](#find-unused-code-with-deadcode)
+  - [Check what ruff cannot with `python lint`](#check-what-ruff-cannot-with-python-lint)
 - [Tests](#tests)
   - [Run test suites in parallel with pytest-xdist](#run-test-suites-in-parallel-with-pytest-xdist)
   - [Enforce the patching rule](#enforce-the-patching-rule)
@@ -554,6 +555,35 @@ reports commented-out code, which
   and leave a file that does not parse: run the checks after it, and fix by hand
   what it mangles.
 - Retire deadcode once ruff or ty detects unused definitions across files.
+
+### Check what ruff cannot with `python lint`
+
+Run [`iglootools python lint`](../iglootools-usage.md) as a `lint-python` task
+in `lint`:
+
+```toml
+[tasks.lint-python]
+description = "Check the Python for what the coding guidelines ask and ruff cannot"
+depends = ["lint-toolchain"]
+run = "uv run --no-sync iglootools python lint"
+```
+
+**Why:** ruff has no rule for these coding guidelines, and each break is easy
+to miss in review: one `@dataclass` among frozen ones, an exit code of 3, a
+`urlopen` without a timeout that hangs only when the network does.
+
+- It reads every tracked `.py` file, each finding naming its rule:
+
+  | Rule | Checks |
+  |---|---|
+  | `frozen-dataclass` | [Freeze every data class](../coding/python.md#freeze-every-data-class-but-write-exceptions-as-plain-classes), an exception's excepted |
+  | `exit-code` | [Exit with 0, 1 or 2](../coding/general.md#exit-with-0-1-or-2), for a literal code given to `typer.Exit`, `sys.exit` or `SystemExit` |
+  | `network-timeout` | [Bound every network operation with a timeout](../coding/general.md#bound-every-network-operation-with-a-timeout-and-retry-only-where-the-context-calls-for-it), for `urlopen`, `socket.create_connection` and `http.client`'s connections; ruff's `S113` covers `requests` |
+  | `output-option` | [Select the output format with `-o/--output`](../coding/general.md#select-the-output-format-with--o--output-and-write-a-file-with--f--file), for an `Option` declaring `--output` or `--file` |
+
+- Silence a finding with a comment naming the rule and the reason, on its line
+  or alone on the line above: a data class that a lock guards while it changes
+  in place is one.
 
 ## Tests
 

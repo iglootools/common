@@ -135,6 +135,7 @@ run = [
   { task = "lint-types" },
   { task = "lint-boundaries" },
   { task = "lint-dead-code" },
+  { task = "lint-python" },
   { task = "lint-lock-mise" },
   { task = "lint-lock-uv" },
   { task = "lint-toc" },
@@ -203,6 +204,12 @@ run = "uv run --no-sync lint-imports"
 description = "Check for unused code (deadcode, configured in pyproject.toml)"
 depends = ["lint-toolchain"]
 run = "uv run --no-sync deadcode src tests"
+
+# guidelines/project-setup/python-tooling.md › Check what ruff cannot with python lint.
+[tasks.lint-python]
+description = "Check the Python for what the coding guidelines ask and ruff cannot"
+depends = ["lint-toolchain"]
+run = "uv run --no-sync iglootools python lint"
 
 [tasks.lint-lock-mise]
 description = "Check that mise.lock is up to date with mise.toml"

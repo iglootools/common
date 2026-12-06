@@ -1263,6 +1263,7 @@ def _print_clone(results: Sequence[clone.CloneResult], *, dry_run: bool) -> bool
     return not counts[clone.CloneAction.FAILED]
 
 
+# iglootools: ignore=frozen-dataclass the board updates a row in place, under its lock
 @dataclass
 class _Row:
     """

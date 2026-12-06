@@ -8,7 +8,8 @@ from typing import Annotated
 import typer
 
 from iglootools.cliwiring import display_path, invocation, project, say, warn
-from iglootools.python import devversion, environment, verifyversion
+from iglootools.github.local import git
+from iglootools.python import codelint, devversion, environment, verifyversion
 
 app = typer.Typer(
     help="Build and check a Python project managed with uv.",
@@ -141,3 +142,57 @@ def dev_version_cmd(ctx: typer.Context) -> None:
             datetime.now(UTC),
         ),
     )
+
+
+_CODE_MESSAGES: dict[codelint.CodeRule, str] = {
+    codelint.CodeRule.FROZEN_DATACLASS: (
+        "data class {subject} is mutable; use {expected} (python.md › Freeze every data"
+        " class)"
+    ),
+    codelint.CodeRule.EXIT_CODE: (
+        "exits with {subject}; a command exits with 0, 1 or 2 (general.md › Exit with"
+        " 0, 1 or 2)"
+    ),
+    codelint.CodeRule.NETWORK_TIMEOUT: (
+        "{subject} is called without a timeout, so it can wait for ever (general.md ›"
+        " Bound every network operation with a timeout)"
+    ),
+    codelint.CodeRule.OUTPUT_OPTION: (
+        "option {subject} has no short form; declare {expected} (general.md › Select"
+        " the output format with -o/--output)"
+    ),
+    codelint.CodeRule.INVALID_IGNORE: (
+        "the ignore comment for {subject!r} names no code rule, or gives no reason"
+    ),
+    codelint.CodeRule.SYNTAX_ERROR: "does not parse: {subject}",
+}
+
+
+def format_code_finding(finding: codelint.CodeFinding) -> str:
+    """Return the line reporting *finding*, as `path:line: message [rule]`."""
+    message = _CODE_MESSAGES[finding.rule].format(
+        subject=finding.subject,
+        expected=finding.expected,
+    )
+    return f"{finding.path.as_posix()}:{finding.line}: {message} [{finding.rule}]"
+
+
+@app.command("lint")
+def lint_code(ctx: typer.Context) -> None:
+    """
+    Check the tracked Python files for what the coding guidelines ask and ruff cannot.
+
+    Frozen data classes, exit codes 0, 1 and 2, a timeout on every network call, and
+    -o/--output and -f/--file. A finding is silenced by a comment on its line or the
+    one above: # iglootools: ignore=<rule> <reason>.
+    """
+    root = invocation(ctx).root
+    paths = codelint.python_files(git(root, "ls-files").splitlines())
+    findings = codelint.check_files(
+        {Path(path): (root / path).read_text(encoding="utf-8") for path in paths},
+    )
+    for finding in findings:
+        say(format_code_finding(finding))
+    if findings:
+        raise typer.Exit(1)
+    say(f"✓ {len(paths)} Python file(s) follow the coding guidelines.")

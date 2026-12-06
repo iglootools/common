@@ -43,6 +43,7 @@ script in the project.
 | `iglootools python build` | Build the sdist and wheel into an emptied dist/. |
 | `iglootools python clean` | Delete build/, dist/, \*.egg-info and Python bytecode outside .venv. |
 | `iglootools python dev-version` | Print a throwaway version for a Test PyPI rehearsal: \<last release\>.dev\<UTC time\>. |
+| `iglootools python lint` | Check the tracked Python files for what the coding guidelines ask and ruff cannot. |
 | `iglootools python reinstall` | Delete .venv and reinstall the locked dependencies from scratch. |
 | `iglootools python verify-version` | Fail if a built wheel carries the dynamic-versioning fallback version. |
 | `iglootools repo adopt-common [<version>]` | Move every pin on iglootools/common to a release, through a pull request. |

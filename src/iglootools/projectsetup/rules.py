@@ -347,6 +347,7 @@ def required_tasks(project: Project) -> dict[str, str]:
                 "lint-types",
                 "lint-boundaries",
                 "lint-dead-code",
+                "lint-python",
             ),
             "python-tooling.md",
         )
