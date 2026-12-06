@@ -74,16 +74,8 @@ it hides among a hundred renamed lines.
   somewhere meaningful. Readability wins a conflict (an interface change, then
   its callers); say in the message that the build is broken until the next
   commit, so whoever bisects knows to `git bisect skip` it.
-- Check each commit with `mise run preflight-quick`, and run `mise run
-  preflight` every few commits and before asking for review
-  ([mise.md](../project-setup/mise.md#name-tasks-by-family) says what each
-  runs). Fold what the full run catches into the commits that caused it, then
-  confirm every commit still passes with
-  `git rebase --exec 'mise run preflight-quick' <base>`. In a linked worktree
-  the command runs with `GIT_DIR` set, so a suite that runs git must clear it
-  first
-  ([general.md](general.md#patch-only-in-the-three-documented-cases-and-list-each-one)),
-  or its fixtures write into the repository being rebased.
+- Check each commit, and the branch before review, as
+  [workflow.md › Checking the work](workflow.md#checking-the-work) describes.
 
 ## Commit the script behind a scripted change, then remove it
 
@@ -108,8 +100,9 @@ script, but its history does, because a pull request merges with a merge commit
   prints nothing.
 - **The script makes the same change on every run**: it reads only the tree
   and its arguments, with no prompt and no network.
-- **The commits holding the script still pass `mise run preflight-quick`**, so
-  the script passes the project's linters too.
+- **The commits holding the script still pass `mise run preflight-quick`**
+  ([workflow.md](workflow.md#check-each-commit-with-mise-run-preflight-quick)),
+  so the script passes the project's linters too.
 - **A script that could be useful again goes into `iglootools` instead**:
   when the same change applies to another project, or will recur in this one
   (a rename each upgrade of a dependency brings, a migration of a file

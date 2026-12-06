@@ -6,6 +6,7 @@ The rules for writing code and committing it, in every iglootools project.
 |---|---|
 | [general.md](general.md) | any code change, in any language, or departing from a shared rule |
 | [python.md](python.md) | changing Python code |
+| [workflow.md](workflow.md) | committing or asking for review (which checks to run, and when), cutting a release of iglootools/common, or moving something several projects share into common |
 | [git.md](git.md) | committing, rewriting a branch, opening a pull request, or adding commits to an open one |
 
 How a project is built and configured is in

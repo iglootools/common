@@ -8,8 +8,8 @@ calls, and the `iglootools` command.
 
 - `mise run preflight-quick`: every lint and the fast tests, before each
   commit.
-- `mise run preflight`: every lint and test CI runs, every few commits and
-  before review.
+- `mise run preflight`: every lint and test CI runs, before review and
+  after a change it might break.
 - `mise tasks` lists the rest.
 - `mise run toc` after adding, renaming or removing a heading in a Markdown
   file, `mise run project-hooks` after editing `hooks/hooks.json`,
