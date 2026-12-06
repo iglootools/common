@@ -47,7 +47,7 @@ gh run list --workflow publish.yml   # then watch the publish it triggers
 
 The project records its side of this, the workflows, the commands and the
 trusted-publisher configuration, in `docs/releasing-and-publishing.md`, as
-[layout.md › Record repository settings as commands in one place](../documentation/layout.md#record-repository-settings-as-commands-in-one-place)
+[continuous-integration.md › Record repository settings as commands in one place](../documentation/documents/continuous-integration.md#record-repository-settings-as-commands-in-one-place)
 describes.
 
 ## Versioning

@@ -185,7 +185,7 @@ def check_indexes(ctx: typer.Context) -> None:
         warn(f"{item.index} {state} {item.entry}")
     if unlisted:
         warn(
-            "Add a row for each, as guidelines/documentation/writing-guidelines.md › "
+            "Add a row for each, as guidelines/documentation/documents/guidelines.md › "
             "Register a new or renamed guideline in its directory's index describes.",
         )
         raise typer.Exit(1)

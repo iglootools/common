@@ -178,7 +178,7 @@ next.
   security updates stay off until the calls. A private one starts with none of
   the three.
 - Record the calls with the repository's other settings, as
-  [layout.md](../documentation/layout.md#record-repository-settings-as-commands-in-one-place)
+  [continuous-integration.md](../documentation/documents/continuous-integration.md#record-repository-settings-as-commands-in-one-place)
   describes.
 - A uv project also has to
   [submit its own dependency graph](shared-workflows.md#submit-a-uv-projects-dependency-graph-through-the-shared-workflow).

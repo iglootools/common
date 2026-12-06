@@ -126,7 +126,7 @@ working example.
 
 - Say below the table which jobs the `main` ruleset requires, linking the
   `## GitHub Config` section beside it that applies it
-  ([layout.md](../documentation/layout.md#record-repository-settings-as-commands-in-one-place)).
+  ([continuous-integration.md](../documentation/documents/continuous-integration.md#record-repository-settings-as-commands-in-one-place)).
 
 ### Name each job after the task it runs, without `ci-`
 

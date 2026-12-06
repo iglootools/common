@@ -4,7 +4,7 @@ The decisions taken on this repository that someone would otherwise argue about
 again, newest at the bottom. An entry is never edited to change its decision: a
 new entry supersedes it, so the log keeps what was believed at the time. The
 format is in
-[layout.md › Record architectural decisions](../guidelines/documentation/layout.md#record-architectural-decisions-in-an-append-only-log).
+[architecture-decision-record.md › Record architectural decisions](../guidelines/documentation/documents/architecture-decision-record.md#record-architectural-decisions-in-an-append-only-log).
 
 <!-- toc -->
 **On this page**

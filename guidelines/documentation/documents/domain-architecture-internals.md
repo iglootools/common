@@ -5,9 +5,9 @@ where the line between them falls: `docs/domain.md`, `docs/architecture.md` and
 `docs/internals.md`. Read it before writing one of them, adding a section to
 one, or moving content between them. When each is written, and under what name,
 is in
-[layout.md](layout.md#write-the-documents-the-projects-shape-calls-for-one-name-per-role);
+[layout.md](../layout.md#write-the-documents-the-projects-shape-calls-for-one-name-per-role);
 what every explanation shares is in
-[types.md › Explanation](types.md#answer-one-question-with-the-reasoning-beside-it).
+[writing.md › Explanation](../writing.md#answer-one-question-with-the-reasoning-beside-it).
 
 <!-- toc -->
 **On this page**
@@ -58,9 +58,9 @@ The cases the projects have hesitated over:
   in `architecture.md` names each one and links to its internals section.
 - **A decision** goes beside the behavior it explains, in whichever document
   holds that behavior. One that spans components goes in the
-  [architecture decision record](layout.md#record-architectural-decisions-in-an-append-only-log).
+  [architecture decision record](architecture-decision-record.md).
 - **How the project was bootstrapped**, and how it diverged from a template, is
-  a [record](types.md#record), not architecture.
+  a [record](../writing.md#record), not architecture.
 
 ### Link the other two from the opening
 
@@ -119,12 +119,12 @@ without anything failing.
 term, covering every domain term the project's other documents use. A
 `### Abbreviations in the code` table follows it when the code abbreviates
 domain terms, as
-[general.md](../coding/general.md#name-from-the-domains-vocabulary-then-the-surfaces-conventions)
+[general.md](../../coding/general.md#name-from-the-domains-vocabulary-then-the-surfaces-conventions)
 has it list them.
 
 **Why:** the glossary is where
-[types.md](types.md#answer-one-question-with-the-reasoning-beside-it) sends
-every explanation for its vocabulary. A term missing from it is defined
+[writing.md](../writing.md#answer-one-question-with-the-reasoning-beside-it)
+sends every explanation for its vocabulary. A term missing from it is defined
 somewhere else, differently, or nowhere.
 
 ## `architecture.md`
@@ -136,7 +136,7 @@ Lay the document out in this order, each part when the project has it:
 1. **What the code is built with**: the language and the frameworks that shape
    its structure, in a paragraph or a `## Built with` list.
 2. **`## Module Overview`**: in a Python project, the graph
-   [generated](layout.md#generate-references-from-the-code-and-check-them) by
+   [generated](../layout.md#generate-references-from-the-code-and-check-them) by
    `depgraph`; elsewhere, a table of the top-level folders, what each holds,
    and where it runs (alberta-hiking-resources'
    `## How the code is organised`).
@@ -157,12 +157,12 @@ Name the check that enforces the rules (`mise run lint-boundaries` and the
 import-linter contracts, in a Python project) and say that it, not the
 document, is the source of truth. Name an exception only where the reader needs
 its reason; how the contracts change is
-[python.md › Change the import-linter contracts deliberately](../coding/python.md#change-the-import-linter-contracts-deliberately-never-to-let-an-edge-through).
+[python.md › Change the import-linter contracts deliberately](../../coding/python.md#change-the-import-linter-contracts-deliberately-never-to-let-an-edge-through).
 
 **Why:** the check already rejects a broken rule, so what the document adds is
 the reason, which is what a contributor tempted to bend the rule needs. A
 second list of the contracts drifts from them, as
-[Let a check hold what a check can enforce](writing-guidelines.md#let-a-check-hold-what-a-check-can-enforce)
+[Let a check hold what a check can enforce](guidelines.md#let-a-check-hold-what-a-check-can-enforce)
 argues.
 
 ### Say where each kind of new code goes
@@ -187,7 +187,7 @@ Lay the document out in this order, each part when the project has it:
    `## Staying Consistent When a Run Fails`, nbkp's `### The Run Lock`).
 2. **What it persists**: every file or directory it writes, as a tree, then
    each format with a real example
-   ([Use real examples](types.md#use-real-examples)).
+   ([Use real examples](../writing.md#use-real-examples)).
 3. **`## Processes`**: one `###` per operation, its steps in the order they run,
    and what happens when one fails.
 4. **`## External Commands`**: as
@@ -215,8 +215,8 @@ run, with placeholders for paths. Precede it with the system dependencies: what
 each program is used for, and which commands need it.
 
 **Why:** a user deciding whether to let the tool loose on their system needs to
-see everything it runs, and a contributor needs the full surface before
-changing how a program is called. This section is a reference held inside an
-explanation, a known departure from
-[Write one kind per document](types.md#write-one-kind-per-document): it only
-makes sense beside the behavior it serves.
+see everything it runs, and a contributor needs the full surface before changing
+how a program is called. This section is a reference held inside an explanation,
+a known departure from
+[Write one kind per document](../writing.md#write-one-kind-per-document): it
+only makes sense beside the behavior it serves.

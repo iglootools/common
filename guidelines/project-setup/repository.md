@@ -6,7 +6,7 @@ tags, and the organization's code of conduct and security policy. Read it when
 creating a repository, editing `.gitignore`, or changing a ruleset or a
 repository setting. Each setting is recorded as a command in the project's docs,
 as
-[layout.md › Record repository settings as commands in one place](../documentation/layout.md#record-repository-settings-as-commands-in-one-place)
+[continuous-integration.md › Record repository settings as commands in one place](../documentation/documents/continuous-integration.md#record-repository-settings-as-commands-in-one-place)
 describes.
 
 <!-- toc -->

@@ -190,8 +190,8 @@ run = "uv lock --check"
 description = "Check that every Markdown document has an up-to-date table of contents (fix with `mise run toc`)"
 run = "uv run --no-sync iglootools docs toc --check --exclude 'agents/*.md' --exclude 'skills/**' --exclude 'audit/**' --exclude '.claude/**'"
 
-# guidelines/documentation/writing-guidelines.md › Register a new or renamed guideline in its
-# directory's index.
+# guidelines/documentation/documents/guidelines.md › Register a new or renamed guideline
+# in its directory's index.
 [tasks.lint-guideline-indexes]
 description = "Check that every guideline is listed in its directory's index"
 run = "uv run --no-sync iglootools common check-indexes"

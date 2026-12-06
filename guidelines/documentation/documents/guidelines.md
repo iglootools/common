@@ -2,11 +2,12 @@
 
 How to write a rule: in the shared guidelines, and in a project's guidelines
 files at the paths
-[layout.md](layout.md#keep-the-projects-guidelines-at-conventional-paths-and-the-entry-file-lean)
-names. Read it before adding or reworking a rule. Rules are one of the
-[documentation types](types.md), so the rules for
-[every kind](types.md#every-kind) apply too. `philosophy.md` is an
-[explanation](types.md#explanation), and these rules do not apply to it.
+[layout.md](../layout.md#keep-the-projects-guidelines-at-conventional-paths)
+names, including what a project's entry file holds. Read it before adding or
+reworking a rule, or writing a project's `docs/guidelines.md`. Rules are one of
+the [kinds of document](../writing.md), so the rules for
+[every kind](../writing.md#every-kind) apply too. `philosophy.md` is an
+[explanation](../writing.md#explanation), and these rules do not apply to it.
 
 <!-- toc -->
 **On this page**
@@ -25,6 +26,8 @@ names. Read it before adding or reworking a rule. Rules are one of the
   - [Register a new or renamed guideline in its directory's index](#register-a-new-or-renamed-guideline-in-its-directorys-index)
   - [Keep the always-on files to what every change needs](#keep-the-always-on-files-to-what-every-change-needs)
   - [Leave out what is not a rule](#leave-out-what-is-not-a-rule)
+- [A project's entry file](#a-projects-entry-file)
+  - [Hold the entry file to rules and links, in the template's order](#hold-the-entry-file-to-rules-and-links-in-the-templates-order)
 <!-- tocstop -->
 
 ## Shape
@@ -32,7 +35,7 @@ names. Read it before adding or reworking a rule. Rules are one of the
 ### Name the files or changes the guideline governs in its opening
 
 For a guideline,
-[Open with who it is for and what it answers](types.md#open-with-who-it-is-for-and-what-it-answers)
+[Open with who it is for and what it answers](../writing.md#open-with-who-it-is-for-and-what-it-answers)
 means that the first paragraph names the files or changes it governs and the
 moment to read it. The table of contents follows.
 
@@ -75,12 +78,12 @@ sentences. [Rationale](#pin-every-action-to-a-commit-sha-1) when it needs more.
 **Why:** a reader who wants only what to do reads the statement and the details.
 One who is weighing an exception reads the labelled line. Neither has to dig the
 other out of a paragraph. Why every rule carries a reason at all is in
-[A rule carries its reason](../philosophy.md#a-rule-carries-its-reason).
+[A rule carries its reason](../../philosophy.md#a-rule-carries-its-reason).
 
 ### Say how firmly a rule holds
 
 Every shared rule is a default, departed from as
-[Documented Exceptions](../applying-the-guidelines.md#documented-exceptions)
+[Documented Exceptions](../../applying-the-guidelines.md#documented-exceptions)
 describes. Do not repeat that in each file. The **Why:** line already calibrates
 the rule. Where breaking it is never acceptable, for instance because the
 failure is silent or a security risk, say so. Where an exception is already
@@ -89,14 +92,15 @@ known, list it with the rule.
 **Why:** a reason that names a silent failure reads as firm, and one that names
 consistency reads as negotiable. A reader can only weigh an exception against a
 reason they can see, as
-[A rule carries its reason](../philosophy.md#a-rule-carries-its-reason) argues.
+[A rule carries its reason](../../philosophy.md#a-rule-carries-its-reason)
+argues.
 
 ### Move a long why out of the rule
 
 When the reason needs more than two sentences, give it a `###` of the same name
 under a `## Rationale` section at the end of the file, and link to it from the
 rule's **Why:** line. Reasoning that more than one guideline rests on goes in
-[philosophy.md](../philosophy.md) instead, and each guideline links to it.
+[philosophy.md](../../philosophy.md) instead, and each guideline links to it.
 
 **Why:** the rules stay compact enough to scan, and the argument is still one
 click away for the reader who needs it.
@@ -106,11 +110,11 @@ click away for the reader who needs it.
 ### Own each rule in one file, and cite it everywhere else
 
 This is
-[Give each fact one home](types.md#give-each-fact-one-home-and-link-to-it)
+[Give each fact one home](../writing.md#give-each-fact-one-home-and-link-to-it)
 applied to rules. State a rule in the guideline whose trigger covers it. Any
 other guideline that touches the subject cites it in one line, linking to the
 section: "Name the task as
-[mise.md › Name tasks by family](../project-setup/mise.md#name-tasks-by-family)
+[mise.md › Name tasks by family](../../project-setup/mise.md#name-tasks-by-family)
 describes." Do not summarize it. If the other file's readers need the rule in
 front of them, route them to both files from the directory's index rather than
 copying the rule.
@@ -124,7 +128,7 @@ When a tool, a test or a `lint-*` task enforces a rule, the guideline states the
 rule, names the check and the task that fixes it, and stops. The check's
 configuration is the specification. When nothing enforces it yet, look for a way
 to add a check before settling for prose: one of the tools
-[general.md › Enforce with a tool what a tool can check](../coding/general.md#enforce-with-a-tool-what-a-tool-can-check)
+[general.md › Enforce with a tool what a tool can check](../../coding/general.md#enforce-with-a-tool-what-a-tool-can-check)
 names, a `lint-*` task, or a small `iglootools` command such as
 `repo lint-common-pins`.
 
@@ -132,7 +136,7 @@ names, a `lint-*` task, or a small `iglootools` command such as
 check. When the check changes, the prose quietly goes wrong. A rule held only in
 prose is applied unevenly and drifts without anything failing, while a check
 corrects every contributor on every change, as
-[Invest in the harness](../philosophy.md#invest-in-the-harness-not-in-the-instructions)
+[Invest in the harness](../../philosophy.md#invest-in-the-harness-not-in-the-instructions)
 argues.
 
 - When a check is out of reach (it would need judgement, or cost more than the
@@ -142,8 +146,8 @@ argues.
 
 Give every file under `guidelines/`, templates included, one line in its
 directory's `README.md`, written as
-[maps](types.md#say-when-to-go-there-not-what-is-inside) are: every change that
-should send a reader there, precisely enough to recognize the change by the
+[maps](../writing.md#say-when-to-go-there-not-what-is-inside) are: every change
+that should send a reader there, precisely enough to recognize the change by the
 files it touches. A new directory, or a file at the top of `guidelines/`, also
 gets a line in `guidelines/README.md`. Update the line when the file is renamed
 or its trigger changes. `mise run lint-guideline-indexes`
@@ -172,12 +176,12 @@ not need it.
 - **No history.** What changed, and when, belongs in the commit. When a reader
   needs the history to understand a rule (what was tried, what broke, what was
   decided against), record it as an entry in the
-  [architecture decision record](layout.md#record-architectural-decisions-in-an-append-only-log)
+  [architecture decision record](architecture-decision-record.md)
   and link it from the rule's **Why:** line. Keep a line about the old way in
   the guideline itself only when it prevents a return to it, and then write it
   as the reason.
 - **No hedging, and no addressing an agent.** Write the rule for a person
-  ([Documentation for people first](../philosophy.md#documentation-for-people-first-agent-configuration-for-the-gaps)).
+  ([Documentation for people first](../../philosophy.md#documentation-for-people-first-agent-configuration-for-the-gaps)).
   Which file an agent reads, and when, is for the indexes and the hooks
   to decide.
 - **Move what is not a rule to where it belongs**: an argument to the
@@ -186,3 +190,30 @@ not need it.
 
 **Why:** length hides the rule. The always-on guidelines are paid for in every
 session, and the others each time they are read.
+
+## A project's entry file
+
+### Hold the entry file to rules and links, in the template's order
+
+A project's entry file (`docs/guidelines.md`, or `docs/guidelines/README.md`)
+holds what departs from the shared guidelines, which shared sections are out of
+scope, the project's own rules, and a link to everything else. Start it from
+[templates/guidelines.md.template](../templates/guidelines.md.template), written
+for nbkp.
+
+**Why:** it is loaded into every agent session, after the shared guidelines'
+indexes, and overrides them as
+[applying-the-guidelines.md › Precedence](../../applying-the-guidelines.md#precedence)
+describes, so it holds only what every change needs, as
+[Keep the always-on files to what every change needs](#keep-the-always-on-files-to-what-every-change-needs)
+asks. The other guidelines files are read when a change reaches what they
+govern.
+
+- **Its sections, in this order and each only when it has content**:
+  `## Area conventions`, `## Out of scope`, `## Exceptions`, `## Rules`,
+  `## Tests` (the patch table) and `## Documentation` (the
+  [checklist](../layout.md#name-which-document-each-kind-of-change-updates)).
+- **Each exception** is a `###` heading stating what the project does, then
+  `Overrides [<file> › <heading>](<link>): <what the project does instead>.`, a
+  `**Why:**` line and a `**Retires when:**` line, or `**Never retires:**` with
+  the reason it cannot.
