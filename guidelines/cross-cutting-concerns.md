@@ -11,7 +11,7 @@ gains a link.
 
 | Concern | Understand why | Know the rules so far |
 |---|---|---|
-| Error handling | [Errors as first-class values](philosophy.md#errors-as-first-class-values) | [general.md › Errors](coding/general.md#errors), [general.md › Report errors at the CLI edge](coding/general.md#report-errors-and-choose-the-exit-code-only-at-the-cli-edge), [python.md › Errors](coding/python.md#errors) |
+| Error handling | [Errors as first-class values](philosophy.md#errors-as-first-class-values) | [general.md › Errors](coding/general.md#errors), [cli.md › Report errors at the CLI edge](coding/cli.md#report-errors-and-choose-the-exit-code-only-at-the-cli-edge), [python.md › Errors](coding/python.md#errors) |
 | Presentation and escaping | [Presentation at the edges](philosophy.md#presentation-at-the-edges) | [general.md › The Core and Its Edges](coding/general.md#the-core-and-its-edges), [python.md › Console Output](coding/python.md#console-output) |
 | Testing | [Test behavior, not implementation](philosophy.md#test-behavior-not-implementation) | [general.md › Testability](coding/general.md#testability), [general.md › Patch only in the three documented cases](coding/general.md#patch-only-in-the-three-documented-cases-and-list-each-one), [python.md › Tests](coding/python.md#tests) |
 | Time and ambient state | [Explicit over implicit](philosophy.md#explicit-over-implicit) | [general.md › Pass the clock, the environment and configuration in](coding/general.md#pass-the-clock-the-environment-and-configuration-in), [general.md › Use UTF-8 and UTC everywhere](coding/general.md#use-utf-8-and-utc-everywhere) |
@@ -22,7 +22,7 @@ gains a link.
 | Destructive operations and dry-run | [Correctness over convenience](philosophy.md#correctness-over-convenience) | destructive operations behind explicit opt-in: [general.md › Keep riskier changes structurally apart](coding/general.md#keep-riskier-changes-structurally-apart) |
 | Failure of external calls: timeouts, retries | [Assume failure in distributed systems](philosophy.md#assume-failure-in-distributed-systems) | [general.md › Bound every network operation with a timeout](coding/general.md#bound-every-network-operation-with-a-timeout-and-retry-only-where-the-context-calls-for-it) |
 | Idempotency and recovery | [Event-driven, append-only, replayable](philosophy.md#event-driven-append-only-replayable) | [general.md › Make operations idempotent](coding/general.md#make-operations-idempotent-and-leave-state-consistent-when-one-fails-partway) |
-| Interfaces and the CLI | [Task-driven interfaces, not CRUD](philosophy.md#task-driven-interfaces-not-crud) | [general.md › Command Line](coding/general.md#command-line) |
+| Interfaces and the CLI | [Task-driven interfaces, not CRUD](philosophy.md#task-driven-interfaces-not-crud) | [cli.md](coding/cli.md) |
 | Architecture and boundaries | [High cohesion, low coupling](philosophy.md#high-cohesion-low-coupling--at-every-boundary) | [general.md › Keep cohesion high and coupling low](coding/general.md#keep-cohesion-high-and-coupling-low-at-every-level), [python.md › Module Boundaries](coding/python.md#module-boundaries) |
 | Performance | none yet | none yet |
 | Configuration: format, validation, precedence | none yet | none yet |

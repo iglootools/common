@@ -150,16 +150,16 @@ _CODE_MESSAGES: dict[codelint.CodeRule, str] = {
         " class)"
     ),
     codelint.CodeRule.EXIT_CODE: (
-        "exits with {subject}; a command exits with 0, 1 or 2 (general.md › Exit with"
-        " 0, 1 or 2)"
+        "exits with {subject}; a command exits with 0, 1 or 2 (cli.md › Exit with 0,"
+        " 1 or 2)"
     ),
     codelint.CodeRule.NETWORK_TIMEOUT: (
         "{subject} is called without a timeout, so it can wait for ever (general.md ›"
         " Bound every network operation with a timeout)"
     ),
     codelint.CodeRule.OUTPUT_OPTION: (
-        "option {subject} has no short form; declare {expected} (general.md › Select"
-        " the output format with -o/--output)"
+        "option {subject} has no short form; declare {expected} (cli.md › Select the"
+        " output format with -o/--output)"
     ),
     codelint.CodeRule.INVALID_IGNORE: (
         "the ignore comment for {subject!r} names no code rule, or gives no reason"

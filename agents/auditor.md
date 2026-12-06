@@ -28,7 +28,9 @@ yourself, in full:
 
 1. `${CLAUDE_PLUGIN_ROOT}/guidelines/review/audit.md` — the categories, severity
    and confidence you apply.
-2. `${CLAUDE_PLUGIN_ROOT}/guidelines/coding/general.md`, and
+2. `${CLAUDE_PLUGIN_ROOT}/guidelines/coding/general.md`;
+   `${CLAUDE_PLUGIN_ROOT}/guidelines/coding/cli.md` when the project has a
+   command-line interface; and
    `${CLAUDE_PLUGIN_ROOT}/guidelines/coding/python.md` when the project has a
    `pyproject.toml`.
 3. `${CLAUDE_PLUGIN_ROOT}/guidelines/coding/git.md` when `HIST` is one of your
@@ -92,7 +94,7 @@ confidence: confirmed
 location: sync/rsync.py:88
 title: rsync command built as a string from a user-supplied path
 scenario: A volume named `x; rm -rf ~` reaches subprocess.run(shell=True) at line 88 and runs the rm. Also reached from backup.py:40.
-rule: coding/general.md › Command Line
+rule: coding/general.md › Escape interpolated text, or keep it apart from markup
 fix: Pass the command as an argument list and drop shell=True.
 origin: 3f2a1c9
 ```
