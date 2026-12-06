@@ -8,7 +8,8 @@ reference from the task descriptions).
 """
 
 import json
-from collections.abc import Iterable
+import re
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import TypedDict
@@ -68,12 +69,30 @@ def undescribed(rows: Iterable[TaskRow]) -> list[str]:
     return [row.name for row in rows if not row.description]
 
 
+_ROW = re.compile(r"^\| `mise run (?P<name>[^`]+)` \| (?P<cell>.*) \|$")
+
+
 def format_table(rows: Iterable[TaskRow]) -> str:
     """Return the Markdown table of *rows*, between the markers, sorted by task."""
-    lines = [
-        f"| `mise run {row.name}` | {cell(row.description)} |"
-        for row in sorted(rows, key=lambda row: row.name)
-    ]
+    return format_cells({row.name: cell(row.description) for row in rows})
+
+
+def read_cells(document: str) -> dict[str, str]:
+    """Return each task of *document*'s reference with its description, as written."""
+    begin = document.find(BEGIN_MARKER)
+    end = document.find(END_MARKER)
+    if begin == -1 or end < begin:
+        return {}
+    return {
+        found["name"]: found["cell"]
+        for line in document[begin:end].splitlines()
+        if (found := _ROW.match(line))
+    }
+
+
+def format_cells(cells: Mapping[str, str]) -> str:
+    """Return the reference of tasks *cells*, each with its escaped description."""
+    lines = [f"| `mise run {name}` | {cells[name]} |" for name in sorted(cells)]
     return "\n".join(
         [
             BEGIN_MARKER,

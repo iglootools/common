@@ -264,6 +264,8 @@ def format_addition(kind: AdditionKind) -> str:
             return "the recommended VSCode extensions"
         case AdditionKind.MISE_TASKS:
             return "the release's mise tasks for the checks"
+        case AdditionKind.TASK_REFERENCE:
+            return "those tasks in the task reference"
         case AdditionKind.SUBMISSION_CALLER:
             return "the dependency graph submission's caller"
         case AdditionKind.WORKFLOW_ROW:

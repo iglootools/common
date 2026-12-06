@@ -4,6 +4,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from iglootools.common import adopt, callers, plugin
+from iglootools.docs import taskdocs
 
 GUIDELINE = Path(__file__).parents[2] / "guidelines/project-setup/shared-workflows.md"
 SHA = "0123456789abcdef0123456789abcdef01234567"
@@ -194,3 +195,51 @@ def test_adopting_generates_the_mise_tasks_once(tmp_path: Path) -> None:
     assert "[tasks.lint-lock-mise]" in text
     assert "lint-ruff" not in text
     assert callers.mise_tasks(tmp_path, {mise: text}, run=run) == {}
+
+
+_REFERENCE = f"""\
+# Building
+
+{taskdocs.BEGIN_MARKER}
+
+| Task | What it does |
+|---|---|
+| `mise run custom` | A file task, kept as it is |
+| `mise run lint` | Run every lint |
+| `mise run old` | Gone in the release |
+
+{taskdocs.END_MARKER}
+"""
+
+
+def test_the_task_reference_follows_the_tasks_mise_toml_changes(
+    tmp_path: Path,
+) -> None:
+    doc = tmp_path / taskdocs.TASK_DOCUMENT
+    doc.parent.mkdir()
+    doc.write_text(_REFERENCE, encoding="utf-8")
+    before = (
+        '[tasks.lint]\ndescription = "Run every lint"\n'
+        '[tasks.old]\ndescription = "Gone in the release"\n'
+    )
+    after = (
+        '[tasks.lint]\ndescription = "Run every lint"\n'
+        '[tasks.fmt-ruff-imports]\ndescription = "Sort the Python imports with ruff"\n'
+    )
+    additions = callers.task_reference(tmp_path, before, after, {})
+    assert additions[doc].kind == callers.AdditionKind.TASK_REFERENCE
+    assert taskdocs.read_cells(additions[doc].text) == {
+        "custom": "A file task, kept as it is",
+        "fmt-ruff-imports": "Sort the Python imports with ruff",
+        "lint": "Run every lint",
+    }
+
+
+def test_the_task_reference_is_left_alone_when_the_tasks_do_not_change(
+    tmp_path: Path,
+) -> None:
+    doc = tmp_path / taskdocs.TASK_DOCUMENT
+    doc.parent.mkdir()
+    doc.write_text(_REFERENCE, encoding="utf-8")
+    same = '[tasks.lint]\ndescription = "Run every lint"\n'
+    assert callers.task_reference(tmp_path, same, same, {}) == {}
