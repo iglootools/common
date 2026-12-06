@@ -19,7 +19,7 @@ from iglootools.workspace.sync import (
     SyncWarning,
     SyncWarningKind,
 )
-from iglootools.workspace.toolchain import SetupResult
+from iglootools.workspace.toolchain import SetupResult, SetupStep, SetupStepKind
 
 runner = CliRunner()
 
@@ -112,7 +112,9 @@ class TestPrintSync:
         ]
 
         ok = workspace_cli.print_sync(
-            SetupResult(done=["installed iglootools 4.1.0"]),
+            SetupResult(
+                done=[SetupStep(SetupStepKind.INSTALL, version="4.1.0")],
+            ),
             [CloneResult("new", CloneAction.CLONED)],
             synced,
             PluginSync([], []),

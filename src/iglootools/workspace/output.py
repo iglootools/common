@@ -41,6 +41,14 @@ from iglootools.workspace.sync import (
     SyncWarning,
     SyncWarningKind,
 )
+from iglootools.workspace.toolchain import (
+    SetupFailure,
+    SetupProblem,
+    SetupStep,
+    SetupStepKind,
+    ToolchainError,
+    ToolchainErrorKind,
+)
 
 DETACHED = "a detached HEAD"
 
@@ -85,6 +93,39 @@ def format_status_problem(problem: StatusProblem) -> str:
             return format_git_step_error(problem)
         case CloneFailure():
             return format_clone_failure(problem)
+
+
+def format_setup_step(step: SetupStep, *, dry_run: bool) -> str:
+    """Return what setting the workspace up did, or would do in a dry run."""
+    match step.kind:
+        case SetupStepKind.CREATE:
+            return f"{'would create' if dry_run else 'created'} {step.name}/"
+        case SetupStepKind.WRITE:
+            return f"{'would write' if dry_run else 'wrote'} {step.name}"
+        case SetupStepKind.INSTALL:
+            verb = "would install" if dry_run else "installed"
+            return f"{verb} iglootools {step.version} with uv"
+
+
+def format_setup_problem(problem: SetupProblem) -> str:
+    """Return what kept the workspace from being set up."""
+    match problem:
+        case SetupFailure():
+            return f"`{' '.join(problem.command)}` failed: {problem.output}"
+        case GitHubError():
+            return problem.detail
+        case ToolchainError():
+            return _format_toolchain_error(problem)
+
+
+def _format_toolchain_error(error: ToolchainError) -> str:
+    match error.kind:
+        case ToolchainErrorKind.NO_RELEASE:
+            return "iglootools/common has no release for the workspace to use"
+        case ToolchainErrorKind.NO_FILE:
+            return f"iglootools/common {error.tag} has no {', '.join(error.missing)}"
+        case ToolchainErrorKind.MISSING_PIN:
+            return f"iglootools/common {error.tag} lacks {', '.join(error.missing)}"
 
 
 def format_sync_step(step: SyncStep, *, dry_run: bool) -> str:
