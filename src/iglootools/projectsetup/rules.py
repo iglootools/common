@@ -58,6 +58,8 @@ class SetupRule(StrEnum):
     COMMUNITY_FILE = "community-file"
     DEMO_CAST = "demo-cast"
     IGLOOTOOLS_PIN = "iglootools-pin"
+    DEPENDABOT_UV = "dependabot-uv"
+    DEPENDABOT_VERSION_UPDATES = "dependabot-version-updates"
 
 
 @dataclass(frozen=True)
@@ -81,6 +83,7 @@ MISE_TASKS = Path("mise-tasks")
 PYPROJECT = Path("pyproject.toml")
 GITIGNORE = Path(".gitignore")
 RENOVATE = Path("renovate.json")
+DEPENDABOT = Path(".github/dependabot.yml")
 CLAUDE_SETTINGS = Path(".claude/settings.json")
 
 FAMILIES = (("lint-", "lint"), ("test-", "test"), ("fmt-", "fmt"))
@@ -143,6 +146,8 @@ class Project:
     """Whether a tracked Python file runs git, as a command's first word."""
     name: str = ""
     """The name of the directory the project is checked out in."""
+    dependabot: tuple[str, ...] | None = None
+    """The lines of `.github/dependabot.yml`, None when there is none."""
 
     @property
     def tasks(self) -> Mapping[str, Mapping[str, object]]:
@@ -195,6 +200,9 @@ def read_project(root: Path, tracked: Iterable[str]) -> Project:
             if path.endswith(".py")
         ),
         name=root.resolve().name,
+        dependabot=tuple(text.splitlines())
+        if (text := _text(root / DEPENDABOT)) is not None
+        else None,
     )
 
 

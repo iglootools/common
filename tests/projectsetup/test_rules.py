@@ -218,6 +218,23 @@ RENOVATE = {
 CLAUDE = {"enabledPlugins": {"pyright-lsp@claude-plugins-official": True}}
 
 
+DEPENDABOT = """\
+version: 2
+updates:
+  - package-ecosystem: "uv"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 0
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 0 # security updates only
+"""
+
+
 def _project(tmp_path: Path, **files: str | None) -> list[SetupRule]:
     """Write a compliant Python project, with *files* replaced, and lint it."""
     contents: dict[str, str | None] = {
@@ -227,6 +244,7 @@ def _project(tmp_path: Path, **files: str | None) -> list[SetupRule]:
         "renovate.json": json.dumps(RENOVATE),
         ".claude/settings.json": json.dumps(CLAUDE),
         "uv.lock": "version = 1\n",
+        ".github/dependabot.yml": DEPENDABOT,
     }
     contents.update(files)
     for name, text in contents.items():
@@ -617,4 +635,41 @@ class TestEnvironment:
         pyproject = PYPROJECT.replace("common@v4.5.0", "common@main")
         assert _project(tmp_path, **{"pyproject.toml": pyproject}) == [
             SetupRule.IGLOOTOOLS_PIN,
+        ]
+
+
+class TestDependabot:
+    def test_a_uv_project_without_the_uv_entry_is_reported(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        text = DEPENDABOT.replace('"uv"', '"npm"')
+        assert _project(tmp_path, **{".github/dependabot.yml": text}) == [
+            SetupRule.DEPENDABOT_UV,
+        ]
+
+    def test_a_uv_project_without_dependabot_yml_is_reported(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        assert _project(tmp_path, **{".github/dependabot.yml": None}) == [
+            SetupRule.DEPENDABOT_UV,
+        ]
+
+    def test_an_entry_allowing_version_updates_is_reported(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        text = DEPENDABOT.replace(
+            "open-pull-requests-limit: 0 # security updates only",
+            "open-pull-requests-limit: 5",
+        )
+        assert _project(tmp_path, **{".github/dependabot.yml": text}) == [
+            SetupRule.DEPENDABOT_VERSION_UPDATES,
+        ]
+
+    def test_an_entry_without_a_limit_is_reported(self, tmp_path: Path) -> None:
+        text = DEPENDABOT.replace("    open-pull-requests-limit: 0\n\n", "\n", 1)
+        assert _project(tmp_path, **{".github/dependabot.yml": text}) == [
+            SetupRule.DEPENDABOT_VERSION_UPDATES,
         ]

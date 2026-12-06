@@ -87,6 +87,16 @@ PRs and ignore the hold.
   `pip` reads `poetry.lock` and understands neither `uv.lock` nor
   `[dependency-groups]`, so it finds nothing and reports green.
 
+- **Every project with a `uv.lock` lists `uv`**, Python or not: the lock holds
+  the `iglootools` command run in every lint. The entry configures how
+  Dependabot updates `uv.lock`; the alerts that start a security update come
+  from the dependency graph, which
+  [the project submits itself](shared-workflows.md#submit-a-uv-projects-dependency-graph-through-the-shared-workflow).
+
+- `iglootools repo lint-setup` checks both: `dependabot-uv` fails a project with
+  a `uv.lock` whose `.github/dependabot.yml` lists no `uv` entry, and
+  `dependabot-version-updates` an entry without `open-pull-requests-limit: 0`.
+
 ## Confirm Renovate has run, from the Dependency Dashboard
 
 After adding `renovate.json`, check that Renovate has opened its Dependency

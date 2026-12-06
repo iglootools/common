@@ -91,6 +91,15 @@ _MESSAGES: dict[SetupRule, str] = {
         "{subject} overrides the organization's (repository.md › Inherit the code of"
         " conduct and security policy)"
     ),
+    SetupRule.DEPENDABOT_UV: (
+        'lists no `package-ecosystem: "uv"` entry, though the project has a uv.lock'
+        " (dependency-automation.md › Split Renovate and Dependabot by job)"
+    ),
+    SetupRule.DEPENDABOT_VERSION_UPDATES: (
+        "the {subject!r} entry lets Dependabot open version updates, which are"
+        " Renovate's: give it `open-pull-requests-limit: 0` (dependency-automation.md"
+        " › Split Renovate and Dependabot by job)"
+    ),
     SetupRule.DEMO_CAST: (
         "{subject} is a recording, kept out of git (cli-demo.md › Keep the cast out of"
         " git)"
