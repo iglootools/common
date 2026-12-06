@@ -114,22 +114,39 @@ class FastForward:
     checkout: Path | None = None
 
 
-def fast_forward(
-    root: Path,
-    base: str,
-    *,
-    dry_run: bool = False,
-    run: Run = capture,
-) -> FastForward:
+@dataclass(frozen=True)
+class BaseState:
     """
-    Fast-forward the local *base* to origin's, wherever it is checked out, if safe.
+    Where the local *base* stands against origin's, read before deciding.
 
-    Fetches *base* first. Leaves it alone, saying why, as plan_fast_forward decides. A
-    dry run neither fetches nor moves anything, and returns what it would do against
-    the remote-tracking branch as it stands. Raises GitStepError when a git step fails.
+    *ours* and *theirs* are the local and remote-tracking commits; *behind_only*
+    whether ours is an ancestor of theirs; *checkout* the worktree that has *base*
+    checked out, if any, and *clean* whether it has no changes.
     """
-    if not dry_run:
-        local.git(root, "fetch", "-q", "origin", base, run=run)
+
+    base: str
+    ours: str
+    theirs: str
+    behind_only: bool
+    checkout: Path | None
+    clean: bool
+
+
+@dataclass(frozen=True)
+class FastForwardPlan:
+    """How to bring *state*'s base up to origin's: *action*, decided from *state*."""
+
+    state: BaseState
+    action: FastForwardAction
+
+
+def read_base_state(root: Path, base: str, *, run: Run = capture) -> BaseState:
+    """
+    Read where the local *base* stands against origin's, changing nothing.
+
+    Reads the remote-tracking branch as it stands: fetch first for a current answer.
+    Raises GitStepError when a git step fails.
+    """
     ours = local.git(root, "rev-parse", f"refs/heads/{base}", run=run).strip()
     theirs = local.git(
         root,
@@ -137,32 +154,76 @@ def fast_forward(
         f"refs/remotes/origin/{base}",
         run=run,
     ).strip()
-    behind_only = (
-        run(["git", "merge-base", "--is-ancestor", ours, theirs], root).returncode == 0
-    )
     checkout = local.checkout_of(root, base, run=run)
-    clean = checkout is not None and not local.git(
-        checkout,
-        "status",
-        "--porcelain",
-        run=run,
+    return BaseState(
+        base=base,
+        ours=ours,
+        theirs=theirs,
+        behind_only=run(
+            ["git", "merge-base", "--is-ancestor", ours, theirs],
+            root,
+        ).returncode
+        == 0,
+        checkout=checkout,
+        clean=checkout is not None
+        and not local.git(checkout, "status", "--porcelain", run=run),
     )
-    action = plan_fast_forward(
-        up_to_date=ours == theirs,
-        behind_only=behind_only,
-        checked_out=checkout is not None,
-        clean=clean,
+
+
+def plan_fast_forward_from(state: BaseState) -> FastForwardPlan:
+    """Decide, as plan_fast_forward does, how to bring *state*'s base up to origin's."""
+    return FastForwardPlan(
+        state,
+        plan_fast_forward(
+            up_to_date=state.ours == state.theirs,
+            behind_only=state.behind_only,
+            checked_out=state.checkout is not None,
+            clean=state.clean,
+        ),
     )
-    match action:
-        case _ if dry_run:
-            pass  # only planning
+
+
+def carry_out_fast_forward(
+    root: Path,
+    planned: FastForwardPlan,
+    *,
+    run: Run = capture,
+) -> FastForward:
+    """
+    Move the base as *planned* decided, in the checkout at *root*; return what it did.
+
+    Moves only the ref of a base no checkout has, and merges, fast-forward only, in
+    the checkout that has it, so its files follow. Leaves it alone otherwise. Raises
+    GitStepError when a git step fails.
+    """
+    state = planned.state
+    match planned.action:
         case FastForwardAction.MOVE_REF:
-            local.git(root, "update-ref", f"refs/heads/{base}", theirs, ours, run=run)
-        case FastForwardAction.MERGE if checkout is not None:
-            local.git(checkout, "merge", "-q", "--ff-only", theirs, run=run)
+            local.git(
+                root,
+                "update-ref",
+                f"refs/heads/{state.base}",
+                state.theirs,
+                state.ours,
+                run=run,
+            )
+        case FastForwardAction.MERGE if state.checkout is not None:
+            local.git(state.checkout, "merge", "-q", "--ff-only", state.theirs, run=run)
         case _:
             pass  # up to date, or left alone for a reason the caller reports
-    return FastForward(action, checkout)
+    return FastForward(planned.action, state.checkout)
+
+
+def fast_forward(root: Path, base: str, *, run: Run = capture) -> FastForward:
+    """
+    Fast-forward the local *base* to origin's, wherever it is checked out, if safe.
+
+    Fetches *base* first. Leaves it alone, saying why, as plan_fast_forward decides.
+    Raises GitStepError when a git step fails.
+    """
+    local.git(root, "fetch", "-q", "origin", base, run=run)
+    planned = plan_fast_forward_from(read_base_state(root, base, run=run))
+    return carry_out_fast_forward(root, planned, run=run)
 
 
 def fast_forward_where_safe(

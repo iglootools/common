@@ -10,6 +10,7 @@ from iglootools.workspace.clone import CloneAction, CloneResult
 from iglootools.workspace.plugins import PluginSync
 from iglootools.workspace.status import RepositoryStatus
 from iglootools.workspace.sync import (
+    SyncPlan,
     SyncProblem,
     SyncProblemKind,
     SyncResult,
@@ -70,7 +71,7 @@ class TestPrintSync:
     ) -> None:
         synced = [
             SyncResult("quiet"),
-            SyncResult("warned", warnings=[DIRTY]),
+            SyncResult("warned", SyncPlan("warned", warnings=[DIRTY])),
             SyncResult("broken", problems=[DIVERGED]),
         ]
 
@@ -102,7 +103,11 @@ class TestPrintSync:
     ) -> None:
         synced = [
             SyncResult("pruned", steps=[FAST_FORWARDED]),
-            SyncResult("warned", steps=[FAST_FORWARDED], warnings=[DIRTY]),
+            SyncResult(
+                "warned",
+                SyncPlan("warned", warnings=[DIRTY]),
+                steps=[FAST_FORWARDED],
+            ),
             SyncResult("broken", problems=[DIVERGED]),
         ]
 

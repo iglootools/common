@@ -237,10 +237,11 @@ class LocalKeep:
 @dataclass(frozen=True)
 class Pruned:
     """
-    What deleting one merged branch did, or would do in a dry run.
+    Deleting one merged branch: a step of the plan, and once carried out, its outcome.
 
-    *remote* and *local* say whether the branch went, or would go, on GitHub and in
-    the checkout; *kept* why the local copy stayed, when it did.
+    *remote* and *local* say whether the branch goes, or went, on GitHub and in the
+    checkout; *kept* why the local copy stays, when it does: checked out, as the plan
+    decides, or refused by git, as carrying it out finds.
     """
 
     decision: Decision
@@ -249,54 +250,58 @@ class Pruned:
     kept: LocalKeep | None = None
 
 
+def plan_deletion(decision: Decision, *, current: str) -> Pruned:
+    """
+    Decide where to delete the branch *decision* chose, from a checkout on *current*.
+
+    The branch the checkout is on is kept locally, and deleted on GitHub all the same.
+    """
+    branch = decision.branch
+    if not branch.local:
+        return Pruned(decision, remote=branch.on_remote, local=False)
+    if branch.name == current:
+        return Pruned(
+            decision,
+            remote=branch.on_remote,
+            local=False,
+            kept=LocalKeep(LocalKeepKind.CHECKED_OUT),
+        )
+    return Pruned(decision, remote=branch.on_remote, local=True)
+
+
 def delete_merged(
     github: GitHub,
     repository: Repository,
-    decision: Decision,
-    root: Path | None,
+    planned: Pruned,
+    root: Path,
     *,
-    current: str,
-    dry_run: bool,
     run: Run = capture,
 ) -> Pruned:
     """
-    Delete the branch *decision* chose, on GitHub and in the checkout at *root*.
+    Delete the branch as *planned*, on GitHub and in the checkout at *root*.
 
-    *root* is None when there is no checkout of *repository* to clean. The branch the
-    checkout is on (*current*) is kept, and so is a local one `git branch -d` refuses,
-    holding commits the default branch lacks: the result says which and why. A dry
-    run changes nothing and returns what it would do. Raises GitHubError when GitHub
-    refuses.
+    Returns *planned* with its outcome: a local branch `git branch -d` refuses,
+    holding commits the default branch lacks, is kept, and the result says why.
+    Raises GitHubError when GitHub refuses.
 
     A Claude Code branch is deleted with `-D`: it has no upstream, so `-d` would weigh
     it against whatever the checkout is on, and decide already found each of its commits
     in origin's default branch. Git still refuses one a worktree has checked out.
     """
-    branch = decision.branch
-    if branch.on_remote and not dry_run:
+    branch = planned.decision.branch
+    if planned.remote:
         delete_remote(github, repository, branch.name)
-    remote = branch.on_remote
-    if root is None or not branch.local:
-        return Pruned(decision, remote=remote, local=False)
-    if branch.name == current:
-        return Pruned(
-            decision,
-            remote=remote,
-            local=False,
-            kept=LocalKeep(LocalKeepKind.CHECKED_OUT),
-        )
-    if dry_run:
-        return Pruned(decision, remote=remote, local=True)
+    if not planned.local:
+        return planned
     delete = "-D" if branch.is_claude_code else "-d"
     result = run(["git", "branch", "-q", delete, branch.name], root)
     if result.returncode != 0:
-        return Pruned(
-            decision,
-            remote=remote,
+        return replace(
+            planned,
             local=False,
             kept=LocalKeep(LocalKeepKind.REFUSED, result.stderr.strip()),
         )
-    return Pruned(decision, remote=remote, local=True)
+    return planned
 
 
 def count_local_work(
@@ -471,9 +476,10 @@ class WorktreeRemovalFailure:
 @dataclass(frozen=True)
 class WorktreePrune:
     """
-    What pruning the agents' worktrees decided, did or would do, and what failed.
+    What pruning the agents' worktrees decided, and what came of it.
 
-    *removed* holds the decisions carried out, or that a dry run would carry out.
+    *removed* holds the decisions carried out, or in a plan not yet carried out, those
+    it would carry out; *failures* the worktrees git refused to remove.
     """
 
     decisions: list[WorktreeDecision]
@@ -481,35 +487,38 @@ class WorktreePrune:
     failures: list[WorktreeRemovalFailure]
 
 
-def prune_worktrees(
+def plan_worktree_prune(decisions: Sequence[WorktreeDecision]) -> WorktreePrune:
+    """Return the plan that removes each of *decisions*' worktrees it lets go."""
+    return WorktreePrune(
+        list(decisions),
+        removed=[decision for decision in decisions if decision.remove],
+        failures=[],
+    )
+
+
+def remove_worktrees(
     root: Path,
-    default_branch: str,
+    planned: WorktreePrune,
     *,
-    dry_run: bool,
     run: Run = capture,
 ) -> WorktreePrune:
     """
-    Remove each agent's worktree that decide_worktree lets go, from the checkout *root*.
+    Remove each worktree *planned* lets go, from the checkout *root*; return what came.
 
     Run it before deleting branches: git deletes no branch a worktree has checked out.
-    Removes with plain `git worktree remove`, which refuses a worktree whose files
-    changed since it was checked: that is a failure of the result. A dry run changes
-    nothing and returns what it would do. Raises GitStepError when git cannot list them.
+    First forgets the worktrees whose directory is gone. Removes with plain
+    `git worktree remove`, which refuses a worktree whose files changed since it was
+    checked: that is a failure of the result. Raises GitStepError when git cannot list
+    or forget them.
     """
-    if not dry_run:
-        local.git(root, "worktree", "prune", run=run)
+    local.git(root, "worktree", "prune", run=run)
     main = _worktree_path(_worktree_entries(root, run=run)[0])
-    decisions = [
-        decide_worktree(worktree, default_branch)
-        for worktree in gather_worktrees(root, default_branch, run=run)
-    ]
     removed = [
-        (decision, _remove_worktree(main, decision, dry_run=dry_run, run=run))
-        for decision in decisions
-        if decision.remove
+        (decision, _remove_worktree(main, decision, run=run))
+        for decision in planned.removed
     ]
-    return WorktreePrune(
-        decisions,
+    return replace(
+        planned,
         removed=[decision for decision, failure in removed if failure is None],
         failures=[failure for _, failure in removed if failure is not None],
     )
@@ -519,12 +528,9 @@ def _remove_worktree(
     main: Path,
     decision: WorktreeDecision,
     *,
-    dry_run: bool,
     run: Run,
 ) -> WorktreeRemovalFailure | None:
     path = decision.worktree.path
-    if dry_run:
-        return None
     result = run(["git", "worktree", "remove", str(main / path)], main)
     if result.returncode != 0:
         return WorktreeRemovalFailure(path, result.stderr.strip())

@@ -158,6 +158,19 @@ def _agent(clone: Path, name: str, *start: str) -> Path:
     return path
 
 
+def _plan_worktree_prune(root: Path) -> prune.WorktreePrune:
+    return prune.plan_worktree_prune(
+        [
+            prune.decide_worktree(found, "main")
+            for found in prune.gather_worktrees(root, "main")
+        ],
+    )
+
+
+def _prune_worktrees(root: Path) -> prune.WorktreePrune:
+    return prune.remove_worktrees(root, _plan_worktree_prune(root))
+
+
 class TestPruneWorktrees:
     def test_a_merged_worktree_is_removed_and_the_others_kept(
         self,
@@ -169,7 +182,7 @@ class TestPruneWorktrees:
         locked = _agent(clone, "agent-locked")
         git(clone, "worktree", "lock", str(locked))
         git(clone, "worktree", "add", "-q", "-b", "elsewhere", str(clone.parent / "x"))
-        pruned = prune.prune_worktrees(clone, "main", dry_run=False)
+        pruned = _prune_worktrees(clone)
         assert [str(decision.worktree.path) for decision in pruned.removed] == [
             ".claude/worktrees/agent-merged",
         ]
@@ -186,12 +199,12 @@ class TestPruneWorktrees:
         assert not (clone / ".claude" / "worktrees" / "agent-merged").exists()
         assert (clone.parent / "x").is_dir()
 
-    def test_a_dry_run_says_what_it_would_remove_and_removes_nothing(
+    def test_the_plan_says_what_it_would_remove_and_removes_nothing(
         self,
         clone: Path,
     ) -> None:
         path = _agent(clone, "agent-merged")
-        pruned = prune.prune_worktrees(clone, "main", dry_run=True)
+        pruned = _plan_worktree_prune(clone)
         assert [str(decision.worktree.path) for decision in pruned.removed] == [
             ".claude/worktrees/agent-merged",
         ]
@@ -199,7 +212,7 @@ class TestPruneWorktrees:
 
     def test_the_worktree_it_runs_from_is_left_alone(self, clone: Path) -> None:
         path = _agent(clone, "agent-self")
-        pruned = prune.prune_worktrees(path, "main", dry_run=False)
+        pruned = _prune_worktrees(path)
         assert pruned.decisions == []
         assert path.is_dir()
 
