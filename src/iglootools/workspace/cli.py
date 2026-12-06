@@ -31,6 +31,7 @@ from iglootools.cliwiring import (
     OutputFormat,
     emit,
     ensure,
+    github_client,
     invocation,
     marked,
     progress,
@@ -57,7 +58,6 @@ from iglootools.github import (
     output as github_output,
     settings,
 )
-from iglootools.github.cli import github_client
 from iglootools.github.client import GitHub, GitHubError
 from iglootools.preflight import requirements
 from iglootools.projectsetup import cli as setup_cli

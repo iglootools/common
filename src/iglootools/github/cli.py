@@ -1,13 +1,11 @@
 """
-What the commands that work on GitHub share: the repository, the client, the settings.
+What `repo github-settings` and `workspace github-settings` share.
 
-The repository a command works on and an authenticated client, and what
-`repo github-settings` and `workspace github-settings` share: printing the settings
-each repository was found with, and applying the fixes.
+Printing the settings each repository was found with, and applying the fixes. The
+repository a command works on and an authenticated client are cliwiring's.
 """
 
 import json
-import os
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -18,26 +16,13 @@ from iglootools.cliwiring import (
     Mark,
     OutputFormat,
     emit,
-    invocation,
     marked,
     say,
     warn,
 )
 from iglootools.github import settings
-from iglootools.github.client import (
-    GitHub,
-    GitHubError,
-    Repository,
-    origin_repository,
-    parse_slug,
-    resolve_token,
-)
+from iglootools.github.client import GitHub, GitHubError
 from iglootools.github.output import format_read_error
-
-REPO_OPTION = typer.Option(
-    "--repo",
-    help="owner/name of the repository; default: the origin remote.",
-)
 
 AUDIT_OPTION = typer.Option(
     "--audit",
@@ -46,39 +31,6 @@ AUDIT_OPTION = typer.Option(
         " implies --dry-run."
     ),
 )
-
-
-def _repository(ctx: typer.Context, slug: str | None) -> Repository:
-    if slug is not None:
-        match parse_slug(slug):
-            case None:
-                warn(f"--repo takes owner/name, not {slug!r}.")
-                raise typer.Exit(2)
-            case repository:
-                return repository
-    try:
-        return origin_repository(invocation(ctx).root)
-    except GitHubError as error:
-        warn(f"{error.detail}.")
-        raise typer.Exit(2) from None
-
-
-def github_session(ctx: typer.Context, slug: str | None) -> tuple[Repository, GitHub]:
-    """
-    Return the repository to work on and an authenticated client.
-
-    Exits 2, saying why, when either cannot be had.
-    """
-    return _repository(ctx, slug), github_client(ctx)
-
-
-def github_client(ctx: typer.Context) -> GitHub:
-    """Return a GitHub client with the user's token; exit 2 when there is none."""
-    try:
-        return GitHub(resolve_token(invocation(ctx).root, environ=os.environ))
-    except GitHubError as error:
-        warn(f"No GitHub token: {error.detail}.")
-        raise typer.Exit(2) from None
 
 
 SETTINGS_GUIDELINE = (

@@ -14,8 +14,14 @@ from typing import Annotated
 
 import typer
 
-from iglootools.cliwiring import display_path, ensure, invocation, say, warn
-from iglootools.github.cli import github_session
+from iglootools.cliwiring import (
+    display_path,
+    ensure,
+    github_session,
+    invocation,
+    say,
+    warn,
+)
 from iglootools.github.client import GitHub, GitHubError
 from iglootools.githubworkflows import (
     linkreport,
