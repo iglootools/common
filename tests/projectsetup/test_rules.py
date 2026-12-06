@@ -528,6 +528,15 @@ class TestEnvironment:
             == []
         )
 
+    def test_a_refactoring_script_needs_no_git_hook(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        run_git = (
+            'import subprocess\nsubprocess.run(["git", "mv", "a", "b"], check=True)\n'
+        )
+        assert _project(tmp_path, **{"tmp-refactoring/rename.py": run_git}) == []
+
     def test_a_copied_security_policy_is_reported(self, tmp_path: Path) -> None:
         assert _project(tmp_path, **{".github/SECURITY.md": "# Security\n"}) == [
             SetupRule.COMMUNITY_FILE,

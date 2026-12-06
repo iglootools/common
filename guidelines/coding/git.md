@@ -104,7 +104,10 @@ script, but its history does, because a pull request merges with a merge commit
   and its arguments, with no prompt and no network.
 - **The commits holding the script still pass `mise run preflight-quick`**
   ([workflow.md](workflow.md#check-each-commit-with-mise-run-preflight-quick)),
-  so the script passes the project's linters too.
+  so the script passes the project's linters too. ruff's `INP001` is off there
+  ([python-tooling.md](../project-setup/python-tooling.md#lint-and-format-with-ruff)),
+  and `iglootools repo lint-setup` leaves the script out when it asks for the
+  git-variables hook, since no test runs it.
 - **A script that could be useful again goes into `iglootools` instead**:
   when the same change applies to another project, or will recur in this one
   (a rename each upgrade of a dependency brings, a migration of a file

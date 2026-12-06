@@ -412,7 +412,10 @@ Configure ruff in `pyproject.toml` with `target-version` as
 lists: the rules a convention is against, or that fight the formatter. Copy
 common's `[tool.ruff.lint]` block, which also bans relative imports, sets
 `max-statements = 30`, combines `as` imports with the other names from their
-module (`combine-as-imports`), and selects the preview rule `PLW1514`.
+module (`combine-as-imports`), selects the preview rule `PLW1514`, and ignores
+`INP001` under `tmp-refactoring/`, where a
+[refactoring's script](../coding/git.md#commit-the-script-behind-a-scripted-change-then-remove-it)
+is a standalone file.
 
 **Why:** a rule that is on rejects the mistake when it is made
 ([general.md](../coding/general.md#enforce-with-a-tool-what-a-tool-can-check)),
