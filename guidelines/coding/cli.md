@@ -66,6 +66,10 @@ sentence lives in the CLI, where rewording it breaks nothing else.
   the plan writes it, and its text is content, not presentation.
 - **A one-command script has the same layers**: its entry point and output
   module are the CLI, and the function that runs the work is the handler.
+- **A project with a flat layout**, one module per command group rather than a
+  package with `cli/`, keeps each handler as a function of the group's core
+  module, with the same shape. The import contracts still keep presentation out
+  of it.
 - The Python form, with the names and the import contracts, is
   [python.md › Name a package after its domain slice](python.md#name-a-package-after-its-domain-slice-and-its-layers-by-fixed-names).
 
@@ -169,7 +173,10 @@ output. Errors, warnings, progress and diagnostics go to standard error.
 error still reaches the terminal.
 
 - **Draw progress only on a terminal**, and on standard error, so a piped
-  listing starts with the listing itself.
+  listing starts with the listing itself. A bar or a spinner redraws itself, so
+  it needs a terminal. A plain line that says what was done, such as one per
+  page written, is a log of the run: it goes to standard error whether or not
+  that is a terminal.
 
 ### Mark each result with the symbol of its outcome
 
@@ -264,6 +271,10 @@ every error reaches the user worded and coded the same way.
 - **One function renders the errors every command can meet**, such as invalid
   configuration, a held lock or a missing program, and picks their exit code. A
   command catches only the errors of its own operation.
+- **A failure of the outside world that the operation can meet is expected**,
+  such as an unreachable host, a refused connection or a missing file. The code
+  that meets it raises a typed error, which the CLI renders without a
+  traceback.
 - An error the command layer does not expect is a bug: leave it uncaught, so it
   halts the command with its traceback.
 - The Python helpers that exit are `_or_exit` and live in `cli/`
