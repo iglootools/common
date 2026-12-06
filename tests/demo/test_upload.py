@@ -62,7 +62,7 @@ def test_no_successful_run_is_an_error() -> None:
 def test_a_failing_gh_command_carries_its_stderr() -> None:
     with pytest.raises(upload.DemoError) as raised:
         upload.view_run("42", run=FakeGh({"gh run view": lambda _: (1, "not found")}))
-    assert (raised.value.kind, raised.value.detail) == (
+    assert (raised.value.kind, raised.value.stderr) == (
         upload.DemoErrorKind.COMMAND_FAILED,
         "not found",
     )
@@ -136,7 +136,7 @@ def test_upload_failure_keeps_asciinemas_message(tmp_path: Path) -> None:
     gh = FakeGh({"asciinema upload": lambda _: (1, "connection timed out")})
     with pytest.raises(upload.DemoError) as raised:
         upload.upload(tmp_path / "demo.cast", run=gh)
-    assert (raised.value.kind, raised.value.detail) == (
+    assert (raised.value.kind, raised.value.stderr) == (
         upload.DemoErrorKind.UPLOAD_FAILED,
         "connection timed out",
     )

@@ -122,13 +122,57 @@ def needed_by(requirement: Requirement) -> list[str]:
     return [name for name, group in SUBSYSTEMS.items() if requirement in group]
 
 
+class Status(StrEnum):
+    """What checking a requirement found: how it is met, or why it is missing."""
+
+    FOUND = "found"
+    NOT_ON_PATH = "not-on-path"
+    MISE_NOT_ON_PATH = "mise-not-on-path"
+    COMMAND_FAILED = "command-failed"
+    TOOLS_INSTALLED = "tools-installed"
+    TOOLS_MISSING = "tools-missing"
+    DEPENDENCIES_UP_TO_DATE = "dependencies-up-to-date"
+    DEPENDENCIES_STALE = "dependencies-stale"
+    TOKEN_FROM_VARIABLE = "token-from-variable"  # noqa: S105 - a status, not a secret
+    TOKEN_FROM_GH = "token-from-gh"  # noqa: S105 - a status, not a secret
+    NO_TOKEN_NOR_GH = "no-token-nor-gh"  # noqa: S105 - a status, not a secret
+    GH_NOT_LOGGED_IN = "gh-not-logged-in"
+
+
+MET = frozenset(
+    {
+        Status.FOUND,
+        Status.TOOLS_INSTALLED,
+        Status.DEPENDENCIES_UP_TO_DATE,
+        Status.TOKEN_FROM_VARIABLE,
+        Status.TOKEN_FROM_GH,
+    },
+)
+"""The statuses of a requirement that is met."""
+
+
 @dataclass(frozen=True)
 class Result:
-    """Whether a requirement is met, and where it was found or why it was not."""
+    """
+    Whether a requirement is met: its status, with the fields that status uses.
+
+    *path* is where a program was found (FOUND); *items* the tools missing
+    (TOOLS_MISSING) or the dependencies stale (DEPENDENCIES_STALE); *output* the last
+    line a failed command printed (COMMAND_FAILED); *variable* the environment variable
+    the token came from (TOKEN_FROM_VARIABLE).
+    """
 
     requirement: Requirement
-    ok: bool
-    detail: str
+    status: Status
+    path: str = ""
+    items: tuple[str, ...] = ()
+    output: str = ""
+    variable: str = ""
+
+    @property
+    def ok(self) -> bool:
+        """Tell whether the requirement is met."""
+        return self.status in MET
 
 
 def capture(
@@ -169,10 +213,10 @@ def _check(
     match requirement.kind:
         case Kind.PROGRAM:
             found = which(requirement.name)
-            return Result(
-                requirement,
-                ok=found is not None,
-                detail=found or "not on PATH",
+            return (
+                Result(requirement, Status.NOT_ON_PATH)
+                if found is None
+                else Result(requirement, Status.FOUND, path=found)
             )
         case Kind.GITHUB_TOKEN:
             return _token(requirement, root, environ, which, run)
@@ -190,10 +234,10 @@ def _mise_tools(
 ) -> Result:
     """Whether every tool the config files at *root* pin is installed."""
     if which("mise") is None:
-        return Result(requirement, ok=False, detail="mise is not on PATH")
+        return Result(requirement, Status.MISE_NOT_ON_PATH)
     result = run(["mise", "ls", "--current", "--json"], root)
     if result.returncode != 0:
-        return Result(requirement, ok=False, detail=_last_line(result))
+        return Result(requirement, Status.COMMAND_FAILED, output=_last_line(result))
     listed = cast(
         "dict[str, list[dict[str, object]]]",
         json.loads(result.stdout or "{}"),
@@ -204,10 +248,10 @@ def _mise_tools(
         for version in versions
         if not version.get("installed")
     )
-    return Result(
-        requirement,
-        ok=not missing,
-        detail=f"missing {', '.join(missing)}" if missing else "all installed",
+    return (
+        Result(requirement, Status.TOOLS_MISSING, items=tuple(missing))
+        if missing
+        else Result(requirement, Status.TOOLS_INSTALLED)
     )
 
 
@@ -219,19 +263,19 @@ def _dependencies(
 ) -> Result:
     """Whether `mise deps install` would install nothing at *root*."""
     if which("mise") is None:
-        return Result(requirement, ok=False, detail="mise is not on PATH")
+        return Result(requirement, Status.MISE_NOT_ON_PATH)
     result = run(["mise", "deps", "install", "--dry-run"], root)
     if result.returncode != 0:
-        return Result(requirement, ok=False, detail=_last_line(result))
+        return Result(requirement, Status.COMMAND_FAILED, output=_last_line(result))
     stale = [
         line.split("Would install:", 1)[1].strip()
         for line in (result.stdout + result.stderr).splitlines()
         if "Would install:" in line
     ]
-    return Result(
-        requirement,
-        ok=not stale,
-        detail=f"stale: {'; '.join(stale)}" if stale else "up to date",
+    return (
+        Result(requirement, Status.DEPENDENCIES_STALE, items=tuple(stale))
+        if stale
+        else Result(requirement, Status.DEPENDENCIES_UP_TO_DATE)
     )
 
 
@@ -249,14 +293,14 @@ def _token(
 ) -> Result:
     for variable in TOKEN_VARIABLES:
         if environ.get(variable):
-            return Result(requirement, ok=True, detail=f"from {variable}")
+            return Result(
+                requirement,
+                Status.TOKEN_FROM_VARIABLE,
+                variable=variable,
+            )
     if which("gh") is None:
-        return Result(
-            requirement,
-            ok=False,
-            detail="no GH_TOKEN or GITHUB_TOKEN, and no gh",
-        )
+        return Result(requirement, Status.NO_TOKEN_NOR_GH)
     result = run(["gh", "auth", "token"], root)
     if result.returncode != 0 or not result.stdout.strip():
-        return Result(requirement, ok=False, detail="gh is not logged in")
-    return Result(requirement, ok=True, detail="from gh")
+        return Result(requirement, Status.GH_NOT_LOGGED_IN)
+    return Result(requirement, Status.TOKEN_FROM_GH)

@@ -121,7 +121,7 @@ class OrganizationCheck:
     An organization-wide fact, checked.
 
     When it fails, *wrong* names what is off: the repositories the app is installed on
-    (`selected`), or `missing`. *error* is GitHub's answer instead when it would not
+    (`selected`), or `missing`. *error* is GitHub's refusal instead when it would not
     say, which needs an organization owner's token. Whether the lock secrets reach a
     repository is checked with the repository, as `renovate-lock-secrets`.
     """
@@ -129,7 +129,7 @@ class OrganizationCheck:
     kind: OrganizationCheckKind
     passed: bool
     wrong: tuple[str, ...] = ()
-    error: str = ""
+    error: GitHubError | None = None
 
 
 def read_facts(github: GitHub, repository: Repository) -> RepositoryFacts:
@@ -536,10 +536,7 @@ def check_organization(github: GitHub, organization: str) -> list[OrganizationCh
     try:
         installations = github.get(f"/orgs/{organization}/installations")
     except GitHubError as error:
-        return [
-            OrganizationCheck(kind, passed=False, error=error.detail)
-            for kind, _ in kinds
-        ]
+        return [OrganizationCheck(kind, passed=False, error=error) for kind, _ in kinds]
     selection_by_app = {
         found["app_slug"]: found["repository_selection"]
         for found in installations["installations"]
@@ -559,18 +556,21 @@ def _installed(
             return OrganizationCheck(kind, passed=False, wrong=(selection,))
 
 
+type ReadError = GitHubError | ProjectError | tomllib.TOMLDecodeError
+"""What stops a repository's settings from being read: GitHub, or its pyproject.toml."""
+
+
 @dataclass(frozen=True)
 class RepositorySettings:
     """
-    One repository's shared settings, compared: *checks*, or *problem* if unreadable.
+    One repository's shared settings, compared: *checks*, or *error* if unreadable.
 
-    *problem* is the detail of the error that stopped the reading, as GitHub or the
-    pyproject.toml reader gave it.
+    *error* is the error that stopped the reading, kept as raised.
     """
 
     repository: Repository
     checks: tuple[SettingCheck, ...] = ()
-    problem: str = ""
+    error: ReadError | None = None
 
     @property
     def fixes(self) -> tuple[SettingCheck, ...]:
@@ -580,7 +580,7 @@ class RepositorySettings:
     @property
     def in_place(self) -> bool:
         """Tell whether it was read and every setting it can have is as shared."""
-        return not self.problem and all(
+        return self.error is None and all(
             check.state is not SettingState.DRIFT for check in self.checks
         )
 
@@ -590,7 +590,7 @@ def review(github: GitHub, repository: Repository) -> RepositorySettings:
     Read *repository*'s facts and compare its shared settings with them.
 
     Never raises for what stops the reading: a call GitHub refuses, or a pyproject.toml
-    that cannot be read, is returned as the result's problem.
+    that cannot be read, is returned as the result's error.
     """
     try:
         facts = read_facts(github, repository)
@@ -598,7 +598,5 @@ def review(github: GitHub, repository: Repository) -> RepositorySettings:
             repository,
             tuple(check_settings(github, repository, facts)),
         )
-    except GitHubError as error:
-        return RepositorySettings(repository, problem=error.detail)
-    except (ProjectError, tomllib.TOMLDecodeError) as error:
-        return RepositorySettings(repository, problem=str(error))
+    except (GitHubError, ProjectError, tomllib.TOMLDecodeError) as error:
+        return RepositorySettings(repository, error=error)

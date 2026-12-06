@@ -32,6 +32,7 @@ from iglootools.github.client import (
     parse_slug,
     resolve_token,
 )
+from iglootools.github.output import format_read_error
 
 REPO_OPTION = typer.Option(
     "--repo",
@@ -155,8 +156,9 @@ def print_settings(
     """Print each repository's settings, then the organization's checks."""
     for found in reviewed:
         name = found.repository.name
-        if found.problem:
-            say(marked(Mark.FAILED, f"{name}: not read, {found.problem}"))
+        if found.error is not None:
+            reason = format_read_error(found.error)
+            say(marked(Mark.FAILED, f"{name}: not read, {reason}"))
             continue
         mark = Mark.OK if found.in_place else Mark.FAILED
         say(marked(mark, name))
@@ -175,8 +177,9 @@ def print_settings(
         match check:
             case settings.OrganizationCheck(passed=True):
                 say(marked(Mark.OK, f"{label} on every repository", indent=1))
-            case settings.OrganizationCheck(error=error) if error:
-                say(marked(Mark.FAILED, f"{label}: not read, {error}", indent=1))
+            case settings.OrganizationCheck(error=GitHubError() as error):
+                reason = format_read_error(error)
+                say(marked(Mark.FAILED, f"{label}: not read, {reason}", indent=1))
             case _:
                 where = ", ".join(check.wrong)
                 say(
@@ -203,7 +206,9 @@ def settings_json(
             "repositories": [
                 {
                     "repository": found.repository.name,
-                    "problem": found.problem,
+                    "problem": (
+                        "" if found.error is None else format_read_error(found.error)
+                    ),
                     "in_place": found.in_place,
                     "apply_failure": failures.get(found.repository.name, ""),
                     "settings": [
@@ -231,7 +236,9 @@ def settings_json(
                     "check": str(check.kind),
                     "passed": check.passed,
                     "wrong": list(check.wrong),
-                    "error": check.error,
+                    "error": (
+                        "" if check.error is None else format_read_error(check.error)
+                    ),
                 }
                 for check in organization
             ],
@@ -312,7 +319,7 @@ def finish_settings(
         print_settings(reviewed, organization, dry_run=dry_run)
         if audit:
             print_audit(reviewed)
-    unread = [found for found in reviewed if found.problem]
+    unread = [found for found in reviewed if found.error is not None]
     if unread and not dry_run:
         warn("Changing nothing: every repository must be read first.")
     failures = apply_settings(github, reviewed) if not dry_run and not unread else {}

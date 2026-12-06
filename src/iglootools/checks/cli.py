@@ -26,6 +26,7 @@ from iglootools.cliwiring import (
     warn,
 )
 from iglootools.preflight import requirements
+from iglootools.preflight.output import format_status
 
 NAMES_ARGUMENT = typer.Argument(
     help="Checks to run, by name or group (`fmt` runs fmt-ruff and fmt-dprint);"
@@ -113,7 +114,7 @@ def _ready(root: Path, checks: Sequence[Check]) -> bool:
     for result in results:
         if not result.ok:
             warn(
-                f"Missing {result.requirement.name} ({result.detail}): it"
+                f"Missing {result.requirement.name} ({format_status(result)}): it"
                 f" {result.requirement.purpose}. Fix: {result.requirement.fix}.",
             )
     return all(result.ok for result in results)

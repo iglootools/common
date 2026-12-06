@@ -41,19 +41,27 @@ class DemoErrorKind(StrEnum):
 
 
 class DemoError(RuntimeError):
-    """A step of publishing the demo failed: its kind, the command, and any detail."""
+    """
+    A step of publishing the demo failed: its kind, the command, and what it printed.
+
+    *stderr* is the failed command's standard error (COMMAND_FAILED, UPLOAD_FAILED);
+    *run_id* the workflow run whose artifact held no cast (NO_CAST_IN_ARTIFACT).
+    """
 
     def __init__(
         self,
         kind: DemoErrorKind,
         command: Sequence[str] = (),
-        detail: str = "",
+        stderr: str = "",
+        *,
+        run_id: str = "",
     ) -> None:
-        """Build the error from its kind, the command that failed and its output."""
-        super().__init__(f"{kind}: {' '.join(command)} {detail}".rstrip())
+        """Build the error from its kind and the fields that kind uses."""
+        super().__init__(f"{kind}: {' '.join(command)} {stderr} {run_id}".rstrip())
         self.kind = kind
         self.command = tuple(command)
-        self.detail = detail
+        self.stderr = stderr
+        self.run_id = run_id
 
 
 @dataclass(frozen=True)
@@ -167,7 +175,7 @@ def download_cast(
     )  # fmt: skip
     casts = sorted(destination.rglob(settings.cast))
     if not casts:
-        raise DemoError(DemoErrorKind.NO_CAST_IN_ARTIFACT, detail=workflow_run.run_id)
+        raise DemoError(DemoErrorKind.NO_CAST_IN_ARTIFACT, run_id=workflow_run.run_id)
     return casts[0]
 
 

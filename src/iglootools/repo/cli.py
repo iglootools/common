@@ -763,8 +763,8 @@ def tidy_checkout(root: Path, branch: str, base: str) -> None:
             pass
     if cleanup.deleted:
         say(f"Deleted the local {branch}.")
-    if cleanup.problem:
-        warn(f"Local cleanup stopped: {cleanup.problem}")
+    if cleanup.stderr:
+        warn(f"Local cleanup stopped: {cleanup.stderr}")
     if cleanup.left is local.LeaveAction.DETACHED:
         said = worktree.fast_forward_where_safe(root, base)
         say(f"In {cleanup.base_checkout}: {said}.")

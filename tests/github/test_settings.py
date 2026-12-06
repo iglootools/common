@@ -9,7 +9,13 @@ import pytest
 
 from iglootools.cliwiring import OutputFormat
 from iglootools.github import cli as github_cli, settings
-from iglootools.github.client import GitHub, Json, Repository
+from iglootools.github.client import (
+    GitHub,
+    GitHubError,
+    GitHubErrorKind,
+    Json,
+    Repository,
+)
 from iglootools.github.settings import (
     OrganizationCheckKind,
     Request,
@@ -282,7 +288,8 @@ class TestReview:
     def test_a_refused_read_is_the_repository_problem(self) -> None:
         answers = {**_answers(), "/orgs/iglootools": 403}
         found = settings.review(GitHub("t", FakeGitHub(answers)), REPO)
-        assert found.problem.startswith("GET /orgs/iglootools: 403")
+        assert isinstance(found.error, GitHubError)
+        assert found.error.status == 403
         assert not found.in_place
 
 
@@ -327,7 +334,7 @@ class TestApply:
         found = settings.review(github, REPO)
         unread = settings.RepositorySettings(
             Repository("iglootools", "x"),
-            problem="403",
+            error=GitHubError(GitHubErrorKind.REQUEST_FAILED, "403", 403),
         )
         assert not github_cli.finish_settings(
             [found, unread],
@@ -444,7 +451,7 @@ class TestCheckOrganization:
     def test_a_refused_read_fails_both_with_why(self) -> None:
         checks = self._checks(403)
         assert [check.passed for check in checks] == [False, False]
-        assert all(check.error.endswith("403 Not Found") for check in checks)
+        assert [check.error and check.error.status for check in checks] == [403, 403]
 
 
 class TestParseGitHubSettings:
