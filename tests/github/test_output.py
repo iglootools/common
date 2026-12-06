@@ -5,6 +5,7 @@ import pytest
 from iglootools.github import prune
 from iglootools.github.client import GitHubError, GitHubErrorKind, Repository
 from iglootools.github.events import Opened
+from iglootools.github.local import GitStepError, GitStepFailureKind
 from iglootools.github.merge import (
     Action,
     Outcome,
@@ -18,6 +19,7 @@ from iglootools.github.merge import (
 from iglootools.github.output import (
     format_event,
     format_fast_forward,
+    format_git_step_error,
     format_merge_outcome,
     format_merge_preview,
     format_pruned_done,
@@ -33,6 +35,26 @@ from iglootools.project import ProjectError, ProjectErrorKind
 def test_a_github_refusal_reads_as_githubs_message() -> None:
     error = GitHubError(GitHubErrorKind.REQUEST_FAILED, "GET /x: 403 Forbidden", 403)
     assert format_read_error(error) == "GET /x: 403 Forbidden"
+
+
+def test_a_failed_git_command_reads_as_the_command_and_what_git_said() -> None:
+    error = GitStepError(
+        GitStepFailureKind.COMMAND_FAILED,
+        ["git", "push"],
+        "rejected",
+    )
+    assert format_git_step_error(error) == "git push: rejected"
+
+
+def test_a_switched_checkout_names_both_branches() -> None:
+    error = GitStepError(
+        GitStepFailureKind.SWITCHED_BRANCH,
+        branch="chore/x",
+        current="",
+    )
+    worded = format_git_step_error(error)
+    assert "chore/x" in worded
+    assert "a detached HEAD" in worded
 
 
 def test_a_wrong_setting_names_it() -> None:

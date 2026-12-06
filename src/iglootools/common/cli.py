@@ -145,8 +145,14 @@ def release(
             sleep=time.sleep,
             now=time.monotonic,
         )
-    except (GitHubError, GitStepError, releasing.TagMismatchError, ValueError) as error:
-        warn(f"{repository.slug}: {getattr(error, 'detail', error)}")
+    except (
+        GitHubError,
+        GitStepError,
+        releasing.VersionFieldError,
+        releasing.WrongRepositoryError,
+        releasing.TagMismatchError,
+    ) as error:
+        warn(f"{repository.slug}: {output.format_release_failure(error)}")
         raise typer.Exit(1) from None
     where = f"#{outcome.pull_number}" if outcome.pull_number else ""
     if not outcome.released:

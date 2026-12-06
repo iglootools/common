@@ -166,21 +166,19 @@ class GitStepError(RuntimeError):
         current: str = "",
     ) -> None:
         """Build the error from its kind and the fields that kind uses."""
-        match kind:
-            case GitStepFailureKind.COMMAND_FAILED:
-                message = f"{' '.join(command)}: {output}"
-            case GitStepFailureKind.SWITCHED_BRANCH:
-                message = (
-                    f"the checkout left {branch} for {current or 'a detached HEAD'}"
-                    " before the commit, so nothing was committed or pushed; the"
-                    f" changes meant for {branch} are uncommitted there"
-                )
-        super().__init__(message)
+        super().__init__(kind)
         self.kind = kind
         self.command = tuple(command)
         self.output = output
         self.branch = branch
         self.current = current
+
+    def __str__(self) -> str:
+        """Return a plain fallback for logs and tracebacks; the CLI words the error."""
+        return (
+            f"{self.kind}: command={list(self.command)!r} output={self.output!r}"
+            f" branch={self.branch!r} current={self.current!r}"
+        )
 
 
 def git(root: Path, *args: str, run: Run = capture) -> str:

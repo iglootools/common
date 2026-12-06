@@ -38,6 +38,9 @@ from iglootools.common.release import (
     ReleaseEvent,
     Stage,
     Tagged,
+    TagMismatchError,
+    VersionFieldError,
+    WrongRepositoryError,
 )
 from iglootools.github.client import GitHubError
 from iglootools.github.events import Branched, Opened, Pushed
@@ -46,6 +49,7 @@ from iglootools.github.merge import Waiting
 from iglootools.github.output import (
     format_event,
     format_fast_forward,
+    format_git_step_error,
     format_merge_outcome,
 )
 from iglootools.workspace.output import format_clone_failure
@@ -136,8 +140,29 @@ def format_adopt_failure(
         case GitHubError() | PluginError():
             detail = error.detail
         case GitStepError():
-            detail = str(error)
+            detail = format_git_step_error(error)
     return " ".join([detail, *getattr(error, "__notes__", [])])
+
+
+def format_release_failure(
+    error: GitHubError
+    | GitStepError
+    | VersionFieldError
+    | WrongRepositoryError
+    | TagMismatchError,
+) -> str:
+    """Return what stopped a release."""
+    match error:
+        case GitHubError():
+            return error.detail
+        case GitStepError():
+            return format_git_step_error(error)
+        case VersionFieldError():
+            return "plugin.json has no version field"
+        case WrongRepositoryError():
+            return f"releases are cut in {COMMON.slug}, not {error.repository.slug}"
+        case TagMismatchError():
+            return f"{error.plain_tag} and {error.plugin_tag} name different commits"
 
 
 def format_release_event(event: ReleaseEvent) -> str:
