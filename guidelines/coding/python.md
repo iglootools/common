@@ -30,6 +30,7 @@ Python project is [python-tooling.md](../project-setup/python-tooling.md)'s.
   - [Import at module level, and defer with `lazy import`](#import-at-module-level-and-defer-with-lazy-import)
 - [Console Output](#console-output)
   - [Print through Rich, escaping interpolated text exactly once](#print-through-rich-escaping-interpolated-text-exactly-once)
+  - [Expand `~` in the option's callback, then check and resolve the path](#expand--in-the-options-callback-then-check-and-resolve-the-path)
 - [Module Boundaries](#module-boundaries)
   - [Change the import-linter contracts deliberately, never to let an edge through](#change-the-import-linter-contracts-deliberately-never-to-let-an-edge-through)
 - [Tests](#tests)
@@ -295,6 +296,22 @@ it embeds is printed with markup on, not escaped again.
   the value stays unescaped, and only its styling is Rich's.
 - Indent at the call site with `textwrap.indent`, or a small helper built on it
   ([general.md](general.md#return-data-from-the-core-and-render-it-at-the-edge)).
+- Print through two consoles, created once and imported: one on standard
+  output for the result, and `Console(stderr=True)` for everything else, as
+  [cli.md › Write the result to standard output](cli.md#write-the-result-to-standard-output-and-everything-else-to-standard-error)
+  asks.
+
+### Expand `~` in the option's callback, then check and resolve the path
+
+A path option passes `exists` and `resolve` to a callback that expands `~`,
+then checks and resolves the expanded path, never to Typer. `file_okay` and
+`dir_okay` stay on the Typer declaration, which names the metavar and the shell
+completion from them.
+
+**Why:** Typer checks `exists` and applies `resolve_path` to the value as typed,
+before any callback sees it, so a `~` the shell left alone (after `=`, or
+quoted) becomes `<cwd>/~/…`, or a missing path, as
+[cli.md › Expand `~`](cli.md#expand--in-every-path-a-user-writes) warns.
 
 ## Module Boundaries
 

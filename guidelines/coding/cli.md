@@ -12,10 +12,16 @@ changing what a command prints or exits with.
 
 - [Commands](#commands)
   - [Make the CLI navigable from its own output](#make-the-cli-navigable-from-its-own-output)
+  - [Give the same operation the same verb in every command group](#give-the-same-operation-the-same-verb-in-every-command-group)
 - [Options](#options)
+  - [Declare an option several commands share once, with the same flags everywhere](#declare-an-option-several-commands-share-once-with-the-same-flags-everywhere)
   - [Expand `~` in every path a user writes](#expand--in-every-path-a-user-writes)
   - [Select the output format with `-o/--output`, and write a file with `-f/--file`](#select-the-output-format-with--o--output-and-write-a-file-with--f--file)
   - [Offer `--dry-run` on every command that changes data or runs long](#offer---dry-run-on-every-command-that-changes-data-or-runs-long)
+- [Output](#output)
+  - [Write the result to standard output, and everything else to standard error](#write-the-result-to-standard-output-and-everything-else-to-standard-error)
+  - [Mark each result with the symbol of its outcome](#mark-each-result-with-the-symbol-of-its-outcome)
+  - [Report progress from the core through callbacks, and draw it at the edge](#report-progress-from-the-core-through-callbacks-and-draw-it-at-the-edge)
 - [Checks and Batches](#checks-and-batches)
   - [Provide preflight checks and troubleshooting commands](#provide-preflight-checks-and-troubleshooting-commands)
   - [Check every item of a batch before changing any](#check-every-item-of-a-batch-before-changing-any)
@@ -35,7 +41,36 @@ paths relative to the working directory.
 
 **Why:** the user follows the output, and copies a suggested command as-is.
 
+- **Quote a suggested command in single quotes, with every flag it needs**, so
+  the user copies it as printed:
+  `Run 'photree gallery fix --id' to generate missing album IDs.`
+
+### Give the same operation the same verb in every command group
+
+Group commands by the kind of thing they act on, and name an operation the
+groups share with the same verb in each: `check`, `fix`, `show`, `list`, `init`.
+
+**Why:** a user who knows an operation for one kind of thing knows it for the
+others, and a new group reuses the verbs before inventing its own.
+
+- photree checks an album, a batch of albums and a gallery with `album check`,
+  `albums check` and `gallery check`; iglootools lints a repository and a
+  workspace with `repo lint` and `workspace lint`.
+
 ## Options
+
+### Declare an option several commands share once, with the same flags everywhere
+
+An option two commands share has one declaration, its long name, short form and
+help, which both use. A long name always takes the same short form, in every
+command.
+
+**Why:** copies of an option drift apart, and a user's habits and scripts carry
+from one command to the next only when the flag means the same thing in each.
+
+- The Python form is the `<NAME>_OPTION` constant
+  [python.md](python.md#start-a-functions-name-with-the-verb-that-says-what-the-caller-gets)
+  names.
 
 ### Expand `~` in every path a user writes
 
@@ -44,6 +79,9 @@ did not already expand.
 
 **Why:** users write `~` in configuration files as they do on the command line,
 and only the shell expands it there.
+
+- The Python form is
+  [python.md › Expand `~` in the option's callback, then check and resolve the path](python.md#expand--in-the-options-callback-then-check-and-resolve-the-path).
 
 ### Select the output format with `-o/--output`, and write a file with `-f/--file`
 
@@ -54,6 +92,11 @@ the output to that file instead of stdout.
 **Why:** a script then asks every iglootools tool for JSON, or for a file, with
 the same flags, and `-o` never means a format in one tool and a file in
 another.
+
+- **A format meant for a program (`json`, `csv`) writes only the data** to
+  standard output. A message such as "No albums found" goes to standard error,
+  and CSV starts with its header row.
+- **An unknown format is a usage error**, never rendered as `human`.
 
 ### Offer `--dry-run` on every command that changes data or runs long
 
@@ -68,6 +111,52 @@ does it, and a dry run's output is never mistaken for a real run's. See
 - A table, block or summary carries the label once, at the start of its title:
   `[dry-run] Sync results:`.
 - JSON output carries `"dry_run": true`.
+- JSON whose result is a list wraps it in a dry run:
+  `{"dry_run": true, "results": [...]}`.
+- Another program's output, such as `rsync --dry-run`'s, is printed as that
+  program wrote it; the label goes on the tool's own title.
+- One helper builds the label, so it reads the same in every command.
+
+## Output
+
+### Write the result to standard output, and everything else to standard error
+
+The result a command was asked for (a report, a listing, JSON) goes to standard
+output. Errors, warnings, progress and diagnostics go to standard error.
+
+**Why:** output that is piped or redirected then holds the result alone, and an
+error still reaches the terminal.
+
+- **Draw progress only on a terminal**, and on standard error, so a piped
+  listing starts with the listing itself.
+
+### Mark each result with the symbol of its outcome
+
+Start the line for a result with the symbol of its outcome, in its colour, and
+give each symbol that meaning in every command:
+
+| Outcome | Symbol | Colour |
+|---|---|---|
+| success | `✓` | green |
+| success with warnings | `⚠` | orange |
+| failure | `✗` | red |
+| skipped | `–` | dim |
+
+**Why:** a user scans a long run for one symbol. The colour alone is lost when
+the output is not a terminal, or on a reader who cannot tell the colours apart.
+
+- iglootools' are `Mark` and `marked()` in `iglootools.cliwiring`.
+
+### Report progress from the core through callbacks, and draw it at the edge
+
+A long operation in the core reports its progress by calling the callbacks it is
+given (`on_start`, `on_end`), and the command layer passes the ones that draw
+it.
+
+**Why:** the core stays free of the terminal, as
+[general.md › Return data from the core](general.md#return-data-from-the-core-and-render-it-at-the-edge)
+asks, so the same operation serves several commands, and is tested without a
+CLI runner.
 
 ## Checks and Batches
 
@@ -142,3 +231,9 @@ or a check fails; 2 on a usage or configuration error.
 
 **Why:** a script can tell "fix the input" from "the work failed", and 2 is what
 the CLI framework already uses for a usage error, so the two agree.
+
+- **A usage error is about the command line alone**: the same invocation fails
+  whatever is on disk, such as two options that exclude each other, a command
+  given nothing to do, or an option value the tool validates itself.
+- **An error that depends on the data, a file or the system exits 1**, even
+  when it names an option.
