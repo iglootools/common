@@ -14,6 +14,9 @@ Every setting has a default that fits nbkp and photree, so a project only writes
     architecture = "docs/architecture.md"
     depgraph-exclude = ["nbkp.templates"]       # default: none
 
+    [tool.iglootools.github]
+    release-tag-prefixes = ["v"]                # what the release tag ruleset covers
+
     [tool.iglootools.demo]
     script = "demo/demo.sh"                     # what `demo record` runs
     recording = "demo/demo.cast"                # where it writes the cast
@@ -82,6 +85,14 @@ class DemoSettings:
 
 
 @dataclass(frozen=True)
+class GitHubSettings:
+    """`[tool.iglootools.github]`: where a repository's GitHub settings differ."""
+
+    release_tag_prefixes: tuple[str, ...]
+    """Its release tags' prefixes, `v` for `v1.2.0`; the tag ruleset covers each."""
+
+
+@dataclass(frozen=True)
 class Project:
     """The project a command works on, with every setting resolved."""
 
@@ -96,6 +107,7 @@ class Project:
     """[tool.uv-dynamic-versioning] fallback-version, when the project sets one."""
     docs: DocsSettings
     demo: DemoSettings
+    github: GitHubSettings
 
 
 def load_project(root: Path) -> Project:
@@ -127,7 +139,31 @@ def load_project(root: Path) -> Project:
         fallback_version=tool.get("uv-dynamic-versioning", {}).get("fallback-version"),
         docs=_docs_settings(settings.get("docs", {}), root, package, name, path),
         demo=_demo_settings(settings.get("demo", {}), root, path),
+        github=_github_settings(settings.get("github", {}), path),
     )
+
+
+def parse_github_settings(text: str, path: Path) -> GitHubSettings:
+    """
+    Read `[tool.iglootools.github]` from the text of a pyproject.toml, read from *path*.
+
+    Defaults for every key when the table, or the file's whole `[tool]`, is missing.
+    Raises ProjectError(INVALID_SETTING) for a key of the wrong shape, and
+    tomllib.TOMLDecodeError for text that is not TOML.
+    """
+    tool: dict[str, Any] = tomllib.loads(text).get("tool", {})
+    return _github_settings(tool.get("iglootools", {}).get("github", {}), path)
+
+
+def _github_settings(table: dict[str, Any], path: Path) -> GitHubSettings:
+    prefixes = _strings(table, "release-tag-prefixes", path) or ("v",)
+    if not all(prefixes):
+        raise ProjectError(
+            ProjectErrorKind.INVALID_SETTING,
+            path,
+            "release-tag-prefixes",
+        )
+    return GitHubSettings(release_tag_prefixes=prefixes)
 
 
 def _project_name(project_table: dict[str, Any], path: Path) -> str:

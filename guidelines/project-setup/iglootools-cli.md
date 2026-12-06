@@ -13,6 +13,7 @@ and how to find one, is [iglootools-usage.md](../iglootools-usage.md).
 - [Check that every pin on common agrees](#check-that-every-pin-on-common-agrees)
 - [Call it from one-line mise tasks](#call-it-from-one-line-mise-tasks)
 - [Configure it in `[tool.iglootools]`, only where the defaults do not fit](#configure-it-in-tooliglootools-only-where-the-defaults-do-not-fit)
+- [Teach iglootools a project's difference instead of working around it](#teach-iglootools-a-projects-difference-instead-of-working-around-it)
 - [Try a change from a local checkout before releasing it](#try-a-change-from-a-local-checkout-before-releasing-it)
 <!-- tocstop -->
 
@@ -102,6 +103,9 @@ cli-reference = "docs/cli-reference.md"
 architecture = "docs/architecture.md"
 depgraph-exclude = ["nbkp.templates"]  # default: none
 
+[tool.iglootools.github]
+release-tag-prefixes = ["v"]           # what the release tag ruleset covers
+
 [tool.iglootools.demo]
 script = "demo/demo.sh"
 recording = "demo/demo.cast"
@@ -117,6 +121,32 @@ and a setting that restates a default hides the ones that matter.
 
 - A setting of the wrong type fails the command and names the key, rather than
   falling back to the default.
+
+## Teach iglootools a project's difference instead of working around it
+
+When a project needs something a shared command does differently, change the
+command in common so it handles the difference, rather than setting it by hand
+in the project or copying the command's steps into it. In order of preference:
+
+1. **Read the difference from the project**, where a fact already says it:
+   whether the repository is private, the jobs a workflow has, whether a file
+   exists. `repo github-settings` requires a `build` check only where
+   `preflight.yml` has a `build` job.
+2. **Otherwise add a setting under `[tool.iglootools]`**, its default the
+   shared behaviour, so every other project writes nothing:
+   `release-tag-prefixes`, which only common changes, to add `iglootools--v`.
+
+**Why:** the shared behaviour keeps one definition, which says where each
+project departs from it. A difference set by hand is undone by the command's
+next run, or makes the project skip the command altogether, and a copy of the
+steps drifts from the command without anything failing.
+
+- **Wait for the first project that differs.** A setting written for a
+  difference no project has yet guesses at its shape, and is one more key every
+  reader has to rule out.
+- **Fix the command in common**, then release and adopt it, as
+  [workflow.md › Add to common before removing the projects' copies](../coding/workflow.md#add-to-common-before-removing-the-projects-copies)
+  orders the steps.
 
 ## Try a change from a local checkout before releasing it
 

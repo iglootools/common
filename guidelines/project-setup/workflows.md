@@ -243,7 +243,10 @@ Every job carries a `permissions` block listing only what it uses. Comment each
 
 **Why:** a job without one inherits the repository's default token permissions,
 read-write in older repositories and read-only in new organizations, so the same
-workflow fails in one repository or quietly holds write access in the next.
+workflow fails in one repository or quietly holds write access in the next. The
+default is
+[kept read-only](repository.md#keep-the-default-workflow-token-read-only-and-unable-to-approve)
+too, as a floor, not in place of the block.
 
 ```yaml
 jobs:

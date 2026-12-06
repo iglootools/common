@@ -3,8 +3,8 @@ The `iglootools repo` commands: work on the repository checked out at --root.
 
 Each is the one-repository form of a workspace command, on the same core and options:
 `repo adopt-common` of `workspace adopt-common`, `repo sync` of `workspace sync`, and
-likewise status, renovate and run. The workspace commands run them on every repository
-of the organization at once.
+likewise status, renovate, run and github-settings. The workspace commands run them
+on every repository of the organization at once.
 """
 
 import dataclasses
@@ -36,6 +36,7 @@ from iglootools.common import (
     pins,
     plugin,
 )
+from iglootools.github import cli as github_cli, settings
 from iglootools.github.cli import REPO_OPTION, github_session
 from iglootools.github.client import GitHub, GitHubError
 from iglootools.github.local import GitStepError
@@ -319,4 +320,44 @@ def renovate_cmd(
         else True
     )
     if problem or any(p.problem for p in pulls) or not merged:
+        raise typer.Exit(1)
+
+
+@app.command("github-settings")
+def github_settings_cmd(
+    ctx: typer.Context,
+    repo: Annotated[str | None, REPO_OPTION] = None,
+    *,
+    dry_run: Annotated[bool, workspace_cli.DRY_RUN_OPTION] = False,
+    audit: Annotated[bool, github_cli.AUDIT_OPTION] = False,
+    output: OUTPUT_OPTION = OutputFormat.HUMAN,
+    file: FILE_OPTION = None,
+) -> None:
+    """
+    Apply the GitHub settings every iglootools repository shares, to this one.
+
+    The default branch and release tag rulesets, Dependabot alerts and security
+    updates, private vulnerability reporting and a read-only workflow token, set where
+    they differ; and checks, without changing them, the Renovate lock secrets and the
+    organization's Renovate apps. What differs between repositories is read from the
+    default branch: the jobs preflight.yml requires, and the release tag prefixes in
+    pyproject.toml's [tool.iglootools.github]. Needs admin on the repository. With
+    --dry-run, changes nothing and fails if anything differs, which makes it the check
+    that the settings are in place. --audit also prints the gh commands that would
+    apply the fixes, for applying them yourself.
+    """
+    ensure(ctx, requirements.GITHUB)
+    repository, github = github_session(ctx, repo)
+    with spinning(f"Reading the GitHub settings of {repository.name}"):
+        reviewed = [settings.review(github, repository)]
+        organization = settings.check_organization(github, repository.owner)
+    if not github_cli.finish_settings(
+        reviewed,
+        organization,
+        dry_run=dry_run,
+        audit=audit,
+        output=output,
+        file=file,
+        github=github,
+    ):
         raise typer.Exit(1)

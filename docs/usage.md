@@ -172,6 +172,7 @@ What each command does:
 | `run <task>` | ✓ | ✓ | Runs one mise task, such as `preflight`, in each project's own environment. |
 | `renovate` | ✓ | ✓ | Lists the open Renovate and Dependabot pull requests and what merge-when-green would do with each; `--merge` merges the ones it would not refuse. |
 | `adopt-common` | ✓ | ✓ | Moves each project's pins on iglootools/common to a release, through a pull request merged once green. |
+| `github-settings` | ✓ | ✓ | Sets the GitHub settings every repository shares (rulesets, Dependabot, private vulnerability reporting, a read-only workflow token) where they differ, and checks the Renovate apps and secrets; `-n` only reports, failing if anything differs, and `--audit` also prints the `gh api` commands that would set them, to read or run yourself. Needs admin. |
 | `init` | ✓ | | Sets a directory up as the workspace. |
 | `clone` | ✓ | | Clones the repositories the workspace lacks and fetches the rest; `sync` does this too. |
 | `lint-common-pins` | | ✓ | Fails when the project's pins on iglootools/common disagree. |

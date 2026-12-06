@@ -153,33 +153,18 @@ run = "renovate-config-validator --strict"
 
 ## Turn on the dependency graph, alerts and security updates
 
-Enable the chain with two calls, when the repository is created, and verify
-both:
-
-```bash
-gh api --method PUT "repos/<owner>/<repo>/vulnerability-alerts"      # graph + alerts
-gh api --method PUT "repos/<owner>/<repo>/automated-security-fixes"  # security updates
-
-gh api -i "repos/<owner>/<repo>/vulnerability-alerts" | head -1   # 204 = on, 404 = off
-gh api "repos/<owner>/<repo>/automated-security-fixes"            # read .enabled
-```
+Turn on Dependabot alerts and security updates in every repository, which
+`iglootools repo github-settings` does, and checks with `-n`
+([repository.md](repository.md#apply-the-shared-github-settings-with-iglootools)).
 
 **Why:** these are repository settings, not files, so a repository can carry a
 good `dependabot.yml` with none of it running, and nothing says so. Each link of
 the chain (graph, then alerts, then security updates) is a prerequisite for the
 next.
 
-- Both PUTs answer `204 No Content` and are idempotent.
-- `automated-security-fixes` returns `200` whether the feature is on or off:
-  read `enabled` in the body, not the status code.
-  `gh api repos/<owner>/<repo> --jq .security_and_analysis` gives the same
-  answer, plus the secret-scanning settings, and needs admin.
 - A public repository has the graph on and unremovable, while alerts and
-  security updates stay off until the calls. A private one starts with none of
-  the three.
-- Record the calls with the repository's other settings, as
-  [continuous-integration.md](../documentation/documents/continuous-integration.md#record-repository-settings-as-commands-in-one-place)
-  describes.
+  security updates stay off until turned on. In a private one, turning alerts
+  on turns the graph on too.
 - A uv project also has to
   [submit its own dependency graph](shared-workflows.md#submit-a-uv-projects-dependency-graph-through-the-shared-workflow).
   With that and

@@ -79,6 +79,11 @@ build-constraint-dependencies = [
   "trove-classifiers==2026.9.21.13",
 ]
 
+# The release tag ruleset `iglootools repo github-settings` applies: besides v<version>,
+# `claude plugin tag` tags each release iglootools--v<version>, which the plugin installs by.
+[tool.iglootools.github]
+release-tag-prefixes = ["v", "iglootools--v"]
+
 [tool.ruff]
 target-version = "py314"
 

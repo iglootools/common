@@ -22,6 +22,8 @@ from pathlib import Path
 from typing import Any
 
 API = "https://api.github.com"
+API_VERSION = "2022-11-28"
+"""The REST API version every request asks for."""
 
 type Json = Any
 """A decoded JSON value, as GitHub returns it."""
@@ -135,7 +137,7 @@ class GitHub:
         headers = {
             "Accept": "application/vnd.github+json",
             "Authorization": f"Bearer {self.token}",
-            "X-GitHub-Api-Version": "2022-11-28",
+            "X-GitHub-Api-Version": API_VERSION,
             "User-Agent": "iglootools",
         } | ({"Content-Type": "application/json"} if body is not None else {})
         data = json.dumps(body).encode() if body is not None else None

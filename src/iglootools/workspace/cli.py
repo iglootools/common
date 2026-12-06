@@ -49,7 +49,7 @@ from iglootools.common import (
     plugin,
 )
 from iglootools.common.plugin import PluginError
-from iglootools.github import merge
+from iglootools.github import cli as github_cli, merge, settings
 from iglootools.github.cli import github_client
 from iglootools.github.client import GitHub, GitHubError
 from iglootools.github.events import Event, Report
@@ -67,6 +67,7 @@ from iglootools.workspace import (
 from iglootools.workspace.location import SENTINEL, cache_dir
 from iglootools.workspace.repositories import (
     DEFAULT_MAX_AGE,
+    ORGANIZATION,
     ListingCacheError,
     OrganizationRepository,
     listing,
@@ -1412,3 +1413,51 @@ def _report_all(
     on_release = [(p.name, p.root) for p in selected if outcomes[p.name].on_release]
     plugins_ok = skip_plugin or common_cli.update_plugins(on_release, version)
     return plugins_ok and all(outcome.succeeded for outcome in outcomes.values())
+
+
+@app.command("github-settings")
+def github_settings_cmd(
+    ctx: typer.Context,
+    *,
+    cache_ttl: Annotated[str, CACHE_TTL_OPTION] = DEFAULT_MAX_AGE,
+    refresh: Annotated[bool, REFRESH_OPTION] = False,
+    dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
+    audit: Annotated[bool, github_cli.AUDIT_OPTION] = False,
+    output: OUTPUT_OPTION = OutputFormat.HUMAN,
+    file: FILE_OPTION = None,
+) -> None:
+    """
+    Apply the GitHub settings every iglootools repository shares, to every one.
+
+    As repo github-settings does for one repository, across the organization: reads
+    every repository first, and changes none unless all could be read, then applies the
+    fixes one repository after the other. Needs admin on every repository. With
+    --dry-run, changes nothing and fails if any setting differs anywhere; --audit also
+    prints the gh commands that would apply the fixes.
+    """
+    session = _session(
+        ctx,
+        cache_ttl=cache_ttl,
+        refresh=refresh,
+        announce=warn if output == OutputFormat.JSON else say,
+    )
+    with progress(
+        "Reading the GitHub settings",
+        [r.name for r in session.repositories],
+    ) as done:
+        reviewed = parallel.each(
+            session.repositories,
+            lambda found: settings.review(session.github, found.repository),
+            on_done=lambda found, _: done(found.name),
+        )
+    organization = settings.check_organization(session.github, ORGANIZATION)
+    if not github_cli.finish_settings(
+        reviewed,
+        organization,
+        dry_run=dry_run,
+        audit=audit,
+        output=output,
+        file=file,
+        github=session.github,
+    ):
+        raise typer.Exit(1)

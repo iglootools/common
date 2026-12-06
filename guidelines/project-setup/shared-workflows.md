@@ -184,8 +184,10 @@ request. A push with an app's token starts it as usual.
 
 - `secrets: inherit` would hand the called workflow every secret the repository
   can read. Naming the two keeps it to what it uses.
+
 - Without the secrets, the workflow falls back to `GITHUB_TOKEN` and warns in
   its run. The lock is still pushed, and preflight waits for approval.
+
 - The organization sets this up once, as an organization owner:
   1. Create the app from the organization's Settings › Developer settings ›
      GitHub Apps › New GitHub App, with:
@@ -223,15 +225,22 @@ request. A push with an app's token starts it as usual.
   5. Add the same two secrets to each private repository, network-infra
      today, as repository secrets. On GitHub's Free plan, which iglootools is
      on, organization secrets reach public repositories only.
+
+  `iglootools repo github-settings -n` checks steps 3 to 5: the app installed
+  on every repository, and both secrets reaching the repository
+  ([repository.md](repository.md#apply-the-shared-github-settings-with-iglootools)).
+
 - Contents alone cannot push a commit that changes a file under
   `.github/workflows/`, which needs Workflows: read and write. The workflow's
   commit holds only what Renovate did not write in the final form (the locks and
   dprint's formatting), so it has not needed it; a push rejected with "refusing
   to allow a GitHub App to create or update workflow" means it now does.
+
 - Check it on the next Renovate pull request whose lock the workflow
   regenerated: the lock commit's preflight starts on its own, and the
   workflow's run shows no warning. A preflight in "action_required" means the
   app is not installed on the repository, or a secret is missing.
+
 - Rotating the key is a new private key on the app's page, then updating
   `RENOVATE_LOCK_APP_PRIVATE_KEY`. Nothing in the projects changes.
 
