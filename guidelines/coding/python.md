@@ -121,17 +121,24 @@ A package takes the domain's own noun (`disks/`, `album/`). Layers inside it:
 | Name | Holds |
 |---|---|
 | `cli/` | the Typer commands, one per `<command>_cmd.py` |
-| `output.py` / `output/` | presentation: turning results into text, tables or JSON |
+| `output.py` / `output/` | presentation: turning results into text, tables or JSON; only `cli/` imports it |
+| `handlers.py` / `handlers/` | the [handlers](cli.md#split-a-command-into-its-cli-a-handler-and-the-core), one function per use case: `<verb>(options, *, runtime, observer) -> <Subject>Result` |
 | `protocol.py` / `protocol/` | an on-disk or wire format (not `typing.Protocol`) |
 | `models.py` | the domain's data types, when they outgrow the module that uses them |
 | `testkit.py` / `testkit/` | factories and sample values the tests share |
 
 **Why:** every package reads the same way.
 
+- The packages that already name their handlers otherwise, such as photree's
+  `cmd_handler/` or nbkp's `backup/pipeline.py`, keep their names.
+
 ### Name a class by its role
 
 - A result is `<Subject>Result`, a plan a decider returns `<Subject>Plan`,
   configuration a user writes `<Subject>Config`.
+- A handler takes `<Subject>Options`, sends each `<Subject>Event` to a
+  `<Subject>Observer`, a `typing.Protocol` whose methods do nothing by default,
+  and returns a `<Subject>Result` holding the plan and each step's outcome.
 - Only an exception is `<Subject>Error`. An enum of problem kinds is
   `<Subject>ErrorKind` for a problem found before an operation runs (a missing
   volume, an invalid config), `<Subject>FailureKind` for how an operation that
@@ -333,8 +340,10 @@ they stop saying anything.
 - When the architecture itself changes, change the contracts in the same commit
   as the restructuring, with the architecture doc that explains each rule. A
   generated dependency graph only shows the edges.
-- Core modules do not import `rich` or `typer`, and a contract names them, so
-  presentation at the edges is enforced rather than only stated.
+- Core modules and handlers do not import `rich`, `typer` or an output module,
+  as the
+  [standard contracts](../project-setup/python-tooling.md#start-from-the-standard-contracts-for-the-cli-and-the-core)
+  enforce, so presentation at the edges is checked rather than only stated.
 
 ## Tests
 
