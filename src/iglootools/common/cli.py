@@ -371,7 +371,8 @@ def update_plugins(projects: Sequence[tuple[str, Path]], version: str) -> bool:
     try:
         synced = plugins.sync_plugins(projects, projects[0][1], dry_run=False)
     except plugin.PluginError as error:
-        warn(f"Claude Code plugins not updated anywhere: {error.detail}")
+        detail = workspace_output.format_plugin_error(error)
+        warn(f"Claude Code plugins not updated anywhere: {detail}")
         return False
     for name in synced.added:
         say(f"Added the Claude Code marketplace {name}.")

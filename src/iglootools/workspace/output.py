@@ -7,7 +7,7 @@ user reads for one of them, and the command indents and marks it.
 
 import shlex
 
-from iglootools.common.plugin import PluginError
+from iglootools.common.plugin import PluginError, PluginFailureKind
 from iglootools.github import prune
 from iglootools.github.client import GitHubError
 from iglootools.github.local import GitStepError
@@ -205,6 +205,20 @@ def format_sync_problems(result: SyncResult) -> list[str]:
     ]
 
 
+def format_plugin_error(error: PluginError) -> str:
+    """Return why a project's plugins could not be read, listed or updated."""
+    command = " ".join(error.command)
+    match error.kind:
+        case PluginFailureKind.UNREADABLE_SETTINGS:
+            return f"{error.path}: {error.output}"
+        case PluginFailureKind.INVALID_SETTINGS:
+            return f"{error.path}: not a JSON object"
+        case PluginFailureKind.COMMAND_FAILED:
+            return f"{command} failed: {_said(error.output)}"
+        case PluginFailureKind.INVALID_OUTPUT:
+            return f"{command} printed no JSON: {error.output}"
+
+
 def format_plugin_step(step: PluginStep, *, dry_run: bool) -> str:
     """Return what a plugin of a project needed, and the version it ended on."""
     would = "would " if dry_run else ""
@@ -219,7 +233,7 @@ def format_plugin_step_problem(
     """Return why *step*'s plugin is not installed and enabled."""
     match problem:
         case PluginError():
-            return problem.detail
+            return format_plugin_error(problem)
         case PluginStepProblem():
             return _plugin_step_problem_kind(step, problem)
 
@@ -244,7 +258,7 @@ def format_plugin_sync_problem(problem: PluginSyncProblem | PluginError) -> str:
     """Return what went wrong in syncing the plugins, beyond any one plugin."""
     match problem:
         case PluginError():
-            return problem.detail
+            return format_plugin_error(problem)
         case PluginSyncProblem():
             return _plugin_sync_problem(problem)
 
@@ -257,7 +271,7 @@ def _plugin_sync_problem(problem: PluginSyncProblem) -> str:
                 "or pass --skip-plugins"
             )
         case PluginSyncProblemKind.UNREADABLE_SETTINGS:
-            detail = problem.error.detail if problem.error else ""
+            detail = format_plugin_error(problem.error) if problem.error else ""
             return f"{problem.name}: {detail}"
         case PluginSyncProblemKind.UNDECLARED_MARKETPLACE:
             return (

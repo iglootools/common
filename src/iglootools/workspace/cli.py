@@ -1676,7 +1676,7 @@ def _preview_all(
         try:
             update_plugin = not skip_plugin and plugin.is_enabled(p.root)
         except plugin.PluginError as error:
-            warn(f"[{p.name}] {error.detail}")
+            warn(f"[{p.name}] {output.format_plugin_error(error)}")
             update_plugin = False
         for line in common_output.format_adopt_preview(
             adoption.preview(
