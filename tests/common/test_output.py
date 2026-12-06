@@ -3,6 +3,7 @@ from pathlib import Path
 
 from iglootools.common import adopt, output, release
 from iglootools.common.adopt import Outcome, OutcomeKind, Result
+from iglootools.common.adopt_all import ProblemKind, ProjectProblem, SkipKind, Skipped
 from iglootools.common.callers import AdditionKind
 from iglootools.github import merge
 from iglootools.github.client import GitHubError, GitHubErrorKind
@@ -155,3 +156,19 @@ def test_the_adopt_dry_run_of_a_merged_release_offers_only_the_plugin() -> None:
         "Already merged in #9: nothing to do.",
         "Would update the Claude Code plugin installed for the project.",
     ]
+
+
+def test_an_unreachable_origin_says_how_to_reach_it_without_a_prompt() -> None:
+    problem = ProjectProblem(
+        ProblemKind.ORIGIN_UNREACHABLE,
+        "Permission denied (publickey).\nfatal: Could not read from remote.",
+    )
+    assert output.format_project_problem(problem) == (
+        "cannot reach origin without a prompt (Permission denied (publickey).); "
+        "load your key with `ssh-add`, or log in to git over HTTPS"
+    )
+
+
+def test_a_project_left_out_by_only_names_the_option() -> None:
+    skipped = Skipped("photree", SkipKind.NOT_SELECTED)
+    assert output.format_skipped(skipped) == "not in --only"

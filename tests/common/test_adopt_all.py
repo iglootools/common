@@ -9,7 +9,13 @@ from pathlib import Path
 import pytest
 
 from iglootools.common import adopt, adopt_all
-from iglootools.common.adopt_all import Project, Skipped
+from iglootools.common.adopt_all import (
+    ProblemKind,
+    Project,
+    ProjectProblem,
+    SkipKind,
+    Skipped,
+)
 from iglootools.github.client import GitHub, GitHubError, GitHubErrorKind, Repository
 from iglootools.github.events import Opened
 from iglootools.workspace.clone import CloneFailure, CloneFailureKind
@@ -81,10 +87,11 @@ def test_discovery_sorts_the_organization_by_what_the_workspace_holds(
         Project("nbkp", tmp_path / "nbkp", Repository("iglootools", "nbkp")),
     ]
     assert found.skipped == [
-        Skipped(".github", "pins nothing on common"),
-        Skipped("old", "archived"),
+        Skipped(".github", SkipKind.PINS_NOTHING),
+        Skipped("old", SkipKind.ARCHIVED),
         Skipped(
             "photree",
+            SkipKind.OTHER_ORIGIN,
             CloneFailure(
                 CloneFailureKind.OTHER_ORIGIN,
                 origin=Repository("someone", "photree"),
@@ -109,8 +116,8 @@ def test_only_and_exclude_narrow_the_selection() -> None:
     )
     assert [p.name for p in selected] == ["nbkp"]
     assert left_out == [
-        Skipped("alberta-hiking-resources", "not in --only"),
-        Skipped("photree", "excluded"),
+        Skipped("alberta-hiking-resources", SkipKind.NOT_SELECTED),
+        Skipped("photree", SkipKind.EXCLUDED),
     ]
 
 
@@ -160,14 +167,8 @@ def test_every_repository_without_a_checkout_is_sorted_by_whether_it_pins_common
     )
     assert unchecked.missing == ["newproject"]
     assert unchecked.passed_over == [
-        Skipped(
-            "docs-site",
-            "not checked out, and its renovate.json does not extend iglootools/common",
-        ),
-        Skipped(
-            "empty",
-            "not checked out, and its renovate.json does not extend iglootools/common",
-        ),
+        Skipped("docs-site", SkipKind.NOT_CHECKED_OUT),
+        Skipped("empty", SkipKind.NOT_CHECKED_OUT),
     ]
 
 
@@ -214,9 +215,9 @@ def _reach(status: int) -> Callable[..., subprocess.CompletedProcess[str]]:
 
 def test_an_unreachable_origin_is_found_before_anything_changes() -> None:
     assert adopt_all.problems(PROJECTS[1], run=_reach(128)) == [
-        (
-            "cannot reach origin without a prompt (Permission denied (publickey).); "
-            "load your key with `ssh-add`, or log in to git over HTTPS"
+        ProjectProblem(
+            ProblemKind.ORIGIN_UNREACHABLE,
+            "Permission denied (publickey).",
         ),
     ]
 

@@ -1537,7 +1537,7 @@ def adopt_common_cmd(
                 [r for r in found.not_checked_out if r.name not in (exclude or [])],
             )
     except everywhere.SelectionError as error:
-        warn(f"{error}.")
+        warn(f"{common_output.format_selection_error(error)}.")
         raise typer.Exit(2) from None
     except GitHubError as error:
         warn(f"{error.detail}")
@@ -1613,17 +1613,19 @@ def _report_skips(
     missing the preset is seen rather than silently left on its old release.
     """
     for item in local:
-        say(marked(Mark.SKIPPED, f"Skipping {item.name}: {_skip_reason(item)}."))
+        say(
+            marked(
+                Mark.SKIPPED,
+                f"Skipping {item.name}: {common_output.format_skipped(item)}.",
+            ),
+        )
     for item in remote:
-        warn(marked(Mark.WARNING, f"Skipping {item.name}: {_skip_reason(item)}."))
-
-
-def _skip_reason(item: everywhere.Skipped) -> str:
-    match item.reason:
-        case str():
-            return item.reason
-        case clone.CloneFailure():
-            return output.format_clone_failure(item.reason)
+        warn(
+            marked(
+                Mark.WARNING,
+                f"Skipping {item.name}: {common_output.format_skipped(item)}.",
+            ),
+        )
 
 
 def _stop_if_blocked(blocked: list[str]) -> None:
@@ -1651,7 +1653,11 @@ def _blockers(
             "clone it, or pass --exclude"
             for name in missing
         ),
-        *(f"{p.name}: {issue}" for p in selected for issue in everywhere.problems(p)),
+        *(
+            f"{p.name}: {common_output.format_project_problem(issue)}"
+            for p in selected
+            for issue in everywhere.problems(p)
+        ),
     ]
 
 
