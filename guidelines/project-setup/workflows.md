@@ -221,6 +221,7 @@ mistakes no run exposes, so nothing else catches them.
   | `release-checkout` | [Check out the released commit, with its history and tags](pypi-publishing.md#check-out-the-released-commit-with-its-history-and-tags) |
   | `shared-workflow-tag` | [Pin `uses:` to the commit a `v*` tag names](shared-workflows.md#pin-uses-to-the-commit-a-v-tag-names): the trailing comment names the plain `v*` tag |
   | `shared-workflow-used` | [Call the shared link checker instead of copying it](shared-workflows.md#call-the-shared-link-checker-instead-of-copying-it), [the lock regenerator](shared-workflows.md#call-the-shared-lock-regenerator-on-renovate-branches) where there is a `mise.lock`, and [the dependency graph submission](shared-workflows.md#submit-a-uv-projects-dependency-graph-through-the-shared-workflow) where there is a `uv.lock`; reported at `.github/workflows`, with no comment to silence it |
+  | `dependency-submission` | [The caller of the dependency graph submission](shared-workflows.md#submit-a-uv-projects-dependency-graph-through-the-shared-workflow) runs on a push to `main` that changes `uv.lock` and on a schedule, grants `contents: write` on its job and nothing at workflow level, and holds no other job |
 
 - Silence one of those findings with a comment naming the rule and the reason,
   at the end of the line it is reported at, or alone on the line above. A

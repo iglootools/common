@@ -246,15 +246,58 @@ request. A push with an app's token starts it as usual.
 
 ### Submit a uv project's dependency graph through the shared workflow
 
-A uv project calls the submission workflow, from a workflow of its own:
+Every project with a `uv.lock`, Python or not, calls the submission workflow
+from `.github/workflows/uv-dependency-submission.yml`, a workflow of its own:
 
 ```yaml
+name: uv-dependency-submission
+
+# GitHub's dependency graph does not parse uv.lock, so without this the packages it locks are
+# missing from the graph, and Dependabot raises no alert for them: alerts come from the graph.
+
+on:
+  # Only when the lockfile changes, plus a weekly floor so a broken submission surfaces on its
+  # own rather than waiting for the next dependency bump.
+  push:
+    branches:
+      - main
+    paths:
+      - "uv.lock"
+  schedule:
+    - cron: "30 18 * * 1"
+  # Manually trigger the workflow using
+  # gh workflow run uv-dependency-submission.yml --ref <branch>
+  # gh run list --workflow uv-dependency-submission.yml # --branch <branch>
+  workflow_dispatch:
+  repository_dispatch:
+
+# Nothing at workflow level: the write grant below is scoped to the one job that needs it.
+permissions: {}
+
+# As in preflight.yml: every commit on main gets a group of its own, and elsewhere a new run
+# supersedes the one in flight.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && format('main-{0}', github.sha) || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   submit:
     permissions:
+      # Submits the dependency snapshot. Must be granted here: `permissions` in the called
+      # workflow is a ceiling on what the caller allowed, not a grant of its own. It cannot be
+      # narrower: there is no dependency-graph scope, and the snapshot API sits behind
+      # contents: write.
       contents: write
+    # This workflow holds nothing else, because the shared job runs a third-party action under
+    # that grant. The action is pinned by commit SHA in iglootools/common, so a bump of this pin
+    # is not a routine dependency update: read the shared workflow's header before approving one.
     uses: iglootools/common/.github/workflows/reusable-uv-dependency-submission.yml@<sha> # v<version>
 ```
+
+Copy it as it is, list it in `docs/continuous-integration.md`, and let
+`iglootools repo adopt-common` move its pin from then on. Common's own
+`uv-dependency-submission.yml` is the same file, calling the shared workflow by
+its local path.
 
 **Why:** GitHub's dependency graph does not parse `uv.lock`, so a uv project's
 graph is empty, and Dependabot alerts and security updates, which run from it,
@@ -271,6 +314,14 @@ are silently off.
   an immutable SHA pin, `persist-credentials: false` on checkout, and no other
   step that could use the grant. Its own workflow means nothing else in the
   caller shares the token.
+- **A project with a `uv.lock` but no Python package still needs it.** The lock
+  holds the `iglootools` command and its dependencies, which run in every lint
+  and in the publishing workflows.
+- `iglootools github-workflows lint` enforces it: `shared-workflow-used` fails a
+  project with a `uv.lock` and no caller, and `dependency-submission` fails a
+  caller that does not run on a push to `main` that changes `uv.lock` and on a
+  schedule, grants anything at workflow level, lacks `contents: write` on its
+  job, or holds another job.
 
 ### Re-inspect the submission action on every version bump
 

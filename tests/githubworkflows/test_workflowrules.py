@@ -6,6 +6,7 @@ from iglootools.githubworkflows.workflowrules import (
     SHARED_MISE_WORKFLOWS,
     WorkflowFinding,
     WorkflowRule,
+    check_dependency_submission,
     check_listing,
     check_shared_workflows,
     check_workflow,
@@ -645,3 +646,78 @@ class TestSharedWorkflows:
             locks_mise=False,
         )
         assert [f.rule for f in findings] == [WorkflowRule.SHARED_WORKFLOW_USED]
+
+
+GUIDELINE = Path(__file__).parents[2] / "guidelines/project-setup/shared-workflows.md"
+COMMON_SHA = "536388d5808de49232756aad8322cfed6bb00d2c"
+
+
+def _submission_caller() -> str:
+    """Return the caller shared-workflows.md shows, pinned to a real release."""
+    text = GUIDELINE.read_text(encoding="utf-8")
+    start = text.index("name: uv-dependency-submission")
+    caller = text[start : text.index("```", start)]
+    return caller.replace("@<sha> # v<version>", f"@{COMMON_SHA} # v4.5.0")
+
+
+class TestDependencySubmission:
+    def _subjects(self, tmp_path: Path, text: str) -> list[str]:
+        workflow = _load(tmp_path, text, "uv-dependency-submission.yml")
+        return [f.subject for f in check_dependency_submission(workflow)]
+
+    def test_the_guidelines_caller_passes_every_rule(self, tmp_path: Path) -> None:
+        text = _submission_caller()
+        assert _rules(tmp_path, text, "uv-dependency-submission.yml") == []
+
+    def test_a_push_filtered_away_from_uv_lock_is_reported(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        text = _submission_caller().replace('- "uv.lock"', '- "pyproject.toml"')
+        assert self._subjects(tmp_path, text) == [
+            "a push trigger on main that changes uv.lock",
+        ]
+
+    def test_a_push_to_any_uv_lock_passes(self, tmp_path: Path) -> None:
+        text = _submission_caller().replace('- "uv.lock"', '- "**/uv.lock"')
+        assert self._subjects(tmp_path, text) == []
+
+    def test_no_schedule_is_reported(self, tmp_path: Path) -> None:
+        text = _drop(_submission_caller(), "schedule:", "cron:")
+        assert self._subjects(tmp_path, text) == ["a schedule, as a weekly floor"]
+
+    def test_workflow_level_permissions_are_reported(self, tmp_path: Path) -> None:
+        text = _submission_caller().replace(
+            "permissions: {}",
+            "permissions:\n  contents: read",
+        )
+        assert self._subjects(tmp_path, text) == [
+            "`permissions: {}` at workflow level",
+        ]
+
+    def test_a_job_without_the_write_grant_is_reported(self, tmp_path: Path) -> None:
+        text = _submission_caller().replace(
+            "      contents: write",
+            "      contents: read",
+        )
+        assert self._subjects(tmp_path, text) == ["`contents: write` on its job"]
+
+    def test_another_job_sharing_the_workflow_is_reported(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        text = (
+            _submission_caller()
+            + "  other:\n    runs-on: ubuntu-latest\n    timeout-minutes: 5\n"
+            "    steps:\n      - run: echo hi\n"
+        )
+        assert self._subjects(tmp_path, text) == [
+            "a workflow of its own: job 'other' shares it",
+        ]
+
+    def test_a_workflow_calling_something_else_is_left_alone(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        workflow = _load(tmp_path, _compliant())
+        assert check_dependency_submission(workflow) == []

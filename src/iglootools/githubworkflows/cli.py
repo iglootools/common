@@ -420,6 +420,9 @@ _FINDING_MESSAGES: dict[workflowrules.WorkflowRule, str] = {
         "call iglootools/common's {subject} rather than doing without or copying it"
         " (shared-workflows.md)"
     ),
+    workflowrules.WorkflowRule.DEPENDENCY_SUBMISSION: (
+        "calls the dependency graph submission without {subject} (shared-workflows.md)"
+    ),
     workflowrules.WorkflowRule.INVALID_IGNORE: (
         "the ignore comment for {subject!r} names no known rule, or gives no reason"
     ),

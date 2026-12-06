@@ -59,11 +59,17 @@ class _StepFact(TypedDict):
     inputs: NotRequired[list[_InputFact]]
 
 
+class _PermissionsFact(TypedDict):
+    declared: NotRequired[bool]
+    scopes: NotRequired[dict[str, str]]
+
+
 class _JobFact(TypedDict):
     id: str
     location: _LocationFact
     steps: NotRequired[list[_StepFact]]
     uses: NotRequired[_UsesFact]
+    effective_permissions: NotRequired[_PermissionsFact]
 
 
 class _WorkflowFact(TypedDict):
@@ -73,6 +79,7 @@ class _WorkflowFact(TypedDict):
     events: NotRequired[list[_EventFact]]
     callable: NotRequired[bool]
     concurrency: NotRequired[_ConcurrencyFact | None]
+    permissions: NotRequired[_PermissionsFact | None]
     jobs: NotRequired[list[_JobFact]]
 
 
@@ -122,6 +129,8 @@ class Job:
     steps: tuple[Step, ...]
     calls: str | None
     call_inputs: tuple[Input, ...]
+    permissions: tuple[tuple[str, str], ...] = ()
+    """The scopes the job runs with, its own or the workflow's, `*` for all."""
 
 
 @dataclass(frozen=True)
@@ -157,6 +166,10 @@ class Workflow:
     concurrency: Concurrency | None = None
     pushes_main: bool = False
     """Whether a push to `main` starts the workflow."""
+    push_paths: tuple[str, ...] | None = None
+    """The `paths:` filter of the push trigger, None when it filters no paths."""
+    permissions: tuple[tuple[str, str], ...] | None = None
+    """The workflow-level `permissions:`, `(("*", "none"),)` for `{}`, None if unset."""
 
 
 class WorkflowFactsError(Exception):
@@ -244,7 +257,23 @@ def _workflow(fact: _WorkflowFact, lines: tuple[str, ...]) -> Workflow:
             for event in fact.get("events", [])
             if event["name"] == "push"
         ),
+        push_paths=next(
+            (
+                tuple(paths)
+                for event in fact.get("events", [])
+                if event["name"] == "push"
+                and (paths := event.get("filters", {}).get("paths")) is not None
+            ),
+            None,
+        ),
+        permissions=_scopes(fact.get("permissions")),
     )
+
+
+def _scopes(fact: _PermissionsFact | None) -> tuple[tuple[str, str], ...] | None:
+    """Return the scopes *fact* declares, None when it declares none."""
+    scopes = fact.get("scopes") if fact is not None else None
+    return None if scopes is None else tuple(sorted(scopes.items()))
 
 
 def _concurrency(fact: _ConcurrencyFact | None) -> Concurrency | None:
@@ -279,6 +308,7 @@ def _job(fact: _JobFact, lines: tuple[str, ...], end: int) -> Job:
     step_facts = fact.get("steps", [])
     step_ends = _ends([step["location"]["line"] for step in step_facts], end)
     calls = fact.get("uses")
+    effective_permissions = fact.get("effective_permissions")
     return Job(
         id=fact["id"],
         line=fact["location"]["line"],
@@ -288,6 +318,7 @@ def _job(fact: _JobFact, lines: tuple[str, ...], end: int) -> Job:
         ),
         calls=calls["uses"] if calls is not None else None,
         call_inputs=_inputs(calls.get("inputs", []) if calls is not None else []),
+        permissions=_scopes(effective_permissions) or (),
     )
 
 

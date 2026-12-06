@@ -17,7 +17,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from iglootools import ignorecomments
 from iglootools.githubworkflows.workflowfacts import Input, Job, Step, Workflow
@@ -46,6 +46,7 @@ class WorkflowRule(StrEnum):
     RELEASE_CHECKOUT = "release-checkout"
     SHARED_WORKFLOW_TAG = "shared-workflow-tag"
     SHARED_WORKFLOW_USED = "shared-workflow-used"
+    DEPENDENCY_SUBMISSION = "dependency-submission"
     INVALID_IGNORE = "invalid-ignore"
 
 
@@ -137,6 +138,7 @@ def check_workflow(
         *check_dispatch(workflow),
         *check_concurrency(workflow),
         *check_release_queue(workflow),
+        *check_dependency_submission(workflow),
         *(finding for job in workflow.jobs for finding in check_job(workflow, job)),
         *(
             finding
@@ -395,6 +397,66 @@ def check_job(workflow: Workflow, job: Job) -> list[WorkflowFinding]:
 
 def _action(step: Step) -> str | None:
     return step.uses.split("@")[0] if step.uses is not None else None
+
+
+UV_LOCK = "uv.lock"
+_EMPTY_PERMISSIONS = (("*", "none"),)
+
+
+def check_dependency_submission(workflow: Workflow) -> list[WorkflowFinding]:
+    """
+    Check a caller of the dependency graph submission against shared-workflows.md.
+
+    It must run on a push to main that changes uv.lock, so the graph follows the lock,
+    and on a schedule, so a broken submission surfaces on its own. Its job must hold
+    `contents: write`, which the snapshot API needs, and nothing else may share it: no
+    workflow-level permissions, and no other job.
+    """
+    callers = [job for job in workflow.jobs if _called(job).endswith(UV_SUBMISSION)]
+    if not callers:
+        return []
+    anchor = _anchor(workflow)
+    paths = workflow.push_paths
+    wanted = [
+        (
+            workflow.pushes_main
+            and (
+                paths is None
+                or any(PurePosixPath(UV_LOCK).full_match(path) for path in paths)
+            ),
+            anchor,
+            "a push trigger on main that changes uv.lock",
+        ),
+        ("schedule" in workflow.events, anchor, "a schedule, as a weekly floor"),
+        (
+            workflow.permissions == _EMPTY_PERMISSIONS,
+            anchor,
+            "`permissions: {}` at workflow level",
+        ),
+        *(
+            (
+                ("contents", "write") in job.permissions,
+                job.line,
+                "`contents: write` on its job",
+            )
+            for job in callers
+        ),
+        *(
+            (False, job.line, f"a workflow of its own: job {job.id!r} shares it")
+            for job in workflow.jobs
+            if job not in callers
+        ),
+    ]
+    return [
+        WorkflowFinding(
+            workflow.path,
+            line,
+            WorkflowRule.DEPENDENCY_SUBMISSION,
+            subject=subject,
+        )
+        for met, line, subject in wanted
+        if not met
+    ]
 
 
 def _called(job: Job) -> str:
