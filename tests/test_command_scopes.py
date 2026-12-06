@@ -23,11 +23,9 @@ ONE_SCOPE_ONLY: dict[str, str] = {
         "checks the commits of the branch checked out, before its pull request: a"
         " workspace has no one branch, and each project's lint task runs it already"
     ),
-    **dict.fromkeys(
-        ("lock-mise", "lock-uv", "lock-pnpm"),
-        "regenerates a lock in the checkout at hand, as one step of a change to it;"
-        " across the workspace, locks move through adopt-common's and Renovate's pull"
-        " requests",
+    "mise-tasks": (
+        "generates the mise tasks of the checkout at hand; `workspace gen mise-tasks`"
+        " runs it, as the mise task of the same name, in every project"
     ),
     "clone": (
         "clones the organization's repositories into the workspace; a single"

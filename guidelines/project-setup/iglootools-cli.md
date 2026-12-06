@@ -73,31 +73,28 @@ alternatives not pursued, are in
 
 ## Call it from one-line mise tasks
 
-Make each task a single call, named as
-[mise.md](mise.md#name-tasks-by-family) describes and run through
+The tasks that run iglootools' checks are generated
+([mise.md › Run the checks through iglootools](mise.md#run-the-checks-through-iglootools)).
+Make each task of the project's own that calls `iglootools` a single call too,
+named as [mise.md](mise.md#name-tasks-by-family) describes and run through
 `uv run --no-sync`
 ([python-tooling.md](python-tooling.md#invoke-tools-through-uv-run---no-sync-tool-in-mise-tasks-not-bare)):
 
 ```toml
-[tasks.lint-depgraph]
-description = "Check that the Module Overview in docs/architecture.md is up to date"
-run = "uv run --no-sync iglootools docs depgraph --check"
+[tasks.demo-upload-latest]
+description = "Upload the latest demo recording from CI"
+run = "uv run --no-sync iglootools demo upload"
 ```
 
 **Why:** a task that calls one command needs no file under `mise-tasks/`.
 
 - Arguments after the task name reach the command:
-  `mise run toc --add docs/new.md`, with `--add` repeated for each file.
+  `mise run demo-upload-latest -- --dry-run`.
 
 ## Check the project's setup with `lint-setup`
 
-Give `lint` a `lint-setup` task that runs `iglootools repo lint-setup`:
-
-```toml
-[tasks.lint-setup]
-description = "Check the project's files against the project-setup guidelines"
-run = "uv run --no-sync iglootools repo lint-setup"
-```
+The `lint-setup` check runs `iglootools repo lint-setup` in every project, as
+part of `lint`.
 
 **Why:** a rule only reviewers check is broken in the first rushed change, and
 the files these rules govern change rarely, so the break goes unseen until it
@@ -109,15 +106,13 @@ checks the code against one version and runs it on another.
 
   | Rule | Checks |
   |---|---|
-  | `task-missing`, `task-unreached`, `task-name` | [Name tasks by family](mise.md#name-tasks-by-family): the tasks the guidelines ask for exist, from `lint`, the preflights and `lint-toolchain` to the formatting tasks, `lint-shell` where there are shell scripts, `ci-preflight` where there is a `preflight.yml`, and the Python lints and `install` in a Python project; each family task runs its members, each preflight runs `lint`, and `ci-preflight` runs `install` and `preflight` |
-  | `toolchain-dependency` | [Check the toolchain before each task](mise.md#check-the-toolchain-before-each-task) |
+  | `task-missing`, `task-unreached`, `task-name` | [Run the checks through iglootools](mise.md#run-the-checks-through-iglootools) and [Name tasks by family](mise.md#name-tasks-by-family): the preflights, `lint`, `fmt`, `mise-tasks` and `taskdocs` exist, `ci-preflight` where there is a `preflight.yml`, and `install` and `reinstall` in a Python project; `[tool.iglootools.tasks]` lists each own `lint-*`, `fmt-*`, `test-*` or `lock-*` task, and `ci-preflight` runs `install` and `preflight` |
   | `multi-line-task` | [Put a multi-line task body in a file task](mise.md#put-a-multi-line-task-body-in-a-file-task-under-mise-tasks) |
   | `bare-tool` | [Invoke tools through `uv run --no-sync`](python-tooling.md#invoke-tools-through-uv-run---no-sync-tool-in-mise-tasks-not-bare) |
-  | `lock-uv-task` | [Assert the lock in `lint` with `uv lock --check`](python-tooling.md#assert-the-lock-in-ci-with-uv_locked1-and-in-lint-with-uv-lock---check) |
   | `uv-interpreter` | [Pin uv to mise's interpreter by absolute path](python-tooling.md#pin-uv-to-mises-interpreter-by-absolute-path), where there is a `uv.lock` |
   | `deps-uv` | [Let `[deps.uv]` install the environment](python-tooling.md#let-depsuv-install-the-environment-and-mise-only-source-it), where there is a `uv.lock` |
   | `install-tasks` | [Keep `install` and `reinstall` as tasks over `mise deps`](python-tooling.md#keep-install-and-reinstall-as-tasks-over-mise-deps) |
-  | `pytest-xdist` | [Run test suites in parallel with pytest-xdist](python-tooling.md#run-test-suites-in-parallel-with-pytest-xdist): a suite sharing one expensive resource leaves `-n` off with an ignore comment saying which |
+  | `pytest-xdist` | [Run test suites in parallel with pytest-xdist](python-tooling.md#run-test-suites-in-parallel-with-pytest-xdist): pytest-xdist is a dev dependency, and an own task running pytest passes `-n`; a suite sharing one expensive resource leaves `-n` off with an ignore comment saying which |
   | `format-tools` | [Pin dprint and rumdl in mise](formatting.md#pin-dprint-and-rumdl-in-mise) |
   | `versioning` | [Build with hatchling and uv-dynamic-versioning](python-tooling.md#build-with-hatchling-and-uv-dynamic-versioning), [Guard against a `0.0.0` release](python-tooling.md#guard-against-a-000-release) and [Keep the version honest](python-tooling.md#keep-the-version-honest-in-editable-installs), all reported at the `build-backend` line |
   | `packaging` | [Tell hatchling what to package](python-tooling.md#tell-hatchling-what-to-package) |

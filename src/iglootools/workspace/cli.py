@@ -905,6 +905,58 @@ def preflight_quick_cmd(
     )
 
 
+CHECK_ARGUMENT = typer.Argument(
+    help="One check or group of the family, run as its mise task (`lint types` runs"
+    " lint-types); every one without.",
+    show_default=False,
+)
+
+
+def _family_task(family: str, check: str | None) -> str:
+    """Return the mise task running *check* of *family*: generators go unprefixed."""
+    if check is None:
+        return family
+    return check if family == "gen" else f"{family}-{check}"
+
+
+def _family_command(family: str, summary: str) -> None:
+    def command(
+        ctx: typer.Context,
+        check: Annotated[str | None, CHECK_ARGUMENT] = None,
+        *,
+        cache_ttl: Annotated[str, CACHE_TTL_OPTION] = DEFAULT_MAX_AGE,
+        refresh: Annotated[bool, REFRESH_OPTION] = False,
+        jobs: Annotated[int, JOBS_OPTION] = 0,
+        dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
+    ) -> None:
+        run_cmd(
+            ctx,
+            _family_task(family, check),
+            cache_ttl=cache_ttl,
+            refresh=refresh,
+            jobs=jobs,
+            dry_run=dry_run,
+        )
+
+    app.command(
+        family,
+        context_settings=build_cli.EXTRA_ARGS,
+        help=(
+            f"{summary}\n\n`iglootools workspace run {family}`, or the task of the"
+            " check named, in each project, through its own iglootools, so each"
+            " project runs the checks of the release it pins. A project without the"
+            " task is skipped."
+        ),
+    )(command)
+
+
+_family_command("lint", "Run every project's lints, or one check or group of them.")
+_family_command("fmt", "Format every project's files, or with one formatter.")
+_family_command("gen", "Regenerate what every project generates, or one generator.")
+_family_command("lock", "Regenerate every project's lock files, or one of them.")
+_family_command("test", "Run every project's tests, or one suite.")
+
+
 @app.command("lint-common-pins")
 def lint_common_pins_cmd(
     ctx: typer.Context,

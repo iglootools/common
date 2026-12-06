@@ -559,15 +559,8 @@ reports commented-out code, which
 
 ### Check what ruff cannot with `python lint`
 
-Run [`iglootools python lint`](../iglootools-usage.md) as a `lint-python` task
-in `lint`:
-
-```toml
-[tasks.lint-python]
-description = "Check the Python for what the coding guidelines ask and ruff cannot"
-depends = ["lint-toolchain"]
-run = "uv run --no-sync iglootools python lint"
-```
+The `lint-python` check runs [`iglootools python lint`](../iglootools-usage.md)
+in every Python project, as part of `lint`.
 
 **Why:** ruff has no rule for these coding guidelines, and each break is easy
 to miss in review: one `@dataclass` among frozen ones, an exit code of 3, a
@@ -590,29 +583,31 @@ to miss in review: one `@dataclass` among frozen ones, an exit code of 3, a
 
 ### Run test suites in parallel with pytest-xdist
 
-Add `pytest-xdist` to the dev dependency group and pass `-n auto` in every test
-task whose tests are isolated: each working under its own `tmp_path`, taking
-its dependencies as fakes, and sharing no module-level state.
+Add `pytest-xdist` to the dev dependency group. Each test suite runs with
+`-n auto` unless its `workers` setting says otherwise
+([mise.md › Run the checks through iglootools](mise.md#run-the-checks-through-iglootools)),
+which suits every suite whose tests are isolated: each working under its own
+`tmp_path`, taking its dependencies as fakes, and sharing no module-level state.
 
 ```toml
-[tasks.test-unit]
-description = "Run unit tests"
-# -n auto: unit tests are isolated (tmp_path, injected fakes), so they parallelize cleanly.
-run = "uv run --no-sync pytest tests/ --ignore=tests/integration_fs/ -n auto -v"
+[tool.iglootools.test.suites.unit]
+paths = ["tests/"]
+ignore = ["tests/integration_fs/"]
+quick = true
 ```
 
 **Why:** one worker per CPU keeps the suite running in seconds as it grows
 ([Shorten every feedback loop](../philosophy.md#shorten-every-feedback-loop)).
 
-- Put `-n auto` in the task, not in `addopts`, which applies to every
-  invocation: one test run by hand, or under `--pdb`, would also start a worker
-  per CPU, and under xdist a debugger has no interactive terminal.
+- Keep `-n` out of `addopts`, which applies to every invocation: one test run by
+  hand, or under `--pdb`, would also start a worker per CPU, and under xdist a
+  debugger has no interactive terminal.
 - A test that passes alone and fails under `-n auto` depends on state another
   test leaves behind, or on order. Fix the isolation rather than dropping
   `-n auto`.
 - A suite that shares a resource too expensive to duplicate per worker, such as
-  a Docker environment started once per session, leaves `-n auto` off, with a
-  comment at the task naming the resource.
+  a Docker environment started once per session, sets `workers` to a small
+  number or `"0"`, with a comment naming the resource.
 
 ### Enforce the patching rule
 

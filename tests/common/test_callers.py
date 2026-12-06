@@ -1,6 +1,6 @@
 import json
 import subprocess
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from iglootools.common import adopt, callers, plugin
@@ -176,3 +176,21 @@ def test_a_container_missing_a_recommendation_is_rewritten(tmp_path: Path) -> No
 
 def test_a_project_without_a_container_gets_nothing(tmp_path: Path) -> None:
     assert callers.devcontainer_extensions(tmp_path, {}) == {}
+
+
+def _listing(files: Sequence[str]) -> Callable[..., subprocess.CompletedProcess[str]]:
+    def run(command: Sequence[str], _root: Path) -> subprocess.CompletedProcess[str]:
+        return subprocess.CompletedProcess(command, 0, "\n".join(files), "")
+
+    return run
+
+
+def test_adopting_generates_the_mise_tasks_once(tmp_path: Path) -> None:
+    mise = tmp_path / "mise.toml"
+    mise.write_text('[tasks.lint]\nrun = [{ task = "lint-ruff" }]\n', encoding="utf-8")
+    run = _listing(["mise.toml", "mise.lock"])
+    additions = callers.mise_tasks(tmp_path, {}, run=run)
+    text = additions[mise].text
+    assert "[tasks.lint-lock-mise]" in text
+    assert "lint-ruff" not in text
+    assert callers.mise_tasks(tmp_path, {mise: text}, run=run) == {}

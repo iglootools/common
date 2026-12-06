@@ -148,12 +148,13 @@ time.
 
 `iglootools preflight --tasks` checks only what the project's mise tasks need:
 git, mise, every tool `mise.toml` pins, and dependencies as recent as their lock
-files. It prints only the requirements that fail, so it can run before every
-task: the `lint-toolchain` task that each lint, format and test task depends on
-runs it
-([mise.md](../guidelines/project-setup/mise.md#check-the-toolchain-before-each-task)).
+files. It prints only the requirements that fail. `iglootools repo preflight`
+and the family commands (`repo lint`, `fmt`, `gen`, `lock`, `test`) check the
+same, once per run, before their first check
+([mise.md](../guidelines/project-setup/mise.md#run-the-checks-through-iglootools)).
 
-It is not `mise run preflight`, the project task that runs every lint and test.
+It is not `iglootools repo preflight` (`mise run preflight`), which runs every
+lint and test.
 
 ## Work across the projects with `workspace` and `repo`
 

@@ -160,18 +160,15 @@ reproduces it: `mise run preflight`.
 
 ### Lint every workflow with jactionlint and the iglootools rules
 
-Pin [jactionlint](https://jactionlint.jdx.dev) and shellcheck in `[tools]`, and
-add a `lint-github-actions` task to `lint` that runs
-[`iglootools github-workflows lint`](../iglootools-usage.md):
+Pin [jactionlint](https://jactionlint.jdx.dev) and shellcheck in `[tools]`; the
+`lint-github-actions` check runs
+[`iglootools github-workflows lint`](../iglootools-usage.md) wherever there are
+workflows:
 
 ```toml
 [tools]
 jactionlint = "<version>"
 shellcheck = "<version>"
-
-[tasks.lint-github-actions]
-description = "Lint the tracked GitHub Actions workflows"
-run = "uv run --no-sync iglootools github-workflows lint"
 ```
 
 **Why:** a workflow is only parsed when GitHub runs it, so a misspelled

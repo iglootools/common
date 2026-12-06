@@ -19,6 +19,7 @@ from typing import Annotated
 import typer
 
 from iglootools.build import cli as build_cli
+from iglootools.checks import cli as checks_cli
 from iglootools.cliwiring import (
     FILE_OPTION,
     OUTPUT_OPTION,
@@ -30,6 +31,7 @@ from iglootools.cliwiring import (
     marked,
     say,
     spinning,
+    tool_settings,
     warn,
 )
 from iglootools.common import (
@@ -70,36 +72,24 @@ app = typer.Typer(
 app.command("run", context_settings=build_cli.EXTRA_ARGS)(build_cli.build)
 
 
-@app.command("preflight", context_settings=build_cli.EXTRA_ARGS)
-def preflight_cmd(
-    ctx: typer.Context,
-    *,
-    dry_run: Annotated[bool, build_cli.DRY_RUN_OPTION] = False,
-    fix: Annotated[bool, build_cli.FIX_OPTION] = False,
-) -> None:
-    """
-    Run the project's preflight task: every lint and test, what CI runs.
-
-    `iglootools repo run preflight`, with the same options; arguments after them go to
-    the task. Run it before review, and after a change it might break.
-    """
-    build_cli.build(ctx, "preflight", dry_run=dry_run, fix=fix)
+app.command("preflight")(checks_cli.preflight)
+app.command("lint")(checks_cli.lint)
+app.command("fmt")(checks_cli.fmt)
+app.command("gen")(checks_cli.gen)
+app.command("lock")(checks_cli.lock)
+app.command("test")(checks_cli.run_tests)
+app.command("mise-tasks")(checks_cli.mise_tasks)
 
 
-@app.command("preflight-quick", context_settings=build_cli.EXTRA_ARGS)
+@app.command("preflight-quick")
 def preflight_quick_cmd(
     ctx: typer.Context,
     *,
-    dry_run: Annotated[bool, build_cli.DRY_RUN_OPTION] = False,
     fix: Annotated[bool, build_cli.FIX_OPTION] = False,
+    dry_run: Annotated[bool, checks_cli.DRY_RUN_OPTION] = False,
 ) -> None:
-    """
-    Run the project's preflight-quick task: every lint and the fast tests.
-
-    `iglootools repo run preflight-quick`, with the same options; arguments after them
-    go to the task. Run it before each commit.
-    """
-    build_cli.build(ctx, "preflight-quick", dry_run=dry_run, fix=fix)
+    """Run every lint and the quick tests, each check once: `preflight --quick`."""
+    checks_cli.preflight(ctx, quick=True, fix=fix, dry_run=dry_run)
 
 
 @app.command("adopt-common")
@@ -305,7 +295,8 @@ def lint_commits_cmd(
             metavar="GLOB",
             help="Treat the files matching GLOB, relative to the project root, as what"
             " the project publishes to its users, such as a website's pages"
-            " (`content/**`): a `docs:` commit changing one fails. Repeat for several.",
+            " (`content/**`): a `docs:` commit changing one fails. Repeat for several;"
+            " [tool.iglootools.git] published lists the project's own.",
         ),
     ] = None,
 ) -> None:
@@ -338,7 +329,7 @@ def lint_commits_cmd(
     findings = commitlint.check_commits(
         commits,
         stable=commitlint.is_stable(tags),
-        published=published or [],
+        published=[*tool_settings(ctx).published, *(published or [])],
     )
     for finding in findings:
         say(format_commit_finding(finding))
@@ -391,7 +382,7 @@ def _mise_tool(root: Path, tool: str) -> str:
     return path
 
 
-@app.command("lock-mise", context_settings=build_cli.EXTRA_ARGS)
+@app.command("lock-mise", hidden=True, context_settings=build_cli.EXTRA_ARGS)
 def lock_mise_cmd(ctx: typer.Context) -> None:
     """
     Regenerate mise.lock from mise.toml, as the shared lock regenerator does on CI.
@@ -404,7 +395,7 @@ def lock_mise_cmd(ctx: typer.Context) -> None:
     _regenerate(ctx, locks.Lock.MISE)
 
 
-@app.command("lock-uv", context_settings=build_cli.EXTRA_ARGS)
+@app.command("lock-uv", hidden=True, context_settings=build_cli.EXTRA_ARGS)
 def lock_uv_cmd(ctx: typer.Context) -> None:
     """
     Regenerate uv.lock from pyproject.toml, on mise's Python.
@@ -417,7 +408,7 @@ def lock_uv_cmd(ctx: typer.Context) -> None:
     _regenerate(ctx, locks.Lock.UV)
 
 
-@app.command("lock-pnpm", context_settings=build_cli.EXTRA_ARGS)
+@app.command("lock-pnpm", hidden=True, context_settings=build_cli.EXTRA_ARGS)
 def lock_pnpm_cmd(ctx: typer.Context) -> None:
     """
     Regenerate pnpm-lock.yaml from package.json, installing nothing.

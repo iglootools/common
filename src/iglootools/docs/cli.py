@@ -6,7 +6,15 @@ from typing import Annotated
 
 import typer
 
-from iglootools.cliwiring import display_path, ensure, invocation, project, say, warn
+from iglootools.cliwiring import (
+    display_path,
+    ensure,
+    invocation,
+    project,
+    say,
+    tool_settings,
+    warn,
+)
 from iglootools.common import usage
 from iglootools.docs import (
     clidocs,
@@ -68,7 +76,8 @@ def toc(
             "--exclude",
             metavar="GLOB",
             help="Let files matching GLOB, relative to the project root, go without a "
-            "table of contents (`content/**`). Repeat for several globs.",
+            "table of contents (`content/**`), beside [tool.iglootools.docs]"
+            " toc-exclude. Repeat for several globs.",
         ),
     ] = None,
     min_lines: Annotated[
@@ -100,7 +109,11 @@ def toc(
         warn(_describe_toc_error(error, root))
         raise typer.Exit(1) from None
 
-    found = tocs.survey(root, exclude or [], min_lines)
+    found = tocs.survey(
+        root,
+        [*tool_settings(ctx).toc_exclude, *(exclude or [])],
+        min_lines,
+    )
     for path in found.duplicated:
         warn(
             f"More than one table of contents: {display_path(path, root)}; "
@@ -420,7 +433,8 @@ def lint_docs(
             "--exclude",
             metavar="GLOB",
             help="Leave the Markdown files matching GLOB, relative to the project root,"
-            " unchecked, such as a site's pages (`content/**`). Repeat for several.",
+            " unchecked, such as a site's pages (`content/**`), beside"
+            " [tool.iglootools.docs] lint-exclude. Repeat for several.",
         ),
     ] = None,
 ) -> None:
@@ -445,7 +459,7 @@ def lint_docs(
         is_common=project(ctx).name == doclint.COMMON_PACKAGE,
         repository=repository,
         adr_on_default_branch=_default_branch_adr(root),
-        exclude=exclude or [],
+        exclude=[*tool_settings(ctx).docs_lint_exclude, *(exclude or [])],
     )
     findings = doclint.check_docs(docs)
     for finding in findings:

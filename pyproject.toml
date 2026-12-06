@@ -82,6 +82,16 @@ build-constraint-dependencies = [
 
 # The release tag ruleset `iglootools repo github-settings` applies: besides v<version>,
 # `claude plugin tag` tags each release iglootools--v<version>, which the plugin installs by.
+# What the checks run (guidelines/project-setup/mise.md › Run the checks through iglootools).
+# The agent, skill and audit runbook files, the plugin's and this repository's own under
+# .claude/, are prompts an agent reads whole, so they go without a table of contents.
+[tool.iglootools.docs]
+toc-exclude = ["agents/*.md", "skills/**", "audit/**", ".claude/**"]
+
+# The presets every project extends, validated as files beside renovate.json.
+[tool.iglootools.renovate]
+presets = ["renovate/base.json", "renovate/python.json"]
+
 [tool.iglootools.github]
 release-tag-prefixes = ["v", "iglootools--v"]
 

@@ -39,7 +39,6 @@ class SetupRule(StrEnum):
     TASK_NAME = "task-name"
     MULTI_LINE_TASK = "multi-line-task"
     BARE_TOOL = "bare-tool"
-    LOCK_UV_TASK = "lock-uv-task"
     PYTHON_VERSION = "python-version"
     BUILD_CONSTRAINTS = "build-constraints"
     PYRIGHT_CONFIG = "pyright-config"
@@ -49,7 +48,6 @@ class SetupRule(StrEnum):
     RENOVATE_PRESET = "renovate-preset"
     CLAUDE_PLUGIN = "claude-plugin"
     INVALID_IGNORE = "invalid-ignore"
-    TOOLCHAIN_DEPENDENCY = "toolchain-dependency"
     UV_INTERPRETER = "uv-interpreter"
     DEPS_UV = "deps-uv"
     INSTALL_TASKS = "install-tasks"
@@ -100,28 +98,19 @@ FAMILIES = (
     ("test-", "test"),
     ("fmt-", "fmt"),
     ("lock-", "lock"),
-    ("lint-lock-", "lint-lock"),
 )
-"""Each family's prefix, and the task that runs every member (mise.md)."""
-
-TOOLCHAIN_TASK = "lint-toolchain"
-"""The task checking the tools the others run, which each of them depends on."""
-
-LOCK_TASKS = {
-    "mise.lock": ("lock-mise", "lint-lock-mise"),
-    "uv.lock": ("lock-uv", "lint-lock-uv"),
-    "pnpm-lock.yaml": ("lock-pnpm", "lint-lock-pnpm"),
-}
-"""The tasks regenerating and checking each lock file (mise.md)."""
-
-WRITERS_BEFORE_TOOLCHAIN = frozenset({"lock"})
 """
-Families that run without the toolchain check: lint-toolchain fails on a stale
-environment, which regenerating a lock is how to fix.
+Each family's task prefix, and the family command that runs the project's own members.
+
+A project's own task of a family runs with it only when `[tool.iglootools.tasks]`
+lists it (mise.md › Run the checks through iglootools).
 """
+
+GENERATED_BEGIN = "# BEGIN IGLOOTOOLS TASKS"
+GENERATED_END = "# END IGLOOTOOLS TASKS"
+_TASK_HEADER = re.compile(r'^\[tasks\.(?P<quote>"?)(?P<name>[\w.:-]+)(?P=quote)\]\s*$')
 
 PREFLIGHT_WORKFLOW = ".github/workflows/preflight.yml"
-SHELL_SUFFIXES = (".sh", ".bash")
 
 OLD_TASK_NAMES = frozenset({"check", "check-all", "format", "test-all"})
 """Names a task had before the families; nobody finds a task under them."""
@@ -193,6 +182,25 @@ class Project:
     def is_python(self) -> bool:
         """Whether the project builds a package (python-tooling.md's opening)."""
         return self.pyproject is not None and "build-system" in self.pyproject
+
+    @property
+    def generated(self) -> frozenset[str]:
+        """The tasks `iglootools repo mise-tasks` generated, between its markers."""
+        inside = False
+        names: set[str] = set()
+        for line in self.mise_lines:
+            if line.startswith(GENERATED_BEGIN):
+                inside = True
+            elif line.startswith(GENERATED_END):
+                inside = False
+            elif inside and (match := _TASK_HEADER.match(line)):
+                names.add(match["name"])
+        return frozenset(names)
+
+    def own_tasks(self, family: str) -> list[str]:
+        """Return the own tasks `[tool.iglootools.tasks]` lists for *family*."""
+        listed = table(self.pyproject, "tool", "iglootools", "tasks").get(family, [])
+        return [name for name in cast("list[object]", listed) if isinstance(name, str)]
 
     @property
     def manages_python(self) -> bool:
@@ -373,8 +381,6 @@ def check_tasks(project: Project) -> list[SetupFinding]:
             if name in OLD_TASK_NAMES or name.endswith("-check")
         ),
         *check_task_bodies(project),
-        *check_lock_uv_task(project),
-        *check_toolchain_dependency(project, names),
     ]
 
 
@@ -382,63 +388,24 @@ def required_tasks(project: Project) -> dict[str, str]:
     """
     Return the tasks *project* must have, each with the guideline that asks for it.
 
-    Every project has the same commands, so the same `mise run` works in each; some
-    come with what the project has: Python, a `uv.lock`, shell scripts, a workflow.
+    The checks' tasks are generated (mise.md › Run the checks through iglootools), so
+    these are the ones a project writes, and the generated ones it is lost without.
     """
     every = {
-        "lint": "mise.md",
         "preflight": "mise.md",
         "preflight-quick": "mise.md",
-        TOOLCHAIN_TASK: "mise.md",
+        "lint": "mise.md",
         "fmt": "formatting.md",
-        "fmt-dprint": "formatting.md",
-        "fmt-rumdl": "formatting.md",
-        "lint-fmt": "formatting.md",
-        "lint-fmt-dprint": "formatting.md",
-        "lint-markdown": "formatting.md",
-        "lint-setup": "iglootools-cli.md",
-        "lint-docs": "layout.md",
-        "lint-commits": "git.md",
+        "mise-tasks": "mise.md",
         "taskdocs": "mise.md",
-        "lint-taskdocs": "mise.md",
     }
     ci = {"ci-preflight": "mise.md"} if PREFLIGHT_WORKFLOW in project.tracked else {}
-    shell = (
-        {"lint-shell": "mise.md"}
-        if any(
-            path.endswith(SHELL_SUFFIXES) or path.startswith(f"{MISE_TASKS}/")
-            for path in project.tracked
-        )
-        else {}
-    )
     uv = (
         {"install": "python-tooling.md", "reinstall": "python-tooling.md"}
         if project.is_python and project.has_uv_lock
         else {}
     )
-    python = (
-        dict.fromkeys(
-            (
-                "fmt-ruff",
-                "lint-fmt-ruff",
-                "lint-ruff",
-                "lint-types",
-                "lint-boundaries",
-                "lint-dead-code",
-                "lint-python",
-            ),
-            "python-tooling.md",
-        )
-        if project.is_python
-        else {}
-    )
-    locks = {
-        task: "mise.md"
-        for lockfile, tasks in LOCK_TASKS.items()
-        if lockfile in project.tracked
-        for task in tasks
-    }
-    return every | ci | shell | uv | python | locks
+    return every | ci | uv
 
 
 def check_required_tasks(project: Project, names: Sequence[str]) -> list[SetupFinding]:
@@ -457,9 +424,6 @@ def check_required_tasks(project: Project, names: Sequence[str]) -> list[SetupFi
             expected=preflight,
         )
         for preflight, needed in (
-            ("preflight", "lint"),
-            ("preflight-quick", "lint"),
-            ("preflight", "test"),
             ("ci-preflight", "install"),
             ("ci-preflight", "preflight"),
         )
@@ -472,81 +436,28 @@ def check_required_tasks(project: Project, names: Sequence[str]) -> list[SetupFi
 
 def check_families(project: Project, names: Sequence[str]) -> list[SetupFinding]:
     """
-    Check that each family task runs every member of its family (mise.md).
+    Check that each of the project's own family tasks runs with its family.
 
-    A `test` that runs the test runner itself runs every suite at once, as one
-    invocation that starts its workers only once, so its members need not be its.
+    The family command runs iglootools' checks and the tasks `[tool.iglootools.tasks]`
+    lists, so an own `lint-*`, `fmt-*`, `test-*` or `lock-*` task left out of it would
+    run only when called by name (mise.md › Run the checks through iglootools).
     """
-    findings: list[SetupFinding] = []
-    for prefix, family in FAMILIES:
-        members = [name for name in names if name.startswith(prefix)]
-        if not members:
-            continue
-        if family not in names:
-            findings.append(
-                SetupFinding(
-                    MISE_TOML,
-                    1,
-                    SetupRule.TASK_MISSING,
-                    family,
-                    expected="mise.md",
-                ),
-            )
-            continue
-        if family == "test" and task_commands(project.tasks.get(family, {})):
-            continue
-        reached = reached_from(project, family)
-        findings.extend(
-            SetupFinding(
-                MISE_TOML,
-                task_line(project, member),
-                SetupRule.TASK_UNREACHED,
-                member,
-                expected=family,
-            )
-            for member in members
-            if member not in reached
-        )
-    return findings
-
-
-def check_toolchain_dependency(
-    project: Project,
-    names: Sequence[str],
-) -> list[SetupFinding]:
-    """
-    Check that each lint, fmt and test task running a command depends on lint-toolchain.
-
-    The check then runs before the task even when it is called on its own, and a
-    missing tool or stale environment is named, with its fix, before the task fails
-    on it. A task that only runs other tasks gets the check through them.
-    """
-    if TOOLCHAIN_TASK not in names:
-        return []
+    generated = project.generated
     return [
         SetupFinding(
             MISE_TOML,
             task_line(project, name),
-            SetupRule.TOOLCHAIN_DEPENDENCY,
+            SetupRule.TASK_UNREACHED,
             name,
-            expected=TOOLCHAIN_TASK,
+            expected=f"[tool.iglootools.tasks] {family}",
         )
         for name in names
-        if name != TOOLCHAIN_TASK
-        and any(
-            name == family or name.startswith(prefix)
-            for prefix, family in FAMILIES
-            if family not in WRITERS_BEFORE_TOOLCHAIN
-        )
-        and _runs_a_command(project, name)
-        and TOOLCHAIN_TASK not in _depends(project, name)
+        if name not in generated
+        for prefix, family in FAMILIES
+        if name.startswith(prefix)
+        and name not in project.own_tasks(family)
+        and not (family == "test" and name in project.own_tasks("test-quick"))
     ]
-
-
-def _runs_a_command(project: Project, name: str) -> bool:
-    if name in project.file_tasks:
-        return True
-    return bool(task_commands(project.tasks.get(name, {})))
 
 
 def _depends(project: Project, name: str) -> list[str]:
@@ -570,6 +481,8 @@ def check_task_bodies(project: Project) -> list[SetupFinding]:
     tools = VENV_TOOLS | set(table(project.pyproject, "project", "scripts"))
     findings: list[SetupFinding] = []
     for name, task in project.tasks.items():
+        if name in project.generated:
+            continue
         commands = task_commands(task)
         line = task_line(project, name)
         if len(commands) > 1 or any(_is_multi_line(command) for command in commands):
@@ -621,20 +534,6 @@ def bare_tools(command: str, tools: Iterable[str]) -> list[str]:
         if words and words[0] in wanted:
             found.append(words[0])
     return found
-
-
-def check_lock_uv_task(project: Project) -> list[SetupFinding]:
-    """Check that a project with `uv.lock` checks it in `lint` (python-tooling.md)."""
-    checks_lock = any(
-        "uv lock --check" in command
-        for task in project.tasks.values()
-        for command in task_commands(task)
-    )
-    return (
-        [SetupFinding(MISE_TOML, 1, SetupRule.LOCK_UV_TASK, "lint-lock-uv")]
-        if project.has_uv_lock and not checks_lock
-        else []
-    )
 
 
 # python-tooling.md

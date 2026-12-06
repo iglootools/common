@@ -13,9 +13,11 @@ from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path
 
+from iglootools.checks import misetasks, registry
 from iglootools.common import plugin
 from iglootools.github.client import Run, capture
 from iglootools.githubworkflows import lint
+from iglootools.project import ProjectError, load_settings
 from iglootools.projectsetup import editor
 from iglootools.projectsetup.rules import DEVCONTAINER, VSCODE_EXTENSIONS
 
@@ -144,6 +146,44 @@ def devcontainer_extensions(
     if rewritten is None:
         return {}
     return {container: Addition(rewritten, "the recommended VSCode extensions")}
+
+
+def mise_tasks(
+    root: Path,
+    texts: dict[Path, str],
+    *,
+    run: Run = capture,
+) -> dict[Path, Addition]:
+    """
+    Return mise.toml with the release's tasks for the checks, where they differ.
+
+    The checks that apply are the release's, so a check it adds reaches the project
+    with its task (mise.md › Run the checks through iglootools). *texts* holds the files
+    adopting already rewrites, by absolute path.
+    """
+    path = root / "mise.toml"
+    if not path.is_file():
+        return {}
+    listed = run(["git", "ls-files"], root)
+    try:
+        context = registry.read_context(
+            root,
+            frozenset(listed.stdout.splitlines()),
+            load_settings(root),
+        )
+        checks = registry.available(context)
+    except ProjectError, registry.UnknownNeedError:
+        return {}
+    generated = misetasks.aliases(checks)
+    current = texts.get(path) or path.read_text(encoding="utf-8")
+    updated = misetasks.splice(
+        current,
+        misetasks.render(generated),
+        [alias.name for alias in generated],
+    )
+    if updated == current:
+        return {}
+    return {path: Addition(updated, "the release's mise tasks for the checks")}
 
 
 def missing_callers(

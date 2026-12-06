@@ -58,6 +58,7 @@ def plan(root: Path, version: str, sha: str, *, run: Run = capture) -> Plan:
         **callers.missing_callers(root, version, sha, texts),
         **callers.missing_plugins(root, texts, run=run),
         **callers.devcontainer_extensions(root, texts),
+        **callers.mise_tasks(root, texts, run=run),
     }
     return Plan(version, sha, files, additions)
 

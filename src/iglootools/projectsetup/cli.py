@@ -14,8 +14,9 @@ from iglootools.projectsetup.rules import SetupFinding, SetupRule
 _MESSAGES: dict[SetupRule, str] = {
     SetupRule.TASK_MISSING: "no {subject!r} task, which {expected} asks for",
     SetupRule.TASK_UNREACHED: (
-        "{expected!r} does not run {subject!r}: a family task runs every member, "
-        "and each preflight runs lint (mise.md)"
+        "{subject!r} is not run by {expected}: list a project's own task of a"
+        " family under [tool.iglootools.tasks] (mise.md › Run the checks through"
+        " iglootools)"
     ),
     SetupRule.TASK_NAME: (
         "task {subject!r} is named outside the families: rename it (mise.md)"
@@ -26,10 +27,6 @@ _MESSAGES: dict[SetupRule, str] = {
     ),
     SetupRule.BARE_TOOL: (
         "{subject} runs bare: write {expected!r} (python-tooling.md)"
-    ),
-    SetupRule.LOCK_UV_TASK: (
-        "uv.lock is never checked: add a lint-lock-uv task running `uv lock --check` "
-        "(python-tooling.md)"
     ),
     SetupRule.PYTHON_VERSION: (
         "{subject} disagrees with the other Python version settings: expected "
@@ -125,10 +122,6 @@ _MESSAGES: dict[SetupRule, str] = {
     SetupRule.IGLOOTOOLS_PIN: (
         "the dev dependency group does not pin {subject} as {expected!r}"
         " (iglootools-cli.md › Install it as a dev dependency)"
-    ),
-    SetupRule.TOOLCHAIN_DEPENDENCY: (
-        'task {subject!r} runs a command without `depends = ["{expected}"]`, so a'
-        " missing tool or stale environment fails it unexplained (mise.md)"
     ),
 }
 

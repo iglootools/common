@@ -1,0 +1,267 @@
+from pathlib import Path
+
+import pytest
+
+from iglootools.checks import misetasks, registry, runner
+from iglootools.checks.registry import Context, Family
+from iglootools.preflight import requirements
+from iglootools.project import ProjectError, Settings, Suite, load_settings
+
+PYTHON: dict[str, object] = {
+    "project": {"name": "demo"},
+    "build-system": {"requires": ["hatchling"]},
+    "tool": {"importlinter": {}},
+}
+TRACKED = frozenset(
+    {
+        "src/demo/__init__.py",
+        "tests/test_demo.py",
+        "uv.lock",
+        "mise.lock",
+        "dprint.json",
+    },
+)
+
+
+def _context(
+    pyproject: dict[str, object] | None = None,
+    tracked: frozenset[str] = TRACKED,
+    scripts: frozenset[str] = frozenset(),
+    settings: Settings | None = None,
+) -> Context:
+    return Context(
+        Path("/nowhere"),
+        tracked,
+        dict[str, object](PYTHON if pyproject is None else pyproject),
+        scripts,
+        settings or Settings(),
+    )
+
+
+def _names(context: Context, family: Family) -> list[str]:
+    return [c.name for c in registry.available(context) if c.family == family]
+
+
+def test_a_python_project_gets_the_python_checks() -> None:
+    lints = _names(_context(), Family.LINT)
+    for name in ("fmt-ruff", "ruff", "types", "boundaries", "dead-code", "python"):
+        assert name in lints
+    assert _names(_context(), Family.LOCK) == ["mise", "uv"]
+    assert _names(_context(), Family.TEST) == ["pytest"]
+
+
+def test_a_site_gets_the_package_json_scripts_and_no_python() -> None:
+    context = _context(
+        pyproject={"project": {"name": "site"}},
+        tracked=frozenset({"pnpm-lock.yaml"}),
+        scripts=frozenset({"lint", "typecheck", "test"}),
+    )
+    lints = _names(context, Family.LINT)
+    assert "eslint" in lints
+    assert "typecheck" in lints
+    assert "types" not in lints
+    assert "lock-pnpm" in lints
+    assert _names(context, Family.TEST) == ["pnpm"]
+    assert _names(context, Family.FMT) == ["eslint", "rumdl"]
+
+
+def test_common_lints_its_own_files_and_not_its_pins() -> None:
+    common = _context(pyproject={**PYTHON, "project": {"name": "iglootools"}})
+    lints = _names(common, Family.LINT)
+    assert "guideline-indexes" in lints
+    assert "common-pins" not in lints
+    assert "common-pins" in _names(_context(), Family.LINT)
+
+
+def test_dead_code_scans_what_exists() -> None:
+    assert registry.dead_code_paths(_context()) == ("src", "tests")
+    configured = _context(settings=Settings(dead_code_paths=("demo",)))
+    assert registry.dead_code_paths(configured) == ("demo",)
+
+
+def test_suites_carry_their_needs() -> None:
+    settings = Settings(
+        suites=(
+            Suite(
+                "unit",
+                ("tests/",),
+                ("tests/docker/",),
+                "auto",
+                quick=True,
+                needs=(),
+            ),
+            Suite(
+                "docker",
+                ("tests/docker/",),
+                (),
+                "3",
+                quick=False,
+                needs=("docker",),
+            ),
+        ),
+    )
+    tests = [
+        c
+        for c in registry.available(_context(settings=settings))
+        if c.family == Family.TEST
+    ]
+    unit, docker = tests
+    assert "--ignore=tests/docker/" in unit.argv
+    assert requirements.DOCKER in docker.needs
+    assert requirements.DOCKER not in unit.needs
+    assert [c.name for c in runner.select(tests, Family.TEST, quick=True)] == ["unit"]
+
+
+def test_an_unknown_need_is_an_error() -> None:
+    settings = Settings(
+        suites=(Suite("x", (), (), "auto", quick=True, needs=("gpu",)),),
+    )
+    with pytest.raises(registry.UnknownNeedError):
+        registry.available(_context(settings=settings))
+
+
+def test_own_tasks_join_their_family() -> None:
+    settings = Settings(
+        tasks=(("lint", ("lint-configdocs",)), ("preflight", ("build",))),
+    )
+    checks = registry.available(_context(settings=settings))
+    own = [c for c in checks if c.own]
+    assert [(c.family, c.name, c.task) for c in own] == [
+        (Family.LINT, "configdocs", "lint-configdocs"),
+        (Family.PREFLIGHT, "build", "build"),
+    ]
+    assert runner.select(checks, Family.LINT, ["configdocs"]) == [own[0]]
+    full = runner.preflight(checks, quick=False)
+    quick = runner.preflight(checks, quick=True)
+    assert own[1] in full
+    assert own[1] not in quick
+
+
+class TestSelect:
+    checks = registry.available(_context())
+
+    def test_a_group_selects_its_members(self) -> None:
+        names = [c.name for c in runner.select(self.checks, Family.LINT, ["fmt"])]
+        assert names == ["fmt-ruff", "fmt-dprint"]
+
+    def test_a_task_name_selects_its_check(self) -> None:
+        assert [
+            c.name for c in runner.select(self.checks, Family.LINT, ["lint-types"])
+        ] == [
+            "types",
+        ]
+
+    def test_each_check_runs_once(self) -> None:
+        chosen = runner.select(self.checks, Family.LINT, ["fmt", "fmt-ruff"])
+        assert [c.name for c in chosen] == ["fmt-ruff", "fmt-dprint"]
+
+    def test_an_unknown_name_says_what_is_known(self) -> None:
+        with pytest.raises(runner.UnknownCheckError) as raised:
+            runner.select(self.checks, Family.LINT, ["nope"])
+        assert "types" in raised.value.known
+
+    def test_the_requirements_are_gathered_once(self) -> None:
+        needs = runner.needed(runner.preflight(self.checks, quick=False))
+        assert needs == list(requirements.TASKS)
+
+    def test_locking_needs_no_installed_environment(self) -> None:
+        needs = runner.needed(runner.select(self.checks, Family.LOCK))
+        assert requirements.DEPENDENCIES not in needs
+
+
+def test_run_all_keeps_going_unless_told_to_stop() -> None:
+    checks = runner.select(registry.available(_context()), Family.FMT)
+    assert len(runner.run_all(checks, lambda _: 1, on_start=lambda _: None)) == len(
+        checks,
+    )
+    stopped = runner.run_all(
+        checks,
+        lambda _: 1,
+        on_start=lambda _: None,
+        fail_fast=True,
+    )
+    assert len(stopped) == 1
+
+
+class TestMiseTasks:
+    checks = registry.available(_context())
+
+    def test_every_check_group_and_family_has_a_task(self) -> None:
+        names = [alias.name for alias in misetasks.aliases(self.checks)]
+        for name in (
+            "preflight",
+            "preflight-quick",
+            "lint",
+            "lint-fmt",
+            "lint-types",
+            "fmt",
+            "fmt-ruff",
+            "gen",
+            "toc",
+            "lock",
+            "lock-uv",
+            "test",
+            "test-pytest",
+        ):
+            assert name in names
+        assert len(names) == len(set(names))
+
+    def test_an_own_task_keeps_its_name(self) -> None:
+        settings = Settings(tasks=(("gen", ("toc",)),))
+        checks = registry.available(_context(settings=settings))
+        assert "toc" not in [alias.name for alias in misetasks.aliases(checks)]
+
+    def test_the_hand_written_tasks_are_replaced(self) -> None:
+        document = (
+            '[tools]\nuv = "1"\n\n'
+            '# keep me\n[tasks.install]\nrun = "mise deps install"\n\n'
+            '# the old lint\n[tasks.lint]\nrun = [{ task = "lint-ruff" }]\n\n'
+            '[tasks.lint-toolchain]\nrun = "iglootools preflight --tasks"\n'
+        )
+        block = misetasks.render(misetasks.aliases(self.checks))
+        names = [alias.name for alias in misetasks.aliases(self.checks)]
+        spliced = misetasks.splice(document, block, names)
+        assert "# keep me\n[tasks.install]" in spliced
+        assert "the old lint" not in spliced
+        assert "lint-toolchain" not in spliced
+        assert spliced.count("[tasks.lint]") == 1
+        assert misetasks.splice(spliced, block, names) == spliced
+
+    def test_the_block_is_replaced_in_place(self) -> None:
+        block = misetasks.render([misetasks.Alias("a", "A", "run a")])
+        document = f'[tools]\n\n{block}\n[tasks.own]\nrun = "x"\n'
+        new = misetasks.render([misetasks.Alias("b", "B", "run b")])
+        assert (
+            misetasks.splice(document, new, ["b"])
+            == f'[tools]\n\n{new}\n[tasks.own]\nrun = "x"\n'
+        )
+
+
+class TestSettings:
+    def test_no_pyproject_means_the_defaults(self, tmp_path: Path) -> None:
+        assert load_settings(tmp_path) == Settings()
+
+    def test_every_setting_is_read(self, tmp_path: Path) -> None:
+        (tmp_path / "pyproject.toml").write_text(
+            '[tool.iglootools.docs]\ntoc-exclude = ["a/**"]\nlint-exclude = ["b/**"]\n'
+            '[tool.iglootools.git]\npublished = ["content/**"]\n'
+            '[tool.iglootools.test.suites.unit]\npaths = ["tests/"]\nquick = true\n'
+            '[tool.iglootools.tasks]\nlint = ["lint-x"]\n',
+            encoding="utf-8",
+        )
+        settings = load_settings(tmp_path)
+        assert settings.toc_exclude == ("a/**",)
+        assert settings.docs_lint_exclude == ("b/**",)
+        assert settings.published == ("content/**",)
+        assert settings.suites == (
+            Suite("unit", ("tests/",), (), "auto", quick=True, needs=()),
+        )
+        assert settings.tasks == (("lint", ("lint-x",)),)
+
+    def test_an_unknown_family_is_an_error(self, tmp_path: Path) -> None:
+        (tmp_path / "pyproject.toml").write_text(
+            '[tool.iglootools.tasks]\nbuild = ["x"]\n',
+            encoding="utf-8",
+        )
+        with pytest.raises(ProjectError):
+            load_settings(tmp_path)

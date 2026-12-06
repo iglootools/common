@@ -226,15 +226,9 @@ stable an interface nobody decided was.
 
 ## Check the messages with `lint-commits`
 
-Run [`iglootools repo lint-commits`](../iglootools-usage.md) as a
-`lint-commits` task in `lint`:
-
-```toml
-[tasks.lint-commits]
-description = "Check the branch's commit messages against the git guidelines"
-depends = ["lint-toolchain"]
-run = "uv run --no-sync iglootools repo lint-commits"
-```
+The `lint-commits` check runs
+[`iglootools repo lint-commits`](../iglootools-usage.md) in every project, as
+part of `lint`.
 
 **Why:** a message is the one part of a commit no other lint reads, and the
 release workflow trusts it: a subject it cannot parse leaves the change out of
@@ -250,9 +244,13 @@ the bump, and a `!` before 1.0.0 releases 1.0.0.
   | `docs-published` | [No `docs:` commit changes a file users read](#type-a-change-users-read-as-feat-or-fix-never-docs), as named by `--published GLOB` (repeat for several) |
   | `breaking-before-1` | [No `!` or `BREAKING CHANGE:` footer](#mark-no-commit-as-breaking-before-100) while no release tag reached is 1.0.0 or later |
 
-- A project that publishes documents to its users gives their globs in the task,
-  relative to the root:
-  `run = "uv run --no-sync iglootools repo lint-commits --published 'content/**'"`.
+- A project that publishes documents to its users lists their globs, relative
+  to the root, in pyproject.toml:
+
+  ```toml
+  [tool.iglootools.git]
+  published = ["content/**"]
+  ```
 
 - On the default branch, and in a shallow clone that lacks the base, it has
   nothing to check and passes.

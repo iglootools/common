@@ -77,6 +77,12 @@ DEPENDENCIES = Requirement(
     Kind.DEPENDENCIES,
 )
 
+DOCKER = Requirement(
+    "docker",
+    "runs the containers the test suites that name it need",
+    "install Docker and start it: https://docs.docker.com/get-started/get-docker/",
+)
+
 GITHUB = (GIT, GITHUB_TOKEN)
 """What every command that calls GitHub needs."""
 COMMON = (GIT, GITHUB_TOKEN, MISE, CLAUDE)

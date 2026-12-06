@@ -116,21 +116,21 @@ move, which looks like having nothing to update.
 
 ## Validate and preview the config with Renovate itself
 
-Pin Renovate in mise and give the project two tasks:
+Pin Renovate in mise; the project then has two tasks:
 
 | Task | Runs | Family |
 |---|---|---|
-| `lint-renovate` | `renovate-config-validator --strict`, which validates `renovate.json` as repository config | a lint: `lint` runs it, since it takes about a second |
+| `lint-renovate-config` | `renovate-config-validator --strict`, which validates `renovate.json` as repository config | a lint, generated: `lint` runs it, since it takes about a second |
 | `renovate-dry-run` | Renovate's local platform in lookup mode, printing the updates it would propose from this checkout | a report |
 
 ```toml
 [tools]
 "npm:renovate" = { version = "<version>", allow_builds = ["re2"] }
-
-[tasks.lint-renovate]
-description = "Validate the Renovate config with Renovate's validator, strictly"
-run = "renovate-config-validator --strict"
 ```
+
+The `lint-renovate-config` check runs the validator wherever `renovate.json` is
+tracked; presets of the project's own are listed in
+`[tool.iglootools.renovate] presets` and validated by `lint-renovate-presets`.
 
 **Why:** a mistake shows up before a push rather than on Renovate's next run.
 

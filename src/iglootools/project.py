@@ -25,6 +25,34 @@ Every setting has a default that fits nbkp and photree, so a project only writes
     artifact = "demo-recording"
     cast = "demo.cast"
     readme = "README.md"
+
+What the checks run (guidelines/project-setup/checks.md) is read by load_settings,
+which needs no [project] table, so a project that builds no package has it too:
+
+    [tool.iglootools.docs]
+    toc-exclude = ["marketing/**"]              # what `docs toc` leaves alone
+    lint-exclude = ["content/**"]               # what `docs lint` leaves alone
+
+    [tool.iglootools.git]
+    published = ["content/**"]                  # `lint-commits --published`
+
+    [tool.iglootools.python]
+    dead-code-paths = ["nbkp", "tests"]         # default: package, tests, build-scripts
+
+    [tool.iglootools.renovate]
+    presets = ["renovate/base.json"]            # validated beside renovate.json
+
+    [tool.iglootools.test.suites.unit]          # a table per suite; default: `pytest`
+    paths = ["tests/"]
+    ignore = ["tests/integration_docker/"]
+    workers = "auto"                            # pytest -n; "0" runs in one process
+    quick = true                                # run by preflight-quick
+    needs = ["docker"]                          # requirements checked before it runs
+
+    [tool.iglootools.tasks]                     # own mise tasks, per family
+    lint = ["lint-configdocs"]
+    gen = ["configdocs"]
+    preflight = ["build"]                       # full preflight only
 """
 
 import re
@@ -164,6 +192,100 @@ def _github_settings(table: dict[str, Any], path: Path) -> GitHubSettings:
             "release-tag-prefixes",
         )
     return GitHubSettings(release_tag_prefixes=prefixes)
+
+
+@dataclass(frozen=True)
+class Suite:
+    """`[tool.iglootools.test.suites.<name>]`: one pytest run, and when it runs."""
+
+    name: str
+    paths: tuple[str, ...]
+    ignore: tuple[str, ...]
+    workers: str
+    """pytest-xdist's `-n`: `auto`, or a number; `0` runs in one process."""
+    quick: bool
+    """Whether preflight-quick runs it, not only preflight."""
+    needs: tuple[str, ...]
+    """What it needs beyond the toolchain, such as `docker`, checked before it runs."""
+
+
+TASK_FAMILIES = ("lint", "fmt", "gen", "lock", "test", "test-quick", "preflight")
+"""
+The keys of `[tool.iglootools.tasks]`: the families a project's own mise tasks extend.
+
+`test-quick` tasks run with the quick tests, so in both preflights; `preflight` tasks
+in the full preflight only.
+"""
+
+
+@dataclass(frozen=True)
+class Settings:
+    """What the checks run, read from `[tool.iglootools]`, defaults applied."""
+
+    toc_exclude: tuple[str, ...] = ()
+    docs_lint_exclude: tuple[str, ...] = ()
+    published: tuple[str, ...] = ()
+    dead_code_paths: tuple[str, ...] | None = None
+    """None: the package's directory, tests and build-scripts, those that exist."""
+    renovate_presets: tuple[str, ...] = ()
+    suites: tuple[Suite, ...] | None = None
+    """None: one suite, `pytest`, running every test, quick."""
+    tasks: tuple[tuple[str, tuple[str, ...]], ...] = ()
+    """The project's own mise tasks, by the family they extend, in TASK_FAMILIES."""
+
+
+def load_settings(root: Path) -> Settings:
+    """
+    Read what the checks run from *root*/pyproject.toml; defaults without one.
+
+    Raises ProjectError(INVALID_SETTING) for a key of the wrong shape.
+    """
+    path = root / "pyproject.toml"
+    try:
+        pyproject = tomllib.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return Settings()
+    tool: dict[str, Any] = pyproject.get("tool", {})
+    table: dict[str, Any] = tool.get("iglootools", {})
+    docs: dict[str, Any] = table.get("docs", {})
+    python: dict[str, Any] = table.get("python", {})
+    suites: dict[str, Any] = table.get("test", {}).get("suites", {})
+    tasks: dict[str, Any] = table.get("tasks", {})
+    unknown = sorted(set(tasks) - set(TASK_FAMILIES))
+    if unknown:
+        setting = f"tasks.{unknown[0]}"
+        raise ProjectError(ProjectErrorKind.INVALID_SETTING, path, setting)
+    return Settings(
+        toc_exclude=_strings(docs, "toc-exclude", path),
+        docs_lint_exclude=_strings(docs, "lint-exclude", path),
+        published=_strings(table.get("git", {}), "published", path),
+        dead_code_paths=_strings(python, "dead-code-paths", path) or None,
+        renovate_presets=_strings(table.get("renovate", {}), "presets", path),
+        suites=tuple(_suite(name, suite, path) for name, suite in suites.items())
+        or None,
+        tasks=tuple(
+            (family, _strings(tasks, family, path))
+            for family in TASK_FAMILIES
+            if family in tasks
+        ),
+    )
+
+
+def _suite(name: str, table: object, path: Path) -> Suite:
+    if not isinstance(table, dict):
+        raise ProjectError(ProjectErrorKind.INVALID_SETTING, path, f"suites.{name}")
+    suite = cast("dict[str, Any]", table)
+    quick = suite.get("quick", False)
+    if not isinstance(quick, bool):
+        raise ProjectError(ProjectErrorKind.INVALID_SETTING, path, "quick")
+    return Suite(
+        name=name,
+        paths=_strings(suite, "paths", path),
+        ignore=_strings(suite, "ignore", path),
+        workers=_string(suite, "workers", path, "auto"),
+        quick=quick,
+        needs=_strings(suite, "needs", path),
+    )
 
 
 def _project_name(project_table: dict[str, Any], path: Path) -> str:

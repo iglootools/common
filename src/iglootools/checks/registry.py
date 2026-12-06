@@ -1,0 +1,697 @@
+"""
+Every check a project can run, by family, and which apply to a given project.
+
+A check is declared once here: its family, its name, what it needs, and how it runs.
+Which apply follows from the project's files (a package, a lock file, a package.json
+script) and its `[tool.iglootools]` settings, so the same names run the same checks in
+every project, and a project lists only what is its own: test suites, and its own mise
+tasks per family (mise.md › Run the checks through iglootools).
+"""
+
+import json
+import re
+import tomllib
+from dataclasses import dataclass, field
+from enum import StrEnum
+from pathlib import Path
+from typing import Any
+
+from iglootools.preflight import requirements
+from iglootools.preflight.requirements import Requirement
+from iglootools.project import Settings, Suite
+
+COMMON_PROJECT = "iglootools"
+"""The [project] name of iglootools/common, which runs the checks of its own files."""
+
+
+class Family(StrEnum):
+    """A kind of check, and the command and task prefix that runs its members."""
+
+    LINT = "lint"
+    FMT = "fmt"
+    GEN = "gen"
+    LOCK = "lock"
+    TEST = "test"
+    PREFLIGHT = "preflight"
+    """Only the project's own tasks, which the full preflight runs after the tests."""
+
+
+class Kind(StrEnum):
+    """How a check runs."""
+
+    COMMAND = "command"
+    """A program, by its argv."""
+    IGLOOTOOLS = "iglootools"
+    """An iglootools command, in the same process, by its arguments."""
+    MISE_TASK = "mise-task"
+    """One of the project's own mise tasks, by name."""
+
+
+TOOLCHAIN = requirements.TASKS
+"""What a check needs: git, mise, the tools mise.toml pins and the dependencies."""
+LOCKING = (requirements.GIT, requirements.MISE)
+"""What regenerating a lock needs: not the dependencies, which it is how to fix."""
+NEEDS = {"docker": requirements.DOCKER}
+"""What a test suite can name in `needs`, beyond the toolchain."""
+
+
+@dataclass(frozen=True)
+class Check:
+    """
+    One check: its family and name, what it runs, and what it needs.
+
+    *fix* is the mise task that rewrites what a failing lint finds, None when a
+    person fixes it. *quick* says whether preflight-quick runs a test.
+    """
+
+    family: Family
+    name: str
+    description: str
+    kind: Kind
+    argv: tuple[str, ...]
+    needs: tuple[Requirement, ...] = TOOLCHAIN
+    fix: str | None = None
+    quick: bool = True
+    own: bool = False
+    """Whether it is one of the project's own mise tasks, not iglootools'."""
+
+    @property
+    def task(self) -> str:
+        """Return the name of the mise task that runs this check alone."""
+        if self.own:
+            return self.argv[0]
+        return task_name(self.family, self.name)
+
+
+def task_name(family: Family, name: str) -> str:
+    """Return the mise task running *name* of *family*: generators go unprefixed."""
+    return name if family == Family.GEN else f"{family}-{name}"
+
+
+@dataclass(frozen=True)
+class Context:
+    """What decides which checks apply: the project's files and settings."""
+
+    root: Path
+    tracked: frozenset[str]
+    pyproject: dict[str, Any]
+    scripts: frozenset[str]
+    """The scripts package.json defines."""
+    settings: Settings = field(default_factory=Settings)
+
+    @property
+    def is_python(self) -> bool:
+        """Whether the project builds a Python package (python-tooling.md)."""
+        return "build-system" in self.pyproject
+
+    @property
+    def is_common(self) -> bool:
+        """Whether the project is iglootools/common itself."""
+        return self.pyproject.get("project", {}).get("name") == COMMON_PROJECT
+
+    @property
+    def tool(self) -> dict[str, Any]:
+        """Return pyproject.toml's `[tool]` table."""
+        return self.pyproject.get("tool", {})
+
+    def has(self, path: str) -> bool:
+        """Whether git tracks *path*, or a file under it when it ends with `/`."""
+        if path.endswith("/"):
+            return any(tracked.startswith(path) for tracked in self.tracked)
+        return path in self.tracked
+
+
+def read_context(root: Path, tracked: frozenset[str], settings: Settings) -> Context:
+    """Return the context of the project at *root*, whose tracked files are given."""
+    pyproject_path = root / "pyproject.toml"
+    pyproject = (
+        tomllib.loads(pyproject_path.read_text(encoding="utf-8"))
+        if pyproject_path.is_file()
+        else {}
+    )
+    package_json = root / "package.json"
+    scripts: dict[str, Any] = (
+        json.loads(package_json.read_text(encoding="utf-8")).get("scripts", {})
+        if package_json.is_file()
+        else {}
+    )
+    return Context(root, tracked, pyproject, frozenset(scripts), settings)
+
+
+def _iglootools(
+    family: Family,
+    name: str,
+    description: str,
+    *args: str,
+    fix: str | None = None,
+    needs: tuple[Requirement, ...] = TOOLCHAIN,
+) -> Check:
+    return Check(family, name, description, Kind.IGLOOTOOLS, args, needs, fix)
+
+
+def _command(
+    family: Family,
+    name: str,
+    description: str,
+    *argv: str,
+    fix: str | None = None,
+) -> Check:
+    return Check(family, name, description, Kind.COMMAND, argv, fix=fix)
+
+
+def _uv(*argv: str) -> tuple[str, ...]:
+    """Return *argv* run in the project's environment, as installed."""
+    return ("uv", "run", "--no-sync", *argv)
+
+
+def _generators(context: Context) -> list[tuple[str, str, tuple[str, ...]]]:
+    """Return each generator that applies: name, what it rewrites, its arguments."""
+    architecture = context.root / "docs/architecture.md"
+    cli_reference = context.tool.get("iglootools", {}).get("docs", {})
+    return [
+        (
+            "mise-tasks",
+            "the iglootools tasks in mise.toml",
+            ("repo", "mise-tasks"),
+        ),
+        *(
+            [("clidocs", "the CLI reference", ("docs", "cli"))]
+            if context.is_python
+            and (
+                context.root
+                / cli_reference.get("cli-reference", "docs/cli-reference.md")
+            ).is_file()
+            else []
+        ),
+        *(
+            [
+                (
+                    "depgraph",
+                    "the module graph in docs/architecture.md",
+                    ("docs", "depgraph"),
+                ),
+            ]
+            if context.is_python
+            and architecture.is_file()
+            and "<!-- BEGIN MODULE OVERVIEW" in architecture.read_text(encoding="utf-8")
+            else []
+        ),
+        *(
+            [
+                (
+                    "usage-table",
+                    "the command table in guidelines/iglootools-usage.md",
+                    ("common", "usage-table"),
+                ),
+                (
+                    "project-hooks",
+                    "the hooks in .claude/settings.json",
+                    ("common", "project-hooks"),
+                ),
+            ]
+            if context.is_common
+            else []
+        ),
+        (
+            "taskdocs",
+            "the task reference in docs/building-and-testing.md",
+            ("docs", "tasks"),
+        ),
+        ("toc", "the tables of contents in the Markdown", ("docs", "toc")),
+    ]
+
+
+def _locks(context: Context) -> list[tuple[str, str, str]]:
+    """Return each lock the project has: name, its file, what it is made from."""
+    return [
+        (name, lockfile, manifest)
+        for name, lockfile, manifest in (
+            ("mise", "mise.lock", "mise.toml"),
+            ("uv", "uv.lock", "pyproject.toml"),
+            ("pnpm", "pnpm-lock.yaml", "package.json"),
+        )
+        if context.has(lockfile)
+    ]
+
+
+def _lint_lock(name: str, lockfile: str, manifest: str) -> Check:
+    description = f"Check that {lockfile} is up to date with {manifest}"
+    fix = f"lock-{name}"
+    match name:
+        case "mise":
+            return _iglootools(
+                Family.LINT,
+                "lock-mise",
+                description,
+                "mise",
+                "lock-check",
+                fix=fix,
+            )
+        case "uv":
+            return _command(
+                Family.LINT,
+                "lock-uv",
+                description,
+                "uv",
+                "lock",
+                "--check",
+                fix=fix,
+            )
+        case _:
+            return _command(
+                Family.LINT,
+                f"lock-{name}",
+                description,
+                "pnpm",
+                "install",
+                "--lockfile-only",
+                "--frozen-lockfile",
+                fix=fix,
+            )
+
+
+def dead_code_paths(context: Context) -> tuple[str, ...]:
+    """Return what deadcode scans: the setting, else package, tests, build-scripts."""
+    if context.settings.dead_code_paths is not None:
+        return context.settings.dead_code_paths
+    package = (
+        context.tool.get("iglootools", {}).get("package")
+        or re.sub(
+            r"[-.]+",
+            "_",
+            str(context.pyproject.get("project", {}).get("name", "")),
+        ).lower()
+    )
+    candidates = (
+        "src/" if context.has("src/") else f"{package}/",
+        "tests/",
+        "build-scripts/",
+    )
+    return tuple(path.rstrip("/") for path in candidates if context.has(path))
+
+
+def suites(context: Context) -> tuple[Suite, ...]:
+    """Return the pytest suites: the settings', else one running every test."""
+    if not (context.is_python and context.has("tests/")):
+        return ()
+    return context.settings.suites or (
+        Suite("pytest", (), (), "auto", quick=True, needs=()),
+    )
+
+
+def _suite(suite: Suite) -> Check:
+    unknown = [need for need in suite.needs if need not in NEEDS]
+    if unknown:
+        raise UnknownNeedError(suite.name, unknown[0])
+    paths = " and ".join(suite.paths) or "every test"
+    return Check(
+        Family.TEST,
+        suite.name,
+        f"Run the {suite.name} tests: {paths}",
+        Kind.COMMAND,
+        _uv(
+            "pytest",
+            *suite.paths,
+            *(f"--ignore={path}" for path in suite.ignore),
+            "-n",
+            suite.workers,
+            "-v",
+        ),
+        (*TOOLCHAIN, *(NEEDS[need] for need in suite.needs)),
+        quick=suite.quick,
+    )
+
+
+class UnknownNeedError(ValueError):
+    """A test suite names, in `needs`, what no requirement checks."""
+
+    def __init__(self, suite: str, need: str) -> None:
+        """Build the error from the suite and what it needs."""
+        super().__init__(f"suite {suite!r} needs {need!r}, one of: {', '.join(NEEDS)}")
+        self.suite = suite
+        self.need = need
+
+
+def built_in(context: Context) -> list[Check]:
+    """Return iglootools' checks that apply to the project, in the order they run."""
+    python = context.is_python
+    scripts = context.scripts
+    gens = _generators(context)
+    locks = _locks(context)
+    lint = [
+        *(
+            [
+                _command(
+                    Family.LINT,
+                    "fmt-ruff",
+                    "Check that the Python is formatted",
+                    *_uv("ruff", "format", "--check", "."),
+                    fix="fmt-ruff",
+                ),
+            ]
+            if python
+            else []
+        ),
+        *(
+            [
+                _command(
+                    Family.LINT,
+                    "fmt-dprint",
+                    "Check that the JSON, TOML, YAML and Dockerfiles are formatted",
+                    "dprint",
+                    "check",
+                    fix="fmt-dprint",
+                ),
+            ]
+            if context.has("dprint.json")
+            else []
+        ),
+        *(
+            [
+                _command(
+                    Family.LINT,
+                    "ruff",
+                    "Lint the Python with ruff",
+                    *_uv("ruff", "check", "."),
+                ),
+            ]
+            if python
+            else []
+        ),
+        *(
+            [
+                _command(
+                    Family.LINT,
+                    "eslint",
+                    "Lint with ESLint",
+                    "pnpm",
+                    "lint",
+                    fix="fmt-eslint",
+                ),
+            ]
+            if "lint" in scripts
+            else []
+        ),
+        _iglootools(
+            Family.LINT,
+            "shell",
+            "Lint the tracked shell scripts with shellcheck",
+            "shell",
+            "lint",
+        ),
+        *(
+            [
+                _iglootools(
+                    Family.LINT,
+                    "github-actions",
+                    "Lint the tracked GitHub Actions workflows",
+                    "github-workflows",
+                    "lint",
+                ),
+            ]
+            if context.has(".github/workflows/")
+            else []
+        ),
+        _command(
+            Family.LINT,
+            "markdown",
+            "Lint the Markdown with rumdl",
+            "rumdl",
+            "check",
+            ".",
+            fix="fmt-rumdl",
+        ),
+        _iglootools(
+            Family.LINT,
+            "docs",
+            "Check the Markdown against the documentation guidelines",
+            "docs",
+            "lint",
+        ),
+        *(
+            [
+                _command(
+                    Family.LINT,
+                    "types",
+                    "Type-check the Python with pyright",
+                    *_uv("pyright"),
+                ),
+            ]
+            if python
+            else []
+        ),
+        *(
+            [
+                _command(
+                    Family.LINT,
+                    "typecheck",
+                    "Type-check with the package.json typecheck script",
+                    "pnpm",
+                    "typecheck",
+                ),
+            ]
+            if "typecheck" in scripts
+            else []
+        ),
+        *(
+            [
+                _command(
+                    Family.LINT,
+                    "boundaries",
+                    "Check the module boundaries (import-linter, in pyproject.toml)",
+                    *_uv("lint-imports"),
+                ),
+            ]
+            if python and "importlinter" in context.tool
+            else []
+        ),
+        *(
+            [
+                _command(
+                    Family.LINT,
+                    "dead-code",
+                    "Check for unused code with deadcode",
+                    *_uv("deadcode", *dead_code_paths(context)),
+                ),
+                _iglootools(
+                    Family.LINT,
+                    "python",
+                    "Check the Python for what the coding guidelines ask and ruff"
+                    " cannot",
+                    "python",
+                    "lint",
+                ),
+            ]
+            if python
+            else []
+        ),
+        *(_lint_lock(*lock) for lock in locks),
+        *(
+            _iglootools(
+                Family.LINT,
+                name,
+                f"Check that {what} is current",
+                *args,
+                "--check",
+                fix=name,
+            )
+            for name, what, args in gens
+        ),
+        *(
+            [
+                _iglootools(
+                    Family.LINT,
+                    "guideline-indexes",
+                    "Check that every guideline is listed in its directory's index",
+                    "common",
+                    "check-indexes",
+                ),
+            ]
+            if context.is_common
+            else []
+        ),
+        *(
+            [
+                _command(
+                    Family.LINT,
+                    "renovate-config",
+                    "Validate renovate.json with Renovate's validator, strictly",
+                    "renovate-config-validator",
+                    "--strict",
+                ),
+            ]
+            if context.has("renovate.json")
+            else []
+        ),
+        *(
+            [
+                _command(
+                    Family.LINT,
+                    "renovate-presets",
+                    "Validate the Renovate presets with Renovate's validator, strictly",
+                    "renovate-config-validator",
+                    "--strict",
+                    *context.settings.renovate_presets,
+                ),
+            ]
+            if context.settings.renovate_presets
+            else []
+        ),
+        _iglootools(
+            Family.LINT,
+            "setup",
+            "Check the project's files against the project-setup guidelines",
+            "repo",
+            "lint-setup",
+        ),
+        *(
+            []
+            if context.is_common
+            else [
+                _iglootools(
+                    Family.LINT,
+                    "common-pins",
+                    "Check that the pins on iglootools/common agree",
+                    "repo",
+                    "lint-common-pins",
+                ),
+            ]
+        ),
+        _iglootools(
+            Family.LINT,
+            "commits",
+            "Check the branch's commit messages against the git guidelines",
+            "repo",
+            "lint-commits",
+            needs=(requirements.GIT,),
+        ),
+    ]
+    fmt = [
+        *(
+            [
+                _command(
+                    Family.FMT,
+                    "ruff",
+                    "Format the Python with ruff",
+                    *_uv("ruff", "format", "."),
+                ),
+            ]
+            if python
+            else []
+        ),
+        *(
+            [
+                _command(
+                    Family.FMT,
+                    "eslint",
+                    "Fix what ESLint can",
+                    "pnpm",
+                    "lint",
+                    "--fix",
+                ),
+            ]
+            if "lint" in scripts
+            else []
+        ),
+        *(
+            [
+                _command(
+                    Family.FMT,
+                    "dprint",
+                    "Format the JSON, TOML, YAML and Dockerfiles with dprint",
+                    "dprint",
+                    "fmt",
+                ),
+            ]
+            if context.has("dprint.json")
+            else []
+        ),
+        _command(
+            Family.FMT,
+            "rumdl",
+            "Format the Markdown with rumdl",
+            "rumdl",
+            "fmt",
+            ".",
+        ),
+    ]
+    gen = [
+        _iglootools(Family.GEN, name, f"Regenerate {what}", *args)
+        for name, what, args in gens
+    ]
+    lock = [
+        _iglootools(
+            Family.LOCK,
+            name,
+            f"Regenerate {lockfile} from {manifest}",
+            "repo",
+            f"lock-{name}",
+            needs=LOCKING,
+        )
+        for name, lockfile, manifest in locks
+    ]
+    test = [
+        *(_suite(suite) for suite in suites(context)),
+        *(
+            [
+                _command(
+                    Family.TEST,
+                    "pnpm",
+                    "Run the package.json test script",
+                    "pnpm",
+                    "test",
+                ),
+            ]
+            if "test" in scripts
+            else []
+        ),
+    ]
+    return [*lint, *fmt, *gen, *lock, *test]
+
+
+def own(context: Context) -> list[Check]:
+    """Return the project's own mise tasks, as checks of the families they extend."""
+    found: list[Check] = []
+    for key, tasks in context.settings.tasks:
+        family = Family.TEST if key == "test-quick" else Family(key)
+        for task in tasks:
+            prefix = f"{family}-"
+            name = task.removeprefix(prefix) if task.startswith(prefix) else task
+            found.append(
+                Check(
+                    family,
+                    name,
+                    f"Run the project's own mise task {task}",
+                    Kind.MISE_TASK,
+                    (task,),
+                    quick=key != "test",
+                    own=True,
+                ),
+            )
+    return found
+
+
+def available(context: Context) -> list[Check]:
+    """Return every check of the project: iglootools', then the project's own."""
+    return [*built_in(context), *own(context)]
+
+
+def groups(checks: list[Check], family: Family) -> dict[str, list[Check]]:
+    """
+    Return the groups of *family*'s checks: a name prefix two or more share.
+
+    `fmt` groups `fmt-ruff` and `fmt-dprint`, so `lint fmt` runs both.
+    """
+    members = [check for check in checks if check.family == family and not check.own]
+    found: dict[str, list[Check]] = {}
+    for check in members:
+        parts = check.name.split("-")
+        for end in range(1, len(parts)):
+            prefix = "-".join(parts[:end])
+            found.setdefault(prefix, []).append(check)
+    names = {check.name for check in members}
+    return {
+        prefix: grouped
+        for prefix, grouped in found.items()
+        if len(grouped) > 1 and prefix not in names
+    }
