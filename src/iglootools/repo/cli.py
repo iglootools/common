@@ -119,7 +119,9 @@ def adopt_common_cmd(
     Move every pin on iglootools/common to a release, through a pull request.
 
     Moves the reusable workflows (to the release's commit), the iglootools command and
-    the Renovate presets, and regenerates uv.lock, in a temporary worktree started from
+    the Renovate presets, adds the dependency graph submission's caller to a project
+    with a uv.lock that lacks one, listed in its CI document, and regenerates uv.lock,
+    in a temporary worktree started from
     GitHub's default branch: the checkout is left as it is, whatever branch it is on
     and whatever changes it has. Then opens a pull request and merges it once every
     check has passed, as merge-when-green does, and fast-forwards the checkout's default

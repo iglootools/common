@@ -1,0 +1,115 @@
+"""
+The shared workflows' callers a project must have, which adopting a release adds.
+
+A project with a `uv.lock` calls the dependency graph submission from a workflow of its
+own (shared-workflows.md › Submit a uv project's dependency graph through the shared
+workflow). The caller is the same in every project but for its pin, so when one is
+missing, adopting a release writes it, pinned to that release, and lists it in the
+document that lists the workflows, as `github-workflows lint` requires.
+"""
+
+import re
+from dataclasses import dataclass
+from importlib import resources
+from pathlib import Path
+
+from iglootools.githubworkflows import lint
+
+SUBMISSION_WORKFLOW = Path(".github/workflows/uv-dependency-submission.yml")
+SUBMISSION_CALLED = "reusable-uv-dependency-submission.yml"
+PIN_PLACEHOLDER = "@<sha> # v<version>"
+SUBMISSION_ROW = (
+    "| `uv-dependency-submission.yml` | pushes to `main` that change `uv.lock`, weekly,"
+    " dispatched by hand | the shared `reusable-uv-dependency-submission.yml`, which"
+    " submits `uv.lock` to the dependency graph so Dependabot raises alerts for it |"
+)
+_WORKFLOWS_HEADING = re.compile(r"^## Workflows\s*$")
+
+
+@dataclass(frozen=True)
+class Addition:
+    """A file's text once a caller is added to the project, and what was added."""
+
+    text: str
+    what: str
+
+
+def submission_template() -> str:
+    """Return the caller shared-workflows.md shows, its pin a placeholder."""
+    template = (
+        resources.files("iglootools.common") / "templates" / SUBMISSION_WORKFLOW.name
+    )
+    return template.read_text(encoding="utf-8")
+
+
+def submission_caller(version: str, sha: str) -> str:
+    """Return the caller of the dependency graph submission, pinned to *version*."""
+    return submission_template().replace(PIN_PLACEHOLDER, f"@{sha} # v{version}")
+
+
+def calls_submission(root: Path) -> bool:
+    """Whether a workflow under *root* already calls the dependency graph submission."""
+    workflows = root / SUBMISSION_WORKFLOW.parent
+    return any(
+        SUBMISSION_CALLED in path.read_text(encoding="utf-8")
+        for pattern in ("*.yml", "*.yaml")
+        for path in workflows.glob(pattern)
+    )
+
+
+def with_row(document: str, row: str) -> str | None:
+    """
+    Return *document* with *row* after the last row of its Workflows table.
+
+    None when it has no `## Workflows` section with a table, where a row cannot go
+    without guessing; the workflow lint then reports the workflow unlisted.
+    """
+    lines = document.splitlines(keepends=True)
+    heading = next(
+        (i for i, line in enumerate(lines) if _WORKFLOWS_HEADING.match(line)),
+        None,
+    )
+    if heading is None:
+        return None
+    last = None
+    for index in range(heading + 1, len(lines)):
+        line = lines[index]
+        if line.startswith("#"):
+            break
+        if line.startswith("|"):
+            last = index
+        elif last is not None:
+            break
+    if last is None:
+        return None
+    ending = "" if lines[last].endswith("\n") else "\n"
+    return "".join([*lines[: last + 1], ending, row, "\n", *lines[last + 1 :]])
+
+
+def missing_callers(
+    root: Path,
+    version: str,
+    sha: str,
+    texts: dict[Path, str],
+) -> dict[Path, Addition]:
+    """
+    Return the callers *root* lacks, and the listing rows that go with them.
+
+    *texts* holds the files adopting already rewrites, by absolute path, so a row is
+    added to the listing document as adopting leaves it.
+    """
+    if not (root / "uv.lock").is_file() or calls_submission(root):
+        return {}
+    additions = {
+        root / SUBMISSION_WORKFLOW: Addition(
+            submission_caller(version, sha),
+            "the dependency graph submission's caller",
+        ),
+    }
+    document = root / lint.listing_document(root)
+    if document.is_file():
+        current = texts.get(document) or document.read_text(encoding="utf-8")
+        listed = with_row(current, SUBMISSION_ROW)
+        if listed is not None:
+            additions[document] = Addition(listed, "its row in the Workflows table")
+    return additions

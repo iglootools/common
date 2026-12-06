@@ -1,0 +1,86 @@
+import subprocess
+from collections.abc import Sequence
+from pathlib import Path
+
+from iglootools.common import adopt, callers
+
+GUIDELINE = Path(__file__).parents[2] / "guidelines/project-setup/shared-workflows.md"
+SHA = "0123456789abcdef0123456789abcdef01234567"
+DOC = """# Continuous Integration
+
+## Workflows
+
+| Workflow | Runs on | What it runs |
+|---|---|---|
+| `preflight.yml` | every pull request | `mise run ci-preflight` |
+
+Nothing gates merges.
+
+## GitHub Config
+"""
+
+
+def test_the_template_is_the_caller_the_guideline_shows() -> None:
+    text = GUIDELINE.read_text(encoding="utf-8")
+    start = text.index("name: uv-dependency-submission")
+    assert callers.submission_template() == text[start : text.index("```", start)]
+
+
+def test_the_caller_is_pinned_to_the_release() -> None:
+    caller = callers.submission_caller("4.6.0", SHA)
+    assert f"reusable-uv-dependency-submission.yml@{SHA} # v4.6.0" in caller
+    assert callers.PIN_PLACEHOLDER not in caller
+
+
+def test_the_row_goes_after_the_last_row_of_the_workflows_table() -> None:
+    listed = callers.with_row(DOC, "| `new.yml` | x | y |")
+    assert listed is not None
+    assert (
+        "| `preflight.yml` | every pull request | `mise run ci-preflight` |\n"
+        "| `new.yml` | x | y |\n\nNothing gates merges."
+    ) in listed
+
+
+def test_no_row_without_a_workflows_table() -> None:
+    assert callers.with_row("# CI\n\n## Workflows\n\nNone yet.\n", "| r |") is None
+    assert callers.with_row("# CI\n\n| a |\n", "| r |") is None
+
+
+def _uv_project(root: Path) -> Path:
+    (root / "uv.lock").write_text("lock", encoding="utf-8")
+    (root / "docs").mkdir()
+    (root / "docs/continuous-integration.md").write_text(DOC, encoding="utf-8")
+    return root
+
+
+def test_a_uv_project_without_a_caller_gets_it_and_its_row(tmp_path: Path) -> None:
+    root = _uv_project(tmp_path)
+    found = adopt.plan(root, "4.6.0", SHA, run=_no_files)
+    assert sorted(path.relative_to(root).as_posix() for path in found.additions) == [
+        ".github/workflows/uv-dependency-submission.yml",
+        "docs/continuous-integration.md",
+    ]
+    assert found.changed
+    row = found.additions[root / "docs/continuous-integration.md"].text
+    assert callers.SUBMISSION_ROW in row
+
+
+def test_a_project_already_calling_the_submission_gets_nothing(tmp_path: Path) -> None:
+    root = _uv_project(tmp_path)
+    workflow = root / ".github/workflows/deps.yml"
+    workflow.parent.mkdir(parents=True)
+    workflow.write_text(f"    uses: x/{callers.SUBMISSION_CALLED}@abc\n")
+    assert adopt.plan(root, "4.6.0", SHA, run=_no_files).additions == {}
+
+
+def test_a_project_without_uv_lock_gets_nothing(tmp_path: Path) -> None:
+    (tmp_path / "docs").mkdir()
+    assert adopt.plan(tmp_path, "4.6.0", SHA, run=_no_files).additions == {}
+
+
+def _no_files(
+    command: Sequence[str],
+    _directory: Path,
+) -> subprocess.CompletedProcess[str]:
+    """Answer every git command as for a repository that tracks nothing."""
+    return subprocess.CompletedProcess(command, 0, "", "")

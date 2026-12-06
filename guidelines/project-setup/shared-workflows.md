@@ -294,8 +294,10 @@ jobs:
     uses: iglootools/common/.github/workflows/reusable-uv-dependency-submission.yml@<sha> # v<version>
 ```
 
-Copy it as it is, list it in `docs/continuous-integration.md`, and let
-`iglootools repo adopt-common` move its pin from then on. Common's own
+`iglootools repo adopt-common` adds it to a project with a `uv.lock` that lacks
+one, pinned to the release it adopts, with its row in the `## Workflows` table
+of `docs/continuous-integration.md`, and moves its pin from then on. Copied by
+hand instead, it is copied as it is. Common's own
 `uv-dependency-submission.yml` is the same file, calling the shared workflow by
 its local path.
 
