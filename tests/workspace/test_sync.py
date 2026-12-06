@@ -1,10 +1,19 @@
 import json
 import subprocess
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from pathlib import Path
 
 from iglootools.github.client import GitHub
-from iglootools.github.prune import DecisionReason, LocalKeepKind, WorktreeReason
+from iglootools.github.prune import (
+    Branch,
+    DecisionReason,
+    LocalKeepKind,
+    PullState,
+    WorktreeReason,
+    plan,
+)
+from iglootools.github.worktree import BaseState, FastForwardAction
 from iglootools.workspace import sync
 from iglootools.workspace.repositories import OrganizationRepository
 from iglootools.workspace.sync import (
@@ -89,6 +98,9 @@ def _sync(
     force: bool = False,
     dry_run: bool = False,
 ) -> sync.SyncResult:
+    """Sync *clone* as the commands do: after fetching it, unless a dry run."""
+    if not dry_run:
+        git(clone, "fetch", "-q", "--prune", "origin")
     return sync.sync_one(
         clone,
         REPOSITORY,
@@ -349,17 +361,15 @@ class FakeMise:
 
 
 def test_installing_runs_mise_install_then_deps(tmp_path: Path) -> None:
-    (tmp_path / "mise.toml").write_text("[tools]\n", encoding="utf-8")
     mise = FakeMise()
-    result = sync.install_tools(tmp_path, dry_run=False, run=mise)
+    result = sync.install_tools(tmp_path, run=mise)
     assert mise.ran == [("mise", "install"), ("mise", "deps", "install")]
     assert result.problems == []
 
 
 def test_a_failed_install_stops_before_deps_as_a_problem(tmp_path: Path) -> None:
-    (tmp_path / "mise.toml").write_text("[tools]\n", encoding="utf-8")
     mise = FakeMise(failing=("mise", "install"))
-    result = sync.install_tools(tmp_path, dry_run=False, run=mise)
+    result = sync.install_tools(tmp_path, run=mise)
     assert mise.ran == [("mise", "install")]
     assert result.problems == [
         SyncProblem(
@@ -370,16 +380,33 @@ def test_a_failed_install_stops_before_deps_as_a_problem(tmp_path: Path) -> None
     ]
 
 
-def test_a_checkout_without_mise_toml_installs_nothing(tmp_path: Path) -> None:
+def test_a_checkout_without_mise_toml_installs_nothing(clone: Path) -> None:
     mise = FakeMise()
-    assert sync.install_tools(tmp_path, dry_run=False, run=mise).steps == []
+    result = sync.sync_one(
+        clone,
+        REPOSITORY,
+        GitHub("t", transport=FakeGitHub([], {})),
+        force=False,
+        dry_run=False,
+        install=True,
+        tools=mise,
+    )
+    assert INSTALLED not in result.steps
     assert mise.ran == []
 
 
-def test_a_dry_run_says_it_would_install(tmp_path: Path) -> None:
-    (tmp_path / "mise.toml").write_text("[tools]\n", encoding="utf-8")
+def test_a_dry_run_says_it_would_install(clone: Path) -> None:
+    commit(clone, "mise.toml")
     mise = FakeMise()
-    result = sync.install_tools(tmp_path, dry_run=True, run=mise)
+    result = sync.sync_one(
+        clone,
+        REPOSITORY,
+        GitHub("t", transport=FakeGitHub([], {})),
+        force=False,
+        dry_run=True,
+        install=True,
+        tools=mise,
+    )
     assert result.steps == [INSTALLED]
     assert mise.ran == []
 
@@ -398,3 +425,99 @@ def test_sync_installs_after_bringing_the_checkout_in_line(clone: Path) -> None:
     )
     assert result.steps[-1] == INSTALLED
     assert mise.ran == [("mise", "install"), ("mise", "deps", "install")]
+
+
+def _facts(
+    *,
+    current: str,
+    clean: bool = True,
+    merged: tuple[str, ...] = (),
+) -> sync.SyncFacts:
+    branches = [
+        Branch(
+            name,
+            on_remote=True,
+            local=True,
+            protected=False,
+            pull=PullState.MERGED,
+            pull_number=7,
+        )
+        for name in merged
+    ]
+    return sync.SyncFacts(
+        name="nbkp",
+        path=Path("/w/nbkp"),
+        base="main",
+        decisions=plan(branches, "main"),
+        current=current,
+        clean=clean,
+        base_state=BaseState(
+            base="main",
+            ours="a",
+            theirs="b",
+            behind_only=True,
+            checkout=None,
+            clean=False,
+        ),
+        agent_worktrees=[],
+        has_mise_toml=False,
+    )
+
+
+class TestPlanSync:
+    def test_a_switch_makes_the_fast_forward_a_merge_in_the_checkout(self) -> None:
+        planned = sync.plan_sync(
+            _facts(current="feat/x", merged=("feat/x",)),
+            force=False,
+            fast_forward=True,
+            install=False,
+        )
+        assert planned.steps == [_switched("feat/x"), FAST_FORWARDED]
+        assert planned.fast_forward is not None
+        assert planned.fast_forward.action == FastForwardAction.MERGE
+        assert planned.fast_forward.state.checkout == Path("/w/nbkp")
+
+    def test_a_branch_the_switch_leaves_is_deleted_locally_too(self) -> None:
+        planned = sync.plan_sync(
+            _facts(current="feat/x", merged=("feat/x",)),
+            force=False,
+            fast_forward=True,
+            install=False,
+        )
+        assert [(p.remote, p.local, p.kept) for p in planned.deletions] == [
+            (True, True, None),
+        ]
+
+    def test_without_a_switch_the_checked_out_branch_is_kept_locally(self) -> None:
+        planned = sync.plan_sync(
+            _facts(current="feat/x", clean=False, merged=("feat/x",)),
+            force=False,
+            fast_forward=True,
+            install=False,
+        )
+        assert [p.kept.kind if p.kept else None for p in planned.deletions] == [
+            LocalKeepKind.CHECKED_OUT,
+        ]
+        assert planned.fast_forward is not None
+        assert planned.fast_forward.action == FastForwardAction.MOVE_REF
+
+    def test_pruning_neither_fast_forwards_nor_installs(self) -> None:
+        facts = replace(_facts(current="main"), base_state=None, has_mise_toml=True)
+        planned = sync.plan_sync(
+            facts,
+            force=False,
+            fast_forward=False,
+            install=False,
+        )
+        assert planned.steps == []
+        assert planned.fast_forward is None
+
+
+def test_a_dry_run_returns_the_plan_the_real_run_carries_out(clone: Path) -> None:
+    _merged_branch(clone, "feat/x")
+    git(clone, "fetch", "-q", "origin")
+    github = FakeGitHub(["feat/x"], {"feat/x": MERGED})
+    dry = _sync(clone, github, dry_run=True)
+    real = _sync(clone, github)
+    assert dry.plan == real.plan
+    assert real.steps == dry.steps

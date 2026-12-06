@@ -44,6 +44,10 @@ class SyncStep:
     commands: tuple[tuple[str, ...], ...] = ()
 
 
+MISE_STEPS = (("mise", "install"), ("mise", "deps", "install"))
+"""What brings a checkout's tools, then its dependencies, in line with its files."""
+
+
 class SyncWarningKind(StrEnum):
     """What sync left alone on purpose, though it is not as sync would leave it."""
 
@@ -114,24 +118,84 @@ class OtherWorktree:
 
 
 @dataclass(frozen=True)
-class SyncResult:
+class SyncPlan:
     """
-    What sync did to one checkout.
+    What sync will do to one checkout, decided before it changes anything.
 
-    *steps* says what sync changed itself (or would, in a dry run), *worktrees_pruned*
-    and *branches_pruned* what pruning did, *kept* the branches left in place,
-    *worktrees* the checkout's other worktrees, *warnings* what was left alone on
-    purpose, and *problems* what needs a person, besides the pruning's own.
+    *steps* are sync's own (a switch, a fast-forward, an install), in the order they
+    run, and *fast_forward* how the fast-forward moves the default branch. Pruning
+    runs between the fast-forward and the install: *worktrees* decides on each agent's
+    worktree, and *deletions* are the merged branches to delete, in turn. *kept* are
+    the branches left in place, *warnings* what sync leaves alone on purpose, and
+    *problems* what it found that needs a person.
     """
 
     name: str
     steps: list[SyncStep] = field(default_factory=list[SyncStep])
+    fast_forward: worktree.FastForwardPlan | None = None
+    worktrees: list[prune.WorktreeDecision] = field(
+        default_factory=list[prune.WorktreeDecision],
+    )
+    deletions: list[prune.Pruned] = field(default_factory=list[prune.Pruned])
+    kept: list[prune.Decision] = field(default_factory=list[prune.Decision])
+    warnings: list[SyncWarning] = field(default_factory=list[SyncWarning])
+    problems: list[SyncProblem] = field(default_factory=list[SyncProblem])
+
+
+@dataclass(frozen=True)
+class SyncResult:
+    """
+    What sync did to one checkout: its plan, and what came of each step.
+
+    *plan* is None when sync stopped before deciding one. *steps* are the plan's
+    steps carried out, or all of them in a dry run; *worktrees_pruned* and
+    *branches_pruned* what came of pruning, or what it would do; *worktrees* the
+    checkout's other worktrees; and *problems* what needs a person, besides the
+    pruning's own: the plan's, then what carrying it out met.
+    """
+
+    name: str
+    plan: SyncPlan | None = None
+    steps: list[SyncStep] = field(default_factory=list[SyncStep])
     worktrees_pruned: prune.WorktreePrune | None = None
     branches_pruned: list[prune.Pruned] = field(default_factory=list[prune.Pruned])
-    kept: list[prune.Decision] = field(default_factory=list[prune.Decision])
     worktrees: list[OtherWorktree] = field(default_factory=list[OtherWorktree])
-    warnings: list[SyncWarning] = field(default_factory=list[SyncWarning])
     problems: list[SyncFailure] = field(default_factory=list[SyncFailure])
+
+    @property
+    def kept(self) -> list[prune.Decision]:
+        """Return the branches the plan left in place."""
+        return self.plan.kept if self.plan else []
+
+    @property
+    def warnings(self) -> list[SyncWarning]:
+        """Return what the plan left alone on purpose."""
+        return self.plan.warnings if self.plan else []
+
+
+@dataclass(frozen=True)
+class SyncFacts:
+    """
+    What sync reads from a checkout and from GitHub before it decides anything.
+
+    *path* is the checkout, *base* the repository's default branch, and *decisions*
+    prune's on every other branch. *current* is the branch the checkout is on, empty
+    for a detached HEAD, and *clean* whether it has no changes. *base_state* is where
+    *base* stands against origin's, None when sync does not fast-forward.
+    *agent_worktrees* are the worktrees Claude Code's agents left, their commits
+    counted against *base*, and *has_mise_toml* whether the checkout pins tools to
+    install.
+    """
+
+    name: str
+    path: Path
+    base: str
+    decisions: list[prune.Decision]
+    current: str
+    clean: bool
+    base_state: worktree.BaseState | None
+    agent_worktrees: list[prune.AgentWorktree]
+    has_mise_toml: bool
 
 
 def sync_one(
@@ -154,65 +218,19 @@ def sync_one(
     removes the agents' worktrees with nothing unmerged, deletes the branches whose
     pull request merged and the agents' with nothing unmerged, and lists the branches
     kept and the other worktrees. Then, when *install*, installs the project's tools and
-    dependencies as they now stand, running mise with *tools*. A dry run changes nothing
-    and says what it would do. Each failure is a problem of its result, never an
+    dependencies as they now stand, running mise with *tools*. A dry run returns the
+    plan and changes nothing. Each failure is a problem of its result, never an
     exception.
     """
-    tidied = _tidy(
+    return _sync(
         path,
         repository,
         github,
-        force=force,
-        fast_forward=True,
+        mode=_Mode(force=force, fast_forward=True, install=install),
         dry_run=dry_run,
         run=run,
+        tools=tools,
     )
-    if not install:
-        return tidied
-    installed = install_tools(path, dry_run=dry_run, run=tools)
-    return replace(
-        tidied,
-        steps=[*tidied.steps, *installed.steps],
-        problems=[*tidied.problems, *installed.problems],
-    )
-
-
-MISE_STEPS = (("mise", "install"), ("mise", "deps", "install"))
-"""What brings a checkout's tools, then its dependencies, in line with its files."""
-
-
-def install_tools(path: Path, *, dry_run: bool, run: Run) -> SyncResult:
-    """
-    Run `mise install`, then `mise deps install`, in the checkout at *path*.
-
-    Sync moves the files that pin the tools (mise.toml, mise.lock) and the dependencies
-    (uv.lock, a package manager's lock); these bring the checkout's own installs in line
-    with them, so its tasks run with what it now pins. A checkout with no mise.toml has
-    nothing to install. The first step to fail stops the second, as a problem.
-    """
-    if not (path / "mise.toml").is_file():
-        return SyncResult(path.name)
-    installed = SyncResult(
-        path.name,
-        steps=[SyncStep(SyncStepKind.INSTALLED, commands=MISE_STEPS)],
-    )
-    if dry_run:
-        return installed
-    for step in MISE_STEPS:
-        result = run(list(step), path)
-        if result.returncode != 0:
-            lines = (result.stderr or result.stdout).strip().splitlines()
-            return SyncResult(
-                path.name,
-                problems=[
-                    SyncProblem(
-                        SyncProblemKind.INSTALL_FAILED,
-                        command=step,
-                        output=lines[-1] if lines else "",
-                    ),
-                ],
-            )
-    return installed
 
 
 def prune_one(
@@ -230,247 +248,440 @@ def prune_one(
     merged branch for the default branch, removes the agents' worktrees with nothing
     unmerged, deletes the branches whose pull request merged, on GitHub and locally,
     and the agents' with nothing unmerged. A branch with commits the default branch
-    lacks is kept, and every branch kept is listed with why.
+    lacks is kept, and every branch kept is listed with why. A dry run returns the
+    plan and changes nothing.
     """
-    return _tidy(
+    return _sync(
         path,
         repository,
         github,
-        force=False,
-        fast_forward=False,
+        mode=_Mode(force=False, fast_forward=False, install=False),
         dry_run=dry_run,
         run=run,
+        tools=capture,
     )
 
 
-def _tidy(
+@dataclass(frozen=True)
+class _Mode:
+    """Whether sync forces the switch, fast-forwards the default branch and installs."""
+
+    force: bool
+    fast_forward: bool
+    install: bool
+
+
+def _sync(
     path: Path,
     repository: OrganizationRepository,
     github: GitHub,
     *,
-    force: bool,
-    fast_forward: bool,
+    mode: _Mode,
     dry_run: bool,
     run: Run,
+    tools: Run,
 ) -> SyncResult:
-    base = repository.default_branch
     try:
-        default_branch, branches = prune.gather(
-            github,
-            repository.repository,
-            local.local_branches(path, run=run),
-        )
-        branches = prune.count_local_work(path, default_branch, branches, run=run)
-        decisions = prune.plan(branches, default_branch)
-        switched = (
-            _switch_to_base(
-                path,
-                base,
-                decisions,
-                force=force,
-                dry_run=dry_run,
-                run=run,
-            )
-            if fast_forward
-            else _leave_merged(path, base, decisions, dry_run=dry_run, run=run)
-        )
-        moved = (
-            _fast_forward(path, base, dry_run=dry_run, run=run)
-            if fast_forward
-            else SyncResult(path.name)
-        )
-        # Before the branches: git deletes none a worktree has checked out.
-        removed = prune.prune_worktrees(path, base, dry_run=dry_run, run=run)
-        # In a dry run the switch has not happened, so delete from where it would
-        # leave the checkout, not from where it still is.
-        current = (
-            base
-            if switched.steps
-            else local.git(path, "branch", "--show-current", run=run).strip()
-        )
-        pruned = _prune(
+        facts = read_facts(
             path,
             repository,
             github,
-            decisions,
-            current,
-            dry_run=dry_run,
+            fast_forward=mode.fast_forward,
             run=run,
         )
-        return SyncResult(
-            repository.name,
-            steps=[*switched.steps, *moved.steps],
-            worktrees_pruned=removed,
-            branches_pruned=pruned.branches_pruned,
-            kept=pruned.kept,
-            worktrees=other_worktrees(
-                path,
-                kept_because={
-                    decision.worktree.path: decision
-                    for decision in removed.decisions
-                    if not decision.remove
-                },
-                run=run,
-            ),
-            warnings=switched.warnings,
-            problems=[*switched.problems, *moved.problems],
-        )
     except (GitStepError, GitHubError) as error:
-        return SyncResult(repository.name, problems=[error])
+        # Nothing to tidy, but the tools can still be brought in line.
+        planned = SyncPlan(
+            repository.name,
+            steps=_install_steps(
+                install=mode.install,
+                has_mise_toml=_has_mise_toml(path),
+            ),
+        )
+        stopped = SyncResult(
+            repository.name,
+            planned,
+            steps=planned.steps if dry_run else [],
+            problems=[error],
+        )
+        return stopped if dry_run else _install(stopped, path, run=tools)
+    planned = plan_sync(
+        facts,
+        force=mode.force,
+        fast_forward=mode.fast_forward,
+        install=mode.install,
+    )
+    if dry_run:
+        return _planned(path, planned, run=run)
+    return _install(tidy(path, repository, github, planned, run=run), path, run=tools)
 
 
-def _switch_to_base(
+def _install(result: SyncResult, path: Path, *, run: Run) -> SyncResult:
+    """Carry out the install *result*'s plan holds, if it holds one, after the rest."""
+    plan = result.plan
+    if plan is None or SyncStepKind.INSTALLED not in {s.kind for s in plan.steps}:
+        return result
+    installed = install_tools(path, run=run)
+    return replace(
+        result,
+        steps=[*result.steps, *installed.steps],
+        problems=[*result.problems, *installed.problems],
+    )
+
+
+def read_facts(
     path: Path,
-    base: str,
-    decisions: list[prune.Decision],
+    repository: OrganizationRepository,
+    github: GitHub,
+    *,
+    fast_forward: bool,
+    run: Run = capture,
+) -> SyncFacts:
+    """
+    Read what sync decides from, in the checkout at *path* and on GitHub.
+
+    Changes nothing. Raises GitStepError when git cannot answer, GitHubError when
+    GitHub cannot.
+    """
+    base = repository.default_branch
+    default_branch, branches = prune.gather(
+        github,
+        repository.repository,
+        local.local_branches(path, run=run),
+    )
+    branches = prune.count_local_work(path, default_branch, branches, run=run)
+    return SyncFacts(
+        name=repository.name,
+        path=path,
+        base=base,
+        decisions=prune.plan(branches, default_branch),
+        current=local.git(path, "branch", "--show-current", run=run).strip(),
+        clean=not local.git(path, "status", "--porcelain", run=run).strip(),
+        base_state=worktree.read_base_state(path, base, run=run)
+        if fast_forward
+        else None,
+        agent_worktrees=prune.gather_worktrees(path, base, run=run),
+        has_mise_toml=_has_mise_toml(path),
+    )
+
+
+def _has_mise_toml(path: Path) -> bool:
+    return (path / "mise.toml").is_file()
+
+
+def plan_sync(
+    facts: SyncFacts,
     *,
     force: bool,
-    dry_run: bool,
-    run: Run,
-) -> SyncResult:
-    current = local.git(path, "branch", "--show-current", run=run).strip()
-    if local.git(path, "status", "--porcelain", run=run).strip():
-        return SyncResult(
-            path.name,
-            problems=[SyncProblem(SyncProblemKind.UNCOMMITTED_CHANGES, branch=current)],
-        )
-    if current == base:
-        return SyncResult(path.name)
-    merged = {decision.branch.name for decision in decisions if decision.delete}
-    if current not in merged and not force:
-        return SyncResult(
-            path.name,
-            warnings=[
-                SyncWarning(
-                    SyncWarningKind.LEFT_UNMERGED,
-                    current,
-                    base=base,
-                    decision=next(
-                        (d for d in decisions if d.branch.name == current),
-                        None,
-                    ),
-                ),
-            ],
-        )
-    switched = SyncResult(
-        path.name,
-        steps=[SyncStep(SyncStepKind.SWITCHED, branch=base, from_branch=current)],
-    )
-    if not dry_run:
-        local.git(path, "switch", "-q", base, run=run)
-    return switched
-
-
-def _leave_merged(
-    path: Path,
-    base: str,
-    decisions: list[prune.Decision],
-    *,
-    dry_run: bool,
-    run: Run,
-) -> SyncResult:
+    fast_forward: bool,
+    install: bool,
+) -> SyncPlan:
     """
-    Switch the checkout to *base* when the branch it is on is about to be deleted.
+    Decide what sync, or with neither *fast_forward* nor *install* prune, does.
+
+    Sync switches a clean checkout to the default branch when the branch it is on
+    merged, or from any branch when *force*; prune only leaves a merged branch. The
+    fast-forward is decided from where the switch leaves the checkout, and the
+    branches are deleted from there too.
+    """
+    switched = _plan_switch(facts, force=force) if fast_forward else _plan_leave(facts)
+    moved = (
+        _plan_fast_forward(facts, switching=bool(switched.steps))
+        if fast_forward and facts.base_state is not None
+        else SyncPlan(facts.name)
+    )
+    current = facts.base if switched.steps else facts.current
+    return SyncPlan(
+        facts.name,
+        steps=[
+            *switched.steps,
+            *moved.steps,
+            *_install_steps(install=install, has_mise_toml=facts.has_mise_toml),
+        ],
+        fast_forward=moved.fast_forward,
+        worktrees=[
+            prune.decide_worktree(found, facts.base) for found in facts.agent_worktrees
+        ],
+        deletions=[
+            prune.plan_deletion(decision, current=current)
+            for decision in facts.decisions
+            if decision.delete
+        ],
+        kept=[decision for decision in facts.decisions if not decision.delete],
+        warnings=switched.warnings,
+        problems=[*switched.problems, *moved.problems],
+    )
+
+
+def _install_steps(*, install: bool, has_mise_toml: bool) -> list[SyncStep]:
+    """
+    Plan `mise install`, then `mise deps install`, when *install* and a mise.toml.
+
+    Sync moves the files that pin the tools (mise.toml, mise.lock) and the dependencies
+    (uv.lock, a package manager's lock); these bring the checkout's own installs in line
+    with them, so its tasks run with what it now pins. A checkout with no mise.toml has
+    nothing to install.
+    """
+    return (
+        [SyncStep(SyncStepKind.INSTALLED, commands=MISE_STEPS)]
+        if install and has_mise_toml
+        else []
+    )
+
+
+def _plan_switch(facts: SyncFacts, *, force: bool) -> SyncPlan:
+    current, base = facts.current, facts.base
+    merged = {d.branch.name for d in facts.decisions if d.delete}
+    match facts:
+        case SyncFacts(clean=False):
+            return SyncPlan(
+                facts.name,
+                problems=[
+                    SyncProblem(SyncProblemKind.UNCOMMITTED_CHANGES, branch=current),
+                ],
+            )
+        case SyncFacts() if current == base:
+            return SyncPlan(facts.name)
+        case SyncFacts() if current not in merged and not force:
+            return SyncPlan(
+                facts.name,
+                warnings=[
+                    SyncWarning(
+                        SyncWarningKind.LEFT_UNMERGED,
+                        current,
+                        base=base,
+                        decision=next(
+                            (d for d in facts.decisions if d.branch.name == current),
+                            None,
+                        ),
+                    ),
+                ],
+            )
+        case _:
+            return _switch(facts)
+
+
+def _plan_leave(facts: SyncFacts) -> SyncPlan:
+    """
+    Plan the switch to the default branch when the branch it is on is to be deleted.
 
     Pruning, unlike sync, leaves a checkout on any other branch where it is, and only
     warns when one with uncommitted changes holds its merged branch in place.
     """
-    current = local.git(path, "branch", "--show-current", run=run).strip()
-    merged = {decision.branch.name for decision in decisions if decision.delete}
-    if current not in merged:
-        return SyncResult(path.name)
-    if local.git(path, "status", "--porcelain", run=run).strip():
-        return SyncResult(
-            path.name,
-            warnings=[SyncWarning(SyncWarningKind.UNCOMMITTED_ON_MERGED, current)],
-        )
-    switched = SyncResult(
-        path.name,
-        steps=[SyncStep(SyncStepKind.SWITCHED, branch=base, from_branch=current)],
-    )
-    if not dry_run:
-        local.git(path, "switch", "-q", base, run=run)
-    return switched
+    merged = {d.branch.name for d in facts.decisions if d.delete}
+    match facts:
+        case SyncFacts(current=current) if current not in merged:
+            return SyncPlan(facts.name)
+        case SyncFacts(clean=False, current=current):
+            return SyncPlan(
+                facts.name,
+                warnings=[SyncWarning(SyncWarningKind.UNCOMMITTED_ON_MERGED, current)],
+            )
+        case _:
+            return _switch(facts)
 
 
-def _fast_forward(path: Path, base: str, *, dry_run: bool, run: Run) -> SyncResult:
-    result = worktree.fast_forward(path, base, dry_run=dry_run, run=run)
-    moved = SyncResult(
-        path.name,
-        steps=[SyncStep(SyncStepKind.FAST_FORWARDED, branch=base)],
+def _switch(facts: SyncFacts) -> SyncPlan:
+    return SyncPlan(
+        facts.name,
+        steps=[
+            SyncStep(
+                SyncStepKind.SWITCHED,
+                branch=facts.base,
+                from_branch=facts.current,
+            ),
+        ],
     )
-    match result.action:
+
+
+def _plan_fast_forward(facts: SyncFacts, *, switching: bool) -> SyncPlan:
+    """
+    Plan the fast-forward of the default branch, from where the switch leaves it.
+
+    A switch leaves the default branch checked out here, with no changes, since only a
+    clean checkout is switched.
+    """
+    if facts.base_state is None:
+        return SyncPlan(facts.name)
+    state = (
+        replace(facts.base_state, checkout=facts.path, clean=True)
+        if switching
+        else facts.base_state
+    )
+    planned = worktree.plan_fast_forward_from(state)
+    base = facts.base
+    match planned.action:
         case FastForwardAction.UP_TO_DATE:
-            return SyncResult(path.name)
-        case FastForwardAction.MOVE_REF | FastForwardAction.MERGE if dry_run:
-            return moved
+            return SyncPlan(facts.name)
         case FastForwardAction.MOVE_REF | FastForwardAction.MERGE:
-            return _check_matches_origin(path, base, moved, run=run)
+            return SyncPlan(
+                facts.name,
+                steps=[SyncStep(SyncStepKind.FAST_FORWARDED, branch=base)],
+                fast_forward=planned,
+            )
         case FastForwardAction.DIVERGED:
-            return SyncResult(
-                path.name,
+            return SyncPlan(
+                facts.name,
                 problems=[SyncProblem(SyncProblemKind.DIVERGED, branch=base)],
             )
         case FastForwardAction.HAS_CHANGES:
-            return SyncResult(
-                path.name,
+            return SyncPlan(
+                facts.name,
                 problems=[
                     SyncProblem(
                         SyncProblemKind.BASE_HAS_CHANGES,
                         branch=base,
-                        checkout=result.checkout,
+                        checkout=state.checkout,
                     ),
                 ],
             )
 
 
-def _check_matches_origin(
-    path: Path,
-    base: str,
-    moved: SyncResult,
-    *,
-    run: Run,
-) -> SyncResult:
-    ours = local.git(path, "rev-parse", f"refs/heads/{base}", run=run).strip()
-    theirs = local.git(path, "rev-parse", f"refs/remotes/origin/{base}", run=run)
-    if ours == theirs.strip():
-        return moved
-    return replace(
-        moved,
-        problems=[SyncProblem(SyncProblemKind.DIFFERS_FROM_ORIGIN, branch=base)],
+def _planned(path: Path, planned: SyncPlan, *, run: Run) -> SyncResult:
+    """Return what *planned* would do, as a dry run reports it, changing nothing."""
+    try:
+        others = other_worktrees(
+            path,
+            kept_because=_kept_because(planned.worktrees),
+            run=run,
+        )
+    except GitStepError as error:
+        return SyncResult(planned.name, planned, problems=[error])
+    return SyncResult(
+        planned.name,
+        planned,
+        steps=planned.steps,
+        worktrees_pruned=prune.plan_worktree_prune(planned.worktrees),
+        branches_pruned=planned.deletions,
+        worktrees=others,
+        problems=[*planned.problems],
     )
 
 
-def _prune(
+def tidy(
     path: Path,
     repository: OrganizationRepository,
     github: GitHub,
-    decisions: list[prune.Decision],
-    current: str,
+    planned: SyncPlan,
     *,
-    dry_run: bool,
-    run: Run,
+    run: Run = capture,
 ) -> SyncResult:
-    pruned = [
-        prune.delete_merged(
-            github,
-            repository.repository,
-            decision,
+    """
+    Carry out *planned*'s steps but the install, in the checkout at *path*.
+
+    Switches, fast-forwards and checks the default branch matches origin's, removes
+    the agents' worktrees, then deletes the branches and prunes their remote-tracking
+    refs. Returns the plan with what came of each step. A git or GitHub step that
+    fails ends the run as a problem of the result.
+    """
+    try:
+        moved = [
+            _carry_out_step(path, planned, step, run=run)
+            for step in planned.steps
+            if step.kind != SyncStepKind.INSTALLED
+        ]
+        # Before the branches: git deletes none a worktree has checked out.
+        removed = prune.remove_worktrees(
             path,
-            current=current,
-            dry_run=dry_run,
+            prune.plan_worktree_prune(planned.worktrees),
             run=run,
         )
+        pruned = [
+            prune.delete_merged(github, repository.repository, deletion, path, run=run)
+            for deletion in planned.deletions
+        ]
+        if planned.deletions:
+            local.git(path, "fetch", "-q", "--prune", "origin", run=run)
+        return SyncResult(
+            planned.name,
+            planned,
+            steps=[step for step, _ in moved],
+            worktrees_pruned=removed,
+            branches_pruned=pruned,
+            worktrees=other_worktrees(
+                path,
+                kept_because=_kept_because(planned.worktrees),
+                run=run,
+            ),
+            problems=[
+                *planned.problems,
+                *(problem for _, problems in moved for problem in problems),
+            ],
+        )
+    except (GitStepError, GitHubError) as error:
+        return SyncResult(planned.name, planned, problems=[error])
+
+
+def _kept_because(
+    decisions: list[prune.WorktreeDecision],
+) -> dict[Path, prune.WorktreeDecision]:
+    return {
+        decision.worktree.path: decision
         for decision in decisions
-        if decision.delete
-    ]
-    if not dry_run and any(decision.delete for decision in decisions):
-        local.git(path, "fetch", "-q", "--prune", "origin", run=run)
+        if not decision.remove
+    }
+
+
+def _carry_out_step(
+    path: Path,
+    planned: SyncPlan,
+    step: SyncStep,
+    *,
+    run: Run,
+) -> tuple[SyncStep, list[SyncProblem]]:
+    """Carry out a switch or a fast-forward; return it with the problems it met."""
+    match step.kind:
+        case SyncStepKind.SWITCHED:
+            local.git(path, "switch", "-q", step.branch, run=run)
+            return step, []
+        case SyncStepKind.FAST_FORWARDED if planned.fast_forward is not None:
+            worktree.carry_out_fast_forward(path, planned.fast_forward, run=run)
+            return step, _check_matches_origin(path, step.branch, run=run)
+        case _:
+            raise UnplannedStepError(step)
+
+
+class UnplannedStepError(RuntimeError):
+    """A plan holds a step tidy does not carry out: a bug in the planning."""
+
+    def __init__(self, step: SyncStep) -> None:
+        """Build the error from the step."""
+        super().__init__(step.kind)
+        self.step = step
+
+
+def install_tools(path: Path, *, run: Run) -> SyncResult:
+    """
+    Run `mise install`, then `mise deps install`, in the checkout at *path*.
+
+    The first step to fail stops the second, as a problem of the result.
+    """
+    for step in MISE_STEPS:
+        result = run(list(step), path)
+        if result.returncode != 0:
+            lines = (result.stderr or result.stdout).strip().splitlines()
+            return SyncResult(
+                path.name,
+                problems=[
+                    SyncProblem(
+                        SyncProblemKind.INSTALL_FAILED,
+                        command=step,
+                        output=lines[-1] if lines else "",
+                    ),
+                ],
+            )
     return SyncResult(
         path.name,
-        branches_pruned=pruned,
-        kept=[decision for decision in decisions if not decision.delete],
+        steps=[SyncStep(SyncStepKind.INSTALLED, commands=MISE_STEPS)],
     )
+
+
+def _check_matches_origin(path: Path, base: str, *, run: Run) -> list[SyncProblem]:
+    ours = local.git(path, "rev-parse", f"refs/heads/{base}", run=run).strip()
+    theirs = local.git(path, "rev-parse", f"refs/remotes/origin/{base}", run=run)
+    if ours == theirs.strip():
+        return []
+    return [SyncProblem(SyncProblemKind.DIFFERS_FROM_ORIGIN, branch=base)]
 
 
 def other_worktrees(
