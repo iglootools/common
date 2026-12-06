@@ -81,7 +81,7 @@ def _merged(name: str) -> prune.Decision:
 
 
 def test_a_pruned_branch_says_where_it_went_and_why() -> None:
-    pruned = prune.Pruned(_merged("feat/x"), remote=True, local=True)
+    pruned = prune.Pruned(prune.Deletion(_merged("feat/x"), remote=True, local=True))
     assert format_pruned_done(pruned, dry_run=False) == [
         "deleted feat/x on GitHub (#7 merged)",
         "deleted the local feat/x (#7 merged)",
@@ -89,12 +89,24 @@ def test_a_pruned_branch_says_where_it_went_and_why() -> None:
     assert format_pruned_problems(pruned) == []
 
 
+def test_a_branch_git_refused_to_delete_is_kept_with_git_s_reason() -> None:
+    planned = prune.Deletion(_merged("feat/x"), remote=False, local=True)
+    pruned = prune.Pruned(planned, refused="error: not fully merged")
+    assert pruned.deletion == planned
+    assert format_pruned_done(pruned, dry_run=False) == []
+    assert format_pruned_problems(pruned) == [
+        "kept the local feat/x: error: not fully merged",
+    ]
+
+
 def test_a_kept_local_branch_is_a_problem() -> None:
     pruned = prune.Pruned(
-        _merged("feat/x"),
-        remote=True,
-        local=False,
-        kept=prune.LocalKeep(prune.LocalKeepKind.CHECKED_OUT),
+        prune.Deletion(
+            _merged("feat/x"),
+            remote=True,
+            local=False,
+            kept=prune.LocalKeep(prune.LocalKeepKind.CHECKED_OUT),
+        ),
     )
     assert format_pruned_done(pruned, dry_run=True) == [
         "would delete feat/x on GitHub (#7 merged)",

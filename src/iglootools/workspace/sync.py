@@ -136,7 +136,7 @@ class SyncPlan:
     worktrees: list[prune.WorktreeDecision] = field(
         default_factory=list[prune.WorktreeDecision],
     )
-    deletions: list[prune.Pruned] = field(default_factory=list[prune.Pruned])
+    deletions: list[prune.Deletion] = field(default_factory=list[prune.Deletion])
     kept: list[prune.Decision] = field(default_factory=list[prune.Decision])
     warnings: list[SyncWarning] = field(default_factory=list[SyncWarning])
     problems: list[SyncProblem] = field(default_factory=list[SyncProblem])
@@ -552,7 +552,7 @@ def _planned(path: Path, planned: SyncPlan, *, run: Run) -> SyncResult:
         planned,
         steps=planned.steps,
         worktrees_pruned=prune.plan_worktree_prune(planned.worktrees),
-        branches_pruned=planned.deletions,
+        branches_pruned=[prune.Pruned(deletion) for deletion in planned.deletions],
         worktrees=others,
         problems=[*planned.problems],
     )
