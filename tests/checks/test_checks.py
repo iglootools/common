@@ -224,6 +224,7 @@ class TestMiseTasks:
         assert "# keep me\n[tasks.install]" in spliced
         assert "the old lint" not in spliced
         assert "lint-toolchain" not in spliced
+        assert "[tasks.lint-fmt]" in spliced  # generated: two formatters
         assert spliced.count("[tasks.lint]") == 1
         assert misetasks.splice(spliced, block, names) == spliced
 
@@ -265,3 +266,10 @@ class TestSettings:
         )
         with pytest.raises(ProjectError):
             load_settings(tmp_path)
+
+
+def test_an_iglootools_check_reports_its_status(tmp_path: Path) -> None:
+    from iglootools.checks import cli as checks_cli  # noqa: PLC0415
+
+    assert checks_cli.invoke(tmp_path, ["docs", "no-such-command"]) == 2
+    assert checks_cli.invoke(tmp_path, ["--version"]) == 0

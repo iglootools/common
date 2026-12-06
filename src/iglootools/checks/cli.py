@@ -12,7 +12,6 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Annotated
 
-import click
 import typer
 
 from iglootools.build import tasks
@@ -70,7 +69,7 @@ def _available(ctx: typer.Context) -> list[Check]:
         raise typer.Exit(1) from None
 
 
-def _invoke(root: Path, args: Sequence[str]) -> int:
+def invoke(root: Path, args: Sequence[str]) -> int:
     """Run an iglootools command in this process; return its exit status."""
     from iglootools import cli as root_cli  # noqa: PLC0415 - the root imports this module
 
@@ -81,10 +80,10 @@ def _invoke(root: Path, args: Sequence[str]) -> int:
             prog_name="iglootools",
             standalone_mode=False,
         )
-    except click.ClickException as error:
-        error.show()
+    except typer.TyperException as error:
+        warn(f"iglootools {' '.join(args)}: {error.format_message()}")
         return error.exit_code
-    except click.Abort:
+    except typer.Abort:
         return 1
     return status if isinstance(status, int) else 0
 
@@ -102,7 +101,7 @@ def _execute(root: Path) -> runner.Execute:
 
     def execute(check: Check) -> int:
         if check.kind == Kind.IGLOOTOOLS:
-            return _invoke(root, check.argv)
+            return invoke(root, check.argv)
         return runner.run_program(runner.command(check, root), root, environ)
 
     return execute

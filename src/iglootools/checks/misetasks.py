@@ -21,8 +21,26 @@ BEGIN_MARKER = (
 END_MARKER = "# END IGLOOTOOLS TASKS"
 COMMAND = "uv run --no-sync iglootools"
 
-OBSOLETE = frozenset({"lint-toolchain"})
-"""Tasks the generated ones replace without taking their name, removed with the rest."""
+OBSOLETE = frozenset(
+    {
+        "lint-toolchain",
+        "lint-fmt",
+        "lint-lock",
+        "lint-renovate",
+        "lint-eslint",
+        "fmt-eslint",
+        "lint-types",
+        "reference-doc",
+    },
+)
+"""
+Hand-written tasks the generated ones replace without always taking their name.
+
+A group of one check gets no task of its own (`lint-fmt` with dprint alone), and some
+checks were renamed (`lint-renovate` is `lint-renovate-config`, a pnpm project's
+`lint-types` is `lint-typecheck`, `reference-doc` is `gen`), so these go with the rest
+when the block is first added, unless a generated task takes the name.
+"""
 
 _FAMILY_DESCRIPTIONS = {
     Family.LINT: "Run every lint",
