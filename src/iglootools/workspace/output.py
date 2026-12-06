@@ -1,0 +1,253 @@
+"""
+Word the workspace commands' results: the sentences the core leaves out.
+
+The core returns kinds and fields; each function here returns the unindented text a
+user reads for one of them, and the command indents and marks it.
+"""
+
+import shlex
+
+from iglootools.common.plugin import PluginError
+from iglootools.github import prune
+from iglootools.github.client import GitHubError
+from iglootools.github.local import GitStepError
+from iglootools.workspace.clone import CloneFailure, CloneFailureKind
+from iglootools.workspace.plugins import (
+    PluginStep,
+    PluginStepProblem,
+    PluginStepProblemKind,
+    PluginSyncProblem,
+    PluginSyncProblemKind,
+)
+from iglootools.workspace.run import RunReason, RunReasonKind
+from iglootools.workspace.status import StatusProblem
+from iglootools.workspace.sync import (
+    OtherWorktree,
+    SyncFailure,
+    SyncProblem,
+    SyncProblemKind,
+    SyncResult,
+    SyncStep,
+    SyncStepKind,
+    SyncWarning,
+    SyncWarningKind,
+)
+
+DETACHED = "a detached HEAD"
+
+
+def format_clone_failure(failure: CloneFailure) -> str:
+    """Return why clone failed on a repository."""
+    match failure.kind:
+        case CloneFailureKind.NOT_A_CHECKOUT:
+            return f"{failure.path} exists but is not a git checkout"
+        case CloneFailureKind.ORIGIN_NOT_ON_GITHUB:
+            detail = failure.error.detail if failure.error else ""
+            return f"its origin is not a GitHub repository: {detail}"
+        case CloneFailureKind.OTHER_ORIGIN:
+            origin = failure.origin.slug if failure.origin else ""
+            expected = failure.expected.slug if failure.expected else ""
+            return f"its origin is {origin}, not {expected}"
+        case CloneFailureKind.FETCH_FAILED:
+            return f"git fetch failed: {failure.stderr}"
+        case CloneFailureKind.CLONE_FAILED:
+            return f"git clone {failure.url} failed: {failure.stderr}"
+
+
+def format_run_reason(reason: RunReason) -> str:
+    """Return why a task was skipped or failed in a repository."""
+    match reason.kind:
+        case RunReasonKind.NOT_CLONED:
+            return "not cloned"
+        case RunReasonKind.NO_SUCH_TASK:
+            return f"has no task {reason.task!r}"
+        case RunReasonKind.TASKS_UNLISTED:
+            return f"mise: {reason.error}"
+        case RunReasonKind.EXITED:
+            return f"exited {reason.exit_status}"
+
+
+def format_status_problem(problem: StatusProblem) -> str:
+    """Return what kept a repository's status from being read whole."""
+    match problem:
+        case GitHubError():
+            return problem.detail
+        case GitStepError():
+            return str(problem)
+        case CloneFailure():
+            return format_clone_failure(problem)
+
+
+def format_sync_step(step: SyncStep, *, dry_run: bool) -> str:
+    """Return what sync did to a checkout, or would do in a dry run."""
+    match step.kind:
+        case SyncStepKind.SWITCHED:
+            verb = "would switch" if dry_run else "switched"
+            return f"{verb} from {step.from_branch or DETACHED} to {step.branch}"
+        case SyncStepKind.FAST_FORWARDED:
+            verb = "would fast-forward" if dry_run else "fast-forwarded"
+            return f"{verb} {step.branch}"
+        case SyncStepKind.INSTALLED:
+            verb = "would run" if dry_run else "ran"
+            commands = " and ".join(shlex.join(command) for command in step.commands)
+            return f"{verb} {commands}"
+
+
+def format_sync_warning(warning: SyncWarning) -> str:
+    """Return what sync left alone on purpose, and how to have it act."""
+    match warning.kind:
+        case SyncWarningKind.LEFT_UNMERGED:
+            why = warning.decision.reason if warning.decision else "no branch"
+            return (
+                f"left on {warning.branch or DETACHED} ({why}), which has not merged; "
+                f"--force switches it to {warning.base}"
+            )
+        case SyncWarningKind.UNCOMMITTED_ON_MERGED:
+            return f"has uncommitted changes on {warning.branch}, which merged; kept"
+
+
+def format_sync_failure(failure: SyncFailure) -> str:
+    """Return what sync could not bring in line, or the error that stopped it."""
+    match failure:
+        case SyncProblem():
+            return _format_sync_problem(failure)
+        case GitStepError():
+            return str(failure)
+        case GitHubError():
+            return failure.detail
+        case CloneFailure():
+            return format_clone_failure(failure)
+
+
+def _format_sync_problem(problem: SyncProblem) -> str:
+    branch = problem.branch
+    match problem.kind:
+        case SyncProblemKind.UNCOMMITTED_CHANGES:
+            return f"has uncommitted changes on {branch or DETACHED}; left as it is"
+        case SyncProblemKind.DIVERGED:
+            return f"{branch} has commits origin/{branch} lacks; left as it is"
+        case SyncProblemKind.BASE_HAS_CHANGES:
+            return f"{branch} not fast-forwarded: {problem.checkout} has changes"
+        case SyncProblemKind.DIFFERS_FROM_ORIGIN:
+            return f"{branch} still differs from origin/{branch} after the fast-forward"
+        case SyncProblemKind.INSTALL_FAILED:
+            return f"{shlex.join(problem.command)} failed: {problem.output}"
+
+
+def format_kept_branch(decision: prune.Decision) -> str:
+    """Return a branch sync kept, where it is, and why."""
+    return f"kept {decision.branch.name} ({decision.branch.where}): {decision.reason}"
+
+
+def format_other_worktree(found: OtherWorktree) -> str:
+    """Return another worktree of the checkout's repository, and why it was kept."""
+    locked = " (locked)" if found.locked else ""
+    kept = f", kept: {found.kept.reason}" if found.kept else ""
+    return f"worktree {found.path} on {found.branch or DETACHED}{locked}{kept}"
+
+
+def format_sync_done(result: SyncResult, *, dry_run: bool) -> list[str]:
+    """
+    Return what sync did to a checkout, in the order it did it.
+
+    Its own switch and fast-forward, then the worktrees and branches pruned, then the
+    install, which runs last.
+    """
+    installs = [step for step in result.steps if step.kind == SyncStepKind.INSTALLED]
+    return [
+        *(
+            format_sync_step(step, dry_run=dry_run)
+            for step in result.steps
+            if step.kind != SyncStepKind.INSTALLED
+        ),
+        *(result.worktrees_pruned.done if result.worktrees_pruned else []),
+        *(line for pruned in result.branches_pruned for line in pruned.done),
+        *(format_sync_step(step, dry_run=dry_run) for step in installs),
+    ]
+
+
+def format_sync_problems(result: SyncResult) -> list[str]:
+    """Return every problem of a checkout's sync, its pruning's included."""
+    return [
+        *(format_sync_failure(failure) for failure in result.problems),
+        *(result.worktrees_pruned.problems if result.worktrees_pruned else []),
+        *(line for pruned in result.branches_pruned for line in pruned.problems),
+    ]
+
+
+def format_plugin_step(step: PluginStep, *, dry_run: bool) -> str:
+    """Return what a plugin of a project needed, and the version it ended on."""
+    would = "would " if dry_run else ""
+    version = f": {step.version}" if step.version else ""
+    return f"{would}{step.action} plugin {step.plugin}{version}"
+
+
+def format_plugin_step_problem(
+    step: PluginStep,
+    problem: PluginStepProblem | PluginError,
+) -> str:
+    """Return why *step*'s plugin is not installed and enabled."""
+    match problem:
+        case PluginError():
+            return problem.detail
+        case PluginStepProblem():
+            return _plugin_step_problem_kind(step, problem)
+
+
+def _plugin_step_problem_kind(step: PluginStep, problem: PluginStepProblem) -> str:
+    match problem.kind:
+        case PluginStepProblemKind.COMMAND_FAILED:
+            return f"claude plugin {step.action} failed: {_said(problem.output)}"
+        case PluginStepProblemKind.NOT_LISTED:
+            return (
+                f"claude plugin {step.action} succeeded, but Claude Code does not list "
+                "the plugin for the project"
+            )
+        case PluginStepProblemKind.NOT_ENABLED:
+            return (
+                "installed, but not enabled in the project: a "
+                ".claude/settings.local.json may turn it off"
+            )
+
+
+def format_plugin_sync_problem(problem: PluginSyncProblem | PluginError) -> str:
+    """Return what went wrong in syncing the plugins, beyond any one plugin."""
+    match problem:
+        case PluginError():
+            return problem.detail
+        case PluginSyncProblem():
+            return _plugin_sync_problem(problem)
+
+
+def _plugin_sync_problem(problem: PluginSyncProblem) -> str:
+    match problem.kind:
+        case PluginSyncProblemKind.NO_CLAUDE:
+            return (
+                "claude not found, so no plugin was synced: install Claude Code, "
+                "or pass --skip-plugins"
+            )
+        case PluginSyncProblemKind.UNREADABLE_SETTINGS:
+            detail = problem.error.detail if problem.error else ""
+            return f"{problem.name}: {detail}"
+        case PluginSyncProblemKind.UNDECLARED_MARKETPLACE:
+            return (
+                f"marketplace {problem.name} is not known here, and no project "
+                "declares where it is"
+            )
+        case PluginSyncProblemKind.MARKETPLACE_NOT_ADDED:
+            return f"marketplace {problem.name} not added: {_said(problem.output)}"
+        case PluginSyncProblemKind.MARKETPLACE_NOT_REFRESHED:
+            return f"marketplace {problem.name} not refreshed: {_said(problem.output)}"
+
+
+def format_user_scoped(plugin: str) -> str:
+    """Return the warning for a plugin installed at user scope, and how to remove it."""
+    return (
+        f"{plugin} is installed at user scope, so it loads in every session, "
+        "iglootools project or not; each project installs it for itself. "
+        f"Remove it: claude plugin uninstall {plugin} --scope user"
+    )
+
+
+def _said(output: str) -> str:
+    return output or "no reason given"

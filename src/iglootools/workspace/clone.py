@@ -11,7 +11,13 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
-from iglootools.github.client import GitHubError, Run, capture, origin_repository
+from iglootools.github.client import (
+    GitHubError,
+    Repository,
+    Run,
+    capture,
+    origin_repository,
+)
 from iglootools.workspace.repositories import OrganizationRepository
 
 
@@ -42,13 +48,42 @@ class CloneAction(StrEnum):
     FAILED = "failed"
 
 
+class CloneFailureKind(StrEnum):
+    """Why clone could not clone or fetch a repository."""
+
+    NOT_A_CHECKOUT = "not-a-checkout"
+    ORIGIN_NOT_ON_GITHUB = "origin-not-on-github"
+    OTHER_ORIGIN = "other-origin"
+    FETCH_FAILED = "fetch-failed"
+    CLONE_FAILED = "clone-failed"
+
+
+@dataclass(frozen=True)
+class CloneFailure:
+    """
+    Why clone failed on one repository, with the fields its kind uses.
+
+    *path* is the directory that is not a checkout; *origin* the repository a checkout's
+    origin is instead of *expected*; *error* why its origin is not on GitHub; *url* the
+    URL a clone failed from; *stderr* what git said when a fetch or clone failed.
+    """
+
+    kind: CloneFailureKind
+    path: Path | None = None
+    origin: Repository | None = None
+    expected: Repository | None = None
+    error: GitHubError | None = None
+    url: str = ""
+    stderr: str = ""
+
+
 @dataclass(frozen=True)
 class CloneResult:
     """What clone did to one repository, and why it failed, if it did."""
 
     name: str
     action: CloneAction
-    problem: str = ""
+    failure: CloneFailure | None = None
 
 
 def checkout_path(workspace: Path, repository: OrganizationRepository) -> Path:
@@ -99,7 +134,7 @@ def clone_one(
         return CloneResult(
             repository.name,
             CloneAction.FAILED,
-            f"{path} exists but is not a git checkout",
+            CloneFailure(CloneFailureKind.NOT_A_CHECKOUT, path=path),
         )
     mismatch = origin_mismatch(path, repository, run=run)
     if mismatch:
@@ -108,17 +143,19 @@ def clone_one(
         return CloneResult(repository.name, CloneAction.PRESENT)
     if dry_run:
         return CloneResult(repository.name, CloneAction.FETCHED)
-    problem = fetch_origin(path, run=run)
-    if problem:
-        return CloneResult(repository.name, CloneAction.FAILED, problem)
+    failure = fetch_origin(path, run=run)
+    if failure:
+        return CloneResult(repository.name, CloneAction.FAILED, failure)
     return CloneResult(repository.name, CloneAction.FETCHED)
 
 
-def fetch_origin(path: Path, *, run: Run = capture) -> str:
-    """Fetch and prune origin in the checkout at *path*; return why it failed, or ""."""
+def fetch_origin(path: Path, *, run: Run = capture) -> CloneFailure | None:
+    """Fetch and prune origin in the checkout at *path*; return why it failed, if so."""
     result = run(["git", "fetch", "-q", "--prune", "origin"], path)
     return (
-        "" if result.returncode == 0 else f"git fetch failed: {result.stderr.strip()}"
+        None
+        if result.returncode == 0
+        else CloneFailure(CloneFailureKind.FETCH_FAILED, stderr=result.stderr.strip())
     )
 
 
@@ -140,7 +177,11 @@ def _clone(
         return CloneResult(
             repository.name,
             CloneAction.FAILED,
-            f"git clone {url} failed: {result.stderr.strip()}",
+            CloneFailure(
+                CloneFailureKind.CLONE_FAILED,
+                url=url,
+                stderr=result.stderr.strip(),
+            ),
         )
     return CloneResult(repository.name, CloneAction.CLONED)
 
@@ -150,12 +191,16 @@ def origin_mismatch(
     repository: OrganizationRepository,
     *,
     run: Run,
-) -> str:
-    """Return why *path*'s origin is not *repository*, or "" when it is."""
+) -> CloneFailure | None:
+    """Return why *path*'s origin is not *repository*, or None when it is."""
     try:
         origin = origin_repository(path, run=run)
     except GitHubError as error:
-        return f"its origin is not a GitHub repository: {error.detail}"
+        return CloneFailure(CloneFailureKind.ORIGIN_NOT_ON_GITHUB, error=error)
     if origin != repository.repository:
-        return f"its origin is {origin.slug}, not {repository.repository.slug}"
-    return ""
+        return CloneFailure(
+            CloneFailureKind.OTHER_ORIGIN,
+            origin=origin,
+            expected=repository.repository,
+        )
+    return None

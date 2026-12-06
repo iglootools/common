@@ -5,7 +5,7 @@ from pathlib import Path
 from iglootools.build import tasks
 from iglootools.workspace import run
 from iglootools.workspace.repositories import OrganizationRepository
-from iglootools.workspace.run import RunOutcome, TaskRun
+from iglootools.workspace.run import RunOutcome, RunReason, RunReasonKind, TaskRun
 
 NBKP = OrganizationRepository(
     "nbkp",
@@ -92,17 +92,28 @@ def test_a_failing_task_shows_the_end_of_its_log(tmp_path: Path) -> None:
     workspace = _checkout(tmp_path)
     output = "".join(f"line {n}\n" for n in range(30))
     result = _run_in(workspace, FakeRun(1, output), "preflight")
-    assert (result.outcome, result.detail) == (RunOutcome.FAILED, "exited 1")
+    assert (result.outcome, result.reason) == (
+        RunOutcome.FAILED,
+        RunReason(RunReasonKind.EXITED, exit_status=1),
+    )
     assert result.tail == [f"line {n}" for n in range(10, 30)]
 
 
 def test_a_project_without_the_task_is_skipped(tmp_path: Path) -> None:
     fake = FakeRun(0, "")
     result = _run_in(_checkout(tmp_path), fake, "lint")
-    assert result == TaskRun("nbkp", RunOutcome.SKIPPED, "has no task 'preflight'")
+    assert result == TaskRun(
+        "nbkp",
+        RunOutcome.SKIPPED,
+        RunReason(RunReasonKind.NO_SUCH_TASK, task="preflight"),
+    )
     assert fake.commands == []
 
 
 def test_a_repository_not_cloned_is_skipped(tmp_path: Path) -> None:
     result = _run_in(tmp_path, FakeRun(0, ""), "preflight")
-    assert result == TaskRun("nbkp", RunOutcome.SKIPPED, "not cloned")
+    assert result == TaskRun(
+        "nbkp",
+        RunOutcome.SKIPPED,
+        RunReason(RunReasonKind.NOT_CLONED),
+    )

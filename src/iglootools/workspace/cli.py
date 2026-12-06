@@ -57,6 +57,7 @@ from iglootools.preflight import requirements
 from iglootools.projectsetup import cli as setup_cli
 from iglootools.workspace import (
     clone,
+    output,
     parallel,
     plugins,
     renovate,
@@ -430,7 +431,7 @@ def prune_checkout(
     dry_run: bool,
 ) -> sync.SyncResult:
     """Fetch the checkout at *path*, unless *dry_run*, then prune its merged ones."""
-    fetched = "" if dry_run else clone.fetch_origin(path)
+    fetched = None if dry_run else clone.fetch_origin(path)
     if fetched:
         return sync.SyncResult(repository.name, problems=[fetched])
     return sync.prune_one(path, repository, github, dry_run=dry_run)
@@ -509,18 +510,13 @@ def bring_plugins_up_to_date(
     if shutil.which("claude") is None:
         return plugins.PluginSync(
             [],
-            [
-                (
-                    "claude not found, so no plugin was synced: install Claude Code, "
-                    "or pass --skip-plugins"
-                ),
-            ],
+            [plugins.PluginSyncProblem(plugins.PluginSyncProblemKind.NO_CLAUDE)],
         )
     try:
         with spinning("Installing and updating the Claude Code plugins"):
             return plugins.sync_plugins(projects, directory, dry_run=dry_run)
     except PluginError as error:
-        return plugins.PluginSync([], [error.detail])
+        return plugins.PluginSync([], [error])
 
 
 def print_sync(
@@ -542,7 +538,15 @@ def print_sync(
     """
     label = "[dry-run] " if dry_run else ""
     _print_setup(setup, label, verbose=verbose)
-    clone_problems = [f"{r.name}: {r.problem}" for r in cloned if r.problem]
+    clone_problems = [
+        f"{r.name}: {output.format_clone_failure(r.failure)}"
+        for r in cloned
+        if r.failure
+    ]
+    plugin_problems = [
+        output.format_plugin_sync_problem(problem) for problem in plugin_sync.problems
+    ]
+    plugin_warnings = [output.format_user_scoped(p) for p in plugin_sync.user_scoped]
     done = _workspace_done(cloned, plugin_sync, dry_run=dry_run)
     for line in done if verbose else []:
         say(Text.assemble(label, marked(Mark.OK, line)))
@@ -564,23 +568,21 @@ def print_sync(
         for line in lines if verbose else []:
             say(f"  {line}")
         for warning in result.warnings:
-            warn(marked(Mark.WARNING, warning, indent=1))
+            warn(marked(Mark.WARNING, output.format_sync_warning(warning), indent=1))
         for problem in problems:
             warn(marked(Mark.FAILED, problem, indent=1))
     everything = [
         *setup.problems,
         *clone_problems,
-        *plugin_sync.problems,
+        *plugin_problems,
         *(problem for _, _, problems in blocks for problem in problems),
     ]
-    for problem in [*clone_problems, *plugin_sync.problems]:
+    for problem in [*clone_problems, *plugin_problems]:
         warn(marked(Mark.FAILED, problem))
-    for warning in plugin_sync.warnings:
+    for warning in plugin_warnings:
         warn(marked(Mark.WARNING, warning))
     kept = sum(1 for result in synced if result.kept)
-    warnings = sum(len(result.warnings) for result in synced) + len(
-        plugin_sync.warnings,
-    )
+    warnings = sum(len(result.warnings) for result in synced) + len(plugin_warnings)
     summary = tally(
         [
             (len(synced), did, Mark.OK),
@@ -630,26 +632,28 @@ def _sync_block(
     Unless *verbose*, the header is the name alone, with a colon when warnings or
     problems follow it.
     """
-    would = "would " if dry_run else ""
-    plugin_lines = [
-        f"{would}{step.action} plugin {step.plugin}"
-        + (f": {step.version}" if step.version else "")
-        for step in steps
-        if not step.problem
-    ]
+    done = output.format_sync_done(result, dry_run=dry_run)
     lines = [
-        *result.done,
-        *(f"kept {b.name} ({b.where}): {b.reason}" for b in result.kept),
-        *(f"worktree {w}" for w in result.worktrees),
-        *plugin_lines,
+        *done,
+        *(output.format_kept_branch(decision) for decision in result.kept),
+        *(output.format_other_worktree(found) for found in result.worktrees),
+        *(
+            output.format_plugin_step(step, dry_run=dry_run)
+            for step in steps
+            if step.problem is None
+        ),
     ]
     problems = [
-        *result.problems,
-        *(f"{step.plugin}: {step.problem}" for step in steps if step.problem),
+        *output.format_sync_problems(result),
+        *(
+            f"{step.plugin}: {output.format_plugin_step_problem(step, step.problem)}"
+            for step in steps
+            if step.problem is not None
+        ),
     ]
     mark = Mark.FAILED if problems else Mark.WARNING if result.warnings else Mark.OK
     return (
-        marked(mark, _sync_header(result, problems, verbose=verbose)),
+        marked(mark, _sync_header(result, done, problems, verbose=verbose)),
         lines,
         problems,
     )
@@ -657,13 +661,14 @@ def _sync_block(
 
 def _sync_header(
     result: sync.SyncResult,
+    done: Sequence[str],
     problems: Sequence[str],
     *,
     verbose: bool,
 ) -> str:
     """Return a repository's header, saying it is up to date when nothing follows."""
     followed = bool(problems or result.warnings) or (
-        verbose and bool(result.done or result.kept)
+        verbose and bool(done or result.kept)
     )
     match (followed, verbose):
         case (True, _):
@@ -715,11 +720,23 @@ def status_cmd(
         )
     match output:
         case OutputFormat.JSON:
-            emit(json.dumps([dataclasses.asdict(row) for row in found], indent=2), file)
+            emit(json.dumps([_status_json(row) for row in found], indent=2), file)
         case OutputFormat.HUMAN:
             print_status(found, file)
     if any(row.problem for row in found):
         raise typer.Exit(1)
+
+
+def _status_json(row: status.RepositoryStatus) -> dict[str, object]:
+    """Return a status row as JSON, its problem worded, or "" when there is none."""
+    return {
+        **{
+            field.name: getattr(row, field.name)
+            for field in dataclasses.fields(row)
+            if field.name != "problem"
+        },
+        "problem": output.format_status_problem(row.problem) if row.problem else "",
+    }
 
 
 def print_status(found: Sequence[status.RepositoryStatus], file: Path | None) -> None:
@@ -738,7 +755,8 @@ def print_status(found: Sequence[status.RepositoryStatus], file: Path | None) ->
             Console(file=handle, highlight=False, width=200).print(table)
     for row in found:
         if row.problem:
-            warn(marked(Mark.FAILED, f"{row.name}: {row.problem}"))
+            problem = output.format_status_problem(row.problem)
+            warn(marked(Mark.FAILED, f"{row.name}: {problem}"))
 
 
 def _status_mark(row: status.RepositoryStatus) -> Mark:
@@ -1064,11 +1082,15 @@ def _print_run(result: run.TaskRun) -> None:
         case run.RunOutcome.PASSED:
             say(marked(Mark.OK, f"{result.name}: passed in {result.seconds:.0f}s"))
         case run.RunOutcome.SKIPPED:
-            say(marked(Mark.SKIPPED, f"{result.name}: skipped, {result.detail}"))
+            say(marked(Mark.SKIPPED, f"{result.name}: skipped, {_reason(result)}"))
         case run.RunOutcome.FAILED:
-            warn(marked(Mark.FAILED, f"{result.name}: failed, {result.detail}"))
+            warn(marked(Mark.FAILED, f"{result.name}: failed, {_reason(result)}"))
             for line in result.tail:
                 warn(f"  | {line}")
+
+
+def _reason(result: run.TaskRun) -> str:
+    return output.format_run_reason(result.reason) if result.reason else ""
 
 
 def _print_run_summary(results: Sequence[run.TaskRun], log_dir: Path) -> bool:
@@ -1306,7 +1328,12 @@ def _print_clone(results: Sequence[clone.CloneResult], *, dry_run: bool) -> bool
             case clone.CloneAction.PRESENT:
                 say(marked(Mark.SKIPPED, f"{result.name}: already cloned"))
             case clone.CloneAction.FAILED:
-                warn(marked(Mark.FAILED, f"{result.name}: {result.problem}"))
+                failure = (
+                    output.format_clone_failure(result.failure)
+                    if result.failure
+                    else ""
+                )
+                warn(marked(Mark.FAILED, f"{result.name}: {failure}"))
     counts = Counter(result.action for result in results)
     summary = tally(
         [
@@ -1538,9 +1565,17 @@ def _report_skips(
     missing the preset is seen rather than silently left on its old release.
     """
     for item in local:
-        say(marked(Mark.SKIPPED, f"Skipping {item.name}: {item.reason}."))
+        say(marked(Mark.SKIPPED, f"Skipping {item.name}: {_skip_reason(item)}."))
     for item in remote:
-        warn(marked(Mark.WARNING, f"Skipping {item.name}: {item.reason}."))
+        warn(marked(Mark.WARNING, f"Skipping {item.name}: {_skip_reason(item)}."))
+
+
+def _skip_reason(item: everywhere.Skipped) -> str:
+    match item.reason:
+        case str():
+            return item.reason
+        case clone.CloneFailure():
+            return output.format_clone_failure(item.reason)
 
 
 def _stop_if_blocked(blocked: list[str]) -> None:

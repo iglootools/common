@@ -461,7 +461,7 @@ def sync_cmd(
     ensure(ctx, requirements.WORKSPACE_MISE)
     github, repository, root = _this_repository(ctx)
     with spinning(f"Syncing {repository.name}"):
-        fetched = "" if dry_run else clone.fetch_origin(root)
+        fetched = None if dry_run else clone.fetch_origin(root)
         synced = (
             []
             if fetched

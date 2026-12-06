@@ -4,9 +4,15 @@ from pathlib import Path
 
 import pytest
 
-from iglootools.github.client import Run, capture
+from iglootools.github.client import Repository, Run, capture
 from iglootools.workspace import clone
-from iglootools.workspace.clone import CloneAction, CloneProtocol, CloneResult
+from iglootools.workspace.clone import (
+    CloneAction,
+    CloneFailure,
+    CloneFailureKind,
+    CloneProtocol,
+    CloneResult,
+)
 from iglootools.workspace.repositories import OrganizationRepository
 from tests.conftest import commit, git
 
@@ -144,7 +150,11 @@ def test_a_checkout_of_another_repository_is_reported_not_touched(
     assert result == CloneResult(
         "nbkp",
         CloneAction.FAILED,
-        "its origin is someone/nbkp, not iglootools/nbkp",
+        CloneFailure(
+            CloneFailureKind.OTHER_ORIGIN,
+            origin=Repository("someone", "nbkp"),
+            expected=Repository("iglootools", "nbkp"),
+        ),
     )
 
 
@@ -158,8 +168,11 @@ def test_a_directory_that_is_not_a_checkout_is_reported(tmp_path: Path) -> None:
         fetch=True,
         dry_run=False,
     )
-    assert result.action == CloneAction.FAILED
-    assert result.problem.endswith("exists but is not a git checkout")
+    assert result == CloneResult(
+        "nbkp",
+        CloneAction.FAILED,
+        CloneFailure(CloneFailureKind.NOT_A_CHECKOUT, path=workspace / "nbkp"),
+    )
 
 
 def test_a_clone_that_fails_says_why(tmp_path: Path) -> None:
@@ -180,4 +193,9 @@ def test_a_clone_that_fails_says_why(tmp_path: Path) -> None:
         dry_run=False,
     )
     assert result.action == CloneAction.FAILED
-    assert result.problem.startswith(f"git clone {tmp_path / 'nowhere.git'} failed: ")
+    assert result.failure is not None
+    assert (result.failure.kind, result.failure.url) == (
+        CloneFailureKind.CLONE_FAILED,
+        str(tmp_path / "nowhere.git"),
+    )
+    assert result.failure.stderr

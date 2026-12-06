@@ -45,10 +45,14 @@ class Project:
 
 @dataclass(frozen=True)
 class Skipped:
-    """A directory or project left out of the run, and why."""
+    """
+    A directory or project left out of the run, and why.
+
+    *reason* is a clone failure when the checkout's origin is not the project.
+    """
 
     name: str
-    reason: str
+    reason: str | clone.CloneFailure
 
 
 @dataclass(frozen=True)
