@@ -15,6 +15,13 @@ from typing import cast
 PLUGIN = "iglootools@iglootools-plugins"
 SETTINGS = Path(".claude/settings.json")
 
+PYRIGHT_LSP = "pyright-lsp@claude-plugins-official"
+PROJECT_PLUGINS = (PYRIGHT_LSP,)
+"""
+The plugins every project with Python code enables, and no machine installs at user
+scope (claude-code.md › Install pyright-lsp at project scope wherever there is Python).
+"""
+
 
 class PluginFailureKind(StrEnum):
     """How reading the project's settings or running `claude plugin` went wrong."""
@@ -141,3 +148,28 @@ def classify_sync(installed: str | None, version: str) -> SyncResult:
             return SyncResult(Sync.CURRENT, installed)
         case _:
             return SyncResult(Sync.OTHER_VERSION, installed)
+
+
+def with_project_plugins(settings: str | None) -> str | None:
+    """
+    Return `.claude/settings.json` text that enables every one of PROJECT_PLUGINS.
+
+    *settings* is the file's text, None when there is none. Returns None when it
+    enables them all already, or is not a JSON object, which only a person can fix.
+    """
+    try:
+        loaded: object = json.loads(settings) if settings is not None else {}
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(loaded, dict):
+        return None
+    document = cast("dict[str, object]", loaded)
+    enabled = document.get("enabledPlugins", {})
+    if not isinstance(enabled, dict):
+        return None
+    plugins = cast("dict[str, object]", enabled)
+    missing = [name for name in PROJECT_PLUGINS if plugins.get(name) is not True]
+    if not missing:
+        return None
+    document["enabledPlugins"] = {**plugins, **dict.fromkeys(missing, True)}
+    return json.dumps(document, indent=2, ensure_ascii=False) + "\n"

@@ -457,10 +457,29 @@ class TestPython:
                 **{
                     "pyproject.toml": pyproject,
                     "renovate.json": json.dumps(renovate),
-                    ".claude/settings.json": "{}",
                 },
             )
             == []
+        )
+
+    def test_a_project_without_python_needs_no_pyright_lsp(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        findings = _project(
+            tmp_path,
+            **{"pyproject.toml": None, ".claude/settings.json": "{}"},
+        )
+        assert SetupRule.CLAUDE_PLUGIN not in findings
+
+    def test_a_project_that_builds_nothing_still_enables_pyright_lsp(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        pyproject = '[project]\nname = "site"\nrequires-python = ">=3.15"\n'
+        assert SetupRule.CLAUDE_PLUGIN in _project(
+            tmp_path,
+            **{"pyproject.toml": pyproject, ".claude/settings.json": "{}"},
         )
 
 
@@ -497,7 +516,7 @@ class TestRepositoryFiles:
             == []
         )
 
-    def test_a_python_project_without_pyright_lsp_is_reported(
+    def test_a_project_without_pyright_lsp_is_reported(
         self,
         tmp_path: Path,
     ) -> None:

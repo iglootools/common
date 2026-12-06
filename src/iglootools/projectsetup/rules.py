@@ -27,6 +27,8 @@ from enum import StrEnum
 from pathlib import Path
 from typing import cast
 
+from iglootools.common.plugin import PROJECT_PLUGINS
+
 
 class SetupRule(StrEnum):
     """A rule of the project-setup guidelines a project breaks."""
@@ -126,7 +128,6 @@ GITIGNORE_ENTRIES = (".DS_Store", ".iglootools/")
 """What every committed `.gitignore` lists (repository.md)."""
 
 RENOVATE_PRESET = "github>iglootools/common//renovate/{name}"
-PYRIGHT_LSP = "pyright-lsp@"
 PATCHING_APIS = ("unittest.mock", "pytest.MonkeyPatch")
 """The APIs ruff bans once the monkeypatch fixture is gone (python-tooling.md)."""
 
@@ -177,6 +178,18 @@ class Project:
     def is_python(self) -> bool:
         """Whether the project builds a package (python-tooling.md's opening)."""
         return self.pyproject is not None and "build-system" in self.pyproject
+
+    @property
+    def manages_python(self) -> bool:
+        """
+        Whether the project contains or manages Python code (claude-code.md).
+
+        A `pyproject.toml` manages some, if only the iglootools command; a tracked
+        `.py` file is some.
+        """
+        return self.pyproject is not None or any(
+            path.endswith(".py") for path in self.tracked
+        )
 
     @property
     def is_common(self) -> bool:
@@ -842,22 +855,39 @@ def check_renovate(project: Project) -> list[SetupFinding]:
 
 
 def check_claude(project: Project) -> list[SetupFinding]:
-    """Check that `.claude/settings.json` is committed, with pyright-lsp in Python."""
+    """
+    Check that `.claude/settings.json` is committed and enables the project plugins.
+
+    Every project that contains or manages Python code enables each of PROJECT_PLUGINS
+    (claude-code.md).
+    """
     plugins = cast(
         "Mapping[str, object]",
         (project.claude_settings or {}).get("enabledPlugins", {}),
     )
     return [
         *(
-            [SetupFinding(CLAUDE_SETTINGS, 1, SetupRule.CLAUDE_PLUGIN, "untracked")]
+            [
+                SetupFinding(
+                    CLAUDE_SETTINGS,
+                    1,
+                    SetupRule.CLAUDE_PLUGIN,
+                    "is untracked: commit it, so everyone who clones gets the plugins",
+                ),
+            ]
             if project.claude_settings is not None
             and not project.claude_settings_tracked
             else []
         ),
         *(
-            [SetupFinding(CLAUDE_SETTINGS, 1, SetupRule.CLAUDE_PLUGIN, "pyright-lsp")]
-            if project.is_python
-            and not any(name.startswith(PYRIGHT_LSP) for name in plugins)
-            else []
+            SetupFinding(
+                CLAUDE_SETTINGS,
+                1,
+                SetupRule.CLAUDE_PLUGIN,
+                f"does not enable {name}: run `claude plugin install {name} --scope"
+                " project`, or let `iglootools repo adopt-common` add it",
+            )
+            for name in PROJECT_PLUGINS
+            if project.manages_python and plugins.get(name) is not True
         ),
     ]

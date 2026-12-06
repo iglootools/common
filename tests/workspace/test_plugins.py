@@ -2,9 +2,11 @@ import json
 import subprocess
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
+from iglootools.common.plugin import PROJECT_PLUGINS
 from iglootools.workspace import plugins
-from iglootools.workspace.plugins import PluginAction, PluginStep
+from iglootools.workspace.plugins import PluginAction, PluginStep, user_scoped
 
 IGLOOTOOLS = "iglootools@iglootools-plugins"
 PYRIGHT = "pyright-lsp@claude-plugins-official"
@@ -215,3 +217,13 @@ def test_a_plugin_installed_but_turned_off_in_its_project_is_a_problem(
     ]
     listings = [d for c, d in claude.commands if c[2:4] == ["list", "--json"]]
     assert nbkp[1] in listings
+
+
+def test_a_project_plugin_installed_at_user_scope_is_found() -> None:
+    listing: list[dict[str, Any]] = [
+        {"id": PYRIGHT, "scope": "user"},
+        {"id": PYRIGHT, "scope": "project", "projectPath": "/p"},
+        {"id": "other@m", "scope": "user"},
+    ]
+    assert user_scoped(listing, PROJECT_PLUGINS) == [PYRIGHT]
+    assert user_scoped(listing[1:], PROJECT_PLUGINS) == []

@@ -53,7 +53,10 @@ _MESSAGES: dict[SetupRule, str] = {
     SetupRule.RENOVATE_PRESET: (
         "{subject} is not extended, pinned to a release (dependency-automation.md)"
     ),
-    SetupRule.CLAUDE_PLUGIN: (".claude/settings.json: {subject} (claude-code.md)"),
+    SetupRule.CLAUDE_PLUGIN: (
+        ".claude/settings.json {subject} (claude-code.md › Install pyright-lsp at"
+        " project scope wherever there is Python)"
+    ),
     SetupRule.INVALID_IGNORE: (
         "the ignore comment for {subject!r} names no setup rule, or gives no reason"
     ),

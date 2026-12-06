@@ -575,8 +575,12 @@ def print_sync(
     ]
     for problem in [*clone_problems, *plugin_sync.problems]:
         warn(marked(Mark.FAILED, problem))
+    for warning in plugin_sync.warnings:
+        warn(marked(Mark.WARNING, warning))
     kept = sum(1 for result in synced if result.kept)
-    warnings = sum(len(result.warnings) for result in synced)
+    warnings = sum(len(result.warnings) for result in synced) + len(
+        plugin_sync.warnings,
+    )
     summary = tally(
         [
             (len(synced), did, Mark.OK),

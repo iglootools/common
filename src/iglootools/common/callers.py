@@ -13,6 +13,8 @@ from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path
 
+from iglootools.common import plugin
+from iglootools.github.client import Run, capture
 from iglootools.githubworkflows import lint
 
 SUBMISSION_WORKFLOW = Path(".github/workflows/uv-dependency-submission.yml")
@@ -84,6 +86,38 @@ def with_row(document: str, row: str) -> str | None:
         return None
     ending = "" if lines[last].endswith("\n") else "\n"
     return "".join([*lines[: last + 1], ending, row, "\n", *lines[last + 1 :]])
+
+
+def manages_python(root: Path, *, run: Run = capture) -> bool:
+    """Whether *root* has a pyproject.toml, or git tracks a `.py` file under it."""
+    if (root / "pyproject.toml").is_file():
+        return True
+    listed = run(["git", "ls-files", "--", "*.py"], root)
+    return listed.returncode == 0 and bool(listed.stdout.strip())
+
+
+def missing_plugins(
+    root: Path,
+    texts: dict[Path, str],
+    *,
+    run: Run = capture,
+) -> dict[Path, Addition]:
+    """
+    Return `.claude/settings.json` enabling every project's plugins, where needed.
+
+    Only a project that contains or manages Python code gets them. *texts* holds the
+    files adopting already rewrites, by absolute path.
+    """
+    if not manages_python(root, run=run):
+        return {}
+    path = root / plugin.SETTINGS
+    current = texts.get(path) or (
+        path.read_text(encoding="utf-8") if path.is_file() else None
+    )
+    enabled = plugin.with_project_plugins(current)
+    if enabled is None:
+        return {}
+    return {path: Addition(enabled, ", ".join(plugin.PROJECT_PLUGINS) + " enabled")}
 
 
 def missing_callers(

@@ -134,7 +134,7 @@ checks the code against one version and runs it on another.
   | `iglootools-pin` | [Install it as a dev dependency, pinned to a release](#install-it-as-a-dev-dependency-pinned-to-a-release) |
   | `dependabot-uv` | [Every project with a `uv.lock` lists `uv` in `dependabot.yml`](dependency-automation.md#split-renovate-and-dependabot-by-job-not-by-ecosystem) |
   | `dependabot-version-updates` | [Every `dependabot.yml` entry keeps version updates off with `open-pull-requests-limit: 0`](dependency-automation.md#split-renovate-and-dependabot-by-job-not-by-ecosystem) |
-  | `claude-plugin` | [Install pyright-lsp](claude-code.md#install-pyright-lsp-at-project-scope-in-every-python-project), and [commit `.claude/settings.json`](claude-code.md#commit-claudesettingsjson-so-the-team-gets-the-plugins) |
+  | `claude-plugin` | [Install pyright-lsp](claude-code.md#install-pyright-lsp-at-project-scope-wherever-there-is-python-never-at-user-scope), and [commit `.claude/settings.json`](claude-code.md#commit-claudesettingsjson-so-the-team-gets-the-plugins) |
 
 - The Python rules apply to a Python project only, one whose `pyproject.toml`
   has a `[build-system]`. The rules of workflow files are

@@ -1,8 +1,9 @@
+import json
 import subprocess
 from collections.abc import Sequence
 from pathlib import Path
 
-from iglootools.common import adopt, callers
+from iglootools.common import adopt, callers, plugin
 
 GUIDELINE = Path(__file__).parents[2] / "guidelines/project-setup/shared-workflows.md"
 SHA = "0123456789abcdef0123456789abcdef01234567"
@@ -46,7 +47,18 @@ def test_no_row_without_a_workflows_table() -> None:
     assert callers.with_row("# CI\n\n| a |\n", "| r |") is None
 
 
+def _enabled(root: Path) -> None:
+    """Enable the project plugins, so a test sees the callers alone."""
+    settings = root / plugin.SETTINGS
+    settings.parent.mkdir(parents=True, exist_ok=True)
+    settings.write_text(
+        json.dumps({"enabledPlugins": dict.fromkeys(plugin.PROJECT_PLUGINS, True)}),
+        encoding="utf-8",
+    )
+
+
 def _uv_project(root: Path) -> Path:
+    _enabled(root)
     (root / "uv.lock").write_text("lock", encoding="utf-8")
     (root / "docs").mkdir()
     (root / "docs/continuous-integration.md").write_text(DOC, encoding="utf-8")
@@ -74,6 +86,7 @@ def test_a_project_already_calling_the_submission_gets_nothing(tmp_path: Path) -
 
 
 def test_a_project_without_uv_lock_gets_nothing(tmp_path: Path) -> None:
+    _enabled(tmp_path)
     (tmp_path / "docs").mkdir()
     assert adopt.plan(tmp_path, "4.6.0", SHA, run=_no_files).additions == {}
 
@@ -84,3 +97,57 @@ def _no_files(
 ) -> subprocess.CompletedProcess[str]:
     """Answer every git command as for a repository that tracks nothing."""
     return subprocess.CompletedProcess(command, 0, "", "")
+
+
+def _with_pyproject(root: Path) -> Path:
+    (root / "pyproject.toml").write_text('[project]\nname = "x"\n', encoding="utf-8")
+    return root
+
+
+def test_settings_without_the_project_plugins_gain_them(tmp_path: Path) -> None:
+    _with_pyproject(tmp_path)
+    settings = tmp_path / plugin.SETTINGS
+    settings.parent.mkdir()
+    original: dict[str, object] = {
+        "enabledPlugins": {plugin.PLUGIN: True},
+        "extraKnownMarketplaces": {"m": {}},
+    }
+    settings.write_text(json.dumps(original), encoding="utf-8")
+    [addition] = callers.missing_plugins(tmp_path, {}, run=_no_files).values()
+    assert json.loads(addition.text) == {
+        "enabledPlugins": {plugin.PLUGIN: True, plugin.PYRIGHT_LSP: True},
+        "extraKnownMarketplaces": {"m": {}},
+    }
+
+
+def test_a_project_without_settings_gets_them(tmp_path: Path) -> None:
+    _with_pyproject(tmp_path)
+    [addition] = callers.missing_plugins(tmp_path, {}, run=_no_files).values()
+    assert json.loads(addition.text) == {"enabledPlugins": {plugin.PYRIGHT_LSP: True}}
+
+
+def test_settings_that_are_not_an_object_are_left_to_a_person() -> None:
+    assert plugin.with_project_plugins("[1, 2]") is None
+    assert plugin.with_project_plugins("not json") is None
+
+
+def test_a_plugin_turned_off_is_turned_back_on() -> None:
+    settings = json.dumps({"enabledPlugins": {plugin.PYRIGHT_LSP: False}})
+    enabled = plugin.with_project_plugins(settings)
+    assert enabled is not None
+    assert json.loads(enabled)["enabledPlugins"][plugin.PYRIGHT_LSP] is True
+
+
+def test_a_project_without_python_gets_no_plugin(tmp_path: Path) -> None:
+    assert callers.missing_plugins(tmp_path, {}, run=_no_files) == {}
+
+
+def test_a_tracked_python_file_is_python_enough(tmp_path: Path) -> None:
+    def tracks_a_script(
+        command: Sequence[str],
+        _directory: Path,
+    ) -> subprocess.CompletedProcess[str]:
+        return subprocess.CompletedProcess(command, 0, "scripts/build.py\n", "")
+
+    assert callers.manages_python(tmp_path, run=tracks_a_script)
+    assert not callers.manages_python(tmp_path, run=_no_files)

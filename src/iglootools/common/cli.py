@@ -357,6 +357,8 @@ def update_plugins(projects: Sequence[tuple[str, Path]], version: str) -> bool:
         say(f"Added the Claude Code marketplace {name}.")
     for problem in synced.problems:
         warn(f"Claude Code plugins: {problem}")
+    for warning in synced.warnings:
+        warn(f"Claude Code plugins: {warning}")
     reported = [_report_plugin_step(step, version) for step in synced.steps]
     return not synced.problems and all(reported)
 

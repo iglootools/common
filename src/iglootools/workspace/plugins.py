@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from iglootools.common.plugin import (
+    PROJECT_PLUGINS,
     PluginError,
     PluginFailureKind,
     declared_marketplaces,
@@ -60,6 +61,8 @@ class PluginSync:
     steps: list[PluginStep]
     problems: list[str]
     added: list[str] = field(default_factory=list[str])
+    warnings: list[str] = field(default_factory=list[str])
+    """What is set up against the conventions but breaks nothing, each a sentence."""
 
 
 type Installs = dict[tuple[str, Path], str]
@@ -93,7 +96,8 @@ def sync_plugins(
         dry_run=dry_run,
         run=run,
     )
-    installs = installed(directory, run=run)
+    listing = _list(directory, run=run)
+    installs = _project_installs(listing)
     steps = [
         _step(name, path, plugin, installs, dry_run=dry_run, run=run)
         for name, path in projects
@@ -103,6 +107,12 @@ def sync_plugins(
         steps=steps if dry_run else _confirm(steps, projects, run=run),
         problems=[*unreadable, *marketplace_problems],
         added=added,
+        warnings=[
+            f"{plugin} is installed at user scope, so it loads in every session,"
+            " iglootools project or not; each project installs it for itself."
+            f" Remove it: claude plugin uninstall {plugin} --scope user"
+            for plugin in user_scoped(listing, PROJECT_PLUGINS)
+        ],
     )
 
 
@@ -297,13 +307,31 @@ def installed(directory: Path, *, run: Run = capture) -> Installs:
 
     Raises PluginError when `claude plugin list --json` fails or prints no JSON list.
     """
+    return _project_installs(_list(directory, run=run))
+
+
+def _project_installs(listing: Sequence[dict[str, Any]]) -> Installs:
     return {
         (str(entry["id"]), Path(entry["projectPath"]).resolve()): str(
             entry.get("version"),
         )
-        for entry in _list(directory, run=run)
+        for entry in listing
         if entry.get("scope") == "project" and entry.get("projectPath")
     }
+
+
+def user_scoped(
+    listing: Sequence[dict[str, Any]],
+    plugins: Sequence[str],
+) -> list[str]:
+    """Return those of *plugins* `claude plugin list --json` shows at user scope."""
+    return sorted(
+        {
+            str(entry["id"])
+            for entry in listing
+            if entry.get("scope") == "user" and entry.get("id") in plugins
+        },
+    )
 
 
 def active_in(path: Path, *, run: Run = capture) -> dict[str, tuple[str, bool]]:

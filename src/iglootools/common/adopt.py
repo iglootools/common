@@ -40,7 +40,8 @@ def plan(root: Path, version: str, sha: str, *, run: Run = capture) -> Plan:
 
     Each pin on common moves to the release, and each command a release renamed is
     renamed with it, so the project's own tasks call what the release provides. A
-    shared workflow's caller the project lacks is added, pinned to the release.
+    shared workflow's caller the project lacks is added, pinned to the release, and so
+    are the plugins a project with Python code enables, in `.claude/settings.json`.
     """
     paths = sorted(
         {*pins.candidate_files(root, run=run), *renames.candidate_files(root, run=run)},
@@ -51,12 +52,11 @@ def plan(root: Path, version: str, sha: str, *, run: Run = capture) -> Plan:
         for rewritten in [_rewrite(path.read_text(encoding="utf-8"), version, sha)]
         if rewritten.text != path.read_text(encoding="utf-8")
     }
-    additions = callers.missing_callers(
-        root,
-        version,
-        sha,
-        {path: rewritten.text for path, rewritten in files.items()},
-    )
+    texts = {path: rewritten.text for path, rewritten in files.items()}
+    additions = {
+        **callers.missing_callers(root, version, sha, texts),
+        **callers.missing_plugins(root, texts, run=run),
+    }
     return Plan(version, sha, files, additions)
 
 

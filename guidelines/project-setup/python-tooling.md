@@ -12,9 +12,10 @@ project whose only Python is the `pyproject.toml` that installs the `iglootools`
 command is not one. The guidelines for Python projects do not apply to it, and
 it needs no exception to leave them out: `coding/python.md`,
 `pypi-publishing.md`, everything in this file but [Mise and uv](#mise-and-uv),
-[ide.md › Pin the venv for pyright](ide.md#pin-the-venv-for-pyright-in-toolpyright)
 and
-[claude-code.md's pyright-lsp rule](claude-code.md#install-pyright-lsp-at-project-scope-in-every-python-project).
+[ide.md › Pin the venv for pyright](ide.md#pin-the-venv-for-pyright-in-toolpyright).
+[claude-code.md's pyright-lsp rule](claude-code.md#install-pyright-lsp-at-project-scope-wherever-there-is-python-never-at-user-scope)
+applies to it all the same.
 
 <!-- toc -->
 **On this page**
