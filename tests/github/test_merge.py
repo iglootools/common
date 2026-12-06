@@ -6,8 +6,14 @@ import pytest
 
 from iglootools.github import merge
 from iglootools.github.client import GitHub, Repository
-from iglootools.github.events import Event
-from iglootools.github.merge import Action, Check, PullRequest
+from iglootools.github.merge import (
+    Action,
+    Check,
+    OutcomeKind,
+    PullRequest,
+    Verdict,
+    VerdictKind,
+)
 from tests.conftest import UnexpectedCallError
 
 REPO = Repository("iglootools", "common")
@@ -59,7 +65,11 @@ def test_no_checks_reported_yet_means_wait_not_merge() -> None:
 
 def test_a_required_check_that_has_not_started_is_waited_for() -> None:
     verdict = _assess(checks=(), settled=True)
-    assert verdict == merge.Verdict(Action.WAIT, "waiting for preflight to start")
+    assert verdict == Verdict(
+        Action.WAIT,
+        VerdictKind.CHECKS_NOT_STARTED,
+        ("preflight",),
+    )
 
 
 def test_a_repository_without_checks_merges_once_settled() -> None:
@@ -72,25 +82,46 @@ def test_a_second_run_of_a_passed_check_is_still_waited_for() -> None:
 
 
 @pytest.mark.parametrize(
-    ("pull", "checks", "reason"),
+    ("pull", "checks", "verdict"),
     [
-        (OPEN, (RED,), "failed: preflight"),
-        (replace(OPEN, state="closed"), (GREEN,), "closed without being merged"),
-        (replace(OPEN, draft=True), (GREEN,), "still a draft"),
-        (replace(OPEN, mergeable_state="dirty"), (GREEN,), "conflicts with main"),
+        (
+            OPEN,
+            (RED,),
+            Verdict(Action.REFUSE, VerdictKind.CHECKS_FAILED, ("preflight",)),
+        ),
+        (
+            replace(OPEN, state="closed"),
+            (GREEN,),
+            Verdict(Action.REFUSE, VerdictKind.CLOSED),
+        ),
+        (
+            replace(OPEN, draft=True),
+            (GREEN,),
+            Verdict(Action.REFUSE, VerdictKind.DRAFT),
+        ),
+        (
+            replace(OPEN, mergeable_state="dirty"),
+            (GREEN,),
+            Verdict(Action.REFUSE, VerdictKind.CONFLICTS, base_ref="main"),
+        ),
         (
             replace(OPEN, mergeable_state="behind"),
             (GREEN,),
-            "behind main: update the branch",
+            Verdict(Action.REFUSE, VerdictKind.BEHIND, base_ref="main"),
+        ),
+        (
+            replace(OPEN, mergeable_state="weird"),
+            (GREEN,),
+            Verdict(Action.REFUSE, VerdictKind.NOT_MERGEABLE, mergeable_state="weird"),
         ),
     ],
 )
 def test_refusals_say_why(
     pull: PullRequest,
     checks: tuple[Check, ...],
-    reason: str,
+    verdict: Verdict,
 ) -> None:
-    assert _assess(pull, checks) == merge.Verdict(Action.REFUSE, reason)
+    assert _assess(pull, checks) == verdict
 
 
 def test_a_failure_is_reported_even_while_other_checks_run() -> None:
@@ -109,15 +140,16 @@ def test_unknown_mergeability_is_waited_for() -> None:
 def test_a_head_other_than_the_pushed_one_is_waited_for_until_settled() -> None:
     # GitHub reports a force-pushed pull request with its previous head for a moment.
     stale = _assess(checks=(RED,), expected_head="def456")
-    assert stale == merge.Verdict(
-        Action.WAIT,
-        "waiting for GitHub to report the pushed head def456",
-    )
+    assert stale == Verdict(Action.WAIT, VerdictKind.STALE_HEAD, head="def456")
 
 
 def test_once_settled_the_head_github_reports_stands() -> None:
     verdict = _assess(checks=(RED,), settled=True, expected_head="def456")
-    assert verdict == merge.Verdict(Action.REFUSE, "failed: preflight")
+    assert verdict == Verdict(
+        Action.REFUSE,
+        VerdictKind.CHECKS_FAILED,
+        ("preflight",),
+    )
 
 
 def test_the_pushed_head_once_reported_is_judged_by_its_checks() -> None:
@@ -175,7 +207,9 @@ class FakeGitHub:
         check_states: list[list[dict[str, str]]],
         rules_status: int = 200,
         merge_states: list[str] | None = None,
+        head_repository: str = OPEN.head_repository,
     ) -> None:
+        self.head_repository = head_repository
         self.check_states = check_states
         self.rules_status = rules_status
         self.merge_states = merge_states or ["clean"]
@@ -203,6 +237,7 @@ class FakeGitHub:
                     merged=self.merged,
                     state="closed" if self.merged else "open",
                     mergeable_state=state,
+                    head_repository=self.head_repository,
                 )
                 return 200, json.dumps(_pull_json(pull)).encode()
             case "GET", "/repos/iglootools/common/rules/branches/main":
@@ -256,8 +291,13 @@ RUN_PASSED = {"name": "preflight", "status": "completed", "conclusion": "success
 RUN_FAILED = {"name": "preflight", "status": "completed", "conclusion": "failure"}
 
 
-def _run(fake: FakeGitHub, clock: Clock, **kwargs: object) -> merge.Outcome:
-    reports: list[Event] = []
+def _run(
+    fake: FakeGitHub,
+    clock: Clock,
+    reports: list[merge.Waiting] | None = None,
+    **kwargs: object,
+) -> merge.Outcome:
+    reports = [] if reports is None else reports
     return merge.merge_when_green(
         GitHub("token", transport=fake),
         REPO,
@@ -287,15 +327,20 @@ def test_waits_for_checks_then_merges_with_a_merge_commit_and_deletes_the_branch
 def test_a_failed_check_is_never_merged() -> None:
     fake = FakeGitHub([[RUN_FAILED]])
     outcome = _run(fake, Clock())
-    assert not outcome.merged
-    assert outcome.reason == "failed: preflight"
+    assert outcome.kind == OutcomeKind.REFUSED
+    assert outcome.verdict == Verdict(
+        Action.REFUSE,
+        VerdictKind.CHECKS_FAILED,
+        ("preflight",),
+    )
     assert not [call for call in fake.calls if call[0] in ("PUT", "DELETE")]
 
 
 def test_an_older_head_failing_is_refused_only_after_the_settling_period() -> None:
     fake, clock = FakeGitHub([[RUN_FAILED]]), Clock()
     outcome = _run(fake, clock, settle=60, expected_head="def456")
-    assert outcome.reason == "failed: preflight"
+    assert outcome.verdict is not None
+    assert outcome.verdict.kind == VerdictKind.CHECKS_FAILED
     assert clock.time >= 60
 
 
@@ -303,7 +348,28 @@ def test_gives_up_after_the_timeout_without_merging() -> None:
     fake = FakeGitHub([[RUN_PENDING]])
     outcome = _run(fake, Clock(), timeout=30)
     assert not outcome.merged
-    assert outcome.reason.startswith("timed out")
+    assert outcome.kind == OutcomeKind.TIMED_OUT
+    assert outcome.verdict == Verdict(
+        Action.WAIT,
+        VerdictKind.CHECKS_PENDING,
+        ("preflight",),
+    )
+
+
+def test_each_change_in_what_it_waits_for_is_reported_once() -> None:
+    fake = FakeGitHub([[], [RUN_PENDING], [RUN_PENDING], [RUN_PASSED]])
+    reports: list[merge.Waiting] = []
+    _run(fake, Clock(), reports)
+    assert reports == [
+        merge.Waiting(
+            7,
+            Verdict(Action.WAIT, VerdictKind.CHECKS_NOT_STARTED, ("preflight",)),
+        ),
+        merge.Waiting(
+            7,
+            Verdict(Action.WAIT, VerdictKind.CHECKS_PENDING, ("preflight",)),
+        ),
+    ]
 
 
 def test_a_repository_without_rulesets_waits_out_the_settling_period() -> None:
@@ -321,66 +387,28 @@ def test_keep_branch_leaves_the_branch_alone() -> None:
     assert not [call for call in fake.calls if call[0] == "DELETE"]
 
 
-@pytest.mark.parametrize(
-    ("verdict", "lines"),
-    [
-        (
-            merge.Verdict(Action.MERGE, "every check passed"),
-            [
-                "Would merge #7 (head abc123) into main with a merge commit.",
-                "Would delete docs/x on GitHub, and locally if checked out.",
-            ],
-        ),
-        (
-            merge.Verdict(Action.WAIT, "waiting for preflight"),
-            [
-                "Would wait: waiting for preflight.",
-                (
-                    "Then, if every check passes: would merge #7 (head abc123) "
-                    "into main with a merge commit."
-                ),
-                "Would delete docs/x on GitHub, and locally if checked out.",
-            ],
-        ),
-        (
-            merge.Verdict(Action.REFUSE, "failed: preflight"),
-            ["Would not merge: failed: preflight."],
-        ),
-        (
-            merge.Verdict(Action.DONE, "already merged"),
-            [
-                "Already merged.",
-                "Would delete docs/x on GitHub, and locally if checked out.",
-            ],
-        ),
-    ],
-)
-def test_the_dry_run_says_each_action_it_would_take(
-    verdict: merge.Verdict,
-    lines: list[str],
-) -> None:
-    assert merge.describe(merge.Preview(OPEN, verdict), delete_branch=True) == lines
+def test_the_dry_run_plans_the_merge_and_the_branch_deletion() -> None:
+    github = GitHub("token", transport=FakeGitHub([[RUN_PASSED]]))
+    found = merge.preview(github, REPO, 7)
+    assert found.verdict == Verdict(Action.MERGE, VerdictKind.CHECKS_PASSED)
+    assert found.deletes_branch
+    assert not merge.preview(github, REPO, 7, delete_branch=False).deletes_branch
 
 
-def test_the_dry_run_of_a_fork_or_keep_branch_deletes_nothing() -> None:
-    found = merge.Preview(
-        replace(OPEN, head_repository="someone/fork"),
-        merge.Verdict(Action.MERGE, "ok"),
-    )
-    assert merge.describe(found, delete_branch=True) == [
-        "Would merge #7 (head abc123) into main with a merge commit.",
-    ]
+def test_the_dry_run_of_a_fork_deletes_nothing() -> None:
+    fake = FakeGitHub([[RUN_PASSED]], head_repository="someone/fork")
+    assert not merge.preview(GitHub("token", transport=fake), REPO, 7).deletes_branch
 
 
 def test_a_block_with_every_check_green_is_waited_on_before_it_counts() -> None:
     assert _assess(
         replace(OPEN, mergeable_state="blocked"),
         block_settled=False,
-    ) == merge.Verdict(Action.WAIT, merge.CLEARING_BLOCK)
+    ) == Verdict(Action.WAIT, VerdictKind.CLEARING_BLOCK)
     assert _assess(
         replace(OPEN, mergeable_state="blocked"),
         block_settled=True,
-    ) == merge.Verdict(Action.REFUSE, "blocked by a rule other than the checks")
+    ) == Verdict(Action.REFUSE, VerdictKind.BLOCKED)
 
 
 def test_a_merge_state_that_lags_the_last_check_still_merges() -> None:
@@ -394,7 +422,7 @@ def test_a_block_that_outlasts_the_grace_is_refused() -> None:
     fake, clock = FakeGitHub([[RUN_PASSED]], merge_states=["blocked"]), Clock()
     outcome = _run(fake, clock, block_grace=30)
     assert not outcome.merged
-    assert outcome.reason == "blocked by a rule other than the checks"
+    assert outcome.verdict == Verdict(Action.REFUSE, VerdictKind.BLOCKED)
     assert clock.time >= 30
 
 

@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from iglootools.common import plugin
-from iglootools.common.adopt import Outcome, Result
+from iglootools.common.adopt import Outcome, OutcomeKind, Result
 from iglootools.common.plugin import PluginError, PluginFailureKind, Sync
 
 
@@ -72,4 +72,4 @@ def test_only_a_merged_or_up_to_date_project_is_on_the_release(
     *,
     on_release: bool,
 ) -> None:
-    assert Outcome(result, "").on_release == on_release
+    assert Outcome(result, OutcomeKind.MERGE_ENDED).on_release == on_release

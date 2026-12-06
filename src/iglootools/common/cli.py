@@ -17,6 +17,7 @@ from iglootools.cliwiring import (
 from iglootools.common import (
     hooks,
     indexes,
+    output,
     pins,
     plugin,
     release as releasing,
@@ -146,7 +147,7 @@ def release(
             repository,
             version,
             found,
-            report=lambda event: say(event.detail),
+            report=lambda event: say(output.format_release_event(event)),
             sleep=time.sleep,
             now=time.monotonic,
         )
@@ -155,9 +156,10 @@ def release(
         raise typer.Exit(1) from None
     where = f"#{outcome.pull_number}" if outcome.pull_number else ""
     if not outcome.released:
-        warn(f"{repository.slug}{where}: not released, {outcome.reason}.")
+        said = output.format_release_outcome(outcome, version)
+        warn(f"{repository.slug}{where}: not released, {said}.")
         raise typer.Exit(1)
-    say(f"{repository.slug}{where}: {outcome.reason}.")
+    say(f"{repository.slug}{where}: {output.format_release_outcome(outcome, version)}.")
 
 
 @app.command("check-indexes")

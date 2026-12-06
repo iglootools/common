@@ -6,10 +6,11 @@ from pathlib import Path
 import pytest
 
 from iglootools.common import adopt
-from iglootools.common.adopt import Result, Start
+from iglootools.common.adopt import OutcomeKind, Result, Start
 from iglootools.github.client import GitHub, Repository
-from iglootools.github.events import Event
+from iglootools.github.events import Branched, Opened, Pushed
 from iglootools.github.local import GitStepError, GitStepFailureKind
+from iglootools.github.worktree import FastForward, FastForwardAction
 from tests.conftest import UnexpectedCallError, commit, git
 
 REPO = Repository("iglootools", "nbkp")
@@ -137,7 +138,7 @@ def _adopt(
     root: Path,
     github: FakeGitHub,
     tools: FakeTools,
-    events: list[Event],
+    events: list[adopt.AdoptEvent],
     *,
     workplace: adopt.Workplace = adopt.IN_WORKTREE,
     worktree_dir: Path | None = None,
@@ -166,13 +167,20 @@ def _adopt(
 def test_a_first_run_branches_moves_locks_pushes_and_opens(tmp_path: Path) -> None:
     root = _project(tmp_path)
     github, tools = FakeGitHub(), FakeTools()
-    events: list[Event] = []
+    events: list[adopt.AdoptEvent] = []
     outcome = _adopt(root, github, tools, events)
-    assert outcome == adopt.Outcome(
-        Result.OPENED,
-        "opened, not merged (--no-merge)",
-        42,
-    )
+    assert outcome == adopt.Outcome(Result.OPENED, OutcomeKind.NOT_MERGED, 42)
+    assert events == [
+        Branched(BRANCH),
+        adopt.FileChanged(Path("renovate.json"), 1, 0),
+        adopt.FileAdded(
+            Path(".github/workflows/uv-dependency-submission.yml"),
+            "the dependency graph submission's caller",
+        ),
+        adopt.Locking(),
+        Pushed(BRANCH),
+        Opened(REPO, 42),
+    ]
     assert "v1.33.1" in (root / "renovate.json").read_text()
     assert ["git", "switch", "-q", "-c", BRANCH] in tools.commands
     added = [".github/workflows/uv-dependency-submission.yml", "renovate.json"]
@@ -188,7 +196,7 @@ def test_a_merged_pull_request_means_nothing_left_to_do(tmp_path: Path) -> None:
     )
     tools = FakeTools()
     outcome = _adopt(_project(tmp_path), github, tools, [])
-    assert outcome == adopt.Outcome(Result.UP_TO_DATE, "already merged in #9", 9)
+    assert outcome == adopt.Outcome(Result.UP_TO_DATE, OutcomeKind.ALREADY_MERGED, 9)
     assert not [
         c for c in tools.commands if c[:2] in (["git", "switch"], ["git", "push"])
     ]
@@ -197,8 +205,12 @@ def test_a_merged_pull_request_means_nothing_left_to_do(tmp_path: Path) -> None:
 def test_a_pull_request_closed_without_merging_is_refused(tmp_path: Path) -> None:
     github = FakeGitHub([{"number": 9, "state": "closed", "merged_at": None}])
     outcome = _adopt(_project(tmp_path), github, FakeTools(), [])
-    assert outcome.result == Result.REFUSED
-    assert "closed without merging" in outcome.reason
+    assert outcome == adopt.Outcome(
+        Result.REFUSED,
+        OutcomeKind.CLOSED_UNMERGED,
+        9,
+        branch=BRANCH,
+    )
 
 
 def test_an_open_pull_request_is_resumed_without_touching_the_branch(
@@ -206,8 +218,10 @@ def test_an_open_pull_request_is_resumed_without_touching_the_branch(
 ) -> None:
     github = FakeGitHub([{"number": 9, "state": "open", "merged_at": None}])
     tools = FakeTools()
-    outcome = _adopt(_project(tmp_path), github, tools, [])
-    assert outcome == adopt.Outcome(Result.OPENED, "opened, not merged (--no-merge)", 9)
+    events: list[adopt.AdoptEvent] = []
+    outcome = _adopt(_project(tmp_path), github, tools, events)
+    assert outcome == adopt.Outcome(Result.OPENED, OutcomeKind.NOT_MERGED, 9)
+    assert events == [Opened(REPO, 9, resumed=True)]
     assert not [
         c for c in tools.commands if c[:2] in (["git", "switch"], ["git", "push"])
     ]
@@ -224,8 +238,11 @@ def test_a_branch_pushed_by_an_earlier_run_is_continued(tmp_path: Path) -> None:
 def test_a_project_already_on_a_newer_release_is_not_moved_back(tmp_path: Path) -> None:
     tools = FakeTools()
     outcome = _adopt(_project(tmp_path, version="1.34.0"), FakeGitHub(), tools, [])
-    assert outcome.result == Result.REFUSED
-    assert "newer 1.34.0" in outcome.reason
+    assert outcome == adopt.Outcome(
+        Result.REFUSED,
+        OutcomeKind.NEWER_PIN,
+        version="1.34.0",
+    )
     assert not [c for c in tools.commands if c[:2] == ["git", "push"]]
 
 
@@ -419,7 +436,7 @@ class TestTidyAfterMerge:
             adopt.IN_WORKTREE,
             branch_deleted=True,
         )
-        assert said == "fast-forwarded main"
+        assert said == FastForward(FastForwardAction.MERGE, clone)
         assert git(clone, "rev-parse", "main").strip() == head
         assert BRANCH not in git(clone, "branch")
 
@@ -436,7 +453,7 @@ class TestTidyAfterMerge:
             adopt.IN_WORKTREE,
             branch_deleted=True,
         )
-        assert said == "fast-forwarded main"
+        assert said == FastForward(FastForwardAction.MOVE_REF)
         assert git(clone, "branch", "--show-current").strip() == BRANCH
         assert git(clone, "rev-parse", "main").strip() == head
 
@@ -454,8 +471,7 @@ class TestTidyAfterMerge:
             adopt.IN_WORKTREE,
             branch_deleted=True,
         )
-        assert said.startswith("main left alone: ")
-        assert said.endswith(" has changes")
+        assert said == FastForward(FastForwardAction.HAS_CHANGES, clone)
         assert git(clone, "rev-parse", "main") == before
 
     def test_skip_fast_forward_leaves_main_and_says_nothing(self, clone: Path) -> None:
@@ -468,7 +484,7 @@ class TestTidyAfterMerge:
             adopt.Workplace(skip_fast_forward=True),
             branch_deleted=True,
         )
-        assert said == ""
+        assert said is None
         assert git(clone, "rev-parse", "main") == before
         assert BRANCH not in git(clone, "branch")
 

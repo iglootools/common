@@ -45,14 +45,20 @@ from iglootools.common import (
     adopt as adoption,
     adopt_all as everywhere,
     cli as common_cli,
+    output as common_output,
     pins,
     plugin,
 )
 from iglootools.common.plugin import PluginError
-from iglootools.github import cli as github_cli, merge, settings
+from iglootools.github import (
+    cli as github_cli,
+    events,
+    merge,
+    output as github_output,
+    settings,
+)
 from iglootools.github.cli import github_client
 from iglootools.github.client import GitHub, GitHubError
-from iglootools.github.events import Event, Report
 from iglootools.preflight import requirements
 from iglootools.projectsetup import cli as setup_cli
 from iglootools.workspace import (
@@ -1152,13 +1158,13 @@ def renovate_cmd(
             print_pulls(pulls, file)
     for problem in [
         *problems,
-        *(f"{_pull_name(p)}: {p.problem}" for p in pulls if p.problem),
+        *(f"{_pull_name(p)}: {p.error.detail}" for p in pulls if p.error),
     ]:
         warn(marked(Mark.FAILED, problem))
     merged_ok = (
         merge_pulls(session.github, pulls, dry_run=dry_run) if merge_them else True
     )
-    if problems or any(pull.problem for pull in pulls) or not merged_ok:
+    if problems or any(pull.error for pull in pulls) or not merged_ok:
         raise typer.Exit(1)
 
 
@@ -1191,7 +1197,8 @@ def _verdict_text(pull: renovate.RenovatePull) -> Text:
         merge.Action.REFUSE: Mark.FAILED,
         merge.Action.DONE: Mark.SKIPPED,
     }[pull.verdict.action]
-    return styled(f"{pull.verdict.action}: {pull.verdict.reason}", mark)
+    reason = github_output.format_verdict(pull.verdict)
+    return styled(f"{pull.verdict.action}: {reason}", mark)
 
 
 def pull_json(pull: renovate.RenovatePull) -> dict[str, object]:
@@ -1201,8 +1208,8 @@ def pull_json(pull: renovate.RenovatePull) -> dict[str, object]:
         "number": pull.number,
         "title": pull.title,
         "action": str(pull.verdict.action) if pull.verdict else None,
-        "reason": pull.verdict.reason if pull.verdict else None,
-        "problem": pull.problem,
+        "reason": github_output.format_verdict(pull.verdict) if pull.verdict else None,
+        "problem": pull.error.detail if pull.error else "",
     }
 
 
@@ -1237,7 +1244,8 @@ def merge_pulls(
             say(
                 marked(
                     Mark.SKIPPED,
-                    f"Leaving {_pull_name(pull)}: {pull.verdict.reason}.",
+                    f"Leaving {_pull_name(pull)}: "
+                    f"{github_output.format_verdict(pull.verdict)}.",
                 ),
             )
     if dry_run:
@@ -1252,7 +1260,12 @@ def merge_pulls(
     def merge_group(
         group: list[renovate.RenovatePull],
         sleep: parallel.Sleep,
-    ) -> list[tuple[renovate.RenovatePull, merge.Outcome | str]]:
+    ) -> Sequence[
+        tuple[
+            renovate.RenovatePull,
+            merge.Outcome | GitHubError | parallel.CancelledError,
+        ]
+    ]:
         try:
             return renovate.merge_all(
                 github,
@@ -1261,12 +1274,12 @@ def merge_pulls(
                 now=time.monotonic,
                 report=lambda pull: (
                     lambda event: say(
-                        f"[{_pull_name(pull)}] {event.detail}",
+                        f"[{_pull_name(pull)}] {github_output.format_event(event)}",
                     )
                 ),
             )
-        except parallel.CancelledError:
-            return [(pull, "interrupted; run again to resume") for pull in group]
+        except parallel.CancelledError as error:
+            return [(pull, error) for pull in group]
 
     results = [
         result
@@ -1281,8 +1294,24 @@ def merge_pulls(
         match outcome:
             case merge.Outcome(merged=True):
                 say(marked(Mark.OK, f"{_pull_name(pull)}: merged."))
-            case merge.Outcome(reason=reason) | (str() as reason):
+            case merge.Outcome():
+                reason = github_output.format_merge_outcome(outcome)
                 warn(marked(Mark.FAILED, f"{_pull_name(pull)}: not merged, {reason}."))
+            case GitHubError():
+                warn(
+                    marked(
+                        Mark.FAILED,
+                        f"{_pull_name(pull)}: not merged, {outcome.detail}.",
+                    ),
+                )
+            case parallel.CancelledError():
+                warn(
+                    marked(
+                        Mark.FAILED,
+                        f"{_pull_name(pull)}: not merged, "
+                        "interrupted; run again to resume.",
+                    ),
+                )
     return all(
         isinstance(outcome, merge.Outcome) and outcome.merged for _, outcome in results
     )
@@ -1372,18 +1401,21 @@ class _Board:
         self.live = live
         self.lock = threading.Lock()
 
-    def report(self, name: str, event: Event) -> None:
+    def report(self, name: str, event: adoption.AdoptEvent) -> None:
         with self.lock:
             row = self.rows[name]
-            row.stage = event.detail
-            row.pull = event.pull or row.pull
+            row.stage = common_output.format_adopt_event(event)
+            row.pull = _event_pull(event) or row.pull
         if not self.live:
-            say(f"[{name}] {event.detail}")
+            say(f"[{name}] {common_output.format_adopt_event(event)}")
 
     def finish(self, name: str, outcome: adoption.Outcome) -> None:
         with self.lock:
             row = self.rows[name]
-            row.stage = f"{outcome.result}: {outcome.reason}"
+            row.stage = (
+                f"{common_output.format_adopt_result(outcome.result)}: "
+                f"{common_output.format_adopt_outcome(outcome)}"
+            )
             row.pull = outcome.pull_number or row.pull
             row.finished = time.monotonic()
             row.mark = _adopt_mark(outcome)
@@ -1404,6 +1436,22 @@ class _Board:
                     f"{seconds // 60}:{seconds % 60:02d}",
                 )
         return table
+
+
+def _event_pull(event: adoption.AdoptEvent) -> int | None:
+    """Return the pull request an adopt event names, if any."""
+    match event:
+        case events.Opened() | merge.Waiting():
+            return event.pull
+        case (
+            events.Branched()
+            | events.Pushed()
+            | adoption.FileChanged()
+            | adoption.FileAdded()
+            | adoption.Locking()
+            | adoption.FastForwarded()
+        ):
+            return None
 
 
 def _board_project(name: str, row: _Row) -> Spinner | Text:
@@ -1646,7 +1694,8 @@ def _summarise(
         where = f" #{outcome.pull_number}" if outcome.pull_number else ""
         line = marked(
             _adopt_mark(outcome),
-            f"{p.name}{where}: {outcome.result}, {outcome.reason}",
+            f"{p.name}{where}: {common_output.format_adopt_result(outcome.result)}, "
+            f"{common_output.format_adopt_outcome(outcome)}",
         )
         (say if outcome.succeeded else warn)(line)
 
@@ -1666,7 +1715,7 @@ def _run_everywhere(
 
     def adopt_one(
         project: everywhere.Project,
-        report: Report,
+        report: adoption.Report,
         sleep: Callable[[float], None],
         push_guard: AbstractContextManager[object],
     ) -> adoption.Outcome:

@@ -8,8 +8,9 @@ from pathlib import Path
 
 from iglootools.common import callers, pins, renames
 from iglootools.github import local, merge, prune, pulls, worktree
-from iglootools.github.client import GitHub, Repository, Run, capture
-from iglootools.github.events import Event, Report, Stage
+from iglootools.github.client import GitHub, GitHubError, Repository, Run, capture
+from iglootools.github.events import Branched, Opened, Pushed
+from iglootools.workspace.parallel import CancelledError
 
 
 @dataclass(frozen=True)
@@ -144,22 +145,99 @@ class Workplace:
 IN_WORKTREE = Workplace()
 
 
+@dataclass(frozen=True)
+class FileChanged:
+    """A progress event: adopt moved *pins* pins and *renamed* commands in *path*."""
+
+    path: Path
+    pins: int
+    renamed: int
+
+
+@dataclass(frozen=True)
+class FileAdded:
+    """A progress event: adopt added *what* in *path*."""
+
+    path: Path
+    what: str
+
+
+@dataclass(frozen=True)
+class Locking:
+    """A progress event: adopt is regenerating uv.lock."""
+
+
+@dataclass(frozen=True)
+class FastForwarded:
+    """A progress event: after the merge, *base* was fast-forwarded, or left alone."""
+
+    base: str
+    result: worktree.FastForward | local.GitStepError
+
+
+type AdoptEvent = (
+    Branched
+    | Pushed
+    | Opened
+    | FileChanged
+    | FileAdded
+    | Locking
+    | FastForwarded
+    | merge.Waiting
+)
+"""A step of an adopt, as it happens."""
+
+type Report = Callable[[AdoptEvent], None]
+"""Receives each event of an adopt as it happens."""
+
+
 class Result(StrEnum):
     """How an adopt ended."""
 
     MERGED = "merged"
-    UP_TO_DATE = "up to date"
+    UP_TO_DATE = "up-to-date"
     OPENED = "opened"
     REFUSED = "refused"
 
 
+class OutcomeKind(StrEnum):
+    """Why an adopt ended as it did."""
+
+    ALREADY_MERGED = "already-merged"
+    CLOSED_UNMERGED = "closed-unmerged"
+    NEWER_PIN = "newer-pin"
+    ALREADY_ON_RELEASE = "already-on-release"
+    NOT_MERGED = "not-merged"
+    MERGE_ENDED = "merge-ended"
+    INTERRUPTED = "interrupted"
+    FAILED = "failed"
+
+
+type AdoptFailure = GitHubError | local.GitStepError | CancelledError
+"""An error that ended one project's adopt, kept with its kind, fields and notes."""
+
+
 @dataclass(frozen=True)
 class Outcome:
-    """How an adopt ended, why, and the pull request it worked on, if any."""
+    """
+    How an adopt ended, why, and the pull request it worked on, if any.
+
+    The fields *kind* uses: *version*, the newer release pinned (NEWER_PIN) or the one
+    adopted (ALREADY_ON_RELEASE); *branch*, the closed pull request's (CLOSED_UNMERGED);
+    *merge*, how merge-when-green ended (MERGE_ENDED), and *base* and *fast_forward*,
+    what became of the default branch after it merged, when that was tried; *error*,
+    what stopped it (INTERRUPTED, FAILED).
+    """
 
     result: Result
-    reason: str
+    kind: OutcomeKind
     pull_number: int | None = None
+    version: str = ""
+    branch: str = ""
+    merge: merge.Outcome | None = None
+    base: str = ""
+    fast_forward: worktree.FastForward | local.GitStepError | None = None
+    error: AdoptFailure | None = None
 
     @property
     def succeeded(self) -> bool:
@@ -294,15 +372,16 @@ def adopt(
     base = pulls.default_branch(github, repository)
     match state:
         case prune.PullState.MERGED:
-            return Outcome(Result.UP_TO_DATE, f"already merged in #{number}", number)
+            return Outcome(Result.UP_TO_DATE, OutcomeKind.ALREADY_MERGED, number)
         case prune.PullState.CLOSED:
             return Outcome(
                 Result.REFUSED,
-                f"#{number} was closed without merging; reopen it or delete {branch}",
+                OutcomeKind.CLOSED_UNMERGED,
                 number,
+                branch=branch,
             )
         case prune.PullState.OPEN if number is not None:
-            report(Event(Stage.OPENED, f"Resuming {repository.slug}#{number}", number))
+            report(Opened(repository, number, resumed=True))
             return _finish(
                 root,
                 github,
@@ -340,7 +419,7 @@ def adopt(
         title=f"chore: move to iglootools {version}",
         body=f"Moves every pin on iglootools/common to {version}.",
     )
-    report(Event(Stage.OPENED, f"Opened {repository.slug}#{number}", number))
+    report(Opened(repository, number))
     return _finish(
         root,
         github,
@@ -376,10 +455,7 @@ def _push_change(work: Path, change: _Change, *, run: Run) -> Outcome | None:
     """
     newer = newer_pin(work, change.version, run=run)
     if newer:
-        return Outcome(
-            Result.REFUSED,
-            f"the project already pins the newer {newer}; not moving back",
-        )
+        return Outcome(Result.REFUSED, OutcomeKind.NEWER_PIN, version=newer)
     start = where_to_start(
         local_branch=local.has_local_branch(work, change.branch, run=run),
         remote_branch=local.has_remote_branch(work, change.branch, run=run),
@@ -388,9 +464,13 @@ def _push_change(work: Path, change: _Change, *, run: Run) -> Outcome | None:
         start == Start.NEW
         and not plan(work, change.version, change.sha, run=run).changed
     ):
-        return Outcome(Result.UP_TO_DATE, f"already on iglootools {change.version}")
+        return Outcome(
+            Result.UP_TO_DATE,
+            OutcomeKind.ALREADY_ON_RELEASE,
+            version=change.version,
+        )
     _switch(work, change.branch, start, run=run)
-    change.report(Event(Stage.BRANCHED, f"On {change.branch}"))
+    change.report(Branched(change.branch))
     found = plan(work, change.version, change.sha, run=run)
     paths = _move_pins(work, found, change.report, run=run)
     with change.push_guard:
@@ -401,7 +481,7 @@ def _push_change(work: Path, change: _Change, *, run: Run) -> Outcome | None:
             change.branch,
             run=run,
         )
-    change.report(Event(Stage.PUSHED, f"Pushed {change.branch}"))
+    change.report(Pushed(change.branch))
     return None
 
 
@@ -425,25 +505,17 @@ def _move_pins(root: Path, found: Plan, report: Report, *, run: Run) -> list[str
     for path, rewritten in found.files.items():
         path.write_text(rewritten.text, encoding="utf-8")
         report(
-            Event(
-                Stage.MOVING,
-                f"Changed {rewritten.describe()} in {path.relative_to(root)}",
-            ),
+            FileChanged(path.relative_to(root), rewritten.changed, rewritten.renamed),
         )
     for path, addition in found.additions.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(addition.text, encoding="utf-8")
-        report(
-            Event(
-                Stage.MOVING,
-                f"Added {addition.what} in {path.relative_to(root)}",
-            ),
-        )
+        report(FileAdded(path.relative_to(root), addition.what))
     moved = sorted(
         {str(path.relative_to(root)) for path in [*found.files, *found.additions]},
     )
     if (root / "uv.lock").is_file():
-        report(Event(Stage.LOCKING, "Updating uv.lock"))
+        report(Locking())
         # A worktree sits in a temporary directory mise has never been told to trust,
         # and mise refuses an untrusted mise.toml; this trusts it for the one command.
         command = [
@@ -485,7 +557,7 @@ def _finish(
     run: Run,
 ) -> Outcome:
     if not merge_it:
-        return Outcome(Result.OPENED, "opened, not merged (--no-merge)", number)
+        return Outcome(Result.OPENED, OutcomeKind.NOT_MERGED, number)
     outcome = merge.merge_when_green(
         github,
         repository,
@@ -495,7 +567,7 @@ def _finish(
         report=report,
     )
     if not outcome.merged:
-        return Outcome(Result.REFUSED, outcome.reason, number)
+        return Outcome(Result.REFUSED, OutcomeKind.MERGE_ENDED, number, merge=outcome)
     tidied = tidy_after_merge(
         root,
         branch,
@@ -504,10 +576,17 @@ def _finish(
         branch_deleted=outcome.branch_deleted,
         run=run,
     )
-    if not tidied:
-        return Outcome(Result.MERGED, outcome.reason, number)
-    report(Event(Stage.FAST_FORWARD, tidied[0].upper() + tidied[1:]))
-    return Outcome(Result.MERGED, f"{outcome.reason}; {tidied}", number)
+    if tidied is None:
+        return Outcome(Result.MERGED, OutcomeKind.MERGE_ENDED, number, merge=outcome)
+    report(FastForwarded(base, tidied))
+    return Outcome(
+        Result.MERGED,
+        OutcomeKind.MERGE_ENDED,
+        number,
+        merge=outcome,
+        base=base,
+        fast_forward=tidied,
+    )
 
 
 def tidy_after_merge(
@@ -518,18 +597,18 @@ def tidy_after_merge(
     *,
     branch_deleted: bool,
     run: Run = capture,
-) -> str:
+) -> worktree.FastForward | local.GitStepError | None:
     """
-    Tidy the checkout at *root* once the pull request merged; say what became of *base*.
+    Tidy the checkout at *root* once the pull request merged; return what became of it.
 
     Deletes the local *branch* when GitHub's copy was deleted, unless a checkout someone
     switched to *branch* keeps it, since cleaning up would switch that checkout; *base*
-    is fast-forwarded where safe unless *skip_fast_forward*. Returns the sentence
-    saying what happened to *base*, or "" when nothing was tried.
+    is fast-forwarded where safe unless *skip_fast_forward*. Returns what that did,
+    as fast_forward_where_safe does, or None when it was not tried.
     """
     kept_by = local.checkout_of(root, branch, run=run)
     if branch_deleted and kept_by is None:
         local.clean_local(root, branch, base, run=run)
     if workplace.skip_fast_forward:
-        return ""
+        return None
     return worktree.fast_forward_where_safe(root, base, run=run)

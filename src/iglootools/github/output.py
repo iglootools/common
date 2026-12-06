@@ -8,6 +8,17 @@ functions turn them into the unindented text a user reads.
 import tomllib
 
 from iglootools.github.client import GitHubError
+from iglootools.github.events import Branched, Opened, Pushed
+from iglootools.github.local import GitStepError
+from iglootools.github.merge import (
+    Action,
+    Outcome,
+    OutcomeKind,
+    Preview,
+    Verdict,
+    VerdictKind,
+    Waiting,
+)
 from iglootools.github.prune import (
     Decision,
     DecisionReason,
@@ -19,6 +30,7 @@ from iglootools.github.prune import (
     WorktreeReason,
 )
 from iglootools.github.settings import ReadError
+from iglootools.github.worktree import FastForward, FastForwardAction
 from iglootools.project import ProjectError, ProjectErrorKind
 
 
@@ -129,3 +141,115 @@ def format_worktree_prune_problems(pruned: WorktreePrune) -> list[str]:
         f"kept the worktree {failure.path}: {failure.stderr}"
         for failure in pruned.failures
     ]
+
+
+def format_verdict(verdict: Verdict) -> str:
+    """Return why merge-when-green takes its next action, as a clause."""
+    checks = ", ".join(verdict.checks)
+    match verdict.kind:
+        case VerdictKind.ALREADY_MERGED:
+            return "already merged"
+        case VerdictKind.CLOSED:
+            return "closed without being merged"
+        case VerdictKind.DRAFT:
+            return "still a draft"
+        case VerdictKind.STALE_HEAD:
+            return f"waiting for GitHub to report the pushed head {verdict.head[:7]}"
+        case VerdictKind.CHECKS_FAILED:
+            return f"failed: {checks}"
+        case VerdictKind.CHECKS_NOT_STARTED:
+            return f"waiting for {checks} to start"
+        case VerdictKind.CHECKS_PENDING:
+            return f"waiting for {checks}"
+        case VerdictKind.NO_CHECKS_YET:
+            return "waiting for checks to start"
+        case VerdictKind.CHECKS_PASSED:
+            return "every check passed"
+        case VerdictKind.MERGEABILITY_UNKNOWN:
+            return "waiting for GitHub to compute mergeability"
+        case VerdictKind.CLEARING_BLOCK:
+            return "waiting for GitHub to clear the merge block"
+        case VerdictKind.BLOCKED:
+            return "blocked by a rule other than the checks"
+        case VerdictKind.BEHIND:
+            return f"behind {verdict.base_ref}: update the branch"
+        case VerdictKind.CONFLICTS:
+            return f"conflicts with {verdict.base_ref}"
+        case VerdictKind.NOT_MERGEABLE:
+            return f"not mergeable ({verdict.mergeable_state})"
+
+
+def format_merge_outcome(outcome: Outcome) -> str:
+    """Return how merge-when-green ended, as a clause."""
+    match outcome.kind:
+        case OutcomeKind.MERGED:
+            return "merged"
+        case OutcomeKind.ALREADY_MERGED:
+            return "already merged"
+        case OutcomeKind.REFUSED:
+            return _last_verdict(outcome)
+        case OutcomeKind.NOT_REPORTED_MERGED:
+            return "GitHub did not report it merged"
+        case OutcomeKind.TIMED_OUT:
+            return f"timed out, {_last_verdict(outcome)}"
+
+
+def _last_verdict(outcome: Outcome) -> str:
+    return format_verdict(outcome.verdict) if outcome.verdict else ""
+
+
+def format_merge_preview(found: Preview) -> list[str]:
+    """Return what merge-when-green would do, from *found*, one action per line."""
+    pull, verdict = found.pull, found.verdict
+    cleanup = (
+        [f"Would delete {pull.head_ref} on GitHub, and locally if checked out."]
+        if found.deletes_branch
+        else []
+    )
+    merge_line = (
+        f"merge #{pull.number} (head {pull.head_sha[:7]}) into {pull.base_ref} "
+        "with a merge commit."
+    )
+    match verdict.action:
+        case Action.DONE:
+            return ["Already merged.", *cleanup]
+        case Action.REFUSE:
+            return [f"Would not merge: {format_verdict(verdict)}."]
+        case Action.WAIT:
+            return [
+                f"Would wait: {format_verdict(verdict)}.",
+                f"Then, if every check passes: would {merge_line}",
+                *cleanup,
+            ]
+        case Action.MERGE:
+            return [f"Would {merge_line}", *cleanup]
+
+
+def format_fast_forward(base: str, result: FastForward | GitStepError) -> str:
+    """Return what fast-forwarding *base* after a merge did, as a clause."""
+    if isinstance(result, GitStepError):
+        return f"{base} not fast-forwarded: {result}"
+    match result.action:
+        case FastForwardAction.UP_TO_DATE:
+            return f"{base} already up to date"
+        case FastForwardAction.MOVE_REF | FastForwardAction.MERGE:
+            return f"fast-forwarded {base}"
+        case FastForwardAction.DIVERGED:
+            return f"{base} left alone: it has commits GitHub lacks"
+        case FastForwardAction.HAS_CHANGES:
+            return f"{base} left alone: {result.checkout} has changes"
+
+
+def format_event(event: Branched | Pushed | Opened | Waiting) -> str:
+    """Return the progress line for one of the shared events, or merge's waiting."""
+    match event:
+        case Branched():
+            return f"On {event.branch}"
+        case Pushed():
+            return f"Pushed {event.branch}"
+        case Opened(resumed=True):
+            return f"Resuming {event.repository.slug}#{event.pull}"
+        case Opened():
+            return f"Opened {event.repository.slug}#{event.pull}"
+        case Waiting():
+            return format_verdict(event.verdict)

@@ -2,35 +2,34 @@
 What a long-running command is doing, reported as it happens.
 
 Commands report events rather than lines of text, so the same progress can be printed as
-lines by a single command and drawn as a live table when several run in parallel.
+lines by a single command and drawn as a live table when several run in parallel. An
+event holds values: the CLI words it. The steps several commands share are here; a
+command's own are beside it, such as merge.Waiting.
 """
 
-from collections.abc import Callable
 from dataclasses import dataclass
-from enum import StrEnum
 
-
-class Stage(StrEnum):
-    """The step of a long-running command an event reports."""
-
-    BRANCHED = "branched"
-    MOVING = "moving"
-    LOCKING = "locking"
-    PUSHED = "pushed"
-    OPENED = "opened"
-    WAITING = "waiting"
-    FAST_FORWARD = "fast-forward"
-    TAGGED = "tagged"
+from iglootools.github.client import Repository
 
 
 @dataclass(frozen=True)
-class Event:
-    """One step of a long-running command: its stage, what happened, and the pull."""
+class Branched:
+    """The work moved onto *branch*."""
 
-    stage: Stage
-    detail: str
-    pull: int | None = None
+    branch: str
 
 
-type Report = Callable[[Event], None]
-"""Receives each event as it happens."""
+@dataclass(frozen=True)
+class Pushed:
+    """*branch* was pushed to GitHub."""
+
+    branch: str
+
+
+@dataclass(frozen=True)
+class Opened:
+    """*repository*'s pull request *pull* was opened, or *resumed*."""
+
+    repository: Repository
+    pull: int
+    resumed: bool = False
