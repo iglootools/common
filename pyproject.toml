@@ -170,11 +170,32 @@ reportUnnecessaryTypeIgnoreComment = "error"
 venvPath = "."
 venv = ".venv"
 
-# Module boundaries, enforced by `mise run lint-boundaries` (part of `lint`). The core
-# modules return data and raise structured errors; only the cli modules present them.
+# Module boundaries, enforced by `mise run lint-boundaries` (part of `lint`). The layers
+# are docs/internals.md#the-iglootools-command's. The layout is flat, so these are the
+# standard contracts (python-tooling.md) adapted to it: a group's CLI is the module
+# `<group>/cli.py`, not a `cli/` package; its wording is `<group>/output.py`; the shared
+# CLI helpers are the module `cliwiring.py`; and `iglootools.cli` is the root app.
 [tool.importlinter]
 root_package = "iglootools"
 include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Core modules and handlers do not depend on presentation"
+type = "forbidden"
+source_modules = ["iglootools.*"]
+forbidden_modules = [
+  "rich",
+  "typer",
+  "iglootools.cli",
+  "iglootools.*.cli",
+  "iglootools.cliwiring",
+]
+ignore_imports = [
+  # The presentation layers themselves.
+  "iglootools.cli -> **",
+  "iglootools.*.cli -> **",
+  "iglootools.cliwiring -> **",
+]
 
 [[tool.importlinter.contracts]]
 name = "Only the CLI modules use Typer and Rich"
@@ -183,10 +204,32 @@ protected_modules = ["typer", "rich"]
 allowed_importers = ["iglootools.cli", "iglootools.cliwiring", "iglootools.*.cli"]
 
 [[tool.importlinter.contracts]]
+name = "Only presentation code imports output modules"
+type = "protected"
+protected_modules = ["iglootools.*.output"]
+allowed_importers = [
+  "iglootools.cli",
+  "iglootools.*.cli",
+  "iglootools.cliwiring",
+  "iglootools.*.output",
+]
+
+[[tool.importlinter.contracts]]
 name = "Only the CLI modules use the shared CLI wiring"
 type = "protected"
 protected_modules = ["iglootools.cliwiring"]
 allowed_importers = ["iglootools.cli", "iglootools.*.cli"]
+
+# The standard "only the root app imports a CLI sub-app" and "CLI sub-apps do not import
+# each other" become one contract here: `repo` and `workspace` are composed from other
+# groups' commands and options (`repo run` is build's, `repo lint` checks'), so they may
+# import any group's CLI module, and no other one may. A group whose commands only they
+# compose has no Typer app of its own.
+[[tool.importlinter.contracts]]
+name = "Only the root app and the composed apps import a group's CLI module"
+type = "protected"
+protected_modules = ["iglootools.*.cli"]
+allowed_importers = ["iglootools.cli", "iglootools.repo.cli", "iglootools.workspace.cli"]
 
 # Unused code, enforced by `mise run lint-dead-code` (part of `lint`). Each entry is code
 # that runs without being named in the project, so the scan cannot see it used.
