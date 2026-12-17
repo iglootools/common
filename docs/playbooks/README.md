@@ -9,4 +9,5 @@ maintains them.
   or ceiling keeps Renovate from proposing, and to move the agents' memories
   into the guidelines
 - [yearly.md](yearly.md): follow each year to align the projects with common,
-  retire exceptions and review the CLIs
+  review the guidelines for consistency, make the linters stricter, retire
+  exceptions and review the CLIs
