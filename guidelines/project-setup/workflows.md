@@ -25,6 +25,7 @@ are in [shared-workflows.md](shared-workflows.md), releasing to PyPI is in
   - [Pair `install: false` with `env: false`](#pair-install-false-with-env-false)
   - [Turn the mise cache off in a job that releases or publishes](#turn-the-mise-cache-off-in-a-job-that-releases-or-publishes)
 - [Running](#running)
+  - [Filter no trigger that runs the checks by path](#filter-no-trigger-that-runs-the-checks-by-path)
   - [Supersede runs that can be redone, but never a push to `main`](#supersede-runs-that-can-be-redone-but-never-a-push-to-main)
   - [Queue runs whose partial state cannot be redone](#queue-runs-whose-partial-state-cannot-be-redone)
   - [Offer a dry run on every workflow that cuts a release](#offer-a-dry-run-on-every-workflow-that-cuts-a-release)
@@ -220,6 +221,7 @@ mistakes no run exposes, so nothing else catches them.
   | `release-checkout` | [Check out the released commit, with its history and tags](pypi-publishing.md#check-out-the-released-commit-with-its-history-and-tags) |
   | `shared-workflow-tag` | [Pin `uses:` to the commit a `v*` tag names](shared-workflows.md#pin-uses-to-the-commit-a-v-tag-names): the trailing comment names the plain `v*` tag |
   | `shared-workflow-used` | [Call the shared link checker instead of copying it](shared-workflows.md#call-the-shared-link-checker-instead-of-copying-it), [the lock regenerator](shared-workflows.md#call-the-shared-lock-regenerator-on-renovate-branches) where there is a `mise.lock`, and [the dependency graph submission](shared-workflows.md#submit-a-uv-projects-dependency-graph-through-the-shared-workflow) where there is a `uv.lock`; reported at `.github/workflows`, with no comment to silence it |
+  | `path-filter` | [Filter no trigger that runs the checks by path](#filter-no-trigger-that-runs-the-checks-by-path), reported at the trigger |
   | `dependency-submission` | [The caller of the dependency graph submission](shared-workflows.md#submit-a-uv-projects-dependency-graph-through-the-shared-workflow) runs on a push to `main` that changes `uv.lock` and on a schedule, grants `contents: write` on its job and nothing at workflow level, and holds no other job |
 
 - Silence one of those findings with a comment naming the rule and the reason,
@@ -377,6 +379,22 @@ fails the job otherwise.
 - The cost is a fresh install in a job that runs once per release.
 
 ## Running
+
+### Filter no trigger that runs the checks by path
+
+A workflow that runs the project's checks, through `ci-preflight`, `ci-build`,
+or a `preflight`, `lint` or `test` task, sets no `paths:` or `paths-ignore:` on
+its `push`, `pull_request` or `pull_request_target` trigger.
+
+**Why:** a path filter skips the whole run for a change it leaves out: a
+`paths-ignore: ['**.md']` skips the Markdown lints on the change they check,
+and no filter covers the tests, which can read any file. A required check that
+never starts also leaves the pull request unable to merge.
+
+- `iglootools repo checks` lists the files each check reads.
+- A workflow that runs no check may filter: the
+  [dependency graph submission](shared-workflows.md#submit-a-uv-projects-dependency-graph-through-the-shared-workflow)
+  runs only when `uv.lock` changes.
 
 ### Supersede runs that can be redone, but never a push to `main`
 

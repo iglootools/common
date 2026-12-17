@@ -435,6 +435,10 @@ _FINDING_MESSAGES: dict[workflowrules.WorkflowRule, str] = {
     workflowrules.WorkflowRule.DEPENDENCY_SUBMISSION: (
         "calls the dependency graph submission without {subject} (shared-workflows.md)"
     ),
+    workflowrules.WorkflowRule.PATH_FILTER: (
+        "runs the checks, but its {subject} trigger sets {expected}: a change the"
+        " filter leaves out skips every check, so drop it (workflows.md)"
+    ),
     workflowrules.WorkflowRule.INVALID_IGNORE: (
         "the ignore comment for {subject!r} names no known rule, or gives no reason"
     ),
