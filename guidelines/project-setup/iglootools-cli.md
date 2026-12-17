@@ -125,6 +125,8 @@ checks the code against one version and runs it on another.
   | `boundaries-config` | [Declare module boundaries as import-linter contracts](python-tooling.md#declare-module-boundaries-as-import-linter-contracts) |
   | `ignore-imports-reason` | [Give every `ignore_imports` entry its reason](python-tooling.md#give-every-ignore_imports-entry-its-reason) |
   | `gitignore-entry` | [Ignore OS and editor cruft, and iglootools output](repository.md#ignore-os-and-editor-cruft-and-generated-iglootools-output-in-the-committed-gitignore) |
+  | `dprint-config` | [Add dprint's plugins](formatting.md#add-dprints-plugins-with-dprint-config-add) and [exclude what a tool writes in its own style](formatting.md#exclude-from-dprint-what-a-tool-writes-in-its-own-style) |
+  | `rumdl-config` | [Change rumdl's defaults only where they fail](formatting.md#change-rumdls-defaults-only-where-they-fail), and [leave generated documents to their generator](formatting.md#leave-generated-documents-to-their-generator) |
   | `renovate-preset` | [Extend the shared Renovate presets](dependency-automation.md#extend-the-shared-renovate-presets), pinned to a release |
   | `community-file` | [Inherit the code of conduct and security policy](repository.md#inherit-the-code-of-conduct-and-security-policy-from-the-organization) |
   | `demo-cast` | [Keep the cast out of git](cli-demo.md#keep-the-cast-out-of-git) |
@@ -142,9 +144,11 @@ checks the code against one version and runs it on another.
   `github-workflows lint`'s
   ([workflows.md](workflows.md#lint-every-workflow-with-jactionlint-and-the-iglootools-rules)).
 
-- Silence a finding in `mise.toml`, `pyproject.toml` or `.gitignore` with a
-  comment naming the rule and the reason, as for a workflow, at the end of the
-  line it is reported at or alone on the line above:
+- Silence a finding in `mise.toml`, `pyproject.toml`, `.gitignore`,
+  `.rumdl.toml`, a file task or a `conftest.py` with a `#` comment naming the
+  rule and the reason, as for a workflow, at the end of the line it is reported
+  at or alone on the line above (`//` in `dprint.json`, `.vscode/settings.json`
+  and `devcontainer.json`):
 
   ```toml
   run = "ruff check ."  # iglootools: ignore=bare-tool <reason>

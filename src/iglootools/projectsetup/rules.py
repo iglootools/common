@@ -68,6 +68,8 @@ class SetupRule(StrEnum):
     RUFF_CONFIG = "ruff-config"
     PATCHING_FIXTURE = "patching-fixture"
     BOUNDARIES_CONFIG = "boundaries-config"
+    DPRINT_CONFIG = "dprint-config"
+    RUMDL_CONFIG = "rumdl-config"
 
 
 @dataclass(frozen=True)
@@ -96,6 +98,8 @@ VSCODE_SETTINGS = Path(".vscode/settings.json")
 VSCODE_EXTENSIONS = Path(".vscode/extensions.json")
 DEVCONTAINER = Path(".devcontainer/devcontainer.json")
 CLAUDE_SETTINGS = Path(".claude/settings.json")
+DPRINT = Path("dprint.json")
+RUMDL = Path(".rumdl.toml")
 
 FAMILIES = (
     ("lint-", "lint"),
@@ -186,6 +190,12 @@ class Project:
     devcontainer_lines: tuple[str, ...] = ()
     conftests: Mapping[str, str] = field(default_factory=dict[str, str])
     """Every tracked `conftest.py`, by its path, to its content."""
+    dprint: object = None
+    """`dprint.json`, read as vscode_settings is."""
+    dprint_lines: tuple[str, ...] = ()
+    rumdl: Mapping[str, object] | None = None
+    """`.rumdl.toml`, None when absent or unreadable."""
+    rumdl_lines: tuple[str, ...] = ()
 
     @property
     def tasks(self) -> Mapping[str, Mapping[str, object]]:
@@ -283,7 +293,22 @@ def read_project(root: Path, tracked: Iterable[str]) -> Project:
             if Path(path).name == "conftest.py"
             and (text := _text(root / path)) is not None
         },
+        dprint=_jsonc(root / DPRINT),
+        dprint_lines=_lines(root / DPRINT),
+        rumdl=_toml(root / RUMDL),
+        rumdl_lines=_lines(root / RUMDL),
     )
+
+
+def _toml(path: Path) -> Mapping[str, object] | None:
+    """Read *path* as TOML; None when absent or unreadable."""
+    text = _text(path)
+    if text is None:
+        return None
+    try:
+        return tomllib.loads(text)
+    except tomllib.TOMLDecodeError:
+        return None
 
 
 def _jsonc(path: Path) -> object:

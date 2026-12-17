@@ -1,3 +1,4 @@
+import json
 import tomllib
 from pathlib import Path
 
@@ -9,6 +10,22 @@ from tests.projectsetup.test_rules import (
 )
 
 ROOT = Path(__file__).parents[2]
+
+DPRINT = {
+    "excludes": [".mise/locks/"],
+    "plugins": [
+        "npm:@dprint/json@0.26.0",
+        "npm:@dprint/toml@0.10.0",
+        "npm:dprint-plugin-yaml@0.6.0",
+        "npm:@dprint/dockerfile@0.8.0",
+    ],
+}
+RUMDL = """\
+[MD013]
+reflow = true
+code-blocks = false
+headings = false
+"""
 
 
 class TestRuff:
@@ -109,3 +126,96 @@ class TestBoundaries:
             SetupRule.BOUNDARIES_CONFIG,
             SetupRule.BOUNDARIES_CONFIG,
         ]
+
+
+class TestDprint:
+    def test_a_complete_config_passes(self, tmp_path: Path) -> None:
+        assert lint_files(tmp_path, **{"dprint.json": json.dumps(DPRINT)}) == []
+
+    def test_a_missing_and_a_foreign_plugin_are_reported(self, tmp_path: Path) -> None:
+        config = {
+            "plugins": [
+                "npm:@dprint/json@0.26.0",
+                "npm:@dprint/toml@0.10.0",
+                "npm:@dprint/markdown@0.20.0",
+                "npm:@dprint/dockerfile@0.8.0",
+            ],
+        }
+        assert lint_files(tmp_path, **{"dprint.json": json.dumps(config)}) == [
+            SetupRule.DPRINT_CONFIG,
+            SetupRule.DPRINT_CONFIG,
+        ]
+
+    def test_a_lock_another_tool_writes_must_be_excluded(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        config = {**DPRINT, "excludes": []}
+        assert lint_files(
+            tmp_path,
+            **{
+                "dprint.json": json.dumps(config),
+                ".mise/locks/npm-renovate/package.json": "{}",
+                "pnpm-lock.yaml": "lockfileVersion: 9\n",
+            },
+        ) == [SetupRule.DPRINT_CONFIG, SetupRule.DPRINT_CONFIG]
+
+
+class TestRumdl:
+    def test_the_shared_settings_pass(self, tmp_path: Path) -> None:
+        assert lint_files(tmp_path, **{".rumdl.toml": RUMDL}) == []
+
+    def test_a_default_left_unchanged_is_reported(self, tmp_path: Path) -> None:
+        rumdl = RUMDL.replace("reflow = true", "")
+        assert lint_files(tmp_path, **{".rumdl.toml": rumdl}) == [
+            SetupRule.RUMDL_CONFIG,
+        ]
+
+    def test_a_skill_needs_md041_off(self, tmp_path: Path) -> None:
+        skill = "---\nname: audit\n---\n\nAudit.\n"
+        exempt = RUMDL + '\n[per-file-ignores]\n"skills/**/SKILL.md" = ["MD041"]\n'
+        assert lint_files(
+            tmp_path,
+            **{".rumdl.toml": RUMDL, "skills/audit/SKILL.md": skill},
+        ) == [SetupRule.RUMDL_CONFIG]
+        assert (
+            lint_files(
+                tmp_path / "exempt",
+                **{".rumdl.toml": exempt, "skills/audit/SKILL.md": skill},
+            )
+            == []
+        )
+
+    def test_the_generated_cli_reference_must_be_excluded(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        reference = "# CLI reference\n"
+        excluded = RUMDL + '\n[global]\nexclude = ["docs/cli-reference.md"]\n'
+        assert lint_files(
+            tmp_path,
+            **{".rumdl.toml": RUMDL, "docs/cli-reference.md": reference},
+        ) == [SetupRule.RUMDL_CONFIG]
+        assert (
+            lint_files(
+                tmp_path / "excluded",
+                **{".rumdl.toml": excluded, "docs/cli-reference.md": reference},
+            )
+            == []
+        )
+
+    def test_a_configured_cli_reference_must_be_excluded(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        pyproject = (
+            PYPROJECT + '\n[tool.iglootools.docs]\ncli-reference = "docs/cli.md"\n'
+        )
+        assert lint_files(
+            tmp_path,
+            **{
+                "pyproject.toml": pyproject,
+                ".rumdl.toml": RUMDL,
+                "docs/cli.md": "# CLI\n",
+            },
+        ) == [SetupRule.RUMDL_CONFIG]

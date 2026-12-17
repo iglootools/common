@@ -67,6 +67,9 @@ Python plugin.
 
 **Why:** rumdl and ruff own those files.
 
+- `iglootools repo lint-setup` fails a `dprint.json` missing one of the four,
+  or with a Markdown or ruff plugin (`dprint-config`).
+
 - The plugins are pins of their own, apart from the dprint binary. The shared
   `base` Renovate preset reads their `npm:` specifiers
   ([dependency-automation.md](dependency-automation.md#extend-the-shared-renovate-presets)):
@@ -94,6 +97,9 @@ another tool rewrites in its own style.
 - Generated data, such as minified JSON a script writes.
 - dprint skips what `.gitignore` ignores, and `uv.lock` and `mise.lock` are not
   `.toml` files, so they need no entry.
+- `iglootools repo lint-setup` fails a tracked `.mise/locks/`,
+  `pnpm-lock.yaml` or `package-lock.json` that `excludes` leaves out
+  (`dprint-config`).
 
 ## Give each array item its own line when a comment trails it
 
@@ -113,9 +119,11 @@ three settings every project changes (`reflow = true`, `code-blocks = false`,
 **Why:** a style nobody argues over is one nobody has to maintain, and prose
 then wraps at rumdl's 80 columns.
 
-- A repository with Claude Code skills or agents adds `[per-file-ignores]`
-  entries for MD041 (first line is a heading), `"skills/**/SKILL.md"` and
-  `"agents/*.md"`, with the reason `.rumdl.toml` gives.
+- A repository with Claude Code skills or agents exempts them from MD041 (first
+  line is a heading) in `[per-file-ignores]`, with the reason `.rumdl.toml`
+  gives.
+- `iglootools repo lint-setup` fails a `.rumdl.toml` without the three settings,
+  or that leaves a tracked skill or agent under MD041 (`rumdl-config`).
 
 ## Exclude Markdown with a syntax of its own from rumdl
 
@@ -150,6 +158,9 @@ task fails, and a hand fix lasts only until the next run.
   [global]
   exclude = ["docs/cli-reference.md"]
   ```
+
+  `iglootools repo lint-setup` fails a tracked CLI reference that rumdl does not
+  exclude (`rumdl-config`).
 
 - **A generated section** inside a hand-written document, such as the Module
   Overview `iglootools docs depgraph` writes or a project's configuration

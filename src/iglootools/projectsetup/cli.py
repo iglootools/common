@@ -137,6 +137,15 @@ _MESSAGES: dict[SetupRule, str] = {
         " than it should (python-tooling.md › Declare module boundaries as"
         " import-linter contracts)"
     ),
+    SetupRule.DPRINT_CONFIG: (
+        "{subject}: dprint formats JSON, TOML, YAML and Dockerfiles, and leaves alone"
+        " Markdown, Python and what another tool writes in its own style"
+        " (formatting.md)"
+    ),
+    SetupRule.RUMDL_CONFIG: (
+        "{subject}: change rumdl's defaults as common's .rumdl.toml does, and keep it"
+        " off front matter and generated documents (formatting.md)"
+    ),
     SetupRule.IGLOOTOOLS_PIN: (
         "the dev dependency group does not pin {subject} as {expected!r}"
         " (iglootools-cli.md › Install it as a dev dependency)"

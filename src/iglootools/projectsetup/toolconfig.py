@@ -1,18 +1,21 @@
 """
 The rules about each tool's own configuration, beyond the tasks that run it.
 
-ruff, pytest and import-linter in `pyproject.toml`, and the patching fixture in a
-`conftest.py` (python-tooling.md). Each is a setting nothing fails on when it is wrong:
-the tool runs, and checks less than the project thinks.
+ruff, pytest and import-linter in `pyproject.toml` and the patching fixture in a
+`conftest.py` (python-tooling.md); `dprint.json` and `.rumdl.toml` (formatting.md).
+Each is a setting nothing fails on when it is wrong: the tool runs, and checks less
+than the project thinks.
 """
 
 import re
 from collections.abc import Mapping, Sequence
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import cast
 
 from iglootools.projectsetup.rules import (
+    DPRINT,
     PYPROJECT,
+    RUMDL,
     Project,
     SetupFinding,
     SetupRule,
@@ -62,6 +65,25 @@ _MONKEYPATCH = re.compile(r"^\s*def monkeypatch\(", re.MULTILINE)
 _FAILS = re.compile(r"\bfail\(")
 _XDIST_OPTION = re.compile(r"^(?:-n(?:\d+|auto|logical)?|--numprocesses.*|-n=.*)$")
 
+DPRINT_PLUGINS = ("json", "toml", "yaml", "dockerfile")
+"""What dprint formats: every format with no formatter of its own (formatting.md)."""
+DPRINT_FOREIGN_PLUGINS = ("markdown", "ruff")
+"""The formats another tool owns: rumdl formats Markdown, and ruff Python."""
+DPRINT_OWN_STYLE = (".mise/locks/", "pnpm-lock.yaml", "package-lock.json")
+"""What another tool rewrites in its own style, which dprint must leave alone."""
+
+RUMDL_MD013 = (("reflow", True), ("code-blocks", False), ("headings", False))
+"""The settings of rumdl's MD013 every project changes, and their values."""
+FRONT_MATTER_MARKDOWN = (
+    "skills/**/SKILL.md",
+    "agents/*.md",
+    ".claude/skills/**/SKILL.md",
+    ".claude/agents/*.md",
+)
+"""Claude Code's skills and agents, which open with front matter and no heading."""
+CLI_REFERENCE = "docs/cli-reference.md"
+"""Where `iglootools docs cli` writes the CLI reference, unless configured."""
+
 
 def check_tool_config(project: Project) -> list[SetupFinding]:
     """Check how each tool is configured, where the project uses it."""
@@ -76,6 +98,8 @@ def check_tool_config(project: Project) -> list[SetupFinding]:
             if project.is_python
             else []
         ),
+        *check_dprint(project),
+        *check_rumdl(project),
     ]
 
 
@@ -237,6 +261,153 @@ def check_boundaries(project: Project) -> list[SetupFinding]:
     ]
 
 
+# formatting.md
+
+
+def check_dprint(project: Project) -> list[SetupFinding]:
+    """
+    Check that dprint formats what nothing else does, and leaves the rest alone.
+
+    Its plugins cover JSON, TOML, YAML and Dockerfiles, and none Markdown or Python;
+    its `excludes` name the files another tool rewrites in its own style.
+    """
+    if project.dprint is None:
+        return []
+    config = _mapping(project.dprint)
+    plugins = [name.lower() for name in _strings(config.get("plugins"))]
+    excludes = {_pattern(entry) for entry in _strings(config.get("excludes"))}
+    lines = project.dprint_lines
+    return [
+        *(
+            SetupFinding(
+                DPRINT,
+                _line(lines, '"plugins"'),
+                SetupRule.DPRINT_CONFIG,
+                f"no {kind} plugin",
+                expected="dprint config add",
+            )
+            for kind in DPRINT_PLUGINS
+            if not any(kind in plugin for plugin in plugins)
+        ),
+        *(
+            SetupFinding(DPRINT, _line(lines, plugin), SetupRule.DPRINT_CONFIG, plugin)
+            for plugin in plugins
+            if any(kind in plugin for kind in DPRINT_FOREIGN_PLUGINS)
+        ),
+        *(
+            SetupFinding(
+                DPRINT,
+                _line(lines, '"excludes"'),
+                SetupRule.DPRINT_CONFIG,
+                f"{path} is not excluded",
+            )
+            for path in DPRINT_OWN_STYLE
+            if _is_tracked(project, path) and _pattern(path) not in excludes
+        ),
+    ]
+
+
+def _pattern(entry: str) -> str:
+    """Return a path pattern without what spells the same files differently."""
+    return entry.removeprefix("./").removesuffix("/**").strip("/")
+
+
+def _is_tracked(project: Project, path: str) -> bool:
+    """Whether git tracks *path*, or a file under it when it ends with `/`."""
+    if path.endswith("/"):
+        return any(name.startswith(path) for name in project.tracked)
+    return path in project.tracked
+
+
+def check_rumdl(project: Project) -> list[SetupFinding]:
+    """
+    Check rumdl's three changed defaults, and what it must leave alone.
+
+    Skills and agents open with front matter, not a heading (MD041); the generated CLI
+    reference is its generator's to format.
+    """
+    if project.rumdl is None:
+        return []
+    md013 = table(project.rumdl, "MD013")
+    lines = project.rumdl_lines
+    return [
+        *(
+            SetupFinding(
+                RUMDL,
+                _line(lines, key),
+                SetupRule.RUMDL_CONFIG,
+                f"MD013 {key}",
+                expected=str(value).lower(),
+            )
+            for key, value in RUMDL_MD013
+            if md013.get(key, md013.get(key.replace("-", "_"))) is not value
+        ),
+        *(
+            SetupFinding(
+                RUMDL,
+                _line(lines, "[per-file-ignores]"),
+                SetupRule.RUMDL_CONFIG,
+                f"{path} is not exempt from MD041",
+            )
+            for path in sorted(project.tracked)
+            if _matches(path, FRONT_MATTER_MARKDOWN)
+            and not _ignores_md041(project.rumdl, path)
+        ),
+        *(
+            SetupFinding(
+                RUMDL,
+                _line(lines, "exclude"),
+                SetupRule.RUMDL_CONFIG,
+                f"{reference} is not excluded",
+            )
+            for reference in [_cli_reference(project)]
+            if reference in project.tracked
+            and not _matches(
+                reference,
+                [*_strings(table(project.rumdl, "global").get("exclude"))],
+            )
+        ),
+    ]
+
+
+def _cli_reference(project: Project) -> str:
+    configured = table(project.pyproject, "tool", "iglootools", "docs").get(
+        "cli-reference",
+    )
+    return configured if isinstance(configured, str) else CLI_REFERENCE
+
+
+def _matches(path: str, patterns: Sequence[str]) -> bool:
+    """Whether *path* is one of *patterns*, a file a glob matches, or under a dir."""
+    pure = PurePosixPath(path)
+    return any(
+        path == pattern.strip("/")
+        or path.startswith(pattern.rstrip("/") + "/")
+        or pure.full_match(pattern)
+        for pattern in patterns
+    )
+
+
+def _ignores_md041(rumdl: Mapping[str, object], path: str) -> bool:
+    ignores = table(rumdl, "per-file-ignores")
+    return any(
+        "MD041" in _strings(rules) and _matches(path, [pattern])
+        for pattern, rules in ignores.items()
+    )
+
+
+def _mapping(value: object) -> Mapping[str, object]:
+    return cast("Mapping[str, object]", value) if isinstance(value, dict) else {}
+
+
 def _strings(value: object) -> list[str]:
     items = cast("list[object]", value) if isinstance(value, list) else []
     return [item for item in items if isinstance(item, str)]
+
+
+def _line(lines: Sequence[str], text: str) -> int:
+    """Return the first line (1-based) holding *text*, or 1."""
+    return next(
+        (number for number, line in enumerate(lines, start=1) if text in line),
+        1,
+    )
