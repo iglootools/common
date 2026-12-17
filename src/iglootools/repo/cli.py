@@ -87,6 +87,7 @@ app.command("gen")(checks_cli.gen)
 app.command("lock")(checks_cli.lock)
 app.command("test")(checks_cli.run_tests)
 app.command("mise-tasks")(checks_cli.mise_tasks)
+app.command("checks")(checks_cli.checks_cmd)
 
 
 @app.command("preflight-quick")
