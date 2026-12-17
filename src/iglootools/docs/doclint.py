@@ -39,6 +39,7 @@ class DocRule(StrEnum):
     RULE_WHY = "rule-why"
     BROKEN_LINK = "broken-link"
     SELF_LINK = "self-link"
+    PLAIN_WORDS = "plain-words"
     INVALID_IGNORE = "invalid-ignore"
 
 
@@ -181,6 +182,7 @@ def check_docs(docs: Docs) -> list[DocFinding]:
         *check_adr(docs),
         *check_rule_why(docs),
         *check_links(docs),
+        *check_plain_words(docs),
     ]
     known = set(DocRule)
     ignores = {
@@ -725,3 +727,80 @@ def _self_link(docs: Docs, path: str, line: int, target: str) -> DocFinding | No
         target,
         expected="a relative path",
     )
+
+
+# writing.md › Write plainly, in short sentences and common words
+
+INFLATED_WORDS = (
+    "leverage",
+    "leverages",
+    "leveraged",
+    "leveraging",
+    "utilize",
+    "utilizes",
+    "utilized",
+    "utilizing",
+    "utilise",
+    "utilises",
+    "utilised",
+    "utilising",
+    "delve",
+    "delves",
+    "delving",
+    "seamless",
+    "seamlessly",
+    "robust",
+    "robustly",
+    "comprehensive",
+    "comprehensively",
+    "crucial",
+    "crucially",
+    "pivotal",
+    "paramount",
+    "streamline",
+    "streamlines",
+    "streamlined",
+    "empower",
+    "empowers",
+    "holistic",
+    "synergy",
+    "cutting-edge",
+    "tapestry",
+    "myriad",
+    "plethora",
+    "meticulous",
+    "meticulously",
+    "in order to",
+    "it's worth noting",
+    "it is worth noting",
+    "a testament to",
+)
+"""The words and phrases writing.md asks to replace or drop, in any form listed."""
+
+_INFLATED = re.compile(
+    r"(?<![\w-])(?:"
+    + "|".join(re.escape(word).replace("'", "['\u2019]") for word in INFLATED_WORDS)
+    + r")(?![\w-])",
+    re.IGNORECASE,
+)
+_HTML_COMMENT = re.compile(r"<!--.*?-->")
+_LINK_TARGET = re.compile(r"\]\([^)]*\)")
+
+
+def check_plain_words(docs: Docs) -> list[DocFinding]:
+    """
+    Report each inflated word or phrase in the prose, outside code and comments.
+
+    Link targets are left out too: a URL is not prose.
+    """
+    return [
+        DocFinding(Path(path), number, DocRule.PLAIN_WORDS, match[0])
+        for path, text in docs.files.items()
+        for number, line in enumerate(outside_fences(text.splitlines()), start=1)
+        for match in _INFLATED.finditer(_prose(line))
+    ]
+
+
+def _prose(line: str) -> str:
+    visible = _HTML_COMMENT.sub(" ", _without_code_spans(line))
+    return _LINK_TARGET.sub("]", visible)

@@ -536,7 +536,7 @@ that repeat it on every pull request.
 
 ### Invest in the harness, not in the instructions
 
-The leverage is in the environment a change is made in, not in telling each
+The gain is in the environment a change is made in, not in telling each
 contributor how to make it. Frameworks that make the right structure the easy
 one, conventions written by the people who own an area, policies enforced by
 automated checks, and tasks that answer in seconds: each is built once and then

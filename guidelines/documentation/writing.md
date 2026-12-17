@@ -15,6 +15,7 @@ under `documents/`, listed in the [index](README.md).
   - [Write one kind per document](#write-one-kind-per-document)
   - [Open with who it is for and what it answers](#open-with-who-it-is-for-and-what-it-answers)
   - [Give each fact one home, and link to it](#give-each-fact-one-home-and-link-to-it)
+  - [Write plainly, in short sentences and common words](#write-plainly-in-short-sentences-and-common-words)
   - [Use real examples](#use-real-examples)
 - [Index](#index)
   - [Say when to go there, not what is inside](#say-when-to-go-there-not-what-is-inside)
@@ -90,6 +91,35 @@ instead of restating it.
   run. When the project's commands take its own arguments, or differ, write
   them out in the project's document.
 - The rule behind a command, and its reason, are still cited, not restated.
+
+### Write plainly, in short sentences and common words
+
+Write as you would explain the subject to a colleague: one idea per sentence,
+the common word over the impressive one, and nothing a reader can skip. Cut
+words that sound important and say nothing.
+
+**Why:** a plain sentence is read once and understood. Inflated wording makes
+the reader translate it, hides the one fact that matters among words that do
+not, and reads as text nobody checked.
+
+- **Prefer the short, common word**: `use`, not `utilize` or `leverage`; `to`,
+  not `in order to`; the reason it matters, not `crucial`, `pivotal` or
+  `paramount`.
+- **Drop the filler**: `it's worth noting that`, `a testament to`, `seamless`,
+  `robust`, `comprehensive`, `delve`, `myriad`. Each claims a quality instead
+  of showing it. Say what the thing does, or say nothing.
+- **Say a thing once**, and do not sum up what was just said.
+- **Prefer the active voice and a named actor**: "sync deletes the branch", not
+  "the branch is deleted".
+- **Use punctuation for structure, not effect**: a colon or a new sentence over
+  a dash, no exclamation marks, and no bold for emphasis inside a sentence.
+- This holds for every kind of text a project writes: documents, comments,
+  commit messages, pull request descriptions and command output.
+- The `plain-words` rule of `mise run lint-docs` reports these words outside
+  code. Where one is the domain's own term, such as a `robust` estimator in
+  statistics, silence it on its line with an `ignore=plain-words` comment that
+  says so, as [layout.md](layout.md#check-the-documents-with-docs-lint)
+  describes.
 
 ### Use real examples
 

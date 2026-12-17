@@ -242,6 +242,7 @@ it at once, in files nobody opened.
   | `adr-shape`, `adr-append-only` | each decision numbered in order, with its date, status, Context, Decision and Consequences, and none on the default branch edited but for its status ([documents/architecture-decision-record.md](documents/architecture-decision-record.md)) |
   | `rule-why` | each rule of a guidelines file gives its `**Why:**`, a heading with headings under it being a group ([documents/guidelines.md](documents/guidelines.md#state-the-rule-then-why-then-the-details)) |
   | `broken-link`, `self-link` | every relative link leads to a tracked file and, with an anchor, to one of its headings; and no document but the README links to its own repository by URL ([Split `README.md`, `CONTRIBUTING.md` and `docs/` by reader](#split-readmemd-contributingmd-and-docs-by-reader)) |
+  | `plain-words` | no inflated word or phrase from the list in [writing.md › Write plainly](writing.md#write-plainly-in-short-sentences-and-common-words), outside code, comments and link targets |
 
 - **Leave a site's pages out with `--exclude <glob>`**, with a comment saying
   why: their links are the site's routes, not files (`content/**`).

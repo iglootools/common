@@ -307,3 +307,49 @@ class TestLinks:
         )
         assert list(docs.files) == ["README.md"]
         assert [f.rule for f in check_docs(docs) if f.rule is DocRule.BROKEN_LINK] == []
+
+
+class TestPlainWords:
+    def test_an_inflated_word_in_prose_is_reported(self) -> None:
+        readme = "# Demo\n\nA robust tool. See [CONTRIBUTING.md](CONTRIBUTING.md).\n"
+        findings = check_docs(_docs(**{"README.md": readme}))
+        assert [(f.rule, f.subject, f.line) for f in findings] == [
+            (DocRule.PLAIN_WORDS, "robust", 3),
+        ]
+
+    def test_a_phrase_is_reported_whatever_its_case(self) -> None:
+        readme = (
+            "# Demo\n\nIn order to start, see [CONTRIBUTING.md](CONTRIBUTING.md).\n"
+        )
+        assert _rules(_docs(**{"README.md": readme})) == [DocRule.PLAIN_WORDS]
+
+    def test_code_comments_and_link_targets_are_not_prose(self) -> None:
+        readme = dedent(
+            """\
+            # Demo
+
+            Pass `--robust`. See [CONTRIBUTING.md](CONTRIBUTING.md#robust).
+            <!-- a robust comment -->
+
+            ```text
+            leverage
+            ```
+            """,
+        )
+        rules = [
+            finding.rule
+            for finding in check_docs(_docs(**{"README.md": readme}))
+            if finding.rule is DocRule.PLAIN_WORDS
+        ]
+        assert rules == []
+
+    def test_a_word_containing_a_listed_one_passes(self) -> None:
+        readme = "# Demo\n\nRobustness, crucially-named. [C](CONTRIBUTING.md)\n"
+        assert _rules(_docs(**{"README.md": readme})) == []
+
+    def test_a_reasoned_ignore_comment_silences_it(self) -> None:
+        readme = (
+            "# Demo\n\n<!-- iglootools: ignore=plain-words the statistics term -->\n"
+            "A robust estimator. See [CONTRIBUTING.md](CONTRIBUTING.md).\n"
+        )
+        assert _rules(_docs(**{"README.md": readme})) == []
