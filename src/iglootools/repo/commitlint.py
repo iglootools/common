@@ -3,10 +3,10 @@ The rules of git.md a branch's commit messages break, read from `git log`.
 
 Each subject must be a Conventional Commit of a type git.md lists, no fixup may be left
 unfolded, while the project is at 0.x no commit may mark itself breaking, with a `!`
-or a `BREAKING CHANGE:` footer, and no `docs:` commit may change what the project
-publishes to its users, such as a website's pages. The rules read the messages and the
-files changed: whether a commit is one step, or its body the why, is left to the
-reviewer.
+or a `BREAKING CHANGE:` footer, no `docs:` commit may change what the project
+publishes to its users, such as a website's pages, and each subject fits in 72
+characters with no closing period. The rules read the messages and the files changed:
+whether a commit is one step, or its body the why, is left to the reviewer.
 """
 
 import re
@@ -23,6 +23,8 @@ class CommitRule(StrEnum):
     UNFOLDED_FIXUP = "unfolded-fixup"
     BREAKING_BEFORE_1 = "breaking-before-1"
     DOCS_PUBLISHED = "docs-published"
+    SUBJECT_LENGTH = "subject-length"
+    SUBJECT_PERIOD = "subject-period"
 
 
 @dataclass(frozen=True)
@@ -64,6 +66,9 @@ LOG_FORMAT = "%x1e%H%x1f%s%x1f%b%x1f"
 `git log --name-only --format` for parse_log: each commit starts with RS, its fields
 split by US, the last of them the files `--name-only` lists after the message.
 """
+
+SUBJECT_MAX_LENGTH = 72
+"""How much of a subject GitHub shows before cutting it (git.md › Write the message)."""
 
 _FIELDS = 4
 _DOCS = re.compile(r"^docs(?:\([\w./-]+\))?!?: ")
@@ -128,6 +133,10 @@ def check_commits(
         ) or _BREAKING_FOOTER.search(commit.body) is not None
         if breaking and not stable:
             rules.append(CommitRule.BREAKING_BEFORE_1)
+        if len(commit.subject) > SUBJECT_MAX_LENGTH:
+            rules.append(CommitRule.SUBJECT_LENGTH)
+        if commit.subject.endswith("."):
+            rules.append(CommitRule.SUBJECT_PERIOD)
         if _DOCS.match(commit.subject) and any(
             PurePosixPath(path).full_match(glob)
             for path in commit.files

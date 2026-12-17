@@ -33,6 +33,7 @@ WIRED_IN_PROJECT: Mapping[str, bool] = {
     # `claude --plugin-dir .`, and that loads this hook with it.
     "hooks/remind-audit-pr.sh": False,
     "hooks/remind-clean-branch.sh": True,
+    "hooks/remind-pr-description.sh": True,
 }
 
 

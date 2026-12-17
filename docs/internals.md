@@ -97,11 +97,22 @@ When Claude is about to push a branch other than the default one,
 the branch as its reviewer will and fold any rework first, as
 [git.md](../guidelines/coding/git.md#rebase-and-clean-up-before-asking-for-review)
 says. That pass is easiest to skip when adding commits to a pull request
-already open, since nothing else marks the moment. Common wires the same script
-in its own `.claude/settings.json`, as it does not load its own plugin. That
-wiring is generated from [hooks/hooks.json](../hooks/hooks.json) by
-`mise run project-hooks`, and `mise run lint-project-hooks` fails when the two
-disagree. Which of the plugin's scripts common wires is declared in
+already open, since nothing else marks the moment.
+
+Once such a push is done,
+[hooks/remind-pr-description.sh](../hooks/remind-pr-description.sh) asks
+GitHub whether the branch has an open pull request, and if it does, asks Claude
+to read its title and description again against the branch, as
+[git.md](../guidelines/coding/git.md#keep-the-description-true-to-the-branch-after-every-push)
+says. It runs after the push, so that the description is compared with what the
+pull request now holds, and it stays quiet when `gh` is missing or cannot
+answer.
+
+Common wires both scripts in its own `.claude/settings.json`, as it does not
+load its own plugin. That wiring is generated from
+[hooks/hooks.json](../hooks/hooks.json) by `mise run project-hooks`, and
+`mise run lint-project-hooks` fails when the two disagree. Which of the plugin's
+scripts common wires is declared in
 [src/iglootools/common/hooks.py](../src/iglootools/common/hooks.py), which must
 name every script the plugin runs, so a new hook is wired or left out by
 decision.

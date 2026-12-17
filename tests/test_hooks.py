@@ -92,3 +92,68 @@ def test_pushing_the_default_branch_gets_no_reminder(git_repo: Path) -> None:
         check=True,
     )
     assert _reminder(git_repo, "git push") == ""
+
+
+PR_DESCRIPTION = ROOT / "hooks" / "remind-pr-description.sh"
+
+
+def _fake_gh(tmp_path: Path, number: str) -> Path:
+    """Return a directory with a `gh` printing *number* as the open pull request."""
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    gh = bin_dir / "gh"
+    gh.write_text(f"#!/usr/bin/env bash\nprintf '%s' '{number}'\n", encoding="utf-8")
+    gh.chmod(0o755)
+    return bin_dir
+
+
+def _description_reminder(repo: Path, command: str, bin_dir: Path) -> str:
+    event = json.dumps({"tool_input": {"command": command}})
+    return subprocess.run(
+        ["bash", str(PR_DESCRIPTION)],
+        input=event,
+        env={
+            **os.environ,
+            "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
+            "CLAUDE_PROJECT_DIR": str(repo),
+            "CLAUDE_PLUGIN_ROOT": "/p",
+        },
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    ).stdout
+
+
+def test_a_push_to_a_pull_request_asks_to_check_its_description(
+    git_repo: Path,
+    tmp_path: Path,
+) -> None:
+    subprocess.run(
+        ["git", "-C", str(git_repo), "switch", "-q", "-c", "feat/x"],
+        check=True,
+    )
+    output = _description_reminder(git_repo, "git push", _fake_gh(tmp_path, "42"))
+    context = json.loads(output)["hookSpecificOutput"]
+    assert context["hookEventName"] == "PostToolUse"
+    assert "#42" in context["additionalContext"]
+    assert "/p/guidelines/coding/git.md" in context["additionalContext"]
+
+
+def test_a_push_without_an_open_pull_request_gets_no_reminder(
+    git_repo: Path,
+    tmp_path: Path,
+) -> None:
+    subprocess.run(
+        ["git", "-C", str(git_repo), "switch", "-q", "-c", "feat/x"],
+        check=True,
+    )
+    assert _description_reminder(git_repo, "git push", _fake_gh(tmp_path, "")) == ""
+
+
+def test_other_commands_get_no_description_reminder(
+    git_repo: Path,
+    tmp_path: Path,
+) -> None:
+    bin_dir = _fake_gh(tmp_path, "42")
+    assert _description_reminder(git_repo, "git status", bin_dir) == ""
