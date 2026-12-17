@@ -44,6 +44,11 @@ format is in
   - [Decision](#decision-6)
   - [Rationale](#rationale-6)
   - [Consequences](#consequences-6)
+- [ADR-008 — Load the plugin from the working tree in common's own sessions](#adr-008--load-the-plugin-from-the-working-tree-in-commons-own-sessions)
+  - [Context](#context-7)
+  - [Decision](#decision-7)
+  - [Rationale](#rationale-7)
+  - [Consequences](#consequences-7)
 <!-- tocstop -->
 
 ## ADR-001 — Check the pins on common offline, trusting uv.lock and IGLOOTOOLS_VERSION's name
@@ -538,3 +543,81 @@ worktree I am in", ran it there, and it failed on `git switch main`.
   without a major release.
 - adopt no longer refuses a checkout with changes or untracked files: it never
   works there.
+
+## ADR-008 — Load the plugin from the working tree in common's own sessions
+
+**Date:** 2026-12-16 **Status:** Accepted
+
+### Context
+
+Common did not load its own plugin. An installed plugin is a released copy, and
+in common that copy is behind the branch: the hook would inject the released
+guidelines while the branch changes them, links in the injected text led into
+the cache, and audits checked a branch against the guidelines it replaces. So
+`AGENTS.md` had the agent read the indexes by hand, one plugin hook was wired
+again in `.claude/settings.json` from a generator that named every hook script
+and whether common wired it, and the skills and agents ran only under
+`claude --plugin-dir .`, which nobody remembered to type. Common used less of
+the plugin than it shipped, and a new hook did not reach common at all unless
+someone decided to wire it.
+
+Each of those reasons was against a released copy, not against the plugin. A
+copy of the working tree answers all of them.
+
+### Decision
+
+- **Common's `mise.toml` sets `CLAUDE_CODE_PLUGIN_DIRS = "{{config_root}}"`**,
+  and Claude Code, from 2.1.280, loads the plugin from that directory as
+  `--plugin-dir` would: every hook, skill and agent, under its own names
+  (`/iglootools:audit-pr`, `iglootools:auditor`), with `${CLAUDE_PLUGIN_ROOT}`
+  the checkout.
+- **Common's `.claude/` keeps only what the plugin must not ship.** The
+  generated hook wiring, `iglootools common project-hooks` and its two tasks
+  are removed.
+- **`iglootools common check-plugin-shared`**, run as `lint-plugin-shared`,
+  fails when the variable is missing, when `.claude/settings.json` enables the
+  released plugin or runs a plugin hook script, or when a skill or agent under
+  `.claude/` has the name of one of the plugin's.
+
+### Rationale
+
+- **The checkout is the plugin.** What common ships is what its sessions run,
+  edits included, so a change to a hook or a skill is tried on the branch that
+  makes it. A new hook needs nothing in common.
+- **Per checkout.** `{{config_root}}` is the directory of the `mise.toml`, so a
+  worktree loads its own branch, and so does an agent's worktree. mise already
+  sets common's environment in every shell and task, so nothing new is
+  installed.
+
+Alternatives not pursued:
+
+- **Generate the wiring, and copies of the skills and agents, under
+  `.claude/`.** It extends what common did for one hook. But project skills do
+  not substitute `${CLAUDE_PLUGIN_ROOT}`, the runbooks under `audit/` name it
+  and the plugin's agent as `iglootools:auditor`, and project skills have no
+  `iglootools:` namespace, so every copy would be a rewrite of the plugin's
+  files, committed beside them and kept equal by a lint.
+- **Declare the checkout as a directory marketplace in
+  `.claude/settings.json`.** Such a plugin loads in place, but
+  `claude plugin marketplace add` writes the directory as an absolute path,
+  which is wrong on every other machine and in every worktree, and a relative
+  one is not documented. Each checkout would also need its own
+  `claude plugin install`, since installs are recorded per project path, and
+  the marketplace's name, `iglootools-plugins`, is the one every project
+  already registers from GitHub.
+- **Keep `claude --plugin-dir .`, typed by hand.** It is the same loading, but
+  forgotten in most sessions, which is the state this replaces.
+
+### Consequences
+
+- The variable reaches Claude Code only when it starts from a shell mise
+  activates in the checkout. An editor that starts Claude Code without mise
+  loads no plugin: `AGENTS.md` has the agent notice the missing indexes, say
+  so, and read them by hand. `claude --plugin-dir .` covers such a session.
+- A session open before this change loads the plugin once restarted from such
+  a shell.
+- `mise run lint-plugin-shared` cannot tell whether a given session loaded the
+  plugin: it checks common's files, and `claude plugin list --json` shows
+  `iglootools@inline` in a session that did.
+- Retired if Claude Code lets a project's settings load a plugin from a
+  directory relative to the project, in place and with no install.

@@ -43,6 +43,7 @@ from iglootools.common.release import (
     VersionFieldError,
     WrongRepositoryError,
 )
+from iglootools.common.sharing import Unshared, UnsharedKind
 from iglootools.github.client import GitHubError
 from iglootools.github.events import Branched, Opened, Pushed
 from iglootools.github.local import GitStepError
@@ -389,3 +390,34 @@ def format_project_problem(problem: ProjectProblem) -> str:
 def format_selection_error(error: SelectionError) -> str:
     """Return which projects --only or --exclude named that the workspace lacks."""
     return f"no such project in the workspace: {', '.join(error.unknown)}"
+
+
+def format_unshared(item: Unshared) -> str:
+    """Return the line saying what keeps common's sessions from sharing the plugin."""
+    match item.kind:
+        case UnsharedKind.NO_PLUGIN_DIR:
+            return (
+                f"{item.path} does not set CLAUDE_CODE_PLUGIN_DIRS = "
+                '"{{config_root}}" under [env]: sessions in common would not load the '
+                "plugin from the checkout."
+            )
+        case UnsharedKind.RELEASED_PLUGIN:
+            return (
+                f"{item.path} enables {item.name}: the released copy would load beside "
+                "the working tree's. Remove it."
+            )
+        case UnsharedKind.WIRED_HOOK:
+            return (
+                f"{item.path} runs hooks/{item.name}, which the plugin already runs: "
+                "remove it, or it runs twice."
+            )
+        case UnsharedKind.SHADOWED_SKILL:
+            return (
+                f"{item.path} has the name of the plugin skill skills/{item.name}: "
+                "rename it, or change the plugin's instead."
+            )
+        case UnsharedKind.SHADOWED_AGENT:
+            return (
+                f"{item.path} has the name of the plugin agent agents/{item.name}.md: "
+                "rename it, or change the plugin's instead."
+            )

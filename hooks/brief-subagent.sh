@@ -10,9 +10,6 @@
 # that only searches or reads needs none of it. One that changes files reads the indexes,
 # then the files their rows send it to, as the parent session does.
 #
-# Common wires it in its own .claude/settings.json too, where the guidelines are found
-# under the project rather than the plugin.
-#
 # Try it:
 #     echo '{"hook_event_name":"SubagentStart","agent_type":"general-purpose"}' \
 #       | CLAUDE_PROJECT_DIR="$PWD" bash hooks/brief-subagent.sh

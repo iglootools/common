@@ -12,17 +12,21 @@ calls, and the `iglootools` command.
   after a change it might break.
 - `mise tasks` lists the rest.
 - `mise run gen` after adding, renaming or removing a heading in a Markdown
-  file, editing `hooks/hooks.json`, changing a mise task or an `iglootools`
+  file, changing a mise task or an `iglootools`
   command, or changing the checks' settings in pyproject.toml: it regenerates
-  the mise tasks, the tables of contents, the hooks, the task reference and the
+  the mise tasks, the tables of contents, the task reference and the
   command table. `mise run fmt` after editing any file.
 
 ## Guidelines
 
-Read [guidelines/README.md](guidelines/README.md) and the `README.md` of each
-directory under [guidelines/](guidelines/) at the start of a session: they are
-the indexes the plugin loads into every other project's sessions, and this
-repository does not consume its own plugin, so nothing else loads them. Before
+A session started here loads the plugin from this checkout: `mise.toml` sets
+`CLAUDE_CODE_PLUGIN_DIRS` to it, so its hook puts the guideline indexes in
+context, from the working tree, and its skills and agents are the branch's
+([internals.md](docs/internals.md#load-the-plugin-from-the-working-tree-in-commons-own-sessions)).
+If the session started without them (no `# iglootools common guidelines` in
+context, as when Claude Code was not started from a shell mise activates), tell
+the user, and read [guidelines/README.md](guidelines/README.md) and the
+`README.md` of each directory under [guidelines/](guidelines/) yourself. Before
 any change, including a change to the guidelines themselves, read in full every
 file their rows send you to: here that is
 [coding/general.md](guidelines/coding/general.md) and
