@@ -263,7 +263,7 @@ its reason:
 | `TC001`–`TC003` | They move imports into a `TYPE_CHECKING` block, which [python.md](../guidelines/coding/python.md#import-at-module-level-and-defer-with-lazy-import) rules out. |
 | `RET505`–`RET508` | They delete the explicit `else` [python.md](../guidelines/coding/python.md#prefer-match-and-explicit-branches-over-chains-and-early-returns) asks for. |
 | `C901`, `PLR0911`, `PLR0912` | They count each `case` of a `match`, so they penalise the flat dispatch python.md prefers. `PLR0915` (`max-statements = 30`) still keeps functions short. |
-| `PLR0913` | Keyword seams ([python.md](../guidelines/coding/python.md#make-a-seam-a-keyword-parameter-whose-default-is-the-real-function)) add parameters by design. `PLR0917` still caps the positional ones at five. |
+| `PLR0913` | Keyword seams ([python.md](../guidelines/coding/testing.md#make-a-seam-a-keyword-parameter-whose-default-is-the-real-function)) add parameters by design. `PLR0917` still caps the positional ones at five. |
 | `S603`, `S607` | `S603` flags every `subprocess` call made with an argument list, the form [general.md](../guidelines/coding/general.md#escape-interpolated-text-or-keep-it-apart-from-markup) asks for; `S607` flags a program found on `PATH`, which is how mise provides tools. |
 | In `tests/**`: `D1`, `S101`, `PLR2004`, `S105`–`S107` | A test's name says what it checks, so [it needs no docstring](../guidelines/coding/general.md#document-every-public-module-class-and-function); pytest asserts with `assert`; a test's literals are its specification; the "secrets" are fakes or keyring entry names such as `passphrase_id`. `S108` stays on in tests: a test writes under `tmp_path`, and a `/tmp` path used only as data carries a `noqa`. |
 

@@ -184,7 +184,7 @@ explains.
 
 - **In a linked worktree, `git rebase --exec` runs with `GIT_DIR` set**, so a
   suite that runs git must clear it first
-  ([general.md](general.md#patch-only-in-the-three-documented-cases-and-list-each-one)),
+  ([testing.md](testing.md#patch-only-in-the-three-documented-cases-and-list-each-one)),
   or its fixtures write into the repository being rebased.
 
 ### Run `mise run preflight` before review, and after a change it might break

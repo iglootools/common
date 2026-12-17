@@ -155,8 +155,8 @@ max-statements = 30
 combine-as-imports = true
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
-"unittest.mock".msg = "Inject a fake through a parameter instead of patching (general.md, Testability)."
-"pytest.MonkeyPatch".msg = "Inject a fake through a parameter instead of patching (general.md, Testability)."
+"unittest.mock".msg = "Inject a fake through a parameter instead of patching (testing.md, Patch only in the three documented cases)."
+"pytest.MonkeyPatch".msg = "Inject a fake through a parameter instead of patching (testing.md, Patch only in the three documented cases)."
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

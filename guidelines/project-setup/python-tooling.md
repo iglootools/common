@@ -698,10 +698,9 @@ quick = true
 ### Enforce the patching rule
 
 Enforce
-[general.md › Patch only in the three documented cases](../coding/general.md#patch-only-in-the-three-documented-cases-and-list-each-one)
-and
-[python.md › Tests](../coding/python.md#tests) with pytest and ruff, in three
-steps.
+[testing.md › Patch only in the three documented cases](../coding/testing.md#patch-only-in-the-three-documented-cases-and-list-each-one)
+and [testing.md › Python](../coding/testing.md#python) with pytest and ruff, in
+three steps.
 
 **Why:** a rule only reviewers enforce is broken in the first rushed change,
 and nothing reports it.

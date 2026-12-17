@@ -1,8 +1,9 @@
 # Python Guidelines
 
 The Python form of [general.md](general.md)'s rules, and the rules only Python
-has. Read it before changing Python code. Building, packaging and checking a
-Python project is [python-tooling.md](../project-setup/python-tooling.md)'s.
+has. Read it before changing Python code. The Python form of the testing rules
+is in [testing.md › Python](testing.md#python). Building, packaging and checking
+a Python project is [python-tooling.md](../project-setup/python-tooling.md)'s.
 
 <!-- toc -->
 **On this page**
@@ -20,7 +21,6 @@ Python project is [python-tooling.md](../project-setup/python-tooling.md)'s.
   - [Name a class by its role](#name-a-class-by-its-role)
   - [Start a function's name with the verb that says what the caller gets](#start-a-functions-name-with-the-verb-that-says-what-the-caller-gets)
   - [Name a parameter by the word its CLI option or role uses](#name-a-parameter-by-the-word-its-cli-option-or-role-uses)
-  - [Name a test after the behaviour it checks](#name-a-test-after-the-behaviour-it-checks)
 - [Errors](#errors)
   - [Raise every error, and handle every kind a caller catches](#raise-every-error-and-handle-every-kind-a-caller-catches)
   - [Give an error a kind and its fields, and subclass what callers catch](#give-an-error-a-kind-and-its-fields-and-subclass-what-callers-catch)
@@ -33,9 +33,6 @@ Python project is [python-tooling.md](../project-setup/python-tooling.md)'s.
   - [Expand `~` in the option's callback, then check and resolve the path](#expand--in-the-options-callback-then-check-and-resolve-the-path)
 - [Module Boundaries](#module-boundaries)
   - [Change the import-linter contracts deliberately, never to let an edge through](#change-the-import-linter-contracts-deliberately-never-to-let-an-edge-through)
-- [Tests](#tests)
-  - [Build serialized test data from the models](#build-serialized-test-data-from-the-models)
-  - [Make a seam a keyword parameter whose default is the real function](#make-a-seam-a-keyword-parameter-whose-default-is-the-real-function)
 <!-- tocstop -->
 
 ## Functional Style
@@ -198,14 +195,6 @@ function parameter `<role>_fn`.
 
 **Why:** a concept keeps one name from the command line to the core.
 
-### Name a test after the behaviour it checks
-
-`test_<module>.py` files mirror the package, tests group in `Test<Subject>`
-classes, and each name is `test_<subject>_<outcome>[_when_<condition>]`
-(`test_failed_open_is_not_kept`).
-
-**Why:** a failing test's name says which behaviour broke.
-
 ## Errors
 
 ### Raise every error, and handle every kind a caller catches
@@ -354,33 +343,3 @@ they stop saying anything.
   as the
   [standard contracts](../project-setup/python-tooling.md#start-from-the-standard-contracts-for-the-cli-and-the-core)
   enforce, so presentation at the edges is checked rather than only stated.
-
-## Tests
-
-The Python form of [general.md › Testability](general.md#testability), enforced
-as
-[python-tooling.md](../project-setup/python-tooling.md#enforce-the-patching-rule)
-sets up.
-
-### Build serialized test data from the models
-
-Write a test's YAML or JSON input by dumping the model (`model_dump`, then the
-serializer), not as a hand-written string.
-
-**Why:** a hand-written string keeps passing after the model's fields change,
-testing a format the code no longer reads.
-
-### Make a seam a keyword parameter whose default is the real function
-
-Run the whole suite after introducing one, not only the tests you converted.
-
-**Why:** the default is bound when the function is defined, so a test that still
-patches the module attribute no longer reaches the code, and keeps passing
-without testing anything.
-
-- Patching means `unittest.mock` and pytest's `monkeypatch` fixture. Changing
-  directory is not (use `contextlib.chdir`), nor is choosing a backend through a
-  library's own API.
-- [Real values, not stand-ins](general.md#control-what-a-test-needs-with-a-decider-a-fake-or-a-cheap-real-resource)
-  matter more in Python: a `Mock` accepts any attribute access, so a typo or a
-  renamed field still passes.

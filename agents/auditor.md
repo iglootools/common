@@ -30,9 +30,10 @@ yourself, in full:
    and confidence you apply.
 2. `${CLAUDE_PLUGIN_ROOT}/guidelines/coding/general.md`;
    `${CLAUDE_PLUGIN_ROOT}/guidelines/coding/cli.md` when the project has a
-   command-line interface; and
+   command-line interface;
    `${CLAUDE_PLUGIN_ROOT}/guidelines/coding/python.md` when the project has a
-   `pyproject.toml`.
+   `pyproject.toml`; and `${CLAUDE_PLUGIN_ROOT}/guidelines/coding/testing.md`
+   when `TEST` is one of your categories.
 3. `${CLAUDE_PLUGIN_ROOT}/guidelines/coding/git.md` when `HIST` is one of your
    categories.
 4. The project's `CONTRIBUTING.md` and guidelines entry file
