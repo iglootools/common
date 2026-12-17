@@ -1,0 +1,61 @@
+# Testing
+
+How nbkp is tested: which suite each test goes in, what the tests are built from, the patches they
+make, and what no automated test covers. Read it before changing `tests/` or any `nbkp/*/testkit/`,
+or adding a parameter a test needs to control. The shared rules are
+[testing.md](https://github.com/iglootools/common/blob/main/guidelines/coding/testing.md); how to
+run each suite is in [building-and-testing.md](../building-and-testing.md).
+
+## Suites
+
+| Suite | Task | Paths | Holds | Needs |
+|---|---|---|---|---|
+| Unit | `test-unit` | `tests/`, less the suites below | logic and command building, every external call against a fake | nothing |
+| Filesystem integration | `test-integration-fs` | `tests/integration_fs/` | real rsync, hard links and symlinks under `tmp_path` | a filesystem with hard links |
+| Docker integration | `test-integration-docker` | `tests/integration_docker/` | one module against real SSH, btrfs and LUKS | Docker |
+
+Every suite runs with `-n auto`: a test keeps its files under its own `tmp_path`, and shares no
+module-level state.
+
+## Building blocks
+
+Test without patching, with the first that fits, in the order
+[testing.md › Control what a test needs](https://github.com/iglootools/common/blob/main/guidelines/coding/testing.md#control-what-a-test-needs-with-a-decider-a-fake-or-a-cheap-real-resource)
+sets:
+
+- **Deciders**: the preflight `*Status.from_diagnostics` interpretation.
+- **Fakes**, in `tests/fakes.py`: `FakeCommandRunner` for any `run: VolumeCommandRunner`.
+- **Real local resources**: a file under `tmp_path`, the in-process SSH server of
+  `tests/remote/test_host_key_verification.py`.
+
+## Rules
+
+### Keep real rsync, ssh and btrfs out of the unit tests
+
+Unit tests run every external call against fakes; the integration suites cover the real
+interactions.
+
+**Why:** the unit suite then runs anywhere, with no external dependencies, and fast enough for
+every commit.
+
+## Patches
+
+Tests patch only in the cases
+[testing.md › Patch only in the three documented cases](https://github.com/iglootools/common/blob/main/guidelines/coding/testing.md#patch-only-in-the-three-documented-cases-and-list-each-one)
+allows, enforced as
+[python-tooling.md › Enforce the patching rule](https://github.com/iglootools/common/blob/main/guidelines/project-setup/python-tooling.md#enforce-the-patching-rule)
+sets up:
+
+| File | What it replaces | Category | Why | Retires when |
+|---|---|---|---|---|
+| `tests/remote/test_docker_testkit.py` | `docker.from_env` | (a) | checks the port binding handed to the Docker SDK without a Docker daemon | the container starters take the client as a parameter |
+
+## Known gaps
+
+- **Credential providers** are covered by unit tests only: the keyring needs an OS secret store
+  the Docker image does not have. The LUKS mount tests pipe a real passphrase through stdin.
+
+## Manual testing
+
+Before a release, run `mise run demo-record`: it seeds a Docker environment with
+`nbkp demo seed --docker` and runs the main scenarios against it.

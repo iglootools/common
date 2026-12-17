@@ -46,9 +46,10 @@ that code, as
 argues.
 
 - **Anything long moves into its own file under `docs/guidelines/`**, linked
-  from the entry under a heading that names the task: an implementation
-  checklist (adding a CLI command, a config field, a migration), a testing
-  strategy.
+  from the entry under a heading that names the task, such as an implementation
+  checklist (adding a CLI command, a config field, a migration). The testing
+  strategy has a fixed name, `docs/guidelines/testing.md`
+  ([documents/testing.md](documents/testing.md)).
 
 - **An area's conventions live with the area.** The people who own it write
   them. An area that is one directory (storage, the event schema) gets that
@@ -116,12 +117,13 @@ same name, and an empty placeholder is a promise nobody keeps.
 | Path | Holds | Write it when |
 |---|---|---|
 | `docs/setup-development-environment.md` (not `project-setup.md`, which collides with the shared guidelines' `project-setup/` about configuring a repository) | how to get the project running: the toolchain, the editor, installing the plugin | always |
-| `docs/building-and-testing.md` (not `build-test.md`) | the task reference, [generated from the task descriptions](../project-setup/mise.md#generate-the-task-reference-from-the-task-descriptions), and the testing strategy | always |
+| `docs/building-and-testing.md` (not `build-test.md`) | the task reference, [generated from the task descriptions](../project-setup/mise.md#generate-the-task-reference-from-the-task-descriptions), and how to build the project and run its tests | always |
 | `docs/continuous-integration.md` (not `ci.md`) | every workflow, what triggers it and what it runs ([workflows.md](../project-setup/workflows.md#list-every-workflow-in-docscontinuous-integrationmd)), and the [GitHub settings](documents/continuous-integration.md) the workflows and the merges depend on | the repository has a workflow or a setting to record |
 | `docs/releasing-and-publishing.md` (not `release-publish.md`) | how a release is cut and re-run, and the publishing target's configuration; what each release workflow runs is in `continuous-integration.md` | the project releases anything |
 | `docs/architecture.md` | how the code is structured: its components, modules or layers, how they relate and what depends on what, the reasoning behind the import contracts, and where a new piece of code goes | there is more than one module |
 | `docs/internals.md` | runtime behavior and the reasoning behind it: algorithms, on-disk formats, the external commands invoked, and design decisions as `Why …` subsections next to the behavior they explain | the behavior is not obvious from the code, or a decision would otherwise be relitigated |
 | `docs/architecture-decision-record.md` (not `adr/`, `decisions.md`) | the [decision log](documents/architecture-decision-record.md) | a choice worth arguing has been made |
+| `docs/guidelines/testing.md` | the [testing strategy](documents/testing.md): which suite each test goes in, what the tests are built from, the patches they make, and what no automated test covers | the project has tests |
 | `docs/guidelines/<area>.md`, `<dir>/guidelines.md` | an area's conventions, written by the people who own it | an area has [conventions of its own](#keep-the-projects-guidelines-at-conventional-paths) |
 
 **For both**, linked from the README and from `CONTRIBUTING.md`:
@@ -234,13 +236,13 @@ it at once, in files nobody opened.
 
   | Rule | Checks |
   |---|---|
-  | `required-doc` | the documents every project has: `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, `docs/setup-development-environment.md`, `docs/building-and-testing.md`, the guidelines entry file, and `docs/releasing-and-publishing.md` where a `release.yml` or `publish.yml` releases ([Write the documents the project's shape calls for](#write-the-documents-the-projects-shape-calls-for-one-name-per-role)) |
-  | `template-sections` | `AGENTS.md`'s three sections, `CONTRIBUTING.md`'s Guidelines, and the guidelines entry file's sections, each in its template's order ([documents/agents-md.md](documents/agents-md.md), [documents/guidelines.md](documents/guidelines.md#hold-the-entry-file-to-rules-and-links-in-the-templates-order)) |
+  | `required-doc` | the documents every project has: `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, `docs/setup-development-environment.md`, `docs/building-and-testing.md`, the guidelines entry file, `docs/releasing-and-publishing.md` where a `release.yml` or `publish.yml` releases, and `docs/guidelines/testing.md` where git tracks a test file ([Write the documents the project's shape calls for](#write-the-documents-the-projects-shape-calls-for-one-name-per-role)) |
+  | `template-sections` | `AGENTS.md`'s three sections, `CONTRIBUTING.md`'s Guidelines, the guidelines entry file's sections and the testing strategy's, each in its template's order, and the entry file's link to the testing strategy ([documents/agents-md.md](documents/agents-md.md), [documents/guidelines.md](documents/guidelines.md#hold-the-entry-file-to-rules-and-links-in-the-templates-order), [documents/testing.md](documents/testing.md#hold-it-to-the-templates-sections-in-order)) |
   | `exception-shape` | each exception's `Overrides [...]`, `**Why:**` and `**Retires when:**` or `**Never retires:**` |
   | `agents-md-size`, `agents-md-import` | `AGENTS.md` under 80 lines, and no `@path` import ([documents/agents-md.md](documents/agents-md.md)) |
   | `doc-trio` | `domain.md`, `architecture.md` and `internals.md` link each other from their opening, and `domain.md` ends with its glossary ([documents/domain-architecture-internals.md](documents/domain-architecture-internals.md)) |
   | `adr-shape`, `adr-append-only` | each decision numbered in order, with its date, status, Context, Decision and Consequences, and none on the default branch edited but for its status and its links' targets ([documents/architecture-decision-record.md](documents/architecture-decision-record.md)) |
-  | `rule-why` | each rule of a guidelines file gives its `**Why:**`, a heading with headings under it being a group ([documents/guidelines.md](documents/guidelines.md#state-the-rule-then-why-then-the-details)) |
+  | `rule-why` | each rule of a guidelines file gives its `**Why:**`, a heading with headings under it being a group; in the entry file and the testing strategy, only the `###` headings under `## Exceptions` and `## Rules` are rules ([documents/guidelines.md](documents/guidelines.md#state-the-rule-then-why-then-the-details)) |
   | `broken-link`, `self-link` | every relative link leads to a tracked file and, with an anchor, to one of its headings; and no document but the README links to its own repository by URL ([Split `README.md`, `CONTRIBUTING.md` and `docs/` by reader](#split-readmemd-contributingmd-and-docs-by-reader)) |
   | `plain-words` | no inflated word or phrase from the list in [writing.md › Write plainly](writing.md#write-plainly-in-short-sentences-and-common-words), outside code, comments and link targets |
 

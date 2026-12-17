@@ -241,9 +241,11 @@ asks. The other guidelines files are read when a change reaches what they
 govern.
 
 - **Its sections, in this order and each only when it has content**:
-  `## Area conventions`, `## Out of scope`, `## Exceptions`, `## Rules`,
-  `## Tests` (the patch table) and `## Documentation` (the
+  `## Area conventions`, `## Out of scope`, `## Exceptions`, `## Rules` and
+  `## Documentation` (the
   [checklist](../layout.md#name-which-document-each-kind-of-change-updates)).
+- **The tests' rules and the patch table are in `docs/guidelines/testing.md`**,
+  indexed under `## Area conventions`, as [testing.md](testing.md) describes.
 - **Each exception** is a `###` heading stating what the project does, then
   `Overrides [<file> › <heading>](<link>): <what the project does instead>.`, a
   `**Why:**` line and a `**Retires when:**` line, or `**Never retires:**` with
