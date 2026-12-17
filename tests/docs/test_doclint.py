@@ -179,6 +179,91 @@ class TestTrio:
         assert _rules(docs) == [DocRule.DOC_TRIO]
 
 
+TESTING = """\
+    # Testing
+
+    ## Suites
+
+    | Suite | Task |
+    |---|---|
+    | Unit | `test-unit` |
+
+    ## Rules
+
+    ### Keep real rsync out of the unit tests
+
+    Unit tests run rsync against a fake.
+
+    **Why:** the unit suite then runs anywhere.
+
+    ## Patches
+
+    | File | What it replaces | Category | Why | Retires when |
+    |---|---|---|---|---|
+    """
+
+LINKED = GUIDELINES.replace(
+    "## Exceptions",
+    "## Area conventions\n\n    [testing.md](guidelines/testing.md)\n\n"
+    "    ## Exceptions",
+)
+
+
+class TestTesting:
+    def test_a_project_with_tests_needs_its_testing_strategy(self) -> None:
+        for test_file in (
+            "tests/test_core.py",
+            "scripts/index/test/annie.test.ts",
+            "app/utils/notes.spec.ts",
+        ):
+            findings = check_docs(_docs(**{test_file: "x"}))
+            assert [(f.rule, f.subject) for f in findings] == [
+                (DocRule.REQUIRED_DOC, "docs/guidelines/testing.md"),
+            ]
+
+    def test_a_linked_strategy_in_the_template_s_order_passes(self) -> None:
+        docs = _docs(
+            **{
+                "tests/test_core.py": "x",
+                "docs/guidelines.md": LINKED,
+                "docs/guidelines/testing.md": TESTING,
+            },
+        )
+        assert _rules(docs) == []
+
+    def test_an_unknown_or_misplaced_section_is_reported(self) -> None:
+        testing = TESTING.replace("## Suites", "## Notes").replace(
+            "## Patches",
+            "## Building blocks",
+        )
+        docs = _docs(
+            **{"docs/guidelines.md": LINKED, "docs/guidelines/testing.md": testing},
+        )
+        assert [f.subject for f in check_docs(docs)] == ["Notes", "Building blocks"]
+
+    def test_an_entry_file_that_does_not_link_it_is_reported(self) -> None:
+        findings = check_docs(_docs(**{"docs/guidelines/testing.md": TESTING}))
+        assert [(f.path.as_posix(), f.rule) for f in findings] == [
+            ("docs/guidelines.md", DocRule.TEMPLATE_SECTIONS),
+        ]
+
+    def test_only_its_rules_need_a_why(self) -> None:
+        testing = TESTING.replace("**Why:** the unit suite then runs anywhere.", "")
+        docs = _docs(
+            **{"docs/guidelines.md": LINKED, "docs/guidelines/testing.md": testing},
+        )
+        assert [f.subject for f in check_docs(docs)] == [
+            "Keep real rsync out of the unit tests",
+        ]
+
+    def test_the_entry_file_no_longer_holds_the_tests(self) -> None:
+        guidelines = GUIDELINES + "\n    ## Tests\n\n    The patches.\n"
+        findings = check_docs(_docs(**{"docs/guidelines.md": guidelines}))
+        assert [(f.rule, f.subject) for f in findings] == [
+            (DocRule.TEMPLATE_SECTIONS, "Tests"),
+        ]
+
+
 class TestAdr:
     def test_a_complete_log_passes(self) -> None:
         assert _rules(_docs(**{"docs/architecture-decision-record.md": ADR})) == []
