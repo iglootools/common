@@ -6,8 +6,15 @@ from typer.testing import CliRunner
 from iglootools.cli import app
 from iglootools.github.client import GitHubError, GitHubErrorKind
 from iglootools.workspace import cli as workspace_cli
+from iglootools.workspace.cli import WORKSPACE_PROJECT
 from iglootools.workspace.clone import CloneAction, CloneResult
-from iglootools.workspace.plugins import PluginSync
+from iglootools.workspace.plugins import (
+    PluginAction,
+    PluginStep,
+    PluginStepProblem,
+    PluginStepProblemKind,
+    PluginSync,
+)
 from iglootools.workspace.status import RepositoryStatus
 from iglootools.workspace.sync import (
     SyncPlan,
@@ -172,4 +179,42 @@ class TestPrintSync:
         assert capsys.readouterr().out.splitlines() == [
             "[dry-run] ✓ Would clone new",
             "[dry-run] 0 synced, 0 with branches kept, 0 warning(s), 0 problem(s).",
+        ]
+
+    def test_the_workspace_plugins_print_outside_every_repository(
+        self,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        steps = [
+            PluginStep(
+                WORKSPACE_PROJECT,
+                "iglootools@m",
+                PluginAction.INSTALL,
+                "4.8.0",
+            ),
+            PluginStep(
+                WORKSPACE_PROJECT,
+                "lsp@m",
+                PluginAction.INSTALL,
+                problem=PluginStepProblem(PluginStepProblemKind.COMMAND_FAILED, "no"),
+            ),
+        ]
+
+        ok = workspace_cli.print_sync(
+            SetupResult(),
+            [],
+            [SyncResult("quiet")],
+            PluginSync(steps, []),
+            verbose=True,
+            dry_run=False,
+        )
+
+        out, err = capsys.readouterr()
+        assert not ok
+        assert out.splitlines()[:2] == [
+            "✓ workspace: install plugin iglootools@m: 4.8.0",
+            "✓ quiet: up to date",
+        ]
+        assert err.splitlines() == [
+            "✗ workspace: lsp@m: claude plugin install failed: no",
         ]

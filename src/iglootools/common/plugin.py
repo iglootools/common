@@ -13,7 +13,8 @@ from enum import StrEnum
 from pathlib import Path
 from typing import cast, override
 
-PLUGIN = "iglootools@iglootools-plugins"
+MARKETPLACE = "iglootools-plugins"
+PLUGIN = f"iglootools@{MARKETPLACE}"
 SETTINGS = Path(".claude/settings.json")
 
 PYRIGHT_LSP = "pyright-lsp@claude-plugins-official"
