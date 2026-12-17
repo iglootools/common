@@ -29,6 +29,7 @@ class DocRule(StrEnum):
     """A rule of the documentation guidelines a project's Markdown breaks."""
 
     REQUIRED_DOC = "required-doc"
+    GUIDELINES_FORM = "guidelines-form"
     TEMPLATE_SECTIONS = "template-sections"
     EXCEPTION_SHAPE = "exception-shape"
     AGENTS_MD_SIZE = "agents-md-size"
@@ -189,6 +190,7 @@ def check_docs(docs: Docs) -> list[DocFinding]:
     """Return what *docs* breaks, less the findings its comments silence."""
     findings = [
         *check_required(docs),
+        *check_guidelines_form(docs),
         *check_agents_md(docs),
         *check_contributing(docs),
         *check_entry_file(docs),
@@ -241,6 +243,32 @@ def check_required(docs: Docs) -> list[DocFinding]:
     return [
         DocFinding(Path(name.split(" or ")[0]), 1, DocRule.REQUIRED_DOC, name)
         for name in [*missing, *no_entry]
+    ]
+
+
+# layout.md › Keep the project's guidelines at conventional paths
+
+
+def check_guidelines_form(docs: Docs) -> list[DocFinding]:
+    """
+    Check that no guidelines take both forms: a `guidelines.md` beside a `guidelines/`.
+
+    The file is reported, and the directory's `README.md` is where it belongs.
+    """
+    if docs.is_common:
+        return []
+    return [
+        DocFinding(
+            Path(path),
+            1,
+            DocRule.GUIDELINES_FORM,
+            path,
+            expected=f"{directory}/{README}",
+        )
+        for path in sorted(docs.files)
+        if PurePosixPath(path).name == "guidelines.md"
+        for directory in [path.removesuffix(".md")]
+        if any(other.startswith(f"{directory}/") for other in docs.tracked)
     ]
 
 

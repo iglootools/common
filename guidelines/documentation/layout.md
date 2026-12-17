@@ -31,19 +31,28 @@ particular document holds in its file under `documents/`, listed in the
 
 ### Keep the project's guidelines at conventional paths
 
-A project's guidelines take one of two forms: `docs/guidelines.md`, or a
-`docs/guidelines/` directory, subfolders allowed, whose entry file is
-`docs/guidelines/README.md`. A subsystem may add its own, `<dir>/guidelines.md`
-or `<dir>/guidelines/**/*.md`, which govern every file under `<dir>`. The
-guidelines write `docs/guidelines.md` for the entry file, whichever form a
-project uses. What the entry file holds is in
+A project's guidelines take one of two forms, never both: a single
+`docs/guidelines.md`, or a `docs/guidelines/` directory, subfolders allowed,
+whose entry file is `docs/guidelines/README.md`. A subsystem may add its own,
+in the same two forms: `<dir>/guidelines.md`, or `<dir>/guidelines/**/*.md`.
+They govern every file under `<dir>`. The guidelines write `docs/guidelines.md`
+for the entry file, whichever form a project uses. What the entry file holds is
+in
 [documents/guidelines.md](documents/guidelines.md#hold-the-entry-file-to-rules-and-links-in-the-templates-order).
 
 **Why:** the plugin finds these files by their path, not by being pointed at
 them. Guidelines kept next to the code they govern are found by whoever changes
 that code, as
 [Let the people who own an area set its conventions](../philosophy.md#documentation-for-people-first-agent-configuration-for-the-gaps)
-argues.
+argues. A `guidelines.md` beside a `guidelines/` directory splits one set of
+guidelines across two places, and leaves the reader to guess which one is the
+entry.
+
+- **A second file turns the single file into a directory**: `guidelines.md`
+  moves to `guidelines/README.md`, its links move with it, and the new file goes
+  beside it. A project with tests has its testing strategy there, so its entry
+  file is `docs/guidelines/README.md`. `docs lint` reports a `guidelines.md`
+  beside a `guidelines/` directory as `guidelines-form`.
 
 - **Anything long moves into its own file under `docs/guidelines/`**, linked
   from the entry under a heading that names the task, such as an implementation
@@ -237,6 +246,7 @@ it at once, in files nobody opened.
   | Rule | Checks |
   |---|---|
   | `required-doc` | the documents every project has: `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, `docs/setup-development-environment.md`, `docs/building-and-testing.md`, the guidelines entry file, `docs/releasing-and-publishing.md` where a `release.yml` or `publish.yml` releases, and `docs/guidelines/testing.md` where git tracks a test file ([Write the documents the project's shape calls for](#write-the-documents-the-projects-shape-calls-for-one-name-per-role)) |
+  | `guidelines-form` | no `guidelines.md` beside a `guidelines/` directory, in `docs/` or a subsystem ([Keep the project's guidelines at conventional paths](#keep-the-projects-guidelines-at-conventional-paths)) |
   | `template-sections` | `AGENTS.md`'s three sections, `CONTRIBUTING.md`'s Guidelines, the guidelines entry file's sections and the testing strategy's, each in its template's order, and the entry file's link to the testing strategy ([documents/agents-md.md](documents/agents-md.md), [documents/guidelines.md](documents/guidelines.md#hold-the-entry-file-to-rules-and-links-in-the-templates-order), [documents/testing.md](documents/testing.md#hold-it-to-the-templates-sections-in-order)) |
   | `exception-shape` | each exception's `Overrides [...]`, `**Why:**` and `**Retires when:**` or `**Never retires:**` |
   | `agents-md-size`, `agents-md-import` | `AGENTS.md` under 80 lines, and no `@path` import ([documents/agents-md.md](documents/agents-md.md)) |

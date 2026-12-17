@@ -163,6 +163,31 @@ class TestTemplates:
         ]
 
 
+class TestGuidelinesForm:
+    def test_an_entry_file_beside_a_directory_of_guidelines_is_reported(self) -> None:
+        findings = check_docs(_docs(**{"docs/guidelines/cli.md": "# CLI\n"}))
+        assert [(f.path.as_posix(), f.rule, f.expected) for f in findings] == [
+            ("docs/guidelines.md", DocRule.GUIDELINES_FORM, ENTRY_DIR),
+        ]
+
+    def test_a_module_s_guidelines_take_one_form_too(self) -> None:
+        findings = check_docs(
+            _docs(
+                **{
+                    "src/store/guidelines.md": GUIDELINES,
+                    "src/store/guidelines/schema.md": GUIDELINES,
+                },
+            ),
+        )
+        assert [(f.path.as_posix(), f.rule) for f in findings] == [
+            ("src/store/guidelines.md", DocRule.GUIDELINES_FORM),
+        ]
+
+    def test_a_single_file_or_a_directory_alone_passes(self) -> None:
+        assert _rules(_docs(**{"src/store/guidelines.md": GUIDELINES})) == []
+        assert _rules(_docs(**_with_strategy())) == []
+
+
 class TestTrio:
     def test_documents_that_do_not_link_each_other_are_reported(self) -> None:
         docs = _docs(
@@ -204,9 +229,29 @@ TESTING = """\
 
 LINKED = GUIDELINES.replace(
     "## Exceptions",
-    "## Area conventions\n\n    [testing.md](guidelines/testing.md)\n\n"
-    "    ## Exceptions",
+    "## Area conventions\n\n    [testing.md](testing.md)\n\n    ## Exceptions",
 )
+ENTRY_DIR = "docs/guidelines/README.md"
+"""The entry file once the guidelines are a directory."""
+
+
+def _directory(entry: str = GUIDELINES, **files: str) -> dict[str, str | None]:
+    """Return the files of guidelines that are a directory, entered by *entry*."""
+    return {
+        "AGENTS.md": AGENTS.replace("docs/guidelines.md", ENTRY_DIR),
+        "CONTRIBUTING.md": CONTRIBUTING.replace("docs/guidelines.md", ENTRY_DIR),
+        "docs/guidelines.md": None,
+        ENTRY_DIR: entry,
+        **files,
+    }
+
+
+def _with_strategy(
+    testing: str = TESTING,
+    entry: str = LINKED,
+) -> dict[str, str | None]:
+    """Return the files of guidelines that are a directory holding *testing*."""
+    return _directory(entry, **{"docs/guidelines/testing.md": testing})
 
 
 class TestTesting:
@@ -222,13 +267,7 @@ class TestTesting:
             ]
 
     def test_a_linked_strategy_in_the_template_s_order_passes(self) -> None:
-        docs = _docs(
-            **{
-                "tests/test_core.py": "x",
-                "docs/guidelines.md": LINKED,
-                "docs/guidelines/testing.md": TESTING,
-            },
-        )
+        docs = _docs(**{"tests/test_core.py": "x", **_with_strategy()})
         assert _rules(docs) == []
 
     def test_an_unknown_or_misplaced_section_is_reported(self) -> None:
@@ -236,22 +275,18 @@ class TestTesting:
             "## Patches",
             "## Building blocks",
         )
-        docs = _docs(
-            **{"docs/guidelines.md": LINKED, "docs/guidelines/testing.md": testing},
-        )
+        docs = _docs(**_with_strategy(testing))
         assert [f.subject for f in check_docs(docs)] == ["Notes", "Building blocks"]
 
     def test_an_entry_file_that_does_not_link_it_is_reported(self) -> None:
-        findings = check_docs(_docs(**{"docs/guidelines/testing.md": TESTING}))
+        findings = check_docs(_docs(**_with_strategy(entry=GUIDELINES)))
         assert [(f.path.as_posix(), f.rule) for f in findings] == [
-            ("docs/guidelines.md", DocRule.TEMPLATE_SECTIONS),
+            (ENTRY_DIR, DocRule.TEMPLATE_SECTIONS),
         ]
 
     def test_only_its_rules_need_a_why(self) -> None:
         testing = TESTING.replace("**Why:** the unit suite then runs anywhere.", "")
-        docs = _docs(
-            **{"docs/guidelines.md": LINKED, "docs/guidelines/testing.md": testing},
-        )
+        docs = _docs(**_with_strategy(testing))
         assert [f.subject for f in check_docs(docs)] == [
             "Keep real rsync out of the unit tests",
         ]
@@ -345,7 +380,7 @@ class TestRuleWhy:
 
             Longer reasons.
             """
-        assert _rules(_docs(**{"docs/guidelines/cli.md": area})) == []
+        assert _rules(_docs(**_directory(**{"docs/guidelines/cli.md": area}))) == []
 
     def test_a_comment_silences_a_section_that_is_not_a_rule(self) -> None:
         area = """\
@@ -356,13 +391,15 @@ class TestRuleWhy:
 
             A table.
             """
-        assert _rules(_docs(**{"docs/guidelines/cli.md": area})) == []
+        assert _rules(_docs(**_directory(**{"docs/guidelines/cli.md": area}))) == []
 
     def test_a_comment_without_a_reason_is_reported(self) -> None:
         area = (
             "# CLI\n\n<!-- iglootools: ignore=rule-why -->\n## Commands\n\nA table.\n"
         )
-        assert sorted(_rules(_docs(**{"docs/guidelines/cli.md": area}))) == sorted(
+        assert sorted(
+            _rules(_docs(**_directory(**{"docs/guidelines/cli.md": area}))),
+        ) == sorted(
             [DocRule.RULE_WHY, DocRule.INVALID_IGNORE],
         )
 

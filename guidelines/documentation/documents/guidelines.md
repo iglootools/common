@@ -115,8 +115,8 @@ Guidelines exist at three levels, from the widest to the narrowest:
 | Level | Where | Applies to |
 |---|---|---|
 | Common | the shared guidelines in iglootools/common | every project |
-| Repository | the project's `docs/guidelines.md` or `docs/guidelines/` | every file of one project |
-| Module | `<dir>/guidelines.md` or `<dir>/guidelines/` | every file under `<dir>` |
+| Repository | the project's `docs/guidelines.md`, or its `docs/guidelines/` directory | every file of one project |
+| Module | `<dir>/guidelines.md`, or a `<dir>/guidelines/` directory | every file under `<dir>` |
 
 State a rule at the widest level where it holds for everything below it, and no
 wider. A rule that holds for one module goes in that module's guidelines; one
@@ -230,7 +230,7 @@ A project's entry file (`docs/guidelines.md`, or `docs/guidelines/README.md`)
 holds what departs from the shared guidelines, which shared sections are out of
 scope, the project's own rules, and a link to everything else. Start it from
 [templates/guidelines.md.template](../templates/guidelines.md.template), written
-for nbkp.
+for nbkp's `docs/guidelines/README.md`.
 
 **Why:** it is loaded into every agent session, after the shared guidelines'
 indexes, and overrides them as
