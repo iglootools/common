@@ -65,8 +65,9 @@ says what was generated and what was not.
   ([workflows.md](workflows.md#list-every-workflow-in-docscontinuous-integrationmd)).
   A caller it cannot generate is left for `lint-workflows` to report on the pull
   request.
-- **The one value a project sets** is the demo's system packages, in
-  `[tool.iglootools.demo] apt-packages`
+- **A project sets two values, when the defaults do not fit:** the demo's
+  system packages, in `[tool.iglootools.demo] apt-packages`, and the files the
+  link checker checks, in `[tool.iglootools.links] paths`
   ([iglootools-cli.md](iglootools-cli.md#configure-it-in-tooliglootools-only-where-the-defaults-do-not-fit)).
 - **A project that writes a caller itself, or wants none, lists it** in
   `[tool.iglootools.workflows] hand-written`, which the generator then leaves
@@ -171,6 +172,10 @@ or the report reaches every project through one version bump.
   to run `iglootools github-workflows link-report`, which reads the report.
 - Without `issues: write` the run fails with a 403 only when it finds a broken
   link, which is the moment the report was wanted.
+- It checks every Markdown file by default. `[tool.iglootools.links] paths`
+  narrows that to a list of globs, such as `["./docs/**/*.md", "./README.md"]`,
+  for a project whose other pages link to sites that refuse a runner. A glob
+  holds no space or quote: the shared workflow takes them as one string.
 - `.lycheeignore` stays in the caller, and is the per-repository knob: the
   shared workflow checks out the calling repository. List hosts that answer from
   a browser but never from a GitHub-hosted runner there. They are blocked, not

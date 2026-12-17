@@ -236,6 +236,7 @@ def workflow_facts(context: Context) -> generate.Facts:
         demo_script=context.settings.demo_script,
         demo_apt_packages=context.settings.demo_apt_packages,
         hand_written=context.settings.hand_written_workflows,
+        link_paths=context.settings.link_paths,
     )
 
 

@@ -121,6 +121,26 @@ class TestRender:
         assert 'apt-packages: ""\n' in render(())
         assert 'apt-packages: "pv tree"\n' in render(("pv", "tree"))
 
+    def test_no_link_paths_leaves_the_shared_default(self) -> None:
+        text = generate.render(
+            _template("check-links.yml"),
+            pin=PIN,
+            mise="2026.12.2",
+            apt_packages=None,
+        )
+        assert "paths" not in text
+        assert text.endswith("version: 2026.12.2\n")
+
+    def test_link_paths_are_written_as_one_string(self) -> None:
+        text = generate.render(
+            _template("check-links.yml"),
+            pin=PIN,
+            mise="2026.12.2",
+            apt_packages=None,
+            link_paths=("./docs/**/*.md", "./README.md"),
+        )
+        assert text.endswith('paths: "./docs/**/*.md ./README.md"\n')
+
     def test_a_missing_mise_version_is_an_error(self) -> None:
         with pytest.raises(GenerateError) as raised:
             generate.render(
@@ -212,7 +232,13 @@ def test_every_template_passes_the_workflow_rules(
 ) -> None:
     path = generate.WORKFLOWS_DIR / template.name
     (tmp_path / path).parent.mkdir(parents=True)
-    text = generate.render(template, pin=pin, mise="2026.12.2", apt_packages=("pv",))
+    text = generate.render(
+        template,
+        pin=pin,
+        mise="2026.12.2",
+        apt_packages=("pv",),
+        link_paths=("./docs/**/*.md",),
+    )
     (tmp_path / path).write_text(text, encoding="utf-8")
     [workflow] = workflowfacts.load_workflows(tmp_path, [path])
     assert check_workflow(workflow) == []

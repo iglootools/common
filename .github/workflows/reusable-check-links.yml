@@ -32,7 +32,9 @@ on:
         type: string
         required: true
       paths:
-        description: File glob to check, passed to lychee as its input argument.
+        description: >-
+          The files to check: one or more globs, separated by spaces, which lychee expands
+          itself. A glob cannot hold a space or a quote.
         type: string
         default: "./**/*.md"
       issue-title:
@@ -63,6 +65,18 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      # lychee-action runs its args through `eval`: quoted, each glob reaches lychee as
+      # written, rather than expanded by the shell, where `**` matches one level only.
+      - name: Quote the globs
+        id: globs
+        env:
+          PATHS: ${{ inputs.paths }}
+        run: |
+          set -f
+          quoted=""
+          for glob in $PATHS; do quoted="$quoted '$glob'"; done
+          echo "quoted=$quoted" >> "$GITHUB_OUTPUT"
+
       - name: Link Checker
         id: lychee
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2
@@ -72,7 +86,7 @@ jobs:
           # shorthand `2xx,3xx` used here previously is not valid syntax, so lychee aborted
           # during argument parsing and never checked a single link.
           #
-          # The input glob has to be repeated: setting `args` replaces the action's default
+          # The globs have to be repeated: setting `args` replaces the action's default
           # value, which is where the paths would otherwise come from.
           #
           # --timeout/--max-retries: kept above the 20s default as a margin for genuinely slow
@@ -81,7 +95,7 @@ jobs:
           # raising the timeout for them only buys a longer wait before the same failure.
           args: >-
             --accept '200..=299,300..=399' --insecure --no-progress
-            --timeout 30 --max-retries 3 '${{ inputs.paths }}'
+            --timeout 30 --max-retries 3 ${{ steps.globs.outputs.quoted }}
           fail: false
 
       # Only what the iglootools command needs (guidelines/project-setup/iglootools-cli.md):

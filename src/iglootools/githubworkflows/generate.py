@@ -8,7 +8,8 @@ so each is a template beside this module (templates/), rendered with what differ
   iglootools command to, or, in common itself, its own copy by local path;
 - the mise version, kept from the file as it stands, since Renovate moves it there,
   else taken from another of the project's workflows;
-- the demo's system packages, from `[tool.iglootools.demo] apt-packages`.
+- the demo's system packages, from `[tool.iglootools.demo] apt-packages`;
+- the files the link checker checks, from `[tool.iglootools.links] paths`.
 
 Which templates a project gets follows from its files (shared-workflows.md › Generate
 the shared workflows' callers), less those it writes by hand, listed in
@@ -47,6 +48,7 @@ _USES = re.compile(r"<uses:(?P<called>[\w.-]+)>")
 _APT_PACKAGES = re.compile(r"^[ \t]*apt-packages:", re.MULTILINE)
 _MISE_SLOT = "<mise-version>"
 _APT_SLOT = "<apt-packages>"
+_LINK_PATHS_SLOT = "<link-paths>"
 
 
 @dataclass(frozen=True)
@@ -65,6 +67,8 @@ class Facts:
     """The demo's system packages; None leaves the shared workflow's default."""
     hand_written: tuple[str, ...]
     """The generated workflows the project writes by hand instead, by file name."""
+    link_paths: tuple[str, ...] | None = None
+    """The globs the link checker checks; None leaves the shared workflow's default."""
 
 
 @dataclass(frozen=True)
@@ -198,6 +202,7 @@ def render(
     pin: Pin | None,
     mise: str | None,
     apt_packages: tuple[str, ...] | None,
+    link_paths: tuple[str, ...] | None = None,
 ) -> str:
     """
     Return *template* as the project's workflow, the generated header first.
@@ -211,7 +216,8 @@ def render(
         raise GenerateError(GenerateErrorKind.NO_MISE_VERSION, template.name)
     values = {
         _MISE_SLOT: mise,
-        _APT_SLOT: None if apt_packages is None else f'"{" ".join(apt_packages)}"',
+        _APT_SLOT: _joined(apt_packages),
+        _LINK_PATHS_SLOT: _joined(link_paths),
     }
     lines = _without_unset(text.splitlines(keepends=True), values)
     filled = _USES.sub(lambda m: uses(m["called"], pin), "".join(lines))
@@ -219,6 +225,11 @@ def render(
         if value is not None:
             filled = filled.replace(slot, value)
     return HEADER + filled
+
+
+def _joined(values: tuple[str, ...] | None) -> str | None:
+    """Return *values* as one quoted YAML string, separated by spaces; None if unset."""
+    return None if values is None else f'"{" ".join(values)}"'
 
 
 def _without_unset(lines: Sequence[str], values: dict[str, str | None]) -> list[str]:
@@ -308,7 +319,13 @@ def _generate(
         return GenerateError(GenerateErrorKind.UNSET_APT_PACKAGES, template.name)
     return Generated(
         WORKFLOWS_DIR / template.name,
-        render(template, pin=pin, mise=mise, apt_packages=facts.demo_apt_packages),
+        render(
+            template,
+            pin=pin,
+            mise=mise,
+            apt_packages=facts.demo_apt_packages,
+            link_paths=facts.link_paths,
+        ),
         current,
     )
 
