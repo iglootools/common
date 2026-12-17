@@ -1,0 +1,21 @@
+{
+  "name": "ty-lsp",
+  "description": "Python language server (ty) for type checking and code intelligence, run from the project's environment.",
+  "version": "1.0.0",
+  "author": {
+    "name": "iglootools"
+  },
+  "homepage": "https://github.com/iglootools/common/blob/main/guidelines/project-setup/claude-code.md",
+  "repository": "https://github.com/iglootools/common",
+  "license": "Apache-2.0",
+  "lspServers": {
+    "ty": {
+      "command": "ty",
+      "args": ["server"],
+      "extensionToLanguage": {
+        ".py": "python",
+        ".pyi": "python"
+      }
+    }
+  }
+}

@@ -17,11 +17,25 @@ MARKETPLACE = "iglootools-plugins"
 PLUGIN = f"iglootools@{MARKETPLACE}"
 SETTINGS = Path(".claude/settings.json")
 
-PYRIGHT_LSP = "pyright-lsp@claude-plugins-official"
-PROJECT_PLUGINS = (PYRIGHT_LSP,)
+TY_LSP = "ty-lsp@iglootools-plugins"
+PROJECT_PLUGINS = (TY_LSP,)
 """
 The plugins every project with Python code enables, and no machine installs at user
-scope (claude-code.md › Install pyright-lsp at project scope wherever there is Python).
+scope (claude-code.md › Install ty-lsp at project scope wherever there is Python).
+"""
+
+MARKETPLACE = "iglootools-plugins"
+MARKETPLACE_SOURCE: dict[str, object] = {
+    "source": {"source": "github", "repo": "iglootools/common"},
+}
+"""How a project declares common's marketplace under `extraKnownMarketplaces`."""
+
+RETIRED_PLUGINS = ("pyright-lsp@claude-plugins-official",)
+"""
+The plugins a project enabled before PROJECT_PLUGINS replaced them, and disables.
+
+Two language servers for the same files clash: Claude Code keeps the first that
+registers, so pyright-lsp would hide ty-lsp.
 """
 
 
@@ -177,12 +191,18 @@ def classify_sync(installed: str | None, version: str) -> SyncResult:
             return SyncResult(Sync.OTHER_VERSION, installed)
 
 
-def with_project_plugins(settings: str | None) -> str | None:
+def with_project_plugins(
+    settings: str | None,
+    plugins: Sequence[str] = PROJECT_PLUGINS,
+) -> str | None:
     """
-    Return `.claude/settings.json` text that enables every one of PROJECT_PLUGINS.
+    Return `.claude/settings.json` text enabling *plugins* and no RETIRED_PLUGINS.
 
-    *settings* is the file's text, None when there is none. Returns None when it
-    enables them all already, or is not a JSON object, which only a person can fix.
+    *settings* is the file's text, None when there is none; *plugins* is empty for a
+    project without Python code, which only drops the retired. Returns None when it
+    already does, or is not a JSON object, which only a person can fix. A retired
+    plugin's entry is removed, not set to false: nothing is left to install. A plugin
+    from common's marketplace brings the marketplace's declaration with it.
     """
     try:
         loaded: object = json.loads(settings) if settings is not None else {}
@@ -194,9 +214,25 @@ def with_project_plugins(settings: str | None) -> str | None:
     enabled = document.get("enabledPlugins", {})
     if not isinstance(enabled, dict):
         return None
-    plugins = cast("dict[str, object]", enabled)
-    missing = [name for name in PROJECT_PLUGINS if plugins.get(name) is not True]
-    if not missing:
+    declared = document.get("extraKnownMarketplaces", {})
+    if not isinstance(declared, dict):
         return None
-    document["enabledPlugins"] = {**plugins, **dict.fromkeys(missing, True)}
+    marketplaces = cast("dict[str, object]", declared)
+    current = cast("dict[str, object]", enabled)
+    missing = [name for name in plugins if current.get(name) is not True]
+    retired = [name for name in RETIRED_PLUGINS if name in current]
+    undeclared = any(name.endswith(f"@{MARKETPLACE}") for name in plugins) and (
+        MARKETPLACE not in marketplaces
+    )
+    if not missing and not retired and not undeclared:
+        return None
+    document["enabledPlugins"] = {
+        **{name: on for name, on in current.items() if name not in retired},
+        **dict.fromkeys(missing, True),
+    }
+    if undeclared:
+        document["extraKnownMarketplaces"] = {
+            **marketplaces,
+            MARKETPLACE: MARKETPLACE_SOURCE,
+        }
     return json.dumps(document, indent=2, ensure_ascii=False) + "\n"

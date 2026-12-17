@@ -88,9 +88,10 @@ such as `"key: value\n"` stays as it is.
 
 ### Annotate every function, including its return type
 
-**Why:** pyright
-([setup](../project-setup/python-tooling.md#type-check-with-pyright-in-strict-mode-tests-included))
-checks only what is annotated.
+**Why:** ty
+([setup](../project-setup/python-tooling.md#type-check-with-ty-every-rule-an-error-tests-included))
+infers what is not annotated, and an inference can widen to `Unknown`, which
+checks nothing. ruff's `ANN` rules report a missing annotation.
 
 ## Naming
 
@@ -204,8 +205,10 @@ in
 [general.md's table](general.md#return-the-errors-a-caller-is-expected-to-handle-and-raise-the-rest),
 domain errors included, each as an exception specific to its condition. A
 caller that handles an exception handles each of its kinds: it matches on
-`kind` with no `case _`, so pyright's strict mode reports a kind added later
-that the caller does not handle.
+`kind`, and ends in `case _ as unreachable: assert_never(unreachable)`, so ty
+reports a kind added later that the caller does not handle. A `match` whose
+every case returns needs no such case: ty reports the function falling off its
+end.
 
 **Why:** a raised error is not in the signature. Only the exhaustive match and
 the docstring tell the caller what can fail, and a kind it misses falls through
@@ -259,7 +262,7 @@ flags it everywhere else.
 
 **Why:** `python -O` removes every `assert`, so the check silently disappears.
 
-- To narrow a type for pyright, write
+- To narrow a type for ty, write
   `if not isinstance(x, T): raise ...` with a specific exception.
 
 ## Imports

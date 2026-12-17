@@ -40,7 +40,7 @@ description = "Run every lint and every test (what CI runs)"
 run = "uv run --no-sync iglootools repo preflight"
 
 [tasks.lint-types]
-description = "Type-check the Python with pyright"
+description = "Type-check the Python with ty"
 run = "uv run --no-sync iglootools repo lint types"
 
 # END IGLOOTOOLS TASKS

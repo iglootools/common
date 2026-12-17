@@ -49,6 +49,11 @@ format is in
   - [Decision](#decision-7)
   - [Rationale](#rationale-7)
   - [Consequences](#consequences-7)
+- [ADR-009 — Type-check with ty, every rule an error, instead of pyright](#adr-009--type-check-with-ty-every-rule-an-error-instead-of-pyright)
+  - [Context](#context-8)
+  - [Decision](#decision-8)
+  - [Rationale](#rationale-8)
+  - [Consequences](#consequences-8)
 <!-- tocstop -->
 
 ## ADR-001 — Check the pins on common offline, trusting uv.lock and IGLOOTOOLS_VERSION's name
@@ -157,13 +162,13 @@ the `--online` verification and run it from adopt, or from CI.
 ## ADR-002 — Keep pyright as the type checker, rather than switching to ty
 
 **Date:** 2026-11-22
-**Status:** Accepted
+**Status:** Superseded by ADR-009, which switches to ty
 
 ### Context
 
 Every Python project type-checks with pyright, in strict mode, tests included,
 as
-[python-tooling.md](../guidelines/project-setup/python-tooling.md#type-check-with-pyright-in-strict-mode-tests-included)
+[python-tooling.md](../guidelines/project-setup/python-tooling.md#type-check-with-ty-every-rule-an-error-tests-included)
 asks; common, nbkp and photree reached zero errors on 2026-11-22. Astral's ty
 is a faster alternative, still pre-1.0 (0.0.107 at the time), releasing several
 times a week. We re-evaluated pyright against ty twice: on the code as it was
@@ -621,3 +626,107 @@ Alternatives not pursued:
   `iglootools@inline` in a session that did.
 - Retired if Claude Code lets a project's settings load a plugin from a
   directory relative to the project, in place and with no install.
+
+## ADR-009 — Type-check with ty, every rule an error, instead of pyright
+
+**Date:** 2026-12-16 **Status:** Accepted — supersedes ADR-002
+
+### Context
+
+ADR-002 kept pyright until ty reached a stable 1.0 with an answer to strict
+mode's `match` exhaustiveness and unknown types. ty is at 1.4.0. Re-running
+ADR-002's comparison (`uvx ty@1.4.0 check --error all`) on code that passes
+pyright's strict mode:
+
+| Project | Default rules | Every rule an error | Mostly |
+|---|---|---|---|
+| common | 12 | 65 | `truthiness-test-of-none-union` 33, `unsound-return` 14 |
+| nbkp | 13 | 92 | `truthiness-test-of-none-union` 52, `unsound-return` 16 |
+| photree | 8 | 47 | `truthiness-test-of-none-union` 17, `unsound-return` 12 |
+
+Common's 65 were fixed before the switch (#281). Among them were real defects
+that strict mode let through: a dataclass field named `merge` that shadowed
+the `merge` module in its own annotation, two tests that read a context
+manager's target after the block raised, and an `if value:` on an optional
+string that took `""` for missing.
+
+What strict mode checked, against ty 1.4 with every rule on:
+
+| Strict-mode check | ty 1.4, every rule an error |
+|---|---|
+| values of unknown type | `unsound-return` and `unsound-assignment` report `Any` reaching a typed return or variable; an undeclared attribute still reads as possibly `Unknown` |
+| a `match` that misses a case | `invalid-implicit-return` when the function then returns nothing; `assert_never` in a `case _` otherwise. Nothing reports a partial `match` that carries on |
+| missing parameter or return annotations | none; ruff's `ANN` rules, already on |
+| a `_private` name used from another module | none; ruff's `SLF001` covers attributes |
+| a bare `list` or `dict` | `missing-type-argument` |
+| a check or cast that cannot fail | `redundant-condition`, `redundant-condition-strict`, `redundant-cast` |
+| a suppression no longer needed | `unused-ignore-comment` |
+
+ty also reports what pyright does not: a truthiness test that mixes `None` with
+`""` or `0`, an override without `@override`, a possibly unbound name, and
+pydantic's frozen fields as read-only.
+
+The official Claude Code marketplace has `pyright-lsp` and no ty plugin.
+
+### Decision
+
+- **ty replaces pyright** as `lint-types`, configured under `[tool.ty]` with
+  every rule an error (`[tool.ty.rules] all = "error"`), warnings failing the
+  run, `# type: ignore` ignored, the venv pinned, and the tests included, as
+  python-tooling.md and ide.md describe. lint-setup checks it (`ty-config`).
+- **A `match` on an enum or a union that handles every case ends in
+  `case _ as unreachable: assert_never(unreachable)`**, which ty checks, where
+  pyright's strict mode checked it unasked.
+- **Common's marketplace ships a `ty-lsp` plugin**, which projects enable in
+  place of `pyright-lsp`. It runs `ty server` from `PATH`, as `pyright-lsp`
+  runs `pyright-langserver`.
+- **VSCode recommends `astral-sh.ty`**, not Pylance, and turns the Python
+  extension's language server off (`ty-extension`).
+- **Adopting the release moves a project over**: its dev dependency, its
+  `[tool.pyright]`, its VSCode files and its Claude plugin. The diagnostics ty
+  reports, and the `# pyright: ignore` comments, are fixed by hand.
+
+### Rationale
+
+Every rule on, ty checks most of what strict mode did, and more in the places
+where these projects had real bugs: `Any` from JSON, regexes and HTTP
+responses flowing into typed code, and optional values tested by truthiness.
+One type checker, one configuration and one suppression syntax then serve CI,
+the editor and Claude, where pyright's settings, Pylance's and the command
+line's could drift. ty is also an order of magnitude faster (0.25 s against
+pyright's 4 s on nbkp), and installs as one binary from PyPI, with no Node
+runtime.
+
+Alternatives not pursued:
+
+- **Keep pyright.** It keeps exhaustiveness checking for every `match`, but
+  misses what ty found above, and ADR-002's condition for moving on is now
+  mostly met.
+- **Run both.** Two checkers double the suppressions, as ADR-002 found, and
+  disagree on frozen pydantic fields.
+- **Keep `pyright-lsp` for Claude only.** Claude would see pyright's
+  diagnostics while CI runs ty, and every project would keep pyright and
+  `[tool.pyright]` for that one use. Claude Code keeps one server per file
+  extension, so the two plugins cannot run side by side.
+- **Leave some of ty's opt-in rules off**, such as
+  `truthiness-test-of-none-union`, which reports most of the findings. They
+  found the bugs above; a line where `None` and `""` really mean the same can
+  say so with `# ty: ignore[truthiness-test-of-none-union]`.
+
+### Consequences
+
+- A partial `match` that carries on after it is no longer reported unless it
+  ends in `assert_never`. Reviews and audits have to look for it.
+- nbkp and photree have their diagnostics to fix when they adopt the release,
+  and their `# pyright: ignore` comments to remove or rewrite.
+- ty-lsp needs `ty` on `PATH`: a session started outside a mise-activated
+  shell, or in a project with no ty in its environment, has no language
+  server. Whether one ty server keeps the venvs of several projects in one
+  session apart is not yet confirmed.
+- ty is younger than pyright and releases often. Its new rules arrive turned
+  on, since `all = "error"` selects them: a ty upgrade fixes their findings in
+  its own pull request, as a ruff upgrade does.
+
+**Retire this** if ty stops reporting what this ADR relies on, or if a ty
+plugin appears in the official marketplace: then switch the projects to it and
+drop common's.

@@ -53,7 +53,14 @@ def _enabled(root: Path) -> None:
     settings = root / plugin.SETTINGS
     settings.parent.mkdir(parents=True, exist_ok=True)
     settings.write_text(
-        json.dumps({"enabledPlugins": dict.fromkeys(plugin.PROJECT_PLUGINS, True)}),
+        json.dumps(
+            {
+                "enabledPlugins": dict.fromkeys(plugin.PROJECT_PLUGINS, True),
+                "extraKnownMarketplaces": {
+                    plugin.MARKETPLACE: plugin.MARKETPLACE_SOURCE,
+                },
+            },
+        ),
         encoding="utf-8",
     )
 
@@ -116,15 +123,21 @@ def test_settings_without_the_project_plugins_gain_them(tmp_path: Path) -> None:
     settings.write_text(json.dumps(original), encoding="utf-8")
     [addition] = callers.missing_plugins(tmp_path, {}, run=_no_files).values()
     assert json.loads(addition.text) == {
-        "enabledPlugins": {plugin.PLUGIN: True, plugin.PYRIGHT_LSP: True},
-        "extraKnownMarketplaces": {"m": {}},
+        "enabledPlugins": {plugin.PLUGIN: True, plugin.TY_LSP: True},
+        "extraKnownMarketplaces": {
+            "m": {},
+            plugin.MARKETPLACE: plugin.MARKETPLACE_SOURCE,
+        },
     }
 
 
 def test_a_project_without_settings_gets_them(tmp_path: Path) -> None:
     _with_pyproject(tmp_path)
     [addition] = callers.missing_plugins(tmp_path, {}, run=_no_files).values()
-    assert json.loads(addition.text) == {"enabledPlugins": {plugin.PYRIGHT_LSP: True}}
+    assert json.loads(addition.text) == {
+        "enabledPlugins": {plugin.TY_LSP: True},
+        "extraKnownMarketplaces": {plugin.MARKETPLACE: plugin.MARKETPLACE_SOURCE},
+    }
 
 
 def test_settings_that_are_not_an_object_are_left_to_a_person() -> None:
@@ -133,10 +146,39 @@ def test_settings_that_are_not_an_object_are_left_to_a_person() -> None:
 
 
 def test_a_plugin_turned_off_is_turned_back_on() -> None:
-    settings = json.dumps({"enabledPlugins": {plugin.PYRIGHT_LSP: False}})
+    settings = json.dumps({"enabledPlugins": {plugin.TY_LSP: False}})
     enabled = plugin.with_project_plugins(settings)
     assert enabled is not None
-    assert json.loads(enabled)["enabledPlugins"][plugin.PYRIGHT_LSP] is True
+    assert json.loads(enabled)["enabledPlugins"][plugin.TY_LSP] is True
+
+
+def test_pyright_lsp_gives_way_to_ty_lsp() -> None:
+    settings = json.dumps(
+        {
+            "enabledPlugins": {
+                "pyright-lsp@claude-plugins-official": True,
+                plugin.PLUGIN: True,
+            },
+            "extraKnownMarketplaces": {plugin.MARKETPLACE: plugin.MARKETPLACE_SOURCE},
+        },
+    )
+    enabled = plugin.with_project_plugins(settings)
+    assert enabled is not None
+    assert json.loads(enabled)["enabledPlugins"] == {
+        plugin.PLUGIN: True,
+        plugin.TY_LSP: True,
+    }
+
+
+def test_a_project_without_python_only_drops_pyright_lsp(tmp_path: Path) -> None:
+    settings = tmp_path / plugin.SETTINGS
+    settings.parent.mkdir()
+    settings.write_text(
+        json.dumps({"enabledPlugins": {"pyright-lsp@claude-plugins-official": True}}),
+        encoding="utf-8",
+    )
+    [addition] = callers.missing_plugins(tmp_path, {}, run=_no_files).values()
+    assert json.loads(addition.text) == {"enabledPlugins": {}}
 
 
 def test_a_project_without_python_gets_no_plugin(tmp_path: Path) -> None:

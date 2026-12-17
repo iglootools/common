@@ -15,7 +15,7 @@ follow the same guidelines as every other project's.
 
 - **Common's side**: the guidelines that govern the build,
   `guidelines/project-setup/python-tooling.md`, `mise.md`, `formatting.md`,
-  `iglootools-cli.md`, the `[tool.pyright]` part of `ide.md`, and the
+  `iglootools-cli.md`, the `[tool.ty.environment]` part of `ide.md`, and the
   `renovate-*` tasks in `dependency-automation.md`; the `iglootools` command
   (`src/iglootools/`, and `uv run --no-sync iglootools --help` with each
   command group's `--help`); and the files the guidelines tell a project to
@@ -48,7 +48,7 @@ like with like, and do not report a Python-only setting missing there. Tasks
 only some projects need (demo-*, publishing) are not a DIVERGE when a guideline
 ties them to a kind of project. A task that reimplements an iglootools command,
 or calls one with an option the command no longer has, is a DUP or a STALE.
-Ruff rules, pyright settings, task names and descriptions, and formatter
+Ruff rules, ty settings, task names and descriptions, and formatter
 options are where divergence hides: compare them setting by setting.
 ```
 

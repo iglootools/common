@@ -41,6 +41,7 @@ def check_project(project: Project) -> list[SetupFinding]:
         PYPROJECT: project.pyproject_lines,
         GITIGNORE: project.gitignore or (),
         editor.VSCODE_SETTINGS: project.vscode_settings_lines,
+        editor.VSCODE_EXTENSIONS: project.vscode_extensions_lines,
         editor.DEVCONTAINER: project.devcontainer_lines,
         rules.DPRINT: project.dprint_lines,
         rules.RUMDL: project.rumdl_lines,

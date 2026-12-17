@@ -36,8 +36,8 @@ _MESSAGES: dict[SetupRule, str] = {
         "{subject} is not pinned in [tool.uv] build-constraint-dependencies "
         "(python-tooling.md)"
     ),
-    SetupRule.PYRIGHT_CONFIG: (
-        "[tool.pyright] {subject}: expected {expected} (python-tooling.md)"
+    SetupRule.TY_CONFIG: (
+        "{subject}: expected {expected} (python-tooling.md › Type-check with ty)"
     ),
     SetupRule.PATCHING_BAN: (
         "ruff's banned-api does not ban {subject} (python-tooling.md)"
@@ -51,7 +51,7 @@ _MESSAGES: dict[SetupRule, str] = {
         "{subject} is not extended, pinned to a release (dependency-automation.md)"
     ),
     SetupRule.CLAUDE_PLUGIN: (
-        ".claude/settings.json {subject} (claude-code.md › Install pyright-lsp at"
+        ".claude/settings.json {subject} (claude-code.md › Install ty-lsp at"
         " project scope wherever there is Python)"
     ),
     SetupRule.INVALID_IGNORE: (
@@ -119,6 +119,10 @@ _MESSAGES: dict[SetupRule, str] = {
         "{subject} should be {expected}: mise-vscode would otherwise write each"
         " machine's tool paths into the committed file (ide.md › Never let"
         " hverlin.mise-vscode write .vscode/settings.json)"
+    ),
+    SetupRule.TY_EXTENSION: (
+        "{subject}: VSCode reports types through ty's extension, as CI does"
+        " (ide.md › Recommend ty's extension, and turn Pylance off)"
     ),
     SetupRule.DEMO_CAST: (
         "{subject} is a recording, kept out of git (cli-demo.md › Keep the cast out of"

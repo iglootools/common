@@ -17,7 +17,8 @@ from iglootools.workspace.plugins import (
 )
 
 IGLOOTOOLS = "iglootools@iglootools-plugins"
-PYRIGHT = "pyright-lsp@claude-plugins-official"
+TY_LSP = "ty-lsp@iglootools-plugins"
+OFFICIAL = "gopls-lsp@claude-plugins-official"
 
 
 class FakeClaude:
@@ -98,23 +99,23 @@ def _project(
 def test_an_installed_plugin_is_updated_and_a_missing_one_installed(
     tmp_path: Path,
 ) -> None:
-    nbkp = _project(tmp_path, "nbkp", [IGLOOTOOLS, PYRIGHT])
+    nbkp = _project(tmp_path, "nbkp", [IGLOOTOOLS, TY_LSP])
     claude = FakeClaude({(IGLOOTOOLS, nbkp[1].resolve()): "2.5.0"})
     result = plugins.sync_plugins([nbkp], tmp_path, dry_run=False, run=claude)
     assert result.steps == [
         PluginStep("nbkp", IGLOOTOOLS, PluginAction.UPDATE, "2.6.0"),
-        PluginStep("nbkp", PYRIGHT, PluginAction.INSTALL, "2.6.0"),
+        PluginStep("nbkp", TY_LSP, PluginAction.INSTALL, "2.6.0"),
     ]
     assert result.problems == []
     assert (
-        ["claude", "plugin", "install", PYRIGHT, "--scope", "project"],
+        ["claude", "plugin", "install", TY_LSP, "--scope", "project"],
         nbkp[1],
     ) in claude.commands
 
 
 def test_each_marketplace_is_refreshed_once(tmp_path: Path) -> None:
     projects = [
-        _project(tmp_path, "nbkp", [IGLOOTOOLS, PYRIGHT]),
+        _project(tmp_path, "nbkp", [IGLOOTOOLS, OFFICIAL]),
         _project(tmp_path, "photree", [IGLOOTOOLS]),
     ]
     claude = FakeClaude({})
@@ -138,14 +139,14 @@ def test_a_dry_run_only_reads(tmp_path: Path) -> None:
 
 
 def test_a_failed_install_is_that_plugin_s_problem_alone(tmp_path: Path) -> None:
-    nbkp = _project(tmp_path, "nbkp", [IGLOOTOOLS, PYRIGHT])
-    claude = FakeClaude({}, fail=PYRIGHT)
+    nbkp = _project(tmp_path, "nbkp", [IGLOOTOOLS, TY_LSP])
+    claude = FakeClaude({}, fail=TY_LSP)
     result = plugins.sync_plugins([nbkp], tmp_path, dry_run=False, run=claude)
     assert result.steps == [
         PluginStep("nbkp", IGLOOTOOLS, PluginAction.INSTALL, "2.6.0"),
         PluginStep(
             "nbkp",
-            PYRIGHT,
+            TY_LSP,
             PluginAction.INSTALL,
             problem=PluginStepProblem(
                 PluginStepProblemKind.COMMAND_FAILED,
@@ -219,14 +220,14 @@ def test_an_unknown_undeclared_marketplace_is_a_problem(tmp_path: Path) -> None:
 def test_a_plugin_installed_but_turned_off_in_its_project_is_a_problem(
     tmp_path: Path,
 ) -> None:
-    nbkp = _project(tmp_path, "nbkp", [IGLOOTOOLS, PYRIGHT])
-    claude = FakeClaude({}, disabled=frozenset({PYRIGHT}))
+    nbkp = _project(tmp_path, "nbkp", [IGLOOTOOLS, TY_LSP])
+    claude = FakeClaude({}, disabled=frozenset({TY_LSP}))
     result = plugins.sync_plugins([nbkp], tmp_path, dry_run=False, run=claude)
     assert result.steps == [
         PluginStep("nbkp", IGLOOTOOLS, PluginAction.INSTALL, "2.6.0"),
         PluginStep(
             "nbkp",
-            PYRIGHT,
+            TY_LSP,
             PluginAction.INSTALL,
             "2.6.0",
             problem=PluginStepProblem(PluginStepProblemKind.NOT_ENABLED),
@@ -238,11 +239,11 @@ def test_a_plugin_installed_but_turned_off_in_its_project_is_a_problem(
 
 def test_a_project_plugin_installed_at_user_scope_is_found() -> None:
     listing: list[dict[str, Any]] = [
-        {"id": PYRIGHT, "scope": "user"},
-        {"id": PYRIGHT, "scope": "project", "projectPath": "/p"},
+        {"id": TY_LSP, "scope": "user"},
+        {"id": TY_LSP, "scope": "project", "projectPath": "/p"},
         {"id": "other@m", "scope": "user"},
     ]
-    assert user_scoped(listing, PROJECT_PLUGINS) == [PYRIGHT]
+    assert user_scoped(listing, PROJECT_PLUGINS) == [TY_LSP]
     assert user_scoped(listing[1:], PROJECT_PLUGINS) == []
 
 
@@ -250,8 +251,8 @@ def test_the_plan_adds_what_is_declared_and_updates_what_is_installed() -> None:
     planned = plugins.plan_plugins(
         plugins.PluginFacts(
             projects=["nbkp"],
-            enabled={"nbkp": [IGLOOTOOLS, PYRIGHT, "x@elsewhere"]},
-            installed={"nbkp": {PYRIGHT}},
+            enabled={"nbkp": [IGLOOTOOLS, OFFICIAL, "x@elsewhere"]},
+            installed={"nbkp": {OFFICIAL}},
             unreadable=[],
             known={"claude-plugins-official"},
             declared={"iglootools-plugins": "iglootools/common"},
@@ -262,7 +263,7 @@ def test_the_plan_adds_what_is_declared_and_updates_what_is_installed() -> None:
     assert planned.to_refresh == ["claude-plugins-official"]
     assert [(step.plugin, step.action) for step in planned.steps] == [
         (IGLOOTOOLS, PluginAction.INSTALL),
-        (PYRIGHT, PluginAction.UPDATE),
+        (OFFICIAL, PluginAction.UPDATE),
         ("x@elsewhere", PluginAction.INSTALL),
     ]
     assert planned.problems == [

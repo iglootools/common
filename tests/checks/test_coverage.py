@@ -148,12 +148,12 @@ class TestRegistry:
             finder=Finder.SHELL,
         )
 
-    def test_pyright_reads_what_its_include_names(self, tmp_path: Path) -> None:
+    def test_ty_reads_what_its_include_names(self, tmp_path: Path) -> None:
         context = _context(
             tmp_path,
             pyproject={
                 "build-system": {},
-                "tool": {"pyright": {"include": ["src", "tests/"]}},
+                "tool": {"ty": {"src": {"include": ["src", "tests/"]}}},
             },
         )
         (types,) = [c for c in registry.available(context) if c.name == "types"]

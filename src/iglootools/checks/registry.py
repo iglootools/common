@@ -350,9 +350,9 @@ def _lint_lock(name: str, lockfile: str, manifest: str) -> Check:
             )
 
 
-def _pyright_files(context: Context) -> Files:
-    """Return what pyright reads: the Python under `[tool.pyright]` include, or all."""
-    include = context.tool.get("pyright", {}).get("include")
+def _ty_files(context: Context) -> Files:
+    """Return what ty reads: the Python under `[tool.ty.src]` include, or all."""
+    include = context.tool.get("ty", {}).get("src", {}).get("include")
     if not include:
         return PYTHON_FILES
     return Files(
@@ -534,9 +534,9 @@ def built_in(context: Context) -> list[Check]:
                 _command(
                     Family.LINT,
                     "types",
-                    "Type-check the Python with pyright",
-                    *_uv("pyright"),
-                    files=_pyright_files(context),
+                    "Type-check the Python with ty",
+                    *_uv("ty", "check"),
+                    files=_ty_files(context),
                 ),
             ]
             if python

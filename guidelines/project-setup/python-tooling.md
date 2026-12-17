@@ -13,15 +13,15 @@ command is not one. The guidelines for Python projects do not apply to it, and
 it needs no exception to leave them out: `coding/python.md`,
 `pypi-publishing.md`, everything in this file but [Mise and uv](#mise-and-uv),
 and
-[ide.md › Pin the venv for pyright](ide.md#pin-the-venv-for-pyright-in-toolpyright).
-[claude-code.md's pyright-lsp rule](claude-code.md#install-pyright-lsp-at-project-scope-wherever-there-is-python-never-at-user-scope)
+[ide.md › Pin the venv for ty](ide.md#pin-the-venv-for-ty-in-tooltyenvironment).
+[claude-code.md's ty-lsp rule](claude-code.md#install-ty-lsp-at-project-scope-wherever-there-is-python-never-at-user-scope)
 applies to it all the same.
 
 <!-- toc -->
 **On this page**
 
 - [Target the latest stable Python, unless others install the package](#target-the-latest-stable-python-unless-others-install-the-package)
-  - [Name the version in the four places that pin it](#name-the-version-in-the-four-places-that-pin-it)
+  - [Name the version in the three places that pin it](#name-the-version-in-the-three-places-that-pin-it)
   - [Move to a new Python release](#move-to-a-new-python-release)
   - [When a dependency lags](#when-a-dependency-lags)
 - [Build and Packaging](#build-and-packaging)
@@ -40,7 +40,7 @@ applies to it all the same.
   - [Keep `install` and `reinstall` as tasks over `mise deps`](#keep-install-and-reinstall-as-tasks-over-mise-deps)
 - [Code Quality Tools](#code-quality-tools)
   - [Lint and format with ruff](#lint-and-format-with-ruff)
-  - [Type-check with pyright, in strict mode, tests included](#type-check-with-pyright-in-strict-mode-tests-included)
+  - [Type-check with ty, every rule an error, tests included](#type-check-with-ty-every-rule-an-error-tests-included)
   - [Declare module boundaries as import-linter contracts](#declare-module-boundaries-as-import-linter-contracts)
   - [Start from the standard contracts for the CLI and the core](#start-from-the-standard-contracts-for-the-cli-and-the-core)
   - [Prefer contracts whose coverage follows the code](#prefer-contracts-whose-coverage-follows-the-code)
@@ -72,7 +72,7 @@ How far back a project supports Python depends on who installs it:
   supports a range: from the oldest Python its consumers run to the latest. For
   one used only by iglootools projects, such as common's `iglootools`, the
   floor is the oldest Python those projects pin. It is developed and tested on
-  the latest, like an application, while ruff and pyright check it against the
+  the latest, like an application, while ruff and ty check it against the
   floor.
 
 **Why:** an older floor puts every newer feature off-limits, and has CI test a
@@ -84,7 +84,7 @@ consumers' interpreter, so it has to meet the oldest one.
 - CI takes its interpreter from `mise.toml`, as a developer machine does, with
   no version matrix.
 - There is no compatibility check (`vermin`). An application has nothing that
-  can be too new. A library's ruff and pyright targets catch most uses of newer
+  can be too new. A library's ruff and ty targets catch most uses of newer
   syntax and standard-library APIs. A behaviour that differs on the floor shows
   up in the CI of the consumer that runs it.
 - Raise a library's floor when its last consumer on that version moves, and
@@ -92,22 +92,25 @@ consumers' interpreter, so it has to meet the oldest one.
 - A dependency without wheels for the latest release holds the project back as
   [When a dependency lags](#when-a-dependency-lags) describes.
 
-### Name the version in the four places that pin it
+### Name the version in the three places that pin it
 
-Four settings name the floor `F` and the latest `L`. In an application they are
-the same version, and all four move together, in one change; in a library, the
-settings that name the same version move together:
+Three settings name the floor `F` and the latest `L`. In an application they
+are the same version, and all three move together, in one change; in a library,
+the settings that name the same version move together:
 
 | Setting | Where | Value |
 |---|---|---|
 | `[tools] python` | `mise.toml` | the latest, as the exact patch release `3.L.Y`; CI installs it from here |
 | `requires-python` | `pyproject.toml` | `>=3.F,<3.(L+1)` |
 | ruff `target-version` | `pyproject.toml` | the floor, `py3F` |
-| pyright `pythonVersion` | `pyproject.toml` | the floor, `3.F` |
 
 **Why:** settings that disagree check the code against one version and run it on
 another. The upper bound keeps the package off a Python nobody has tested, so it
 is raised deliberately, with the others, never automatically.
+
+- ty reads the floor from `requires-python`, so it needs no setting of its own.
+  A `python-version` under `[tool.ty.environment]` is a fourth place to keep in
+  step: leave it out.
 
 ### Move to a new Python release
 
@@ -129,7 +132,7 @@ later as a failed install on a user's machine.
   from its C extension, is acceptable. Anything that needs a C, C++ or Rust
   toolchain is not.
 - Then:
-  1. Move all four settings, relock (`uv lock`, `mise lock`), and run
+  1. Move all three settings, relock (`uv lock`, `mise lock`), and run
      `mise run preflight`. A library moves only the latest, `[tools] python`
      and the upper bound of `requires-python`; its floor moves with its last
      consumer.
@@ -414,7 +417,7 @@ Each tool runs as a `lint-*` task in `lint`, so `preflight` and CI run it:
 | Tool | Checks | Task |
 |---|---|---|
 | ruff | lint and format | `lint-ruff`, `lint-fmt-ruff`, `fmt-ruff` |
-| pyright | types | `lint-types` |
+| ty | types | `lint-types` |
 | import-linter | module boundaries | `lint-boundaries` |
 | deadcode | code nothing uses | `lint-dead-code` |
 
@@ -423,7 +426,7 @@ The other files are formatted as [formatting.md](formatting.md) describes.
 ### Lint and format with ruff
 
 Configure ruff in `pyproject.toml` with `target-version` as
-[Name the version](#name-the-version-in-the-four-places-that-pin-it) gives it,
+[Name the version](#name-the-version-in-the-three-places-that-pin-it) gives it,
 `select = ["ALL"]`, and `ignore` holding only the rules
 [ADR-003](../../docs/architecture-decision-record.md#adr-003--enable-every-ruff-rule-except-those-our-conventions-are-against)
 lists: the rules a convention is against, or that fight the formatter. Copy
@@ -447,42 +450,78 @@ and an ignore list with reasons makes each exception a deliberate choice.
 - **A ruff upgrade turns on new rules.** Fix their findings in the upgrade's
   pull request, or add the rule to ADR-003.
 
-### Type-check with pyright, in strict mode, tests included
+### Type-check with ty, every rule an error, tests included
 
-Add `pyright` to the dev dependency group and run it as `lint-types`
-(`uv run --no-sync pyright`, with no paths), configured under `[tool.pyright]`:
+Add `ty` to the dev dependency group and run it as `lint-types`
+(`uv run --no-sync ty check`, with no paths), configured under `[tool.ty]`:
 
 ```toml
-[tool.pyright]
+[tool.ty.environment]
+python = ".venv"                              # ide.md › Pin the venv for ty
+
+[tool.ty.src]
 include = ["src", "tests"]                    # every directory of Python: package, tests, scripts
-typeCheckingMode = "strict"
-reportUnnecessaryTypeIgnoreComment = "error"
+
+[tool.ty.rules]
+all = "error"
+
+[tool.ty.analysis]
+respect-type-ignore-comments = false
+
+[tool.ty.terminal]
+error-on-warning = true
 ```
 
 **Why:** the same configuration then serves the CLI, CI, the editor and Claude
-Code's language server, and checks the same files in each. Strict mode reports
-what standard mode lets through: values of unknown type, a `match` that misses a
-case, a bare `list` or `dict`, a check that cannot fail, a private name used
-from another module. Tests are code too; left unchecked, they drift from the
-signatures they call.
-[ADR-002](../../docs/architecture-decision-record.md#adr-002--keep-pyright-as-the-type-checker-rather-than-switching-to-ty)
-records why pyright rather than ty.
+Code's language server, and checks the same files in each. Every rule on turns
+on what ty leaves off by default: `Any` reaching a typed return or assignment
+(`unsound-return`, `unsound-assignment`), a bare `list` or `dict`
+(`missing-type-argument`), a truthiness test that mistakes `""` or `0` for
+`None` (`truthiness-test-of-none-union`), a name that may be unbound, an
+override without `@override`, and a suppression no longer needed
+(`unused-ignore-comment`). Tests are code too; left unchecked, they drift from
+the signatures they call.
+[ADR-009](../../docs/architecture-decision-record.md#adr-009--type-check-with-ty-every-rule-an-error-instead-of-pyright)
+records why ty replaced pyright.
 
-- **A `match` that handles only some cases ends in `case _: pass`** with a
-  comment saying where the other cases go, so the fall-through is visible.
-- **Suppress one line, never a rule project-wide:**
-  `# pyright: ignore[<rule>]` with its reason, as
+- **ty does not check that a `match` covers every case.** It reports only a
+  function that can then return nothing (`invalid-implicit-return`). A `match`
+  on an enum or a union that handles every case ends in
+  `case _ as unreachable: assert_never(unreachable)`, which ty checks. One that
+  handles only some ends in `case _: pass`, with a comment saying where the
+  other cases go, so the fall-through is visible.
+- **Declare an attribute's type where its class sets it**
+  (`self.kind: ErrorKind = kind`). ty reads an undeclared attribute as
+  possibly `Unknown`, so a `match` on it is not exhaustive and its uses go
+  unchecked.
+- **Missing annotations are ruff's to report** (`ANN`), as
+  [python.md](../coding/python.md#annotate-every-function-including-its-return-type)
+  asks, and so is a `_private` attribute used from outside its class
+  (`SLF001`). Nothing reports a `_private` function imported from another
+  module.
+- **Suppress one line, never a rule project-wide:** `# ty: ignore[<rule>]`
+  with its reason, as
   [applying-the-guidelines.md › Write each departure where a reader will hit it](../applying-the-guidelines.md#write-each-departure-and-its-reason-where-a-reader-will-hit-it)
   asks. The usual reason is a dependency that leaves something unannotated.
-  `reportUnnecessaryTypeIgnoreComment` fails on a suppression that is no longer
-  needed, so none outlives its reason.
+  `unused-ignore-comment` fails on a suppression that is no longer needed, so
+  none outlives its reason. `# type: ignore` counts for nothing, so there is one
+  syntax to read and to clean up.
 - **Give an empty container its type** (`found: list[Reference] = []`), and
   test a public function rather than a `_private` one: make the function public
   when a test needs it.
-- `pythonVersion` is one of the
-  [four version settings](#name-the-version-in-the-four-places-that-pin-it).
-- `venvPath` and `venv` are in
-  [ide.md](ide.md#pin-the-venv-for-pyright-in-toolpyright).
+- **Convert what comes in untyped** (JSON, a regex group, an HTTP response) to
+  the declared type where it enters, with `str(...)`, `int(...)` or a `cast` to
+  a `TypedDict`, so `Any` stops there.
+- ty takes the Python version from `requires-python`'s floor, as
+  [Name the version](#name-the-version-in-the-three-places-that-pin-it)
+  describes.
+- `[tool.ty.environment] python` is in
+  [ide.md](ide.md#pin-the-venv-for-ty-in-tooltyenvironment). A flat layout,
+  with the package at the root, includes the package's directory instead of
+  `src`; a directory of scripts imported by name goes into `extra-paths` there
+  too.
+- `iglootools repo lint-setup` checks these settings (`ty-config`), and
+  `iglootools repo adopt-common` moves a project still on pyright to them.
 
 ### Declare module boundaries as import-linter contracts
 
@@ -619,7 +658,7 @@ entry point, and names pytest reads. nbkp's
 [pyproject.toml](https://github.com/iglootools/nbkp/blob/main/pyproject.toml)
 is a working example.
 
-**Why:** ruff and pyright report an unused import or variable within one file,
+**Why:** ruff reports an unused import or variable within one file,
 but not a function, method or class nothing calls any more. deadcode also
 reports commented-out code, which
 [general.md](../coding/general.md#code-comments) says to delete.
@@ -801,7 +840,7 @@ worktree's config shares.
 
 Supporting an older Python costs more than it buys for these projects. Every
 feature newer than the floor is off-limits, a separate check (`vermin`) is
-needed to enforce that fully because ruff's and pyright's targets miss cases,
+needed to enforce that fully because ruff's and ty's targets miss cases,
 and CI has to test a version nobody develops on. Meanwhile the applications are
 installed by people who can get a current interpreter in one step:
 

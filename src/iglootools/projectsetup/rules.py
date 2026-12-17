@@ -27,7 +27,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import cast
 
-from iglootools.common.plugin import PROJECT_PLUGINS
+from iglootools.common.plugin import PROJECT_PLUGINS, RETIRED_PLUGINS
 from iglootools.projectsetup import jsonc
 
 
@@ -41,7 +41,7 @@ class SetupRule(StrEnum):
     BARE_TOOL = "bare-tool"
     PYTHON_VERSION = "python-version"
     BUILD_CONSTRAINTS = "build-constraints"
-    PYRIGHT_CONFIG = "pyright-config"
+    TY_CONFIG = "ty-config"
     PATCHING_BAN = "patching-ban"
     IGNORE_IMPORTS_REASON = "ignore-imports-reason"
     GITIGNORE_ENTRY = "gitignore-entry"
@@ -75,6 +75,7 @@ class SetupRule(StrEnum):
     RENOVATE_TOOL = "renovate-tool"
     EXTENSION_RECOMMENDED = "extension-recommended"
     FORMAT_ON_SAVE = "format-on-save"
+    TY_EXTENSION = "ty-extension"
 
 
 @dataclass(frozen=True)
@@ -131,7 +132,7 @@ OLD_TASK_NAMES = frozenset({"check", "check-all", "format", "test-all"})
 """Names a task had before the families; nobody finds a task under them."""
 
 VENV_TOOLS = frozenset(
-    {"ruff", "pyright", "pytest", "lint-imports", "deadcode", "iglootools", "python"},
+    {"ruff", "ty", "pytest", "lint-imports", "deadcode", "iglootools", "python"},
 )
 """Commands from the project's environment, run through `uv run --no-sync`."""
 
@@ -196,6 +197,7 @@ class Project:
     vscode_settings_lines: tuple[str, ...] = ()
     vscode_extensions: object = None
     """`.vscode/extensions.json`, read as vscode_settings is."""
+    vscode_extensions_lines: tuple[str, ...] = ()
     devcontainer: object = None
     """`.devcontainer/devcontainer.json`, read as vscode_settings is."""
     devcontainer_lines: tuple[str, ...] = ()
@@ -307,6 +309,7 @@ def read_project(
         vscode_settings=_jsonc(root / VSCODE_SETTINGS),
         vscode_settings_lines=_lines(root / VSCODE_SETTINGS),
         vscode_extensions=_jsonc(root / VSCODE_EXTENSIONS),
+        vscode_extensions_lines=_lines(root / VSCODE_EXTENSIONS),
         devcontainer=_jsonc(root / DEVCONTAINER),
         devcontainer_lines=_lines(root / DEVCONTAINER),
         executables=frozenset(executables),
@@ -646,7 +649,7 @@ def check_python(project: Project) -> list[SetupFinding]:
     return [
         *check_python_version(project),
         *check_build_constraints(project),
-        *check_pyright(project),
+        *check_ty(project),
         *check_patching_ban(project),
         *check_ignore_imports(project),
     ]
@@ -657,7 +660,8 @@ def check_python_version(project: Project) -> list[SetupFinding]:
     Check that the four settings naming the Python version agree.
 
     `[tools] python` names the latest `3.L.Y`, `requires-python` is `>=3.F,<3.(L+1)`,
-    and ruff's and pyright's targets name the floor `F`.
+    and ruff's target names the floor `F`, as ty's does when it is set at all: ty
+    takes the floor from `requires-python` otherwise.
     """
     python = table(project.mise, "tools").get("python")
     latest = re.match(r"3\.(\d+)\.\d+$", str(python)) if python is not None else None
@@ -665,7 +669,7 @@ def check_python_version(project: Project) -> list[SetupFinding]:
     floor = _FLOOR.search(requires)
     ceiling = _CEILING.search(requires)
     ruff = table(project.pyproject, "tool", "ruff").get("target-version")
-    pyright = table(project.pyproject, "tool", "pyright").get("pythonVersion")
+    ty = table(project.pyproject, "tool", "ty", "environment").get("python-version")
     if latest is None:
         return [
             SetupFinding(MISE_TOML, 1, SetupRule.PYTHON_VERSION, f"python = {python}"),
@@ -684,7 +688,7 @@ def check_python_version(project: Project) -> list[SetupFinding]:
     wanted = (
         ("requires-python", int(ceiling[1]), top, f">=3.{low},<3.{top}"),
         ("target-version", ruff, f"py3{low}", f"py3{low}"),
-        ("pythonVersion", pyright, f"3.{low}", f"3.{low}"),
+        *([("python-version", ty, f"3.{low}", f"3.{low}")] if ty is not None else []),
     )
     return [
         SetupFinding(
@@ -724,41 +728,77 @@ def check_build_constraints(project: Project) -> list[SetupFinding]:
     )
 
 
-def check_pyright(project: Project) -> list[SetupFinding]:
-    """Check pyright's strict mode, stale-ignore check, venv, and what it includes."""
-    pyright = table(project.pyproject, "tool", "pyright")
-    include = cast("list[str]", pyright.get("include", []))
-    wanted = {
-        "typeCheckingMode": "strict",
-        "reportUnnecessaryTypeIgnoreComment": "error",
-        # ide.md › Pin the venv for pyright in [tool.pyright].
-        "venvPath": ".",
-        "venv": ".venv",
-    }
+TY_SETTINGS: tuple[tuple[str, str, object], ...] = (
+    ("rules", "all", "error"),
+    ("analysis", "respect-type-ignore-comments", False),
+    ("terminal", "error-on-warning", True),
+    # ide.md › Pin the venv for ty in [tool.ty.environment].
+    ("environment", "python", ".venv"),
+)
+"""Each `[tool.ty.<table>]` setting python-tooling.md asks for, with its value."""
+
+
+def check_ty(project: Project) -> list[SetupFinding]:
+    """
+    Check ty's settings, what it includes, and that no `[tool.pyright]` is left.
+
+    Every rule is an error, only ty's own suppressions count, a warning fails the
+    run, the venv is pinned, and `src` and `tests` are checked where they exist.
+    """
+    include = cast(
+        "list[str]",
+        table(project.pyproject, "tool", "ty", "src").get("include", []),
+    )
     return [
         *(
             SetupFinding(
                 PYPROJECT,
                 pyproject_line(project, key),
-                SetupRule.PYRIGHT_CONFIG,
-                f"{key} = {pyright.get(key)!r}",
+                SetupRule.TY_CONFIG,
+                f"[tool.ty.{name}] {key} = {found!r}",
                 expected=repr(value),
             )
-            for key, value in wanted.items()
-            if pyright.get(key) != value
+            for name, key, value in TY_SETTINGS
+            if (found := table(project.pyproject, "tool", "ty", name).get(key)) != value
         ),
         *(
             SetupFinding(
                 PYPROJECT,
                 pyproject_line(project, "include"),
-                SetupRule.PYRIGHT_CONFIG,
-                f"include = {include!r}",
-                expected=directory,
+                SetupRule.TY_CONFIG,
+                f"[tool.ty.src] include = {include!r}",
+                expected=repr(directory),
             )
             for directory in ("src", "tests")
             if directory in project.directories and directory not in include
         ),
+        *(
+            [
+                SetupFinding(
+                    PYPROJECT,
+                    _table_line(project, "tool.pyright"),
+                    SetupRule.TY_CONFIG,
+                    "[tool.pyright]",
+                    expected="its settings in [tool.ty]",
+                ),
+            ]
+            if table(project.pyproject, "tool", "pyright")
+            else []
+        ),
     ]
+
+
+def _table_line(project: Project, name: str) -> int:
+    """Return the line of `pyproject.toml` opening table *name*, or 1."""
+    header = f"[{name}]"
+    return next(
+        (
+            number
+            for number, line in enumerate(project.pyproject_lines, start=1)
+            if line.strip() == header
+        ),
+        1,
+    )
 
 
 def check_patching_ban(project: Project) -> list[SetupFinding]:
@@ -890,7 +930,7 @@ def check_claude(project: Project) -> list[SetupFinding]:
     Check that `.claude/settings.json` is committed and enables the project plugins.
 
     Every project that contains or manages Python code enables each of PROJECT_PLUGINS
-    (claude-code.md).
+    (claude-code.md), and no project enables one of RETIRED_PLUGINS.
     """
     plugins = cast(
         "Mapping[str, object]",
@@ -920,5 +960,16 @@ def check_claude(project: Project) -> list[SetupFinding]:
             )
             for name in PROJECT_PLUGINS
             if project.manages_python and plugins.get(name) is not True
+        ),
+        *(
+            SetupFinding(
+                CLAUDE_SETTINGS,
+                1,
+                SetupRule.CLAUDE_PLUGIN,
+                f"enables {name}, which {', '.join(PROJECT_PLUGINS)} replaces: remove"
+                " it, or let `iglootools repo adopt-common` do so",
+            )
+            for name in RETIRED_PLUGINS
+            if plugins.get(name) is True
         ),
     ]

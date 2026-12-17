@@ -271,6 +271,8 @@ def format_addition(kind: AdditionKind) -> str:
             return "the dependency graph submission's caller"
         case AdditionKind.WORKFLOW_ROW:
             return "its row in the Workflows table"
+        case AdditionKind.TYPE_CHECKER:
+            return "ty in pyright's place"
 
 
 def format_adopt_preview(found: AdoptPreview) -> list[str]:

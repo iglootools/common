@@ -3,28 +3,28 @@
 Claude Code's own configuration: `.claude/settings.json` and the plugins a
 project enables, and how Claude finds code with them. Read it before changing
 either, and before searching a project's code for a symbol. The editor half is
-in [ide.md](ide.md): VSCode runs Pylance for its diagnostics, while the plugin
-runs its own pyright for Claude, so a stale diagnostic on one side says nothing
-about the other.
+in [ide.md](ide.md): VSCode and Claude each run their own ty server, from the
+same `[tool.ty]`, so a stale diagnostic on one side says nothing about the
+other.
 
 <!-- toc -->
 **On this page**
 
-- [Install pyright-lsp at project scope wherever there is Python, never at user scope](#install-pyright-lsp-at-project-scope-wherever-there-is-python-never-at-user-scope)
+- [Install ty-lsp at project scope wherever there is Python, never at user scope](#install-ty-lsp-at-project-scope-wherever-there-is-python-never-at-user-scope)
 - [Find a symbol with the language server, and text with grep](#find-a-symbol-with-the-language-server-and-text-with-grep)
 - [Commit `.claude/settings.json` so the team gets the plugins](#commit-claudesettingsjson-so-the-team-gets-the-plugins)
-- [Restart the session after changing `[tool.pyright]`, and never kill the server](#restart-the-session-after-changing-toolpyright-and-never-kill-the-server)
+- [Restart the session after changing `[tool.ty]`, and never kill the server](#restart-the-session-after-changing-toolty-and-never-kill-the-server)
 <!-- tocstop -->
 
-## Install pyright-lsp at project scope wherever there is Python, never at user scope
+## Install ty-lsp at project scope wherever there is Python, never at user scope
 
-Every iglootools project that contains or manages Python code enables
-pyright-lsp in its committed `.claude/settings.json`, and no machine installs it
-at user scope:
+Every iglootools project that contains or manages Python code enables ty-lsp,
+from common's marketplace, in its committed `.claude/settings.json`, and no
+machine installs it at user scope:
 
 ```bash
-claude plugin install pyright-lsp@claude-plugins-official --scope project
-claude plugin uninstall pyright-lsp@claude-plugins-official --scope user  # once per machine
+claude plugin install ty-lsp@iglootools-plugins --scope project
+claude plugin uninstall ty-lsp@iglootools-plugins --scope user  # once per machine
 ```
 
 **Why:** Claude then resolves symbols through the import graph instead of
@@ -40,7 +40,9 @@ the project works on the machine that has the user install and nowhere else.
 - `iglootools repo lint-setup` fails such a project when its
   `.claude/settings.json` does not enable it (`claude-plugin`), and
   `iglootools repo adopt-common` adds it to one that does not, in the adopt pull
-  request.
+  request, with common's marketplace under `extraKnownMarketplaces`.
+  lint-setup also reports a project that still enables pyright-lsp, and adopt
+  removes it.
 - `iglootools repo sync` and `workspace sync` install it for each project that
   enables it, and `workspace sync` for the workspace itself, at project scope,
   and warn when it is also installed at user scope, with the command that
@@ -48,12 +50,23 @@ the project works on the machine that has the user install and nowhere else.
   not the project's.
 - It provides go-to-definition, find-references, hover types, symbol search and
   call hierarchy, and pushes diagnostics into Claude's context after each edit.
-- Resolution stays per project in a multi-project session, even one rooted
-  outside every project, as long as each project pins its venv as
-  [ide.md](ide.md#pin-the-venv-for-pyright-in-toolpyright) describes. One server
-  may cover several projects, but each file is checked against its own
-  project's venv, and `goToDefinition` follows the import graph rather than the
-  name.
+- **It starts `ty server` from `PATH`**: the project's `.venv/bin` in a
+  mise-activated shell, so Claude Code started from one runs the version
+  `uv.lock` pins. Started elsewhere, it finds no `ty` and `/plugin` lists the
+  error. A project with no Python package has no `ty` in its environment
+  unless it adds one.
+- **The official marketplace has no ty plugin**, only pyright-lsp, which a
+  project no longer enables: Claude Code keeps the first server registered for
+  `.py` files, so pyright-lsp would hide ty-lsp and report pyright's
+  diagnostics, not the ones CI checks.
+  [ADR-009](../../docs/architecture-decision-record.md#adr-009--type-check-with-ty-every-rule-an-error-instead-of-pyright)
+  records the choice. Uninstall pyright-lsp where a machine has it.
+- Resolution stays per project in a session rooted outside the project, as
+  long as the project pins its venv as
+  [ide.md](ide.md#pin-the-venv-for-ty-in-tooltyenvironment) describes:
+  `goToDefinition` from a parent directory reached a dependency in the
+  project's own `.venv`. Whether one server keeps several projects' venvs
+  apart is not yet confirmed.
 
 ## Find a symbol with the language server, and text with grep
 
@@ -82,11 +95,11 @@ working locally.
 - Project plugins load only after the workspace trust dialog is accepted, and
   LSP servers start only once the workspace is trusted.
 
-## Restart the session after changing `[tool.pyright]`, and never kill the server
+## Restart the session after changing `[tool.ty]`, and never kill the server
 
 Restart the editor window or the Claude Code session, and let the plugin spawn
 the server itself.
 
-**Why:** the server reads `[tool.pyright]` at startup. Killed, it is not
+**Why:** the server reads `[tool.ty]` at startup. Killed, it is not
 respawned: the plugin reports `server is running` for a process that no longer
 exists, and every LSP request fails until the session is reloaded.
