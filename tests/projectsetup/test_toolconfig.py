@@ -5,8 +5,11 @@ from pathlib import Path
 from iglootools.projectsetup.rules import SetupRule
 from iglootools.projectsetup.toolconfig import ADR_003_IGNORES
 from tests.projectsetup.test_rules import (
+    MISE,
     PYPROJECT,
+    SHELL_TASK,
     lint_files,
+    lint_project_files,
 )
 
 ROOT = Path(__file__).parents[2]
@@ -219,3 +222,59 @@ class TestRumdl:
                 "docs/cli.md": "# CLI\n",
             },
         ) == [SetupRule.RUMDL_CONFIG]
+
+
+class TestMise:
+    def test_a_committed_lock_needs_the_lockfile_setting(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        assert lint_files(tmp_path, **{"mise.lock": "[tools]\n"}) == [
+            SetupRule.MISE_LOCKFILE,
+        ]
+        mise = MISE.replace("[settings]\n", "[settings]\nlockfile = true\n")
+        assert (
+            lint_files(
+                tmp_path / "locked",
+                **{"mise.lock": "[tools]\n", "mise.toml": mise},
+            )
+            == []
+        )
+
+    def test_a_file_task_that_is_not_executable_is_reported(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        assert lint_project_files(
+            tmp_path,
+            {"mise-tasks/renovate-dry-run": SHELL_TASK},
+            executable=False,
+        ) == [SetupRule.FILE_TASK]
+
+    def test_a_shell_task_needs_bash_in_strict_mode(self, tmp_path: Path) -> None:
+        assert lint_files(
+            tmp_path,
+            **{"mise-tasks/renovate-dry-run": "#!/bin/sh\nrenovate\n"},
+        ) == [SetupRule.FILE_TASK, SetupRule.FILE_TASK]
+
+    def test_a_task_in_another_language_is_not_held_to_bash(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        script = "#!/usr/bin/env python3\nprint('hi')\n"
+        assert lint_files(tmp_path, **{"mise-tasks/renovate-dry-run": script}) == []
+
+
+class TestRenovateTool:
+    def test_renovate_without_re2_is_reported(self, tmp_path: Path) -> None:
+        mise = MISE.replace(', allow_builds = ["re2"]', "")
+        assert lint_files(tmp_path, **{"mise.toml": mise}) == [
+            SetupRule.RENOVATE_TOOL,
+        ]
+
+    def test_a_project_without_renovate_needs_no_pin(self, tmp_path: Path) -> None:
+        mise = MISE.replace(', allow_builds = ["re2"]', "")
+        assert SetupRule.RENOVATE_TOOL not in lint_files(
+            tmp_path,
+            **{"mise.toml": mise, "renovate.json": None},
+        )

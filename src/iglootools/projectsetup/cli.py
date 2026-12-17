@@ -146,6 +146,20 @@ _MESSAGES: dict[SetupRule, str] = {
         "{subject}: change rumdl's defaults as common's .rumdl.toml does, and keep it"
         " off front matter and generated documents (formatting.md)"
     ),
+    SetupRule.MISE_LOCKFILE: (
+        "{subject} should be {expected}, so mise.lock records every tool (mise.md ›"
+        " Check mise.lock in a scratch copy)"
+    ),
+    SetupRule.FILE_TASK: (
+        "{subject} should be {expected!r}: mise ignores a file task that is not"
+        " executable, and runs a shell one without strict mode past its errors"
+        " (mise.md › Put a multi-line task body in a file task)"
+    ),
+    SetupRule.RENOVATE_TOOL: (
+        "{subject} should be pinned in [tools] with {expected}, or the validator"
+        " accepts patterns Renovate rejects (dependency-automation.md › Validate and"
+        " preview the config with Renovate itself)"
+    ),
     SetupRule.IGLOOTOOLS_PIN: (
         "the dev dependency group does not pin {subject} as {expected!r}"
         " (iglootools-cli.md › Install it as a dev dependency)"
@@ -155,8 +169,16 @@ _MESSAGES: dict[SetupRule, str] = {
 
 def lint_project(root: Path) -> list[SetupFinding]:
     """Read the project at *root*, and return what it breaks."""
-    tracked = git(root, "ls-files").splitlines()
-    return check.check_project(rules.read_project(root, tracked))
+    staged = [
+        line.split(maxsplit=3) for line in git(root, "ls-files", "-s").splitlines()
+    ]
+    return check.check_project(
+        rules.read_project(
+            root,
+            [path for *_, path in staged],
+            [path for mode, *_, path in staged if mode == rules.EXECUTABLE_MODE],
+        ),
+    )
 
 
 def format_finding(finding: SetupFinding) -> str:

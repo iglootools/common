@@ -273,11 +273,12 @@ task. [Rationale](#put-a-multi-line-task-body-in-a-file-task-under-mise-tasks-1)
   it.
 - **Commit the file as executable** (mode `100755`). mise silently ignores one
   that is not: the task vanishes from `mise tasks ls`, and `mise run` reports it
-  does not exist, with no hint why. `git ls-files -s mise-tasks` shows each
-  file's mode.
+  does not exist, with no hint why.
 - **Start with `#!/usr/bin/env bash` and `set -euo pipefail`.** Without
   `pipefail` a failure early in a pipeline is ignored, and without `-u` a
   misspelled variable expands to nothing.
+- `iglootools repo lint-setup` checks both (`file-task`), on each file under
+  `mise-tasks/` whose shebang runs a shell for the second.
 - **Write for bash 3.2.** On macOS `/usr/bin/env bash` finds the system bash,
   3.2, unless something else is earlier on `PATH`, so `mapfile`, associative
   arrays or `${var,,}` work in CI and fail on a developer's machine. Under
@@ -353,6 +354,7 @@ by a failure, and none is guessable.
   `mise.lock`, so mise records per-platform checksums and URLs for every tool,
   and a fresh clone or runner installs the exact artifacts the project was
   verified against rather than whatever the version resolves to that day.
+  `iglootools repo lint-setup` checks it (`mise-lockfile`).
 - It compares the staged files: stage `mise.toml` and `mise.lock` before
   running it.
 

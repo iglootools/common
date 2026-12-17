@@ -2,9 +2,10 @@
 The rules about each tool's own configuration, beyond the tasks that run it.
 
 ruff, pytest and import-linter in `pyproject.toml` and the patching fixture in a
-`conftest.py` (python-tooling.md); `dprint.json` and `.rumdl.toml` (formatting.md).
-Each is a setting nothing fails on when it is wrong: the tool runs, and checks less
-than the project thinks.
+`conftest.py` (python-tooling.md); `dprint.json` and `.rumdl.toml` (formatting.md);
+mise's lockfile setting and its file tasks (mise.md); and the Renovate that validates
+`renovate.json` (dependency-automation.md). Each is a setting nothing fails on when it
+is wrong: the tool runs, and checks less than the project thinks.
 """
 
 import re
@@ -14,7 +15,11 @@ from typing import cast
 
 from iglootools.projectsetup.rules import (
     DPRINT,
+    EXECUTABLE_MODE,
+    MISE_TASKS,
+    MISE_TOML,
     PYPROJECT,
+    RENOVATE,
     RUMDL,
     Project,
     SetupFinding,
@@ -84,6 +89,13 @@ FRONT_MATTER_MARKDOWN = (
 CLI_REFERENCE = "docs/cli-reference.md"
 """Where `iglootools docs cli` writes the CLI reference, unless configured."""
 
+BASH_SHEBANG = "#!/usr/bin/env bash"
+_SHELL_SHEBANG = re.compile(r"^#!.*\b(?:ba)?sh\b")
+_STRICT_MODE = re.compile(r"^\s*set\s+-(?=\w*e)(?=\w*u)\w*o\s+pipefail\b", re.MULTILINE)
+
+RENOVATE_TOOL = "npm:renovate"
+RENOVATE_BUILDS = "re2"
+
 
 def check_tool_config(project: Project) -> list[SetupFinding]:
     """Check how each tool is configured, where the project uses it."""
@@ -100,6 +112,9 @@ def check_tool_config(project: Project) -> list[SetupFinding]:
         ),
         *check_dprint(project),
         *check_rumdl(project),
+        *check_mise_lockfile(project),
+        *check_file_tasks(project),
+        *check_renovate_tool(project),
     ]
 
 
@@ -393,6 +408,104 @@ def _ignores_md041(rumdl: Mapping[str, object], path: str) -> bool:
     return any(
         "MD041" in _strings(rules) and _matches(path, [pattern])
         for pattern, rules in ignores.items()
+    )
+
+
+# mise.md
+
+
+def check_mise_lockfile(project: Project) -> list[SetupFinding]:
+    """Check that a project committing `mise.lock` has mise record every tool in it."""
+    if "mise.lock" not in project.tracked:
+        return []
+    lockfile = table(project.mise, "settings").get("lockfile")
+    return (
+        []
+        if lockfile is True
+        else [
+            SetupFinding(
+                MISE_TOML,
+                _line(project.mise_lines, "[settings]"),
+                SetupRule.MISE_LOCKFILE,
+                "settings.lockfile",
+                expected="true",
+            ),
+        ]
+    )
+
+
+def check_file_tasks(project: Project) -> list[SetupFinding]:
+    """
+    Check that each file task is executable, and a shell one runs strict bash.
+
+    mise silently ignores a file task that is not executable: the task vanishes.
+    """
+    findings: list[SetupFinding] = []
+    for path in sorted(project.tracked):
+        if not path.startswith(f"{MISE_TASKS.as_posix()}/"):
+            continue
+        if path not in project.executables:
+            findings.append(
+                SetupFinding(
+                    Path(path),
+                    1,
+                    SetupRule.FILE_TASK,
+                    "mode",
+                    expected=EXECUTABLE_MODE,
+                ),
+            )
+        name = path.removeprefix(f"{MISE_TASKS.as_posix()}/").replace("/", ":")
+        findings.extend(_shell_findings(path, project.file_tasks.get(name, "")))
+    return findings
+
+
+def _shell_findings(path: str, text: str) -> list[SetupFinding]:
+    first = text.splitlines()[0] if text else ""
+    if not _SHELL_SHEBANG.match(first):
+        return []
+    return [
+        *(
+            [SetupFinding(Path(path), 1, SetupRule.FILE_TASK, first, BASH_SHEBANG)]
+            if first.strip() != BASH_SHEBANG
+            else []
+        ),
+        *(
+            []
+            if _STRICT_MODE.search(text)
+            else [
+                SetupFinding(
+                    Path(path),
+                    1,
+                    SetupRule.FILE_TASK,
+                    "no strict mode",
+                    "set -euo pipefail",
+                ),
+            ]
+        ),
+    ]
+
+
+# dependency-automation.md
+
+
+def check_renovate_tool(project: Project) -> list[SetupFinding]:
+    """Check that Renovate is pinned in mise with re2, where `renovate.json` is."""
+    if RENOVATE.as_posix() not in project.tracked:
+        return []
+    pin = table(project.mise, "tools").get(RENOVATE_TOOL)
+    builds = _strings(_mapping(pin).get("allow_builds"))
+    return (
+        []
+        if RENOVATE_BUILDS in builds
+        else [
+            SetupFinding(
+                MISE_TOML,
+                _line(project.mise_lines, f'"{RENOVATE_TOOL}"'),
+                SetupRule.RENOVATE_TOOL,
+                RENOVATE_TOOL,
+                expected=f'allow_builds = ["{RENOVATE_BUILDS}"]',
+            ),
+        ]
     )
 
 

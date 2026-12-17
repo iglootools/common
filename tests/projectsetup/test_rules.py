@@ -1,4 +1,5 @@
 import json
+from collections.abc import Mapping
 from pathlib import Path
 from textwrap import dedent
 
@@ -16,6 +17,7 @@ MISE = """\
 python = "3.15.2"
 dprint = "0.65.0"
 rumdl = "0.3.5"
+"npm:renovate" = { version = "44.0.0", allow_builds = ["re2"] }
 
 [env]
 UV_PYTHON = { value = "{{ tools.python.path }}", tools = true }
@@ -196,9 +198,25 @@ def monkeypatch() -> NoReturn:
     pytest.fail("tests do not patch")
 """
 
+SHELL_TASK = "#!/usr/bin/env bash\nset -euo pipefail\n\nlychee .\n"
+
 
 def lint_files(tmp_path: Path, **files: str | None) -> list[SetupRule]:
     """Write a compliant Python project, with *files* replaced, and lint it."""
+    return lint_project_files(tmp_path, files)
+
+
+def lint_project_files(
+    tmp_path: Path,
+    files: Mapping[str, str | None],
+    *,
+    executable: bool = True,
+) -> list[SetupRule]:
+    """
+    Write a compliant Python project, with *files* replaced, and lint it.
+
+    Its file tasks are tracked as executable unless *executable* is false.
+    """
     contents: dict[str, str | None] = {
         "mise.toml": MISE,
         "pyproject.toml": PYPROJECT,
@@ -218,7 +236,10 @@ def lint_files(tmp_path: Path, **files: str | None) -> list[SetupRule]:
     for directory in ("src", "tests"):
         (tmp_path / directory).mkdir(parents=True, exist_ok=True)
     tracked = [name for name, text in contents.items() if text is not None]
-    project = read_project(tmp_path, tracked)
+    executables = [
+        name for name in tracked if executable and name.startswith("mise-tasks/")
+    ]
+    project = read_project(tmp_path, tracked, executables)
     return [finding.rule for finding in check_project(project)]
 
 
@@ -282,7 +303,7 @@ class TestTasks:
     def test_an_unlisted_file_task_is_reported(self, tmp_path: Path) -> None:
         assert lint_files(
             tmp_path,
-            **{"mise-tasks/lint-links": "#!/bin/sh\nlychee .\n"},
+            **{"mise-tasks/lint-links": SHELL_TASK},
         ) == [SetupRule.TASK_UNREACHED]
 
 

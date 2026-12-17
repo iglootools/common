@@ -153,7 +153,8 @@ tracked; presets of the project's own are listed in
   keeps dprint off it.
 - **Keep `allow_builds = ["re2"]`**: without its native module Renovate falls
   back to JavaScript's regex engine, and the validator accepts custom-manager
-  patterns Renovate itself rejects.
+  patterns Renovate itself rejects. `iglootools repo lint-setup` checks it
+  wherever `renovate.json` is tracked (`renovate-tool`).
 - **Exempt a release from mise's trust check by exact version, after review.**
   iglootools/common's [mise.toml](../../mise.toml) records the one exemption
   (`trust_policy_excludes`), its review and the condition that retires it. Never

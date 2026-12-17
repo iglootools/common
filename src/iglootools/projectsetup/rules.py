@@ -70,6 +70,9 @@ class SetupRule(StrEnum):
     BOUNDARIES_CONFIG = "boundaries-config"
     DPRINT_CONFIG = "dprint-config"
     RUMDL_CONFIG = "rumdl-config"
+    MISE_LOCKFILE = "mise-lockfile"
+    FILE_TASK = "file-task"
+    RENOVATE_TOOL = "renovate-tool"
 
 
 @dataclass(frozen=True)
@@ -99,6 +102,8 @@ VSCODE_EXTENSIONS = Path(".vscode/extensions.json")
 DEVCONTAINER = Path(".devcontainer/devcontainer.json")
 CLAUDE_SETTINGS = Path(".claude/settings.json")
 DPRINT = Path("dprint.json")
+EXECUTABLE_MODE = "100755"
+"""The mode git tracks an executable file with."""
 RUMDL = Path(".rumdl.toml")
 
 FAMILIES = (
@@ -188,6 +193,8 @@ class Project:
     devcontainer: object = None
     """`.devcontainer/devcontainer.json`, read as vscode_settings is."""
     devcontainer_lines: tuple[str, ...] = ()
+    executables: frozenset[str] = frozenset()
+    """Every file git tracks as executable (mode 100755)."""
     conftests: Mapping[str, str] = field(default_factory=dict[str, str])
     """Every tracked `conftest.py`, by its path, to its content."""
     dprint: object = None
@@ -244,8 +251,17 @@ class Project:
         return table(self.pyproject, "project").get("name") == COMMON_PACKAGE
 
 
-def read_project(root: Path, tracked: Iterable[str]) -> Project:
-    """Read the files the rules check from the project at *root*; *tracked* by git."""
+def read_project(
+    root: Path,
+    tracked: Iterable[str],
+    executables: Iterable[str] = (),
+) -> Project:
+    """
+    Read the files the rules check from the project at *root*.
+
+    *tracked* is every file git tracks, and *executables* those it tracks as
+    executable.
+    """
     tracked_paths = set(tracked)
     mise_text = _text(root / MISE_TOML) or ""
     pyproject_text = _text(root / PYPROJECT)
@@ -287,6 +303,7 @@ def read_project(root: Path, tracked: Iterable[str]) -> Project:
         vscode_extensions=_jsonc(root / VSCODE_EXTENSIONS),
         devcontainer=_jsonc(root / DEVCONTAINER),
         devcontainer_lines=_lines(root / DEVCONTAINER),
+        executables=frozenset(executables),
         conftests={
             path: text
             for path in sorted(tracked_paths)
