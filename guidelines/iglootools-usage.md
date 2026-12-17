@@ -48,6 +48,7 @@ script in the project.
 | `iglootools python reinstall` | Delete .venv and reinstall the locked dependencies from scratch. |
 | `iglootools python verify-version` | Fail if a built wheel carries the dynamic-versioning fallback version. |
 | `iglootools repo adopt-common [<version>]` | Move every pin on iglootools/common to a release, through a pull request. |
+| `iglootools repo checks` | List every check of the project, with the tracked files each one reads. |
 | `iglootools repo fmt [<names>]` | Format the project's files with each formatter that applies, or those named. |
 | `iglootools repo gen [<names>]` | Regenerate what the project generates: mise tasks, references, tables of contents. |
 | `iglootools repo github-settings` | Apply the GitHub settings every iglootools repository shares, to this one. |
@@ -68,6 +69,7 @@ script in the project.
 | `iglootools repo test [<names>]` | Run the project's tests: every suite of \[tool.iglootools.test.suites\], or some. |
 | `iglootools shell lint` | Run shellcheck on every tracked shell script. |
 | `iglootools workspace adopt-common [<version>]` | Move every project of the workspace to a release of iglootools/common, at once. |
+| `iglootools workspace checks` | List every project's checks, with the tracked files each one reads. |
 | `iglootools workspace clone` | Clone every repository of the organization the workspace lacks, and fetch the rest. |
 | `iglootools workspace fmt [<check>]` | Format every project's files, or with one formatter. |
 | `iglootools workspace gen [<check>]` | Regenerate what every project generates, or one generator. |

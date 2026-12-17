@@ -56,7 +56,8 @@ check runs once, and what the checks need is checked once, before the first.
   import-linter, a lint and a lock per lock file, `eslint`, `typecheck` and a
   `pnpm` test where `package.json` has those scripts, `clidocs` and `depgraph`
   where their documents exist. `iglootools repo lint --list` (or `fmt`, `gen`,
-  `lock`, `test`) lists them.
+  `lock`, `test`) lists them. `iglootools repo checks` lists every family's,
+  with the tracked files each one reads, and the tracked files none reads.
 
 - **What a check would take as a flag is a setting** under `[tool.iglootools]`
   in pyproject.toml, which the command reads itself, so `iglootools docs toc`

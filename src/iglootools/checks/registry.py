@@ -55,6 +55,55 @@ NEEDS = {"docker": requirements.DOCKER}
 """What a test suite can name in `needs`, beyond the toolchain."""
 
 
+class Finder(StrEnum):
+    """How the files a check reads are found among the tracked files."""
+
+    GLOBS = "globs"
+    """The files its globs match, less those its excludes match."""
+    SHELL = "shell"
+    """The scripts `shell lint` finds: by suffix or shebang, less vendored ones."""
+    DPRINT = "dprint"
+    """The extensions dprint.json's plugins format, less its excludes."""
+    RUMDL = "rumdl"
+    """Its globs, less the exclude of .rumdl.toml."""
+
+
+@dataclass(frozen=True)
+class Files:
+    """
+    The tracked files a check reads, as globs over paths relative to the root.
+
+    A glob matches the whole path (`**/*.md` for every Markdown file). An exclude is
+    a glob, or a directory that ends with `/`. The tool's own configuration may still
+    skip a file the globs match.
+    """
+
+    globs: tuple[str, ...]
+    exclude: tuple[str, ...] = ()
+    finder: Finder = Finder.GLOBS
+
+
+PYTHON_FILES = Files(("**/*.py", "**/*.pyi"))
+MARKDOWN = "**/*.md"
+SETUP_FILES = (
+    "mise.toml",
+    "mise-tasks/**",
+    "pyproject.toml",
+    ".gitignore",
+    "renovate.json",
+    ".github/dependabot.yml",
+    ".vscode/*.json",
+    ".devcontainer/devcontainer.json",
+    ".claude/settings.json",
+    "tests/conftest.py",
+)
+"""The files `repo lint-setup` reads (projectsetup.rules), Python files aside."""
+SHELL_FILES = Files(("**/*.sh", "**/*.bash"), finder=Finder.SHELL)
+WORKFLOW_FILES = Files((".github/workflows/*.yml", ".github/workflows/*.yaml"))
+DPRINT_FILES = Files((), finder=Finder.DPRINT)
+RUMDL_FILES = Files((MARKDOWN,), finder=Finder.RUMDL)
+
+
 @dataclass(frozen=True)
 class Check:
     """
@@ -74,6 +123,8 @@ class Check:
     quick: bool = True
     own: bool = False
     """Whether it is one of the project's own mise tasks, not iglootools'."""
+    files: Files | None = None
+    """The files it reads; None when they are no fixed set, as for a test suite."""
 
     @property
     def task(self) -> str:
@@ -145,8 +196,18 @@ def _iglootools(
     *args: str,
     fix: str | None = None,
     needs: tuple[Requirement, ...] = TOOLCHAIN,
+    files: Files | None = None,
 ) -> Check:
-    return Check(family, name, description, Kind.IGLOOTOOLS, args, needs, fix)
+    return Check(
+        family,
+        name,
+        description,
+        Kind.IGLOOTOOLS,
+        args,
+        needs,
+        fix,
+        files=files,
+    )
 
 
 def _command(
@@ -155,8 +216,9 @@ def _command(
     description: str,
     *argv: str,
     fix: str | None = None,
+    files: Files | None = None,
 ) -> Check:
-    return Check(family, name, description, Kind.COMMAND, argv, fix=fix)
+    return Check(family, name, description, Kind.COMMAND, argv, fix=fix, files=files)
 
 
 def _uv(*argv: str) -> tuple[str, ...]:
@@ -164,23 +226,34 @@ def _uv(*argv: str) -> tuple[str, ...]:
     return ("uv", "run", "--no-sync", *argv)
 
 
-def _generators(context: Context) -> list[tuple[str, str, tuple[str, ...]]]:
-    """Return each generator that applies: name, what it rewrites, its arguments."""
+def _generators(context: Context) -> list[tuple[str, str, tuple[str, ...], Files]]:
+    """Return each generator that applies: name, what, arguments, files it writes."""
     architecture = context.root / "docs/architecture.md"
-    cli_reference = context.tool.get("iglootools", {}).get("docs", {})
+    cli_reference = (
+        context.tool.get("iglootools", {})
+        .get("docs", {})
+        .get(
+            "cli-reference",
+            "docs/cli-reference.md",
+        )
+    )
     return [
         (
             "mise-tasks",
             "the iglootools tasks in mise.toml",
             ("repo", "mise-tasks"),
+            Files(("mise.toml",)),
         ),
         *(
-            [("clidocs", "the CLI reference", ("docs", "cli"))]
-            if context.is_python
-            and (
-                context.root
-                / cli_reference.get("cli-reference", "docs/cli-reference.md")
-            ).is_file()
+            [
+                (
+                    "clidocs",
+                    "the CLI reference",
+                    ("docs", "cli"),
+                    Files((cli_reference,)),
+                ),
+            ]
+            if context.is_python and (context.root / cli_reference).is_file()
             else []
         ),
         *(
@@ -189,6 +262,7 @@ def _generators(context: Context) -> list[tuple[str, str, tuple[str, ...]]]:
                     "depgraph",
                     "the module graph in docs/architecture.md",
                     ("docs", "depgraph"),
+                    Files(("docs/architecture.md",)),
                 ),
             ]
             if context.is_python
@@ -202,11 +276,13 @@ def _generators(context: Context) -> list[tuple[str, str, tuple[str, ...]]]:
                     "usage-table",
                     "the command table in guidelines/iglootools-usage.md",
                     ("common", "usage-table"),
+                    Files(("guidelines/iglootools-usage.md",)),
                 ),
                 (
                     "project-hooks",
                     "the hooks in .claude/settings.json",
                     ("common", "project-hooks"),
+                    Files((".claude/settings.json",)),
                 ),
             ]
             if context.is_common
@@ -216,8 +292,14 @@ def _generators(context: Context) -> list[tuple[str, str, tuple[str, ...]]]:
             "taskdocs",
             "the task reference in docs/building-and-testing.md",
             ("docs", "tasks"),
+            Files(("docs/building-and-testing.md",)),
         ),
-        ("toc", "the tables of contents in the Markdown", ("docs", "toc")),
+        (
+            "toc",
+            "the tables of contents in the Markdown",
+            ("docs", "toc"),
+            Files((MARKDOWN,), context.settings.toc_exclude),
+        ),
     ]
 
 
@@ -237,6 +319,7 @@ def _locks(context: Context) -> list[tuple[str, str, str]]:
 def _lint_lock(name: str, lockfile: str, manifest: str) -> Check:
     description = f"Check that {lockfile} is up to date with {manifest}"
     fix = f"lock-{name}"
+    files = Files((lockfile, manifest))
     match name:
         case "mise":
             return _iglootools(
@@ -246,6 +329,7 @@ def _lint_lock(name: str, lockfile: str, manifest: str) -> Check:
                 "mise",
                 "lock-check",
                 fix=fix,
+                files=files,
             )
         case "uv":
             return _command(
@@ -256,6 +340,7 @@ def _lint_lock(name: str, lockfile: str, manifest: str) -> Check:
                 "lock",
                 "--check",
                 fix=fix,
+                files=files,
             )
         case _:
             return _command(
@@ -267,7 +352,22 @@ def _lint_lock(name: str, lockfile: str, manifest: str) -> Check:
                 "--lockfile-only",
                 "--frozen-lockfile",
                 fix=fix,
+                files=files,
             )
+
+
+def _pyright_files(context: Context) -> Files:
+    """Return what pyright reads: the Python under `[tool.pyright]` include, or all."""
+    include = context.tool.get("pyright", {}).get("include")
+    if not include:
+        return PYTHON_FILES
+    return Files(
+        tuple(
+            f"{str(path).rstrip('/')}/**/*{suffix}"
+            for path in include
+            for suffix in (".py", ".pyi")
+        ),
+    )
 
 
 def dead_code_paths(context: Context) -> tuple[str, ...]:
@@ -347,6 +447,7 @@ def built_in(context: Context) -> list[Check]:
                     "Check that the Python is formatted",
                     *_uv("ruff", "format", "--check", "."),
                     fix="fmt-ruff",
+                    files=PYTHON_FILES,
                 ),
             ]
             if python
@@ -361,6 +462,7 @@ def built_in(context: Context) -> list[Check]:
                     "dprint",
                     "check",
                     fix="fmt-dprint",
+                    files=DPRINT_FILES,
                 ),
             ]
             if context.has("dprint.json")
@@ -373,6 +475,7 @@ def built_in(context: Context) -> list[Check]:
                     "ruff",
                     "Lint the Python with ruff",
                     *_uv("ruff", "check", "."),
+                    files=PYTHON_FILES,
                 ),
             ]
             if python
@@ -398,6 +501,7 @@ def built_in(context: Context) -> list[Check]:
             "Lint the tracked shell scripts with shellcheck",
             "shell",
             "lint",
+            files=SHELL_FILES,
         ),
         *(
             [
@@ -407,6 +511,7 @@ def built_in(context: Context) -> list[Check]:
                     "Lint the tracked GitHub Actions workflows",
                     "github-workflows",
                     "lint",
+                    files=WORKFLOW_FILES,
                 ),
             ]
             if context.has(".github/workflows/")
@@ -420,6 +525,7 @@ def built_in(context: Context) -> list[Check]:
             "check",
             ".",
             fix="fmt-rumdl",
+            files=RUMDL_FILES,
         ),
         _iglootools(
             Family.LINT,
@@ -427,6 +533,7 @@ def built_in(context: Context) -> list[Check]:
             "Check the Markdown against the documentation guidelines",
             "docs",
             "lint",
+            files=Files((MARKDOWN,), context.settings.docs_lint_exclude),
         ),
         *(
             [
@@ -435,6 +542,7 @@ def built_in(context: Context) -> list[Check]:
                     "types",
                     "Type-check the Python with pyright",
                     *_uv("pyright"),
+                    files=_pyright_files(context),
                 ),
             ]
             if python
@@ -472,6 +580,9 @@ def built_in(context: Context) -> list[Check]:
                     "dead-code",
                     "Check for unused code with deadcode",
                     *_uv("deadcode", *dead_code_paths(context)),
+                    files=Files(
+                        tuple(f"{path}/**/*.py" for path in dead_code_paths(context)),
+                    ),
                 ),
                 _iglootools(
                     Family.LINT,
@@ -480,6 +591,7 @@ def built_in(context: Context) -> list[Check]:
                     " cannot",
                     "python",
                     "lint",
+                    files=Files(("**/*.py",)),
                 ),
             ]
             if python
@@ -494,8 +606,9 @@ def built_in(context: Context) -> list[Check]:
                 *args,
                 "--check",
                 fix=name,
+                files=files,
             )
-            for name, what, args in gens
+            for name, what, args, files in gens
         ),
         *(
             [
@@ -505,6 +618,7 @@ def built_in(context: Context) -> list[Check]:
                     "Check that every guideline is listed in its directory's index",
                     "common",
                     "check-indexes",
+                    files=Files(("guidelines/**",)),
                 ),
             ]
             if context.is_common
@@ -518,6 +632,7 @@ def built_in(context: Context) -> list[Check]:
                     "Validate renovate.json with Renovate's validator, strictly",
                     "renovate-config-validator",
                     "--strict",
+                    files=Files(("renovate.json",)),
                 ),
             ]
             if context.has("renovate.json")
@@ -532,6 +647,7 @@ def built_in(context: Context) -> list[Check]:
                     "renovate-config-validator",
                     "--strict",
                     *context.settings.renovate_presets,
+                    files=Files(context.settings.renovate_presets),
                 ),
             ]
             if context.settings.renovate_presets
@@ -543,6 +659,7 @@ def built_in(context: Context) -> list[Check]:
             "Check the project's files against the project-setup guidelines",
             "repo",
             "lint-setup",
+            files=Files(SETUP_FILES),
         ),
         *(
             []
@@ -576,12 +693,14 @@ def built_in(context: Context) -> list[Check]:
                     "ruff-imports",
                     "Sort the Python imports with ruff",
                     *_uv("ruff", "check", "--select", "I", "--fix", "."),
+                    files=PYTHON_FILES,
                 ),
                 _command(
                     Family.FMT,
                     "ruff",
                     "Format the Python with ruff",
                     *_uv("ruff", "format", "."),
+                    files=PYTHON_FILES,
                 ),
             ]
             if python
@@ -609,6 +728,7 @@ def built_in(context: Context) -> list[Check]:
                     "Format the JSON, TOML, YAML and Dockerfiles with dprint",
                     "dprint",
                     "fmt",
+                    files=DPRINT_FILES,
                 ),
             ]
             if context.has("dprint.json")
@@ -621,11 +741,12 @@ def built_in(context: Context) -> list[Check]:
             "rumdl",
             "fmt",
             ".",
+            files=RUMDL_FILES,
         ),
     ]
     gen = [
-        _iglootools(Family.GEN, name, f"Regenerate {what}", *args)
-        for name, what, args in gens
+        _iglootools(Family.GEN, name, f"Regenerate {what}", *args, files=files)
+        for name, what, args, files in gens
     ]
     lock = [
         _iglootools(
@@ -635,6 +756,7 @@ def built_in(context: Context) -> list[Check]:
             "repo",
             f"lock-{name}",
             needs=LOCKING,
+            files=Files((lockfile, manifest)),
         )
         for name, lockfile, manifest in locks
     ]

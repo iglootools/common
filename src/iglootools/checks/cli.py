@@ -2,9 +2,10 @@
 The `iglootools repo` commands that run the checks.
 
 lint, fmt, gen, lock, test and preflight, plus `mise-tasks`, which generates their
-mise aliases.
+mise aliases, and `checks`, which lists them all with the files each reads.
 """
 
+import json
 import os
 import shlex
 import subprocess
@@ -15,10 +16,15 @@ from typing import Annotated
 import typer
 
 from iglootools.build import tasks
-from iglootools.checks import misetasks, registry, runner
+from iglootools.checks import coverage, misetasks, registry, runner
+from iglootools.checks.output import coverage_json, format_coverage
 from iglootools.checks.registry import Check, Family, Kind
 from iglootools.cliwiring import (
+    FILE_OPTION,
+    OUTPUT_OPTION,
     Mark,
+    OutputFormat,
+    emit,
     invocation,
     marked,
     say,
@@ -27,6 +33,7 @@ from iglootools.cliwiring import (
 )
 from iglootools.preflight import requirements
 from iglootools.preflight.output import format_status
+from iglootools.project import Settings
 
 NAMES_ARGUMENT = typer.Argument(
     help="Checks to run, by name or group (`fmt` runs fmt-ruff and fmt-dprint);"
@@ -44,10 +51,14 @@ FAIL_FAST_OPTION = typer.Option(
     help="Stop at the first failure, rather than run every check and report.",
 )
 QUICK_OPTION = typer.Option("--quick", help="Run only the quick tests.")
+FILES_OPTION = typer.Option("--files", help="Name the files each check reads.")
 
 
 def _context(ctx: typer.Context) -> registry.Context:
-    root = invocation(ctx).root
+    return _project_context(invocation(ctx).root, tool_settings(ctx))
+
+
+def _project_context(root: Path, settings: Settings) -> registry.Context:
     listed = subprocess.run(
         ["git", "ls-files"],
         cwd=root,
@@ -55,11 +66,7 @@ def _context(ctx: typer.Context) -> registry.Context:
         text=True,
         check=False,
     )
-    return registry.read_context(
-        root,
-        frozenset(listed.stdout.splitlines()),
-        tool_settings(ctx),
-    )
+    return registry.read_context(root, frozenset(listed.stdout.splitlines()), settings)
 
 
 def _available(ctx: typer.Context) -> list[Check]:
@@ -411,3 +418,53 @@ def mise_tasks(
         say(f"Updated the {len(generated)} iglootools tasks in mise.toml.")
     else:
         say(f"The {len(generated)} iglootools tasks in mise.toml are up to date.")
+
+
+def checks_cmd(
+    ctx: typer.Context,
+    *,
+    files: Annotated[bool, FILES_OPTION] = False,
+    output: OUTPUT_OPTION = OutputFormat.HUMAN,
+    file: FILE_OPTION = None,
+) -> None:
+    """
+    List every check of the project, with the tracked files each one reads.
+
+    By family: each check's name, mise task, fix and description, then the globs it
+    reads and how many tracked files they match. A check with no fixed set of files,
+    such as a test suite, says so. Then the tracked files no check reads, by type.
+    --files names the files; JSON always does.
+    """
+    try:
+        found = coverage_of(invocation(ctx).root, tool_settings(ctx))
+    except (registry.UnknownNeedError, coverage.ToolConfigError) as error:
+        warn(format_coverage_error(error))
+        raise typer.Exit(1) from None
+    match output:
+        case OutputFormat.JSON:
+            emit(json.dumps(coverage_json(found), indent=2), file)
+        case OutputFormat.HUMAN:
+            emit("\n".join(format_coverage(found, files=files)), file)
+
+
+def coverage_of(root: Path, settings: Settings) -> coverage.Coverage:
+    """
+    Return every check of the project at *root*, with the files each one reads.
+
+    Raises registry.UnknownNeedError for a test suite needing what nothing checks, and
+    coverage.ToolConfigError for a dprint.json or .rumdl.toml that cannot be read.
+    """
+    context = _project_context(root, settings)
+    return coverage.compute_coverage(registry.available(context), context)
+
+
+def format_coverage_error(
+    error: registry.UnknownNeedError | coverage.ToolConfigError,
+) -> str:
+    """Return the message for an error coverage_of() raised."""
+    match error:
+        case registry.UnknownNeedError():
+            return f"[tool.iglootools.test.suites] {error}."
+        case coverage.ToolConfigError():
+            cause = error.__cause__ or "not a JSON object"
+            return f"Cannot read {error.path}, to list the files it covers: {cause}."
