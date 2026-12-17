@@ -1,18 +1,17 @@
 """
-The shared workflows' callers a project must have, which adopting a release adds.
+What adopting a release adds to a project, beyond moving its pins.
 
-A project with a `uv.lock` calls the dependency graph submission from a workflow of its
-own (shared-workflows.md › Submit a uv project's dependency graph through the shared
-workflow). The caller is the same in every project but for its pin, so when one is
-missing, adopting a release writes it, pinned to that release, and lists it in the
-document that lists the workflows, as `github-workflows lint` requires.
+The workflows common generates are written as the release generates them, pinned to it
+(shared-workflows.md › Generate the shared workflows' callers), and one the project
+lacked is listed in the document that lists the workflows, as `github-workflows lint`
+requires. So are the release's mise tasks for the checks, the plugins a project with
+Python enables, and the extensions its dev container installs.
 """
 
 import re
 import tomllib
 from dataclasses import dataclass
 from enum import StrEnum
-from importlib import resources
 from pathlib import Path
 from typing import cast
 
@@ -20,19 +19,11 @@ from iglootools.checks import misetasks, registry
 from iglootools.common import plugin, usage
 from iglootools.docs import taskdocs
 from iglootools.github.client import Run, capture
-from iglootools.githubworkflows import lint
+from iglootools.githubworkflows import generate, lint
 from iglootools.project import ProjectError, load_settings
 from iglootools.projectsetup import editor
 from iglootools.projectsetup.rules import DEVCONTAINER, VSCODE_EXTENSIONS
 
-SUBMISSION_WORKFLOW = Path(".github/workflows/uv-dependency-submission.yml")
-SUBMISSION_CALLED = "reusable-uv-dependency-submission.yml"
-PIN_PLACEHOLDER = "@<sha> # v<version>"
-SUBMISSION_ROW = (
-    "| `uv-dependency-submission.yml` | pushes to `main` that change `uv.lock`, weekly,"
-    " dispatched by hand | the shared `reusable-uv-dependency-submission.yml`, which"
-    " submits `uv.lock` to the dependency graph so Dependabot raises alerts for it |"
-)
 _WORKFLOWS_HEADING = re.compile(r"^## Workflows\s*$")
 
 
@@ -43,7 +34,7 @@ class AdditionKind(StrEnum):
     VSCODE_EXTENSIONS = "vscode-extensions"
     MISE_TASKS = "mise-tasks"
     TASK_REFERENCE = "task-reference"
-    SUBMISSION_CALLER = "submission-caller"
+    GENERATED_WORKFLOW = "generated-workflow"
     WORKFLOW_ROW = "workflow-row"
     TYPE_CHECKER = "type-checker"
 
@@ -54,29 +45,6 @@ class Addition:
 
     text: str
     kind: AdditionKind
-
-
-def submission_template() -> str:
-    """Return the caller shared-workflows.md shows, its pin a placeholder."""
-    template = (
-        resources.files("iglootools.common") / "templates" / SUBMISSION_WORKFLOW.name
-    )
-    return template.read_text(encoding="utf-8")
-
-
-def submission_caller(version: str, sha: str) -> str:
-    """Return the caller of the dependency graph submission, pinned to *version*."""
-    return submission_template().replace(PIN_PLACEHOLDER, f"@{sha} # v{version}")
-
-
-def calls_submission(root: Path) -> bool:
-    """Whether a workflow under *root* already calls the dependency graph submission."""
-    workflows = root / SUBMISSION_WORKFLOW.parent
-    return any(
-        SUBMISSION_CALLED in path.read_text(encoding="utf-8")
-        for pattern in ("*.yml", "*.yaml")
-        for path in workflows.glob(pattern)
-    )
 
 
 def with_row(document: str, row: str) -> str | None:
@@ -258,30 +226,66 @@ def _described(mise_toml: str) -> dict[str, str]:
     }
 
 
-def missing_callers(
+def generated_workflows(
     root: Path,
     version: str,
     sha: str,
     texts: dict[Path, str],
+    *,
+    run: Run = capture,
 ) -> dict[Path, Addition]:
     """
-    Return the callers *root* lacks, and the listing rows that go with them.
+    Return the workflows common generates, as *version* writes them, where they differ.
 
-    *texts* holds the files adopting already rewrites, by absolute path, so a row is
-    added to the listing document as adopting leaves it.
+    A workflow the project lacked gets its row in the document that lists the
+    workflows. One that cannot be generated, or a project whose settings are invalid,
+    is left as it is: its `lint-workflows` check then fails on the pull request, saying
+    why. *texts* holds the files adopting already rewrites, by absolute path.
     """
-    if not (root / "uv.lock").is_file() or calls_submission(root):
+    listed = run(["git", "ls-files", "-z"], root)
+    try:
+        context = registry.read_context(
+            root,
+            frozenset(filter(None, listed.stdout.split("\0"))),
+            load_settings(root),
+        )
+        found = generate.generate(
+            root,
+            registry.workflow_facts(context),
+            pin=generate.Pin(version, sha),
+        )
+    except ProjectError, generate.GenerateError:
         return {}
+    if context.is_common:
+        return {}
+    written = [
+        workflow
+        for workflow in found
+        if isinstance(workflow, generate.Generated) and workflow.changed
+    ]
     additions = {
-        root / SUBMISSION_WORKFLOW: Addition(
-            submission_caller(version, sha),
-            AdditionKind.SUBMISSION_CALLER,
-        ),
+        root / workflow.path: Addition(workflow.text, AdditionKind.GENERATED_WORKFLOW)
+        for workflow in written
     }
+    rows = [
+        template.row
+        for template in generate.TEMPLATES
+        for workflow in written
+        if workflow.current is None and workflow.path.name == template.name
+    ]
     document = root / lint.listing_document(root)
-    if document.is_file():
-        current = texts.get(document) or document.read_text(encoding="utf-8")
-        listed = with_row(current, SUBMISSION_ROW)
-        if listed is not None:
-            additions[document] = Addition(listed, AdditionKind.WORKFLOW_ROW)
-    return additions
+    if not rows or not document.is_file():
+        return additions
+    current = texts.get(document) or document.read_text(encoding="utf-8")
+    listed_rows = _with_rows(current, rows)
+    if listed_rows is None:
+        return additions
+    return {**additions, document: Addition(listed_rows, AdditionKind.WORKFLOW_ROW)}
+
+
+def _with_rows(document: str, rows: list[str]) -> str | None:
+    """Return *document* with each of *rows* added, as with_row() adds one."""
+    text: str | None = document
+    for row in rows:
+        text = None if text is None else with_row(text, row)
+    return text

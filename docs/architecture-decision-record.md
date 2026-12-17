@@ -54,6 +54,11 @@ format is in
   - [Decision](#decision-8)
   - [Rationale](#rationale-8)
   - [Consequences](#consequences-8)
+- [ADR-010 — Generate the shared workflows' callers from templates in common](#adr-010--generate-the-shared-workflows-callers-from-templates-in-common)
+  - [Context](#context-9)
+  - [Decision](#decision-9)
+  - [Rationale](#rationale-9)
+  - [Consequences](#consequences-9)
 <!-- tocstop -->
 
 ## ADR-001 — Check the pins on common offline, trusting uv.lock and IGLOOTOOLS_VERSION's name
@@ -730,3 +735,71 @@ Alternatives not pursued:
 **Retire this** if ty stops reporting what this ADR relies on, or if a ty
 plugin appears in the official marketplace: then switch the projects to it and
 drop common's.
+
+## ADR-010 — Generate the shared workflows' callers from templates in common
+
+**Date:** 2026-12-16 **Status:** Accepted
+
+### Context
+
+Every project called the shared workflows from stubs it wrote by copying
+another project's: `check-links.yml`, `renovate-mise-lock.yml`,
+`uv-dependency-submission.yml`, and in nbkp and photree `release.yml` and
+`demo.yml`. Only `adopt-common` wrote one, the dependency graph submission, and
+only where it was missing. The copies drifted. Their comments said the same
+thing in five ways, and two of them watched `**/uv.lock` and keyed their
+concurrency on `github.sha` where the guidelines asked for `uv.lock` and the
+`head_sha` expression. Nothing failed, since each copy was still valid.
+
+### Decision
+
+- **Common ships a template for each caller**, under
+  `src/iglootools/githubworkflows/templates/`, and
+  `iglootools github-workflows generate` writes the ones a project's files call
+  for. It is the `workflows` generator, so `mise run gen` runs it and
+  `lint-workflows` fails on a caller that differs.
+- **What varies is read from the project**, not configured: the pin from
+  `uv.lock`, or a local path in common; the mise version from the file itself,
+  where Renovate moves it; which callers apply from the files tracked.
+- **Two settings cover the rest.** `[tool.iglootools.demo] apt-packages` is the
+  one value two projects set differently. `[tool.iglootools.workflows]
+  hand-written` opts a caller out, as a documented exception.
+- **`adopt-common` writes the callers as the release generates them**, which
+  replaces its one-off addition of the dependency graph submission.
+- **`preflight.yml`, `publish.yml` and `publish-test.yml` stay hand-written.**
+
+### Rationale
+
+- The callers hold no project logic: a template is the whole file, and a fix to
+  one reaches every project with the release it adopts.
+- Keeping the values Renovate moves where Renovate moves them means a Renovate
+  pull request never fails `lint-workflows`, and needs no new custom manager.
+- Taking the pin from `uv.lock` keeps the generator offline, and matches what
+  `lint-common-pins` already trusts
+  ([ADR-001](#adr-001--check-the-pins-on-common-offline-trusting-uvlock-and-iglootools_versions-name)).
+
+Alternatives not pursued:
+
+- **Generate `preflight.yml` too.** Its jobs differ in kind between projects:
+  nbkp and photree split it into parallel Docker suites with a gathering job and
+  install graphviz, the site runs a Nuxt build, network-infra runs one job.
+  Settings for all of that would be a second workflow language.
+- **Generate `publish.yml` and `publish-test.yml`.** They differ mostly in the
+  PyPI project's name, but they pin third-party actions by SHA, which Renovate
+  bumps, so the generator would have to keep each action's pin from the file as
+  it keeps the mise version. Worth doing once a second difference appears; until
+  then they stay the project's own, as trusted publishing already requires.
+- **Pass the mise version as a setting.** It would need a Renovate custom
+  manager for `pyproject.toml`, and would duplicate the version every other
+  workflow pins.
+
+### Consequences
+
+- A caller's comments are now common's. A project that needs to say something
+  more lists the caller as hand-written.
+- A project that wants no link checker, such as a site whose pages are mostly
+  external links, lists `check-links.yml` as hand-written; otherwise the
+  generator adds it.
+- `adopt-common` refuses to drop the system packages a `demo.yml` passes: until
+  `[tool.iglootools.demo] apt-packages` names them, the caller is left as it is,
+  and `lint-workflows` fails the adoption's pull request, saying what to set.

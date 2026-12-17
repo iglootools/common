@@ -16,6 +16,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
+from iglootools.githubworkflows import generate
 from iglootools.preflight import requirements
 from iglootools.preflight.requirements import Requirement
 from iglootools.project import Settings, Suite
@@ -226,8 +227,21 @@ def _uv(*argv: str) -> tuple[str, ...]:
     return ("uv", "run", "--no-sync", *argv)
 
 
+def workflow_facts(context: Context) -> generate.Facts:
+    """Return what decides which workflows the project generates from common's."""
+    return generate.Facts(
+        tracked=context.tracked,
+        is_python=context.is_python,
+        is_common=context.is_common,
+        demo_script=context.settings.demo_script,
+        demo_apt_packages=context.settings.demo_apt_packages,
+        hand_written=context.settings.hand_written_workflows,
+    )
+
+
 def _generators(context: Context) -> list[tuple[str, str, tuple[str, ...], Files]]:
     """Return each generator that applies: name, what, arguments, files it writes."""
+    workflows = generate.wanted(workflow_facts(context))
     architecture = context.root / "docs/architecture.md"
     cli_reference = (
         context.tool.get("iglootools", {})
@@ -243,6 +257,23 @@ def _generators(context: Context) -> list[tuple[str, str, tuple[str, ...], Files
             "the iglootools tasks in mise.toml",
             ("repo", "mise-tasks"),
             Files(("mise.toml",)),
+        ),
+        *(
+            [
+                (
+                    "workflows",
+                    "the workflows generated from iglootools/common's templates",
+                    ("github-workflows", "generate"),
+                    Files(
+                        tuple(
+                            (generate.WORKFLOWS_DIR / template.name).as_posix()
+                            for template in workflows
+                        ),
+                    ),
+                ),
+            ]
+            if workflows
+            else []
         ),
         *(
             [

@@ -1,0 +1,53 @@
+name: demo
+
+# Records the demo for each release, once release.yml has tagged it (or when a v* tag is
+# pushed), and keeps the cast as the demo-recording artifact. Uploading it to asciinema.org is
+# a manual step, `mise run demo-upload-latest`, as runners cannot reach that site.
+
+on:
+  push:
+    tags:
+      - "v*"
+  # Tags created by a workflow using GITHUB_TOKEN do not trigger other workflows,
+  # so we use workflow_run to run the demo after the release workflow creates a tag.
+  workflow_run:
+    workflows: ["release"]
+    types:
+      - completed
+  # Manually trigger the workflow using
+  # gh workflow run demo.yml -f tag=<tag>   (or --ref <branch> to try a demo change)
+  # gh run list --workflow demo.yml # --branch <branch>
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to record, such as v1.2.0. Defaults to the v* tag on the dispatched commit, else the branch head.
+        type: string
+        required: false
+  repository_dispatch:
+
+concurrency:
+  # Recording only reads and uploads an artifact, so a run in flight can be abandoned and
+  # redone. head_sha comes first for the sake of workflow_run, whose github.sha is the default
+  # branch's head rather than the released commit (workflows.md in iglootools/common).
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && format('main-{0}', github.event.workflow_run.head_sha || github.sha) || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  demo:
+    permissions:
+      # Checkout only: upload-artifact authenticates with the runner's own token. Must be
+      # granted here, since the called workflow's permissions are only a ceiling.
+      contents: read
+    # The job lives in iglootools/common (shared-workflows.md there): it records the demo with
+    # `mise run ci-demo-record` and keeps the cast as the demo-recording artifact. It skips a
+    # workflow_run whose release failed or released nothing.
+    uses: <uses:reusable-demo.yml>
+    with:
+      # The version mise.lock was generated with; the shared Renovate preset keeps it current.
+      # renovate: datasource=github-releases depName=jdx/mise
+      version: <mise-version>
+      # The release to record; empty for a workflow_run or a tag push, which carry their own.
+      tag: ${{ inputs.tag || github.event.client_payload.tag }}
+      # The system packages the demo calls beyond mise's tools ([tool.iglootools.demo]
+      # apt-packages in pyproject.toml).
+      apt-packages: <apt-packages>

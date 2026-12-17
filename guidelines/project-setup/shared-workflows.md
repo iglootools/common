@@ -1,9 +1,11 @@
 # Shared Workflow Guidelines
 
 Five workflows are identical across projects, so they live in this repository as
-`reusable-*.yml` and each project calls them from a thin stub. Read this before
-adding or editing a caller of one. The rules every workflow follows are in
-[workflows.md](workflows.md); changing a shared workflow here is in
+`reusable-*.yml` and each project calls them from a thin stub, which
+`iglootools github-workflows generate` writes from a template. Read this before
+adding or editing a caller of one, or `[tool.iglootools.workflows]`. The rules
+every workflow follows are in [workflows.md](workflows.md); changing a shared
+workflow here is in
 [docs/releasing-and-publishing.md](../../docs/releasing-and-publishing.md#the-shared-workflows).
 Publishing to PyPI stays in each project:
 [Keep publishing in the project](#keep-publishing-in-the-project).
@@ -12,6 +14,7 @@ Publishing to PyPI stays in each project:
 **On this page**
 
 - [Call any shared workflow the same way](#call-any-shared-workflow-the-same-way)
+  - [Generate the callers, and never edit one by hand](#generate-the-callers-and-never-edit-one-by-hand)
   - [Pin `uses:` to the commit a `v*` tag names](#pin-uses-to-the-commit-a-v-tag-names)
   - [Declare permissions in the caller](#declare-permissions-in-the-caller)
   - [Keep triggers and concurrency in the caller](#keep-triggers-and-concurrency-in-the-caller)
@@ -28,6 +31,51 @@ Publishing to PyPI stays in each project:
 <!-- tocstop -->
 
 ## Call any shared workflow the same way
+
+### Generate the callers, and never edit one by hand
+
+The `workflows` generator writes each caller the project's files call for, from
+the template common ships for it:
+
+| Workflow | Generated in |
+|---|---|
+| `check-links.yml` | every project |
+| `renovate-mise-lock.yml` | a project with a `mise.lock` |
+| `uv-dependency-submission.yml` | a project with a `uv.lock` |
+| `release.yml` | a Python package, common aside |
+| `demo.yml` | a project with a demo script, `demo/demo.sh` unless `[tool.iglootools.demo] script` names another |
+
+**Why:** the callers differed only in their pins and one value, yet the copies
+drifted apart: in their comments, and in places in their triggers and
+concurrency groups, with nothing failing. Generated, a fix to a caller reaches
+every project with the release it adopts, and a hand edit fails the build.
+[ADR-010](../../docs/architecture-decision-record.md#adr-010--generate-the-shared-workflows-callers-from-templates-in-common)
+says what was generated and what was not.
+
+- **`mise run workflows`** regenerates them, as part of `mise run gen`. The
+  `lint-workflows` check, part of `lint`, fails when one is missing or differs
+  from what the generator writes. Each starts with a comment saying so.
+- **The pin is the release `uv.lock` resolved the iglootools command to**, which
+  `lint-common-pins` keeps in step with the other pins; in common, a local path.
+  The mise version is kept from the file, where Renovate moves it, and a new
+  file takes the newest one the project's other workflows pin. Renovate's bumps
+  of both therefore pass the check.
+- **`iglootools repo adopt-common`** writes them as the release generates them,
+  and lists a new one in the `## Workflows` table
+  ([workflows.md](workflows.md#list-every-workflow-in-docscontinuous-integrationmd)).
+  A caller it cannot generate is left for `lint-workflows` to report on the pull
+  request.
+- **The one value a project sets** is the demo's system packages, in
+  `[tool.iglootools.demo] apt-packages`
+  ([iglootools-cli.md](iglootools-cli.md#configure-it-in-tooliglootools-only-where-the-defaults-do-not-fit)).
+- **A project that writes a caller itself, or wants none, lists it** in
+  `[tool.iglootools.workflows] hand-written`, which the generator then leaves
+  alone, and records the
+  [exception](../applying-the-guidelines.md#documented-exceptions) in its
+  `docs/guidelines.md`.
+- `preflight.yml`, `publish.yml` and `publish-test.yml` are not generated: their
+  jobs differ between projects, and publishing stays the project's own
+  ([below](#keep-publishing-in-the-project)).
 
 ### Pin `uses:` to the commit a `v*` tag names
 
@@ -109,9 +157,8 @@ so any other name, such as `mise-version`, silently freezes the pin.
 
 ### Call the shared link checker instead of copying it
 
-nbkp's
-[check-links.yml](https://github.com/iglootools/nbkp/blob/main/.github/workflows/check-links.yml)
-is a working example.
+The generator writes the caller, `check-links.yml`, from its
+[template](../../src/iglootools/githubworkflows/templates/check-links.yml).
 
 **Why:** link checking is the same everywhere, so a fix to the lychee invocation
 or the report reaches every project through one version bump.
@@ -132,9 +179,8 @@ or the report reaches every project through one version bump.
 
 ### Call the shared lock regenerator on Renovate branches
 
-nbkp's
-[renovate-mise-lock.yml](https://github.com/iglootools/nbkp/blob/main/.github/workflows/renovate-mise-lock.yml)
-is a working example.
+The generator writes the caller, `renovate-mise-lock.yml`, from its
+[template](../../src/iglootools/githubworkflows/templates/renovate-mise-lock.yml).
 
 **Why:** Renovate's hosted runner has no `mise`, so it bumps `mise.toml` but
 cannot regenerate `mise.lock`, and every tool bump stays red until someone runs
@@ -247,59 +293,9 @@ request. A push with an app's token starts it as usual.
 ### Submit a uv project's dependency graph through the shared workflow
 
 Every project with a `uv.lock`, Python or not, calls the submission workflow
-from `.github/workflows/uv-dependency-submission.yml`, a workflow of its own:
-
-```yaml
-name: uv-dependency-submission
-
-# GitHub's dependency graph does not parse uv.lock, so without this the packages it locks are
-# missing from the graph, and Dependabot raises no alert for them: alerts come from the graph.
-
-on:
-  # Only when the lockfile changes, plus a weekly floor so a broken submission surfaces on its
-  # own rather than waiting for the next dependency bump.
-  push:
-    branches:
-      - main
-    paths:
-      - "uv.lock"
-  schedule:
-    - cron: "30 18 * * 1"
-  # Manually trigger the workflow using
-  # gh workflow run uv-dependency-submission.yml --ref <branch>
-  # gh run list --workflow uv-dependency-submission.yml # --branch <branch>
-  workflow_dispatch:
-  repository_dispatch:
-
-# Nothing at workflow level: the write grant below is scoped to the one job that needs it.
-permissions: {}
-
-# As in preflight.yml: every commit on main gets a group of its own, and elsewhere a new run
-# supersedes the one in flight.
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && format('main-{0}', github.sha) || github.ref }}
-  cancel-in-progress: true
-
-jobs:
-  submit:
-    permissions:
-      # Submits the dependency snapshot. Must be granted here: `permissions` in the called
-      # workflow is a ceiling on what the caller allowed, not a grant of its own. It cannot be
-      # narrower: there is no dependency-graph scope, and the snapshot API sits behind
-      # contents: write.
-      contents: write
-    # This workflow holds nothing else, because the shared job runs a third-party action under
-    # that grant. The action is pinned by commit SHA in iglootools/common, so a bump of this pin
-    # is not a routine dependency update: read the shared workflow's header before approving one.
-    uses: iglootools/common/.github/workflows/reusable-uv-dependency-submission.yml@<sha> # v<version>
-```
-
-`iglootools repo adopt-common` adds it to a project with a `uv.lock` that lacks
-one, pinned to the release it adopts, with its row in the `## Workflows` table
-of `docs/continuous-integration.md`, and moves its pin from then on. Copied by
-hand instead, it is copied as it is. Common's own
-`uv-dependency-submission.yml` is the same file, calling the shared workflow by
-its local path.
+from `.github/workflows/uv-dependency-submission.yml`, a workflow of its own,
+which the generator writes from its
+[template](../../src/iglootools/githubworkflows/templates/uv-dependency-submission.yml).
 
 **Why:** GitHub's dependency graph does not parse `uv.lock`, so a uv project's
 graph is empty, and Dependabot alerts and security updates, which run from it,
@@ -343,9 +339,8 @@ repository, so it is not a routine dependency update.
 
 Python projects that release from conventional commits
 ([pypi-publishing.md](pypi-publishing.md#let-the-release-workflow-pick-the-bump-from-conventional-commits))
-call it from `release.yml`, as nbkp's
-[release.yml](https://github.com/iglootools/nbkp/blob/main/.github/workflows/release.yml)
-does.
+call it from `release.yml`, which the generator writes from its
+[template](../../src/iglootools/githubworkflows/templates/release.yml).
 
 **Why:** the stub's name is what the publish and demo workflows listen for.
 
@@ -364,9 +359,8 @@ does.
 ### Call the shared demo recorder
 
 CLI projects with an asciinema demo ([cli-demo.md](cli-demo.md)) call it from
-`demo.yml`, as nbkp's
-[demo.yml](https://github.com/iglootools/nbkp/blob/main/.github/workflows/demo.yml)
-does.
+`demo.yml`, which the generator writes from its
+[template](../../src/iglootools/githubworkflows/templates/demo.yml).
 
 **Why:** the recording steps and their release guards are the same in every CLI
 project.
@@ -380,9 +374,10 @@ project.
   no tag, as
   [workflows.md › Build what a release triggers from its tag](workflows.md#build-what-a-release-triggers-from-its-tag)
   describes.
-- `apt-packages` lists the system packages the session calls beyond mise's
-  tools. It replaces the default, `pv`, which demo-magic needs, so keep `pv` in
-  the list.
+- `[tool.iglootools.demo] apt-packages` lists the system packages the session
+  calls beyond mise's tools, `[]` for none. Set, it replaces the shared
+  workflow's default, `pv`, which demo-magic needs, so keep `pv` in the list
+  unless `mise.toml` pins it.
 
 ### Keep publishing in the project
 

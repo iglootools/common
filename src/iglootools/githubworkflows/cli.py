@@ -1,8 +1,9 @@
 """
 The `iglootools github-workflows` commands: what GitHub Actions workflows are and run.
 
-`lint` checks the project's workflow files; `checkout-release` and `link-report` are
-steps the workflows run, in a release's jobs and in the shared link checker.
+`lint` checks the project's workflow files, and `generate` writes those generated from
+common's templates; `checkout-release` and `link-report` are steps the workflows run, in
+a release's jobs and in the shared link checker.
 """
 
 import os
@@ -14,16 +15,19 @@ from typing import Annotated
 
 import typer
 
+from iglootools.checks import registry
 from iglootools.cliwiring import (
     display_path,
     ensure,
     github_session,
     invocation,
     say,
+    tool_settings,
     warn,
 )
 from iglootools.github.client import GitHub, GitHubError
 from iglootools.githubworkflows import (
+    generate,
     linkreport,
     lint,
     releasetag,
@@ -263,6 +267,100 @@ def _act_on_report(
 _JACTIONLINT_MISSING = (
     'jactionlint not found. Pin it in mise.toml: jactionlint = "2.6.0".'
 )
+
+
+@app.command("generate")
+def generate_cmd(
+    ctx: typer.Context,
+    *,
+    check: Annotated[
+        bool,
+        typer.Option(
+            "--check",
+            help="Exit 1 when a generated workflow is missing or out of date; change"
+            " nothing.",
+        ),
+    ] = False,
+) -> None:
+    """
+    Write the workflows generated from iglootools/common's templates.
+
+    The callers of the shared workflows the project's files call for: check-links.yml
+    everywhere, renovate-mise-lock.yml with a mise.lock, uv-dependency-submission.yml
+    with a uv.lock, release.yml in a Python package, demo.yml with a demo script. Each
+    calls common at the release uv.lock resolved the iglootools command to, and keeps
+    the mise version the file pins. `[tool.iglootools.workflows] hand-written` lists
+    those the project writes itself, which are left alone.
+    """
+    root = invocation(ctx).root
+    context = registry.read_context(
+        root,
+        generate.tracked_files(root),
+        tool_settings(ctx),
+    )
+    try:
+        found = generate.generate(
+            root,
+            registry.workflow_facts(context),
+            pin=generate.resolve_pin(root, is_common=context.is_common),
+        )
+    except generate.GenerateError as error:
+        warn(_describe_generate_error(error))
+        raise typer.Exit(1) from None
+    refused = [error for error in found if isinstance(error, generate.GenerateError)]
+    stale = [
+        workflow
+        for workflow in found
+        if isinstance(workflow, generate.Generated) and workflow.changed
+    ]
+    if check:
+        for workflow in stale:
+            state = "is missing" if workflow.current is None else "is out of date"
+            warn(f"{workflow.path} {state}.")
+        if stale:
+            warn(
+                "Run `mise run workflows` (or `iglootools github-workflows generate`).",
+            )
+    else:
+        for path in generate.write(root, stale):
+            say(f"Wrote {path}.")
+    for error in refused:
+        warn(_describe_generate_error(error))
+    if refused or (check and stale):
+        raise typer.Exit(1)
+    if not stale:
+        say(f"The {len(found)} generated workflow(s) are up to date.")
+
+
+def _describe_generate_error(error: generate.GenerateError) -> str:
+    match error.kind:
+        case generate.GenerateErrorKind.NO_MISE_VERSION:
+            return (
+                f"{error.subject} pins mise, and no workflow under"
+                f" {generate.WORKFLOWS_DIR} has a version under"
+                f" `{generate.MISE_VERSION_MARKER}` to take: add one to"
+                " .github/workflows/preflight.yml"
+                " (workflows.md › Pin the mise version)."
+            )
+        case generate.GenerateErrorKind.UNKNOWN_HAND_WRITTEN:
+            return (
+                f"[tool.iglootools.workflows] hand-written names {error.subject}, which"
+                " iglootools does not generate. Generated: "
+                + ", ".join(sorted(generate.TEMPLATE_NAMES))
+                + "."
+            )
+        case generate.GenerateErrorKind.UNSET_APT_PACKAGES:
+            return (
+                f"{generate.WORKFLOWS_DIR / error.subject} passes apt-packages, which"
+                " generating it would drop. Name them in pyproject.toml as"
+                " [tool.iglootools.demo] apt-packages, [] for none."
+            )
+        case generate.GenerateErrorKind.NO_PIN:
+            return (
+                "uv.lock does not lock the iglootools command, whose release the"
+                " generated workflows call common at. Add it as a dev dependency"
+                " (iglootools-cli.md), then run `uv lock`."
+            )
 
 
 @app.command("lint")

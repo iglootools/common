@@ -1,7 +1,7 @@
 from pathlib import Path
 from textwrap import dedent
 
-from iglootools.githubworkflows import workflowfacts
+from iglootools.githubworkflows import generate, workflowfacts
 from iglootools.githubworkflows.workflowrules import (
     SHARED_MISE_WORKFLOWS,
     WorkflowFinding,
@@ -717,16 +717,20 @@ class TestSharedWorkflows:
         assert [f.rule for f in findings] == [WorkflowRule.SHARED_WORKFLOW_USED]
 
 
-GUIDELINE = Path(__file__).parents[2] / "guidelines/project-setup/shared-workflows.md"
 COMMON_SHA = "536388d5808de49232756aad8322cfed6bb00d2c"
 
 
 def _submission_caller() -> str:
-    """Return the caller shared-workflows.md shows, pinned to a real release."""
-    text = GUIDELINE.read_text(encoding="utf-8")
-    start = text.index("name: uv-dependency-submission")
-    caller = text[start : text.index("```", start)]
-    return caller.replace("@<sha> # v<version>", f"@{COMMON_SHA} # v4.5.0")
+    """Return the caller common generates, pinned to a real release."""
+    template = next(
+        t for t in generate.TEMPLATES if t.name == "uv-dependency-submission.yml"
+    )
+    return generate.render(
+        template,
+        pin=generate.Pin("4.5.0", COMMON_SHA),
+        mise=None,
+        apt_packages=None,
+    )
 
 
 class TestDependencySubmission:

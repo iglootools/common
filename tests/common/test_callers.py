@@ -5,8 +5,8 @@ from pathlib import Path
 
 from iglootools.common import adopt, callers, plugin
 from iglootools.docs import taskdocs
+from iglootools.githubworkflows import generate
 
-GUIDELINE = Path(__file__).parents[2] / "guidelines/project-setup/shared-workflows.md"
 SHA = "0123456789abcdef0123456789abcdef01234567"
 DOC = """# Continuous Integration
 
@@ -20,18 +20,6 @@ Nothing gates merges.
 
 ## GitHub Config
 """
-
-
-def test_the_template_is_the_caller_the_guideline_shows() -> None:
-    text = GUIDELINE.read_text(encoding="utf-8")
-    start = text.index("name: uv-dependency-submission")
-    assert callers.submission_template() == text[start : text.index("```", start)]
-
-
-def test_the_caller_is_pinned_to_the_release() -> None:
-    caller = callers.submission_caller("4.6.0", SHA)
-    assert f"reusable-uv-dependency-submission.yml@{SHA} # v4.6.0" in caller
-    assert callers.PIN_PLACEHOLDER not in caller
 
 
 def test_the_row_goes_after_the_last_row_of_the_workflows_table() -> None:
@@ -75,22 +63,73 @@ def _uv_project(root: Path) -> Path:
 
 def test_a_uv_project_without_a_caller_gets_it_and_its_row(tmp_path: Path) -> None:
     root = _uv_project(tmp_path)
-    found = adopt.plan(root, "4.6.0", SHA, run=_no_files)
+    found = adopt.plan(root, "4.6.0", SHA, run=_tracking("uv.lock"))
     assert sorted(path.relative_to(root).as_posix() for path in found.additions) == [
         ".github/workflows/uv-dependency-submission.yml",
         "docs/continuous-integration.md",
     ]
     assert found.changed
     row = found.additions[root / "docs/continuous-integration.md"].text
-    assert callers.SUBMISSION_ROW in row
+    assert _template("uv-dependency-submission.yml").row in row
+    caller = found.additions[root / ".github/workflows/uv-dependency-submission.yml"]
+    assert f"reusable-uv-dependency-submission.yml@{SHA} # v4.6.0" in caller.text
 
 
-def test_a_project_already_calling_the_submission_gets_nothing(tmp_path: Path) -> None:
+def test_a_generated_workflow_up_to_date_gets_nothing(tmp_path: Path) -> None:
     root = _uv_project(tmp_path)
-    workflow = root / ".github/workflows/deps.yml"
+    first = adopt.plan(root, "4.6.0", SHA, run=_tracking("uv.lock")).additions
+    assert first
+    for path, addition in first.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(addition.text, encoding="utf-8")
+    assert adopt.plan(root, "4.6.0", SHA, run=_tracking("uv.lock")).additions == {}
+
+
+def test_a_workflow_that_cannot_be_generated_is_left_alone(tmp_path: Path) -> None:
+    root = _uv_project(tmp_path)
+    (root / "mise.lock").write_text("lock", encoding="utf-8")
+    found = adopt.plan(root, "4.6.0", SHA, run=_tracking("uv.lock", "mise.lock"))
+    assert ".github/workflows/renovate-mise-lock.yml" not in [
+        path.relative_to(root).as_posix() for path in found.additions
+    ]
+
+
+def test_every_new_workflow_gets_its_row(tmp_path: Path) -> None:
+    root = _uv_project(tmp_path)
+    workflow = root / ".github/workflows/preflight.yml"
     workflow.parent.mkdir(parents=True)
-    workflow.write_text(f"    uses: x/{callers.SUBMISSION_CALLED}@abc\n")
-    assert adopt.plan(root, "4.6.0", SHA, run=_no_files).additions == {}
+    workflow.write_text(
+        "# renovate: datasource=github-releases depName=jdx/mise\nversion: 2026.1.0\n",
+        encoding="utf-8",
+    )
+    found = adopt.plan(
+        root,
+        "4.6.0",
+        SHA,
+        run=_tracking("uv.lock", ".github/workflows/preflight.yml"),
+    )
+    listing = found.additions[root / "docs/continuous-integration.md"].text
+    assert _template("check-links.yml").row in listing
+    assert _template("uv-dependency-submission.yml").row in listing
+    links = found.additions[root / ".github/workflows/check-links.yml"].text
+    assert "version: 2026.1.0" in links
+
+
+def _template(name: str) -> generate.Template:
+    return next(t for t in generate.TEMPLATES if t.name == name)
+
+
+def _tracking(*names: str) -> Callable[..., subprocess.CompletedProcess[str]]:
+    """Answer git ls-files with *names*, and every other git command with nothing."""
+
+    def run(
+        command: Sequence[str],
+        _directory: Path,
+    ) -> subprocess.CompletedProcess[str]:
+        listing = "\0".join(names) if list(command) == ["git", "ls-files", "-z"] else ""
+        return subprocess.CompletedProcess(command, 0, listing, "")
+
+    return run
 
 
 def test_a_project_without_uv_lock_gets_nothing(tmp_path: Path) -> None:

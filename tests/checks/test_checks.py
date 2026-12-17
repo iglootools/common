@@ -70,6 +70,29 @@ def test_a_site_gets_the_package_json_scripts_and_no_python() -> None:
     assert _names(context, Family.FMT) == ["eslint", "rumdl"]
 
 
+def test_the_generated_workflows_are_a_generator_with_their_files() -> None:
+    [workflows] = [
+        c
+        for c in registry.available(_context())
+        if c.family == Family.GEN and c.name == "workflows"
+    ]
+    assert workflows.files is not None
+    assert ".github/workflows/release.yml" in workflows.files.globs
+    assert "lint-workflows" in [c.task for c in registry.available(_context())]
+
+
+def test_no_workflows_generator_when_every_workflow_is_hand_written() -> None:
+    settings = Settings(
+        hand_written_workflows=(
+            "check-links.yml",
+            "renovate-mise-lock.yml",
+            "uv-dependency-submission.yml",
+            "release.yml",
+        ),
+    )
+    assert "workflows" not in _names(_context(settings=settings), Family.GEN)
+
+
 def test_common_lints_its_own_files_and_not_its_pins() -> None:
     common = _context(pyproject={**PYTHON, "project": {"name": "iglootools"}})
     lints = _names(common, Family.LINT)
@@ -252,10 +275,15 @@ class TestSettings:
             '[tool.iglootools.docs]\ntoc-exclude = ["a/**"]\nlint-exclude = ["b/**"]\n'
             '[tool.iglootools.git]\npublished = ["content/**"]\n'
             '[tool.iglootools.test.suites.unit]\npaths = ["tests/"]\nquick = true\n'
-            '[tool.iglootools.tasks]\nlint = ["lint-x"]\n',
+            '[tool.iglootools.tasks]\nlint = ["lint-x"]\n'
+            '[tool.iglootools.workflows]\nhand-written = ["check-links.yml"]\n'
+            '[tool.iglootools.demo]\nscript = "demo/run.sh"\napt-packages = []\n',
             encoding="utf-8",
         )
         settings = load_settings(tmp_path)
+        assert settings.hand_written_workflows == ("check-links.yml",)
+        assert settings.demo_script == "demo/run.sh"
+        assert settings.demo_apt_packages == ()
         assert settings.toc_exclude == ("a/**",)
         assert settings.docs_lint_exclude == ("b/**",)
         assert settings.published == ("content/**",)
@@ -263,6 +291,16 @@ class TestSettings:
             Suite("unit", ("tests/",), (), "auto", quick=True, needs=()),
         )
         assert settings.tasks == (("lint", ("lint-x",)),)
+
+    def test_apt_packages_left_out_mean_the_shared_default(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        (tmp_path / "pyproject.toml").write_text(
+            '[tool.iglootools.demo]\nwindow-size = "80x24"\n',
+            encoding="utf-8",
+        )
+        assert load_settings(tmp_path).demo_apt_packages is None
 
     def test_an_unknown_family_is_an_error(self, tmp_path: Path) -> None:
         (tmp_path / "pyproject.toml").write_text(

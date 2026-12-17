@@ -1,8 +1,9 @@
 # GitHub Workflow Guidelines
 
 The rules every file under `.github/workflows/` follows. Read it before adding
-or editing a workflow. The workflows every project calls from this repository
-are in [shared-workflows.md](shared-workflows.md), releasing to PyPI is in
+or editing a workflow. The workflows every project calls from this repository,
+and the callers `iglootools github-workflows generate` writes for them, are in
+[shared-workflows.md](shared-workflows.md), releasing to PyPI is in
 [pypi-publishing.md](pypi-publishing.md), and Renovate and Dependabot are in
 [dependency-automation.md](dependency-automation.md).
 
