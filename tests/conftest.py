@@ -40,7 +40,7 @@ def monkeypatch() -> NoReturn:
     """Replace pytest's fixture for every test: tests do not patch."""
     pytest.fail(
         "The monkeypatch fixture is disabled: inject a fake through a parameter"
-        " instead (guidelines/coding/general.md, Testability).",
+        " instead (guidelines/coding/testing.md).",
         pytrace=False,
     )
 

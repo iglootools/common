@@ -512,8 +512,8 @@ def check_adr(docs: Docs) -> list[DocFinding]:
     Check the decision log: numbered in order, each entry complete, none rewritten.
 
     Each entry has its date and status, and its Context, Decision and Consequences. An
-    entry on the default branch keeps its text, but for the status, which records a
-    later supersession.
+    entry on the default branch keeps its text, but for its links' targets, which move
+    with what they point at, and its status, which records a later supersession.
     """
     text = docs.files.get(ADR)
     if text is None:
@@ -553,7 +553,7 @@ def _rewritten(
         if number is None:
             continue
         current = now.get(number)
-        if current is None or _without_status(current[1]) != _without_status(body):
+        if current is None or _comparable(current[1]) != _comparable(body):
             findings.append(
                 DocFinding(
                     Path(ADR),
@@ -565,10 +565,22 @@ def _rewritten(
     return findings
 
 
-def _without_status(body: str) -> str:
-    """Return *body* without the paragraph holding its status, which may change."""
+def _comparable(body: str) -> str:
+    """
+    Return *body* without what an entry may change: its status, and its links' targets.
+
+    A link's target moves when the document or heading it points at does, which leaves
+    the decision as it was recorded.
+    """
     paragraphs = body.strip().split("\n\n")
-    return "\n\n".join(p for p in paragraphs if ADR_FIELDS[1] not in p)
+    kept = "\n\n".join(p for p in paragraphs if ADR_FIELDS[1] not in p)
+    return _INLINE_LINK.sub(_without_target, kept)
+
+
+def _without_target(link: re.Match[str]) -> str:
+    start, end = link.span(1)
+    offset = link.start()
+    return link[0][: start - offset] + link[0][end - offset :]
 
 
 # documents/guidelines.md › State the rule, then why, then the details

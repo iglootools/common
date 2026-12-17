@@ -30,7 +30,8 @@ the user, and read [guidelines/README.md](guidelines/README.md) and the
 any change, including a change to the guidelines themselves, read in full every
 file their rows send you to: here that is
 [coding/general.md](guidelines/coding/general.md) and
-[coding/python.md](guidelines/coding/python.md) for any code change, and
+[coding/python.md](guidelines/coding/python.md) for any code change,
+[coding/testing.md](guidelines/coding/testing.md) for a change to a test, and
 [coding/git.md](guidelines/coding/git.md) before committing.
 
 ## Where things are

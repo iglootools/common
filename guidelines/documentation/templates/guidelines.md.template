@@ -49,7 +49,7 @@ a bug in one of them.
 ## Tests
 
 Tests patch only in the cases
-[general.md › Patch only in the three documented cases](https://github.com/iglootools/common/blob/main/guidelines/coding/general.md#patch-only-in-the-three-documented-cases-and-list-each-one)
+[testing.md › Patch only in the three documented cases](https://github.com/iglootools/common/blob/main/guidelines/coding/testing.md#patch-only-in-the-three-documented-cases-and-list-each-one)
 allows, enforced as
 [python-tooling.md › Enforce the patching rule](https://github.com/iglootools/common/blob/main/guidelines/project-setup/python-tooling.md#enforce-the-patching-rule)
 sets up. Each patch nbkp has:
