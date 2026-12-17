@@ -6,8 +6,8 @@ touches, and where the guidelines stand on each: the principle in
 
 **This is a work in progress.** Several concerns have a principle and no rules
 yet, and some have neither. We build on this document as we identify better
-practices: a concern gains rules in the guideline that owns them, and this index
-gains a link.
+practices: a concern gains rules in the guideline whose trigger covers them, and
+this index gains a link.
 
 | Concern | Understand why | Know the rules so far |
 |---|---|---|

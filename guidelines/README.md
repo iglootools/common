@@ -7,7 +7,7 @@ change.
 |---|---|
 | [applying-the-guidelines.md](applying-the-guidelines.md) | a change is about to be called done, a rule does not fit and you would depart from it, or a project's own guidelines and the shared ones disagree |
 | [philosophy.md](philosophy.md) | you want the reasoning behind a rule, or are weighing an exception to one |
-| [cross-cutting-concerns.md](cross-cutting-concerns.md) | a change touches a concern no single file owns, such as security, logging or error handling, and you need the principle and the rules for it |
+| [cross-cutting-concerns.md](cross-cutting-concerns.md) | a change touches a concern no single file covers, such as security, logging or error handling, and you need the principle and the rules for it |
 | [coding/](coding/README.md) | writing or committing code, in any project |
 | [iglootools-usage.md](iglootools-usage.md) | a task the shared `iglootools` command may already do: merging a pull request once green, releasing or adopting common, linting workflows, regenerating documentation, working across every repository of the workspace |
 | [project-setup/](project-setup/README.md) | changing how a repository is configured: its build, tasks, workflows, dependencies, editor |

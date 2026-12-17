@@ -78,8 +78,8 @@ rather than three screens in.
 ### Give each fact one home, and link to it
 
 Exhaustive lists live in the reference, the domain's concepts in `domain.md`,
-and a rule in the one guideline that owns it. Every other document links there
-instead of restating it.
+and a rule in the one guideline at the level it applies to. Every other document
+links there instead of restating it.
 
 **Why:** a copy drifts, and nothing fails when it does. See
 [State each fact once](../philosophy.md#state-each-fact-once).

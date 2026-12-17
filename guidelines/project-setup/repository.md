@@ -52,7 +52,7 @@ alberta-hiking-resources recorded a read-only workflow token that the
 repository did not have. Defined once in `iglootools`, the settings are the
 same everywhere, and a check says when one has drifted.
 
-- **What it sets**, each explained in the rule that owns it: the
+- **What it sets**, each explained in the rule that sets it: the
   [two rulesets](#protect-the-default-branch-and-release-tags),
   [Dependabot alerts and security updates](dependency-automation.md#turn-on-the-dependency-graph-alerts-and-security-updates),
   [private vulnerability reporting](#inherit-the-code-of-conduct-and-security-policy-from-the-organization)

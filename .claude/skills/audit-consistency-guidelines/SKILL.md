@@ -39,7 +39,7 @@ and link to it). A project cites a shared rule with a
 one-line link into github.com/iglootools/common/blob/main/guidelines/.
 The plugin's skills, agents and hooks route to guideline files and must
 restate no rule. A project's AGENTS.md is an index: any rule in it is a DUP of the
-guideline that owns it, or a rule in the wrong place.
+guideline that states it, or a rule at the wrong level.
 ```
 
 ## Passes
