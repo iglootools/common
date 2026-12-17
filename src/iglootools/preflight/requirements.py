@@ -292,7 +292,7 @@ def _token(
     run: Run,
 ) -> Result:
     for variable in TOKEN_VARIABLES:
-        if environ.get(variable):
+        if environ.get(variable, ""):
             return Result(
                 requirement,
                 Status.TOKEN_FROM_VARIABLE,

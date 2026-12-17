@@ -53,8 +53,9 @@ class TestTemporaryWorktree:
                 make_dir_fn=_dirs(tmp_path),
             ) as path,
         ):
-            raise RuntimeError
-        assert not path.exists()
+            raise RuntimeError(path)
+        entered = Path(raised.value.args[0])
+        assert not entered.exists()
         assert not getattr(raised.value, "__notes__", [])
 
     def test_a_failure_keeps_the_worktree_when_asked(
@@ -72,8 +73,9 @@ class TestTemporaryWorktree:
                 make_dir_fn=_dirs(tmp_path),
             ) as path,
         ):
-            raise RuntimeError
-        assert (path / "first").is_file()
+            raise RuntimeError(path)
+        entered = Path(raised.value.args[0])
+        assert (entered / "first").is_file()
         assert not getattr(raised.value, "__notes__", [])
 
     def test_a_start_git_cannot_check_out_leaves_no_directory(

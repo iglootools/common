@@ -160,7 +160,11 @@ def run_checks(
     failed = [outcome for outcome in outcomes if not outcome.ok]
     say("")
     for outcome in failed:
-        fix = f" (fix with `mise run {outcome.check.fix}`)" if outcome.check.fix else ""
+        fix = (
+            f" (fix with `mise run {outcome.check.fix}`)"
+            if outcome.check.fix is not None
+            else ""
+        )
         say(marked(Mark.FAILED, f"{outcome.check.task} failed{fix}"))
     skipped = len(checks) - len(outcomes)
     total = sum(outcome.seconds for outcome in outcomes)

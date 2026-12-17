@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
+from typing import override
 
 from iglootools.github.client import Run, capture
 
@@ -173,6 +174,7 @@ class GitStepError(RuntimeError):
         self.branch = branch
         self.current = current
 
+    @override
     def __str__(self) -> str:
         """Return a plain fallback for logs and tracebacks; the CLI words the error."""
         return (

@@ -154,7 +154,7 @@ def release(
     ) as error:
         warn(f"{repository.slug}: {output.format_release_failure(error)}")
         raise typer.Exit(1) from None
-    where = f"#{outcome.pull_number}" if outcome.pull_number else ""
+    where = f"#{outcome.pull_number}" if outcome.pull_number is not None else ""
     if not outcome.released:
         said = output.format_release_outcome(outcome, version)
         warn(f"{repository.slug}{where}: not released, {said}.")

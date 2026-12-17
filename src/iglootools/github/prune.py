@@ -157,9 +157,9 @@ def latest_pull(
         return PullState.NONE, None
     latest = pulls[0]
     if latest.get("merged_at"):
-        return PullState.MERGED, latest["number"]
+        return PullState.MERGED, int(latest["number"])
     state = PullState.OPEN if latest["state"] == "open" else PullState.CLOSED
-    return state, latest["number"]
+    return state, int(latest["number"])
 
 
 def gather(
@@ -172,7 +172,7 @@ def gather(
 
     Each branch comes with its latest pull request's state.
     """
-    default_branch = github.get(f"/repos/{repository.slug}")["default_branch"]
+    default_branch = str(github.get(f"/repos/{repository.slug}")["default_branch"])
     remote = {
         item["name"]: bool(item.get("protected"))
         for item in github.get_all(f"/repos/{repository.slug}/branches")

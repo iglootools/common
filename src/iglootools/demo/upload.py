@@ -121,7 +121,7 @@ def _runs(
         [
             "gh", "run", "list", "--workflow", settings.workflow,
             "--status", "success", "--limit", "1", "--json", _RUN_FIELDS,
-            *(["--branch", branch] if branch else []),
+            *(["--branch", branch] if branch is not None else []),
         ],
         run,
     )  # fmt: skip

@@ -178,7 +178,7 @@ def describe_key(path: KeyPath) -> str:
     return f"[{path[0]}] {'.'.join(path[1:])}"
 
 
-def _read_toml(github: GitHub, tag: str, path: str) -> dict[str, object]:
+def _read_toml(github: GitHub, tag: str, path: str) -> Mapping[str, object]:
     """Return the TOML file *path* of common at *tag*; raise when there is none."""
     text = contents.read_text(github, pins.COMMON, path, ref=tag)
     if text is None:

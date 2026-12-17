@@ -100,7 +100,7 @@ def toc(
     Without --check, a missing block is added.
     """
     root = invocation(ctx).root
-    if check and add:
+    if check and add is not None:
         raise AddWithCheckError
     try:
         for path in add or []:

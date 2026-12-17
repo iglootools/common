@@ -10,6 +10,7 @@ from iglootools.common import callers, pins, renames
 from iglootools.github import local, merge, prune, pulls, worktree
 from iglootools.github.client import GitHub, GitHubError, Repository, Run, capture
 from iglootools.github.events import Branched, Opened, Pushed
+from iglootools.github.merge import Outcome as MergeOutcome
 from iglootools.workspace.parallel import CancelledError
 
 
@@ -85,7 +86,7 @@ def _rewrite(text: str, version: str, sha: str) -> pins.Rewrite:
 def newer_pin(root: Path, version: str, *, run: Run = capture) -> str | None:
     """Return the newest release *root* already pins, when newer than *version*."""
     found, _ = pins.scan(root, run=run)
-    pinned = [r.version for r in found if r.version]
+    pinned = [r.version for r in found if r.version is not None]
     newest = max(pinned, key=_version_key, default=None)
     if newest is not None and _version_key(newest) > _version_key(version):
         return newest
@@ -266,7 +267,7 @@ class Outcome:
     pull_number: int | None = None
     version: str = ""
     branch: str = ""
-    merge: merge.Outcome | None = None
+    merge: MergeOutcome | None = None
     base: str = ""
     fast_forward: worktree.FastForward | local.GitStepError | None = None
     error: AdoptFailure | None = None
@@ -357,7 +358,7 @@ def preview(
         case prune.PullState.NONE:
             pass  # no pull request yet: plan one below
     newer = newer_pin(root, found.version, run=run)
-    if newer:
+    if newer is not None:
         return replace(decided, kind=PreviewKind.NEWER_PIN, newer=newer)
     start = where_to_start(
         local_branch=local.has_local_branch(root, branch, run=run),
@@ -520,7 +521,7 @@ def _push_change(work: Path, change: _Change, *, run: Run) -> Outcome | None:
     Return how the adopt ends when there is nothing to push, None once pushed.
     """
     newer = newer_pin(work, change.version, run=run)
-    if newer:
+    if newer is not None:
         return Outcome(Result.REFUSED, OutcomeKind.NEWER_PIN, version=newer)
     start = where_to_start(
         local_branch=local.has_local_branch(work, change.branch, run=run),

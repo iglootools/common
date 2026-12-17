@@ -181,7 +181,7 @@ def adopt_common_cmd(
         detail = common_output.format_adopt_failure(error)
         warn(marked(Mark.FAILED, f"{repository.slug}: {detail}"))
         raise typer.Exit(1) from None
-    where = f"#{outcome.pull_number}" if outcome.pull_number else ""
+    where = f"#{outcome.pull_number}" if outcome.pull_number is not None else ""
     if not outcome.succeeded:
         warn(
             marked(

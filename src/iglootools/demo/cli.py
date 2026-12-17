@@ -85,7 +85,9 @@ def upload_command(
             and uploads.has_uncommitted_changes(readme, proj.root)
         )
         workflow_run = (
-            uploads.view_run(run_id) if run_id else uploads.latest_run(settings)
+            uploads.view_run(run_id)
+            if run_id is not None
+            else uploads.latest_run(settings)
         )
         say(
             f"Run {workflow_run.run_id}:\n  {workflow_run.created_at}  "

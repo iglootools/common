@@ -1,6 +1,7 @@
 import json
 from collections.abc import Mapping
 from dataclasses import replace
+from typing import TypedDict, Unpack
 
 import pytest
 
@@ -224,7 +225,9 @@ class FakeGitHub:
         body: bytes | None,
     ) -> tuple[int, bytes]:
         path = url.removeprefix("https://api.github.com")
-        self.calls.append((method, path, json.loads(body) if body else None))
+        self.calls.append(
+            (method, path, json.loads(body) if body is not None else None),
+        )
         match method, path:
             case "GET", "/repos/iglootools/common/pulls/7":
                 state = (
@@ -291,11 +294,23 @@ RUN_PASSED = {"name": "preflight", "status": "completed", "conclusion": "success
 RUN_FAILED = {"name": "preflight", "status": "completed", "conclusion": "failure"}
 
 
+class _Options(TypedDict, total=False):
+    """The keyword arguments of merge_when_green a test may set."""
+
+    timeout: float
+    first_interval: float
+    interval: float
+    settle: float
+    block_grace: float
+    delete_branch: bool
+    expected_head: str | None
+
+
 def _run(
     fake: FakeGitHub,
     clock: Clock,
     reports: list[merge.Waiting] | None = None,
-    **kwargs: object,
+    **options: Unpack[_Options],
 ) -> merge.Outcome:
     reports = [] if reports is None else reports
     return merge.merge_when_green(
@@ -305,7 +320,7 @@ def _run(
         sleep=clock.sleep,
         now=clock.now,
         report=reports.append,
-        **kwargs,  # type: ignore[arg-type]
+        **options,
     )
 
 

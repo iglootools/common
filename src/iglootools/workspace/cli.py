@@ -1434,7 +1434,7 @@ class _Board:
                     Text(row.stage)
                     if row.mark is None
                     else styled(row.stage, row.mark),
-                    f"#{row.pull}" if row.pull else "",
+                    f"#{row.pull}" if row.pull is not None else "",
                     f"{seconds // 60}:{seconds % 60:02d}",
                 )
         return table
@@ -1701,7 +1701,7 @@ def _summarise(
     say("")
     for p in selected:
         outcome = outcomes[p.name]
-        where = f" #{outcome.pull_number}" if outcome.pull_number else ""
+        where = f" #{outcome.pull_number}" if outcome.pull_number is not None else ""
         line = marked(
             _adopt_mark(outcome),
             f"{p.name}{where}: {common_output.format_adopt_result(outcome.result)}, "

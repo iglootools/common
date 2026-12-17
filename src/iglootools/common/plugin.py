@@ -11,7 +11,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
-from typing import cast
+from typing import cast, override
 
 PLUGIN = "iglootools@iglootools-plugins"
 SETTINGS = Path(".claude/settings.json")
@@ -58,6 +58,7 @@ class PluginError(RuntimeError):
         self.command = tuple(command)
         self.output = output
 
+    @override
     def __str__(self) -> str:
         """Return a plain fallback for logs and tracebacks; the CLI words the error."""
         return (

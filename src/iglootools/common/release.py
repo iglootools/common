@@ -25,6 +25,7 @@ from iglootools.common.pins import COMMON, VERSION
 from iglootools.github import local, merge, pulls, worktree
 from iglootools.github.client import GitHub, GitHubError, Repository, Run, capture
 from iglootools.github.events import Opened, Pushed
+from iglootools.github.merge import Outcome as MergeOutcome
 
 PLUGIN_JSON = Path(".claude-plugin") / "plugin.json"
 _VERSION_FIELD = re.compile(r'("version"\s*:\s*")[^"]*(")')
@@ -225,7 +226,7 @@ class Outcome:
 
     pull_number: int | None
     released: bool
-    merge: merge.Outcome | None = None
+    merge: MergeOutcome | None = None
     base: str = ""
     fast_forward: worktree.FastForward | local.GitStepError | None = None
 

@@ -92,7 +92,11 @@ def aliases(checks: Sequence[Check]) -> list[Alias]:
             Alias(
                 task_name(family, check.name),
                 check.description
-                + (f" (fix with `mise run {check.fix}`)" if check.fix else ""),
+                + (
+                    f" (fix with `mise run {check.fix}`)"
+                    if check.fix is not None
+                    else ""
+                ),
                 f"{COMMAND} repo {family} {check.name}",
             )
             for check in members

@@ -70,7 +70,9 @@ class FakeGitHub:
     ) -> tuple[int, bytes]:
         path = url.removeprefix(BASE)
         if method != "GET":
-            self.sent.append(Request(method, path, json.loads(body) if body else None))
+            self.sent.append(
+                Request(method, path, json.loads(body) if body is not None else None),
+            )
             return 204, b""
         if path not in self.answers:
             raise UnexpectedCallError(path)
