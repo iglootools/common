@@ -13,7 +13,7 @@ it is in [installation.md](installation.md), and running the audits in
 - [Auditing consistency across the projects](#auditing-consistency-across-the-projects)
 - [The hook that loads the indexes](#the-hook-that-loads-the-indexes)
 - [How common applies its own guidelines](#how-common-applies-its-own-guidelines)
-  - [Load the plugin from the working tree in common's own sessions](#load-the-plugin-from-the-working-tree-in-commons-own-sessions)
+  - [Why common does not install its own plugin](#why-common-does-not-install-its-own-plugin)
 - [The `iglootools` command](#the-iglootools-command)
   - [Why each command checks its own requirements](#why-each-command-checks-its-own-requirements)
   - [Why the workflow rules read jactionlint's facts](#why-the-workflow-rules-read-jactionlints-facts)
@@ -115,6 +115,15 @@ says. It runs after the push, so that the description is compared with what the
 pull request now holds, and it stays quiet when `gh` is missing or cannot
 answer.
 
+Common wires both scripts in its own `.claude/settings.json`, as it does not
+load its own plugin. That wiring is generated from
+[hooks/hooks.json](../hooks/hooks.json) by `mise run project-hooks`, and
+`mise run lint-project-hooks` fails when the two disagree. Which of the plugin's
+scripts common wires is declared in
+[src/iglootools/common/hooks.py](../src/iglootools/common/hooks.py), which must
+name every script the plugin runs, so a new hook is wired or left out by
+decision.
+
 ## Auditing consistency across the projects
 
 The `audit-consistency-*` skills, run as
@@ -164,48 +173,46 @@ be indistinguishable from guidelines that do not apply.
 
 ## How common applies its own guidelines
 
-Every other iglootools project gets the guidelines from the released plugin,
-which it enables in its committed `.claude/settings.json` (see
-[installation.md](installation.md)). Common loads the plugin from its own
-working tree instead, so its sessions run the branch's hooks, skills and agents.
+Every other iglootools project gets the guidelines from the plugin, which it
+enables in its committed `.claude/settings.json` (see
+[installation.md](installation.md)). Common does not enable the plugin. Its
+`.claude/settings.json` runs the plugin's hooks from the working tree instead,
+generated from `hooks/hooks.json` by `mise run project-hooks`:
 
 | | Another project | Common |
 |---|---|---|
-| Where the plugin comes from | the release the project installed, cached under `~/.claude/plugins/cache/` | the checkout the session started in, named by `CLAUDE_CODE_PLUGIN_DIRS` |
-| The indexes | the `SessionStart` hook injects them | the same hook, from the working tree |
-| Skills and agents | `/iglootools:audit-pr`, `iglootools:auditor` | the same names, from the working tree |
-| What turns it on | `enabledPlugins` and a `claude plugin install` | `mise.toml`'s `[env]`, in a shell mise activates |
+| The indexes | the `SessionStart` hook injects them from the installed plugin | the same hook, run from the working tree |
+| The guidelines a change reaches | the agent reads them from the installed plugin, as the indexes route it | the same, from the working tree |
+| The other hooks | from the installed plugin | from the working tree, all but the reminder to run `/iglootools:audit-pr` |
+| Audit skills and the auditor agent | from the installed plugin | from the working tree, with `claude --plugin-dir .`, as [setup-development-environment.md](setup-development-environment.md#loading-the-plugin-from-the-working-tree) shows |
 
-### Load the plugin from the working tree in common's own sessions
+Settings files reach every client, so this needs no setup in the terminal, in
+VS Code or anywhere else. Why common does not load the plugin through
+`CLAUDE_CODE_PLUGIN_DIRS` is
+[ADR-011](architecture-decision-record.md#adr-011--wire-the-plugins-hooks-in-commons-project-settings-not-through-claude_code_plugin_dirs).
 
-Common's `mise.toml` sets `CLAUDE_CODE_PLUGIN_DIRS = "{{config_root}}"`, and
-Claude Code loads the plugin from that directory, as `--plugin-dir` would.
-Common's own `.claude/` holds only what the plugin must not ship: no plugin hook
-is wired again in `.claude/settings.json`, the released plugin is not enabled
-there, and no skill or agent under `.claude/` has the name of one of the
-plugin's.
+### Why common does not install its own plugin
 
-**Why:** what common ships is then what common uses. A hook, skill or agent
-added to the plugin reaches common's sessions with nothing else to change, and
-each is tried on the branch that changes it, before any release. The reasoning,
-and the alternatives, are in
-[ADR-008](architecture-decision-record.md#adr-008--load-the-plugin-from-the-working-tree-in-commons-own-sessions).
+An installed plugin is a released copy, cached outside the repository, and
+`${CLAUDE_PLUGIN_ROOT}` points at that copy. In another project that is what you
+want. In common, the copy is behind the files being edited, because a branch
+here is the next release:
 
-- `mise run lint-plugin-shared` (`iglootools common check-plugin-shared`)
-  fails on each departure: the variable missing, the released plugin enabled, a
-  plugin hook script run from `.claude/settings.json`, which would run twice, or
-  a skill or agent under `.claude/` named as the plugin's, which would shadow
-  it.
-- `{{config_root}}` is the directory of the `mise.toml`, so each worktree loads
-  its own branch's plugin, and an agent's worktree its own.
-- The variable is read when Claude Code starts. A session started where mise
-  did not set it, such as from an editor that does not run mise, loads no
-  plugin; `AGENTS.md` then has the agent read the indexes by hand and say so.
-  `claude --plugin-dir .` does the same as the variable, for one session.
-- What common needs and the plugin must not ship stays under `.claude/`: the
-  `audit-consistency-*` skills and the `consistency-auditor` agent
-  ([above](#auditing-consistency-across-the-projects)).
-- Claude Code reads the variable from version 2.1.280.
+- **The agent would follow the old rule while editing the new one.** The hook
+  would inject the released `general.md` while the branch changes it. With two
+  versions of a rule in context, the agent cannot tell which one applies.
+- **It would read and edit the wrong files.** The hook prints the absolute paths
+  of the guidelines under the plugin root, so links followed from the injected
+  text lead into the cache, not the checkout.
+- **Audits would check a branch against the guidelines it replaces.**
+- **Changes to the plugin could not be tested cleanly.** Loading the working
+  tree with `--plugin-dir` next to an installed copy loads two plugins with the
+  same name. At best the guidelines are injected twice. At worst you cannot tell
+  which copy's hooks and skills ran.
+
+Running the hooks from the project avoids all four. A new plugin hook fails
+`mise run project-hooks` until `WIRED_IN_PROJECT` in
+`src/iglootools/common/hooks.py` says whether common wires it.
 
 ## The `iglootools` command
 

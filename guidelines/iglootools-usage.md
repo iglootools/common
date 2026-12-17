@@ -26,7 +26,7 @@ script in the project.
 | Command | What it does |
 |---|---|
 | `iglootools common check-indexes` | Fail when a shared guideline is missing from its directory's index (in common only). |
-| `iglootools common check-plugin-shared` | Fail when common's sessions would not load its own plugin (in common only). |
+| `iglootools common project-hooks` | Wire the plugin's hooks into common's .claude/settings.json (in common only). |
 | `iglootools common release <version>` | Cut a release of iglootools/common: bump, merge once green, tag both ways. |
 | `iglootools common usage-table` | Regenerate the command table in guidelines/iglootools-usage.md (in common only). |
 | `iglootools demo record` | Record the scripted demo (demo/demo.sh by default) as an asciinema cast. |

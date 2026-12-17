@@ -89,29 +89,23 @@ repositories again now, for instance just after one is created.
 
 ## Loading the plugin from the working tree
 
-A Claude Code session started in this repository loads the plugin from the
-checkout it started in, not from a release: `mise.toml` sets
-`CLAUDE_CODE_PLUGIN_DIRS` to the checkout, and Claude Code 2.1.280 or later
-loads the plugin from there. Every hook, skill and agent then runs as the branch
-has it, under its usual names (`/iglootools:audit-pr`); why is in
-[internals.md](internals.md#load-the-plugin-from-the-working-tree-in-commons-own-sessions).
+This repository does not install its own plugin. Its `.claude/settings.json`
+runs the plugin's hooks from the working tree, so every session started here,
+from any client, gets the guideline indexes as the branch has them; why is in
+[internals.md](internals.md#how-common-applies-its-own-guidelines). Do not
+install or enable `iglootools@iglootools-plugins` for this repository.
 
-Start `claude` from a shell where mise is activated
-(`eval "$(mise activate zsh)"` in your shell profile), so the variable is set.
-Check it with:
+To run the audit skills, or to work on the skills and agents, load the plugin
+from the working tree without installing it, which is what makes
+`${CLAUDE_PLUGIN_ROOT}` resolve here. The hooks then run twice, once from the
+plugin and once from the project:
 
 ```bash
-mise env | grep CLAUDE_CODE_PLUGIN_DIRS
-claude plugin list --json | grep -A3 '"iglootools@inline"'
+claude --plugin-dir .
 ```
 
-From an editor or a shell without mise, start the session with
-`claude --plugin-dir .` instead. Do not install or enable
-`iglootools@iglootools-plugins` for this repository: the released copy would
-load beside the working tree's, and `mise run lint-plugin-shared` fails on it.
-
-Edits to a `SKILL.md` take effect immediately; changes to hooks, agents or
-`.claude-plugin/` need `/reload-plugins`. Validate the manifests with:
+Edits to a `SKILL.md` take effect immediately; changes to `.claude-plugin/` need
+`/reload-plugins`. Validate the manifests with:
 
 ```bash
 claude plugin validate .
