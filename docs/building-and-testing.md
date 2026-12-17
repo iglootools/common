@@ -13,7 +13,7 @@
 workflow runs on each pull request, and `mise run preflight-quick` the same with
 only the quick tests (here, every test). `mise tasks` lists the rest. Tasks come
 in families: `fmt*` and the generators `gen` runs (`toc`, `taskdocs`,
-`usage-table`, `project-hooks`, `mise-tasks`) rewrite files, `lint*` fail
+`usage-table`, `mise-tasks`) rewrite files, `lint*` fail
 without writing, and `lint` runs every one of them. They are generated aliases
 of `iglootools repo preflight|lint|fmt|gen|lock|test`, which run each check once
 and check the toolchain first
@@ -77,7 +77,7 @@ Every task, with its description from `mise.toml`. Regenerate the table with
 | `mise run lint-lock-uv` | Check that uv.lock is up to date with pyproject.toml (fix with `mise run lock-uv`) |
 | `mise run lint-markdown` | Lint the Markdown with rumdl (fix with `mise run fmt-rumdl`) |
 | `mise run lint-mise-tasks` | Check that regenerating the iglootools tasks in mise.toml changes nothing (fix with `mise run mise-tasks`) |
-| `mise run lint-project-hooks` | Check that regenerating the hooks in .claude/settings.json changes nothing (fix with `mise run project-hooks`) |
+| `mise run lint-plugin-shared` | Check that common's sessions load the plugin from the checkout |
 | `mise run lint-python` | Check the Python for what the coding guidelines ask and ruff cannot |
 | `mise run lint-renovate` | Run lint-renovate-config, lint-renovate-presets |
 | `mise run lint-renovate-config` | Validate renovate.json with Renovate's validator, strictly |
@@ -95,7 +95,6 @@ Every task, with its description from `mise.toml`. Regenerate the table with
 | `mise run mise-tasks` | Regenerate the iglootools tasks in mise.toml |
 | `mise run preflight` | Run every lint and every test (what CI runs) |
 | `mise run preflight-quick` | Run every lint and the quick tests (before each commit) |
-| `mise run project-hooks` | Regenerate the hooks in .claude/settings.json |
 | `mise run reinstall` | Delete .venv and reinstall dependencies from scratch |
 | `mise run renovate-dry-run` | List the updates Renovate would propose, from this checkout, without writing anything |
 | `mise run taskdocs` | Regenerate the task reference in docs/building-and-testing.md |

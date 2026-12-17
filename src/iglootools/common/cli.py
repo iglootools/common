@@ -16,12 +16,12 @@ from iglootools.cliwiring import (
     warn,
 )
 from iglootools.common import (
-    hooks,
     indexes,
     output,
     pins,
     plugin,
     release as releasing,
+    sharing,
     usage,
 )
 from iglootools.github.client import GitHub, GitHubError, Repository
@@ -212,67 +212,37 @@ def check_indexes(ctx: typer.Context) -> None:
     say("Every guideline is listed in its directory's index.")
 
 
-@app.command("project-hooks")
-def project_hooks_cmd(
-    ctx: typer.Context,
-    *,
-    check: Annotated[
-        bool,
-        typer.Option(
-            "--check",
-            help="Exit 1 when .claude/settings.json is out of date; change nothing.",
-        ),
-    ] = False,
-) -> None:
+@app.command("check-plugin-shared")
+def check_plugin_shared(ctx: typer.Context) -> None:
     """
-    Wire the plugin's hooks into common's .claude/settings.json (in common only).
+    Fail when common's sessions would not load its own plugin (in common only).
 
-    Common does not load its own plugin, so the plugin hooks it uses in its own
-    sessions are wired again in .claude/settings.json: the same event, matcher and
-    `if`, with each script read from ${CLAUDE_PROJECT_DIR}. Which scripts are wired is
-    declared in iglootools.common.hooks, which must name every script the plugin runs.
-    The file's other keys are kept.
+    mise.toml must point CLAUDE_CODE_PLUGIN_DIRS at the checkout, so a session there
+    loads every hook, skill and agent the plugin ships as the branch has them.
+    .claude/settings.json must not enable the released plugin or run a plugin hook,
+    and .claude/ must not hold a skill or agent named as one of the plugin's.
     """
     root = invocation(ctx).root
-    if not (root / hooks.PLUGIN_HOOKS).exists():
+    if not (root / sharing.PLUGIN_HOOKS_DIR / "hooks.json").exists():
         warn(
-            f"{root / hooks.PLUGIN_HOOKS} not found. Run it from iglootools/common, "
-            "or pass --root.",
+            f"{root / sharing.PLUGIN_HOOKS_DIR / 'hooks.json'} not found. Run it from "
+            "iglootools/common, or pass --root.",
         )
         raise typer.Exit(2)
     try:
-        settings = hooks.load_settings(root)
-        generated = hooks.build_project_hooks(hooks.load_plugin_hooks(root))
-    except hooks.HooksError as error:
-        warn(_describe_hooks_error(error))
+        unshared = sharing.find_unshared(root)
+    except sharing.SharingError as error:
+        warn(f"{error.path}: {error.detail}.")
         raise typer.Exit(1) from None
-    wanted = hooks.build_settings(settings, generated)
-    match check, wanted == settings:
-        case _, True:
-            say(f"{hooks.PROJECT_SETTINGS} is up to date with {hooks.PLUGIN_HOOKS}.")
-        case True, False:
-            warn(
-                f"{hooks.PROJECT_SETTINGS} is out of date with {hooks.PLUGIN_HOOKS}. "
-                "Run `mise run project-hooks` to regenerate it.",
-            )
-            raise typer.Exit(1)
-        case False, False:
-            hooks.save_settings(root, wanted)
-            say(f"Updated {hooks.PROJECT_SETTINGS} from {hooks.PLUGIN_HOOKS}.")
-
-
-def _describe_hooks_error(error: hooks.HooksError) -> str:
-    match error.kind:
-        case hooks.HooksErrorKind.UNREADABLE:
-            return f"{error.path}: {error.detail}."
-        case hooks.HooksErrorKind.NOT_A_SCRIPT:
-            return f"{error.path}: {error.detail}; only a script can be wired."
-        case hooks.HooksErrorKind.UNDECLARED_SCRIPT:
-            return (
-                f"{error.path} runs {error.detail}, which "
-                "iglootools.common.hooks.WIRED_IN_PROJECT does not name: add it, "
-                "saying whether common wires it in its own sessions."
-            )
+    for item in unshared:
+        warn(output.format_unshared(item))
+    if unshared:
+        warn(
+            "See docs/internals.md › Load the plugin from the working tree in common's "
+            "own sessions.",
+        )
+        raise typer.Exit(1)
+    say("Common's own sessions load every hook, skill and agent of the plugin.")
 
 
 @app.command("usage-table")

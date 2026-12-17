@@ -7,9 +7,6 @@
 # open, since nothing else marks the moment. It never blocks: whether the branch is
 # clean is a judgment the reminder only prompts.
 #
-# Common wires it in its own .claude/settings.json too, since it does not load its own
-# plugin; the guideline is then found under the project rather than the plugin.
-#
 # Try it:
 #     echo '{"tool_input":{"command":"git push -u origin feat/x"}}' \
 #       | CLAUDE_PROJECT_DIR="$PWD" bash hooks/remind-clean-branch.sh
