@@ -59,6 +59,18 @@ def test_a_fixup_is_reported_as_unfolded_only(subject: str) -> None:
     assert _rules(subject) == [CommitRule.UNFOLDED_FIXUP]
 
 
+def test_a_subject_of_72_characters_passes() -> None:
+    assert _rules("feat: " + "a" * 66) == []
+
+
+def test_a_subject_longer_than_72_characters_is_reported() -> None:
+    assert _rules("feat: " + "a" * 67) == [CommitRule.SUBJECT_LENGTH]
+
+
+def test_a_subject_ending_with_a_period_is_reported() -> None:
+    assert _rules("fix: exit 2 on a bad option.") == [CommitRule.SUBJECT_PERIOD]
+
+
 def test_a_bang_before_1_0_0_is_reported() -> None:
     assert _rules("feat!: rename the command") == [CommitRule.BREAKING_BEFORE_1]
     assert _rules("feat(cli)!: rename") == [CommitRule.BREAKING_BEFORE_1]

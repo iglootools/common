@@ -268,6 +268,11 @@ _COMMIT_MESSAGES = {
         "marks itself breaking before 1.0.0: drop the `!` and the `BREAKING CHANGE:`"
         " footer, and say what broke in the body"
     ),
+    commitlint.CommitRule.SUBJECT_LENGTH: (
+        f"is longer than {commitlint.SUBJECT_MAX_LENGTH} characters: say it in fewer"
+        " words, and move the detail to the body"
+    ),
+    commitlint.CommitRule.SUBJECT_PERIOD: "ends with a period: drop it",
 }
 
 

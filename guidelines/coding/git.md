@@ -16,6 +16,9 @@ cleaned up, is in [workflow.md](workflow.md).
 - [Fold rework into the commit it corrects](#fold-rework-into-the-commit-it-corrects)
 - [Merge with a merge commit, not a squash merge or a rebase merge](#merge-with-a-merge-commit-not-a-squash-merge-or-a-rebase-merge)
 - [Write the subject as a Conventional Commit, and the body as the why](#write-the-subject-as-a-conventional-commit-and-the-body-as-the-why)
+- [Write the message plainly, for someone reading the log](#write-the-message-plainly-for-someone-reading-the-log)
+- [Write the pull request's title and description for its reviewer](#write-the-pull-requests-title-and-description-for-its-reviewer)
+- [Keep the description true to the branch after every push](#keep-the-description-true-to-the-branch-after-every-push)
 - [Type a change users read as `feat:` or `fix:`, never `docs:`](#type-a-change-users-read-as-feat-or-fix-never-docs)
 - [Mark no commit as breaking before 1.0.0](#mark-no-commit-as-breaking-before-100)
 - [Check the messages with `lint-commits`](#check-the-messages-with-lint-commits)
@@ -186,6 +189,76 @@ bump
 - The message describes the commit as it finally is: when a fold changes what a
   commit does, update the message too.
 
+## Write the message plainly, for someone reading the log
+
+The subject is one line of 72 characters at most, with no closing period. After
+the type, it starts in lower case, unless it starts with a name or code that is
+written otherwise. A scope in parentheses names the area when the project has
+several (`feat(workspace): ...`). The body follows a blank line, wraps at 72
+characters, and is written in short, plain sentences, as
+[writing.md](../documentation/writing.md) asks of every document.
+
+**Why:** the subject is what `git log --oneline`, GitHub's commit lists and the
+release notes show, and GitHub cuts it after 72 characters. A message is read
+years later by someone who has only it and the diff.
+
+- **Say what the reader cannot see in the diff**: why the change was needed,
+  what it replaces, what was tried and rejected, and what is left for later.
+  Never narrate the diff ("This commit changes X to Y").
+- **Name the command behind a mechanical commit**, so the reviewer can run it
+  again.
+- **End with the trailers the project's attribution needs**, such as
+  `Co-Authored-By:`, after a blank line.
+- `lint-commits` checks the subject's length and its closing period.
+
+## Write the pull request's title and description for its reviewer
+
+The title is the pull request's intent, written as a commit subject is: a
+Conventional Commit of 72 characters at most. The description tells the
+reviewer what the pull request does and why, and how to read it:
+
+```markdown
+<What it does and why, in two to four plain sentences.>
+
+- <One line per notable change, or per commit when the order matters.>
+
+<How to review: the order, a command to re-run for a mechanical commit, what to
+read closely. What is left out, and why. "Stacked on #<n>." when it is.>
+```
+
+**Why:** the reviewer reads the description before the first commit, and it
+decides how they read the rest. It stays on the pull request after the merge,
+where `git blame` leads whoever asks why the code is as it is.
+
+- **Do not restate the diff or the commit messages.** Summarize them, and link
+  to what explains more: an issue, an audit finding, an ADR.
+- **Say what a user or another project must do**, such as a renamed task or an
+  option that changed meaning, and what adopting it will change.
+- **Say what was checked beyond CI**, when something was: a run against a real
+  repository, a manual test.
+- Write it plainly, as [writing.md](../documentation/writing.md) asks. Leave out
+  headings for a description that fits on a screen.
+
+## Keep the description true to the branch after every push
+
+After each push to a branch with an open pull request, read the title and the
+description again against the branch (`git log --reverse <base>..`), and update
+them with `gh pr edit <pr> --title <title> --body-file <file>` when the push
+changed what they describe. That happens after a rebase that drops or reorders
+commits, a folded fixup that changes what a commit does, a new commit, or an
+answer to a review.
+
+**Why:** a stale description misleads the reviewer, who reads it first, and
+nothing fails when it drifts. A rewritten history makes drift likely, since the
+commits the description summarized may no longer exist.
+
+- The plugin's hook reminds Claude Code of this after every `git push` to a
+  branch that has an open pull request.
+- After a push in answer to a review, also say on the pull request what
+  changed, as
+  [Fold rework into the commit it corrects](#fold-rework-into-the-commit-it-corrects)
+  asks.
+
 ## Type a change users read as `feat:` or `fix:`, never `docs:`
 
 `docs:` is for the documents about the project: its README, its guidelines, its
@@ -244,6 +317,8 @@ the bump, and a `!` before 1.0.0 releases 1.0.0.
   | `unfolded-fixup` | [No `fixup!`, `squash!` or `amend!` commit is left](#rebase-and-clean-up-before-asking-for-review) |
   | `docs-published` | [No `docs:` commit changes a file users read](#type-a-change-users-read-as-feat-or-fix-never-docs), as named by `--published GLOB` (repeat for several) |
   | `breaking-before-1` | [No `!` or `BREAKING CHANGE:` footer](#mark-no-commit-as-breaking-before-100) while no release tag reached is 1.0.0 or later |
+  | `subject-length` | [The subject is 72 characters at most](#write-the-message-plainly-for-someone-reading-the-log) |
+  | `subject-period` | [The subject does not end with a period](#write-the-message-plainly-for-someone-reading-the-log) |
 
 - A project that publishes documents to its users lists their globs, relative
   to the root, in pyproject.toml:
