@@ -37,6 +37,7 @@ script in the project.
 | `iglootools docs tasks` | Regenerate the task reference in docs/building-and-testing.md from mise.toml. |
 | `iglootools docs toc` | Give every Markdown document a table of contents, and keep each one up to date. |
 | `iglootools github-workflows checkout-release` | Check out the release a workflow run builds: the tag asked for, or the one on HEAD. |
+| `iglootools github-workflows generate` | Write the workflows generated from iglootools/common's templates. |
 | `iglootools github-workflows link-report` | Keep one issue reporting broken links, from a lychee report. |
 | `iglootools github-workflows lint` | Lint every tracked workflow with jactionlint, then with the iglootools rules. |
 | `iglootools mise lock-check` | Fail if the staged mise.lock is not what `mise lock` makes of the staged mise.toml. |

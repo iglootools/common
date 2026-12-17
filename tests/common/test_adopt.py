@@ -176,7 +176,7 @@ def test_a_first_run_branches_moves_locks_pushes_and_opens(tmp_path: Path) -> No
         adopt.FileChanged(Path("renovate.json"), 1, 0),
         adopt.FileAdded(
             Path(".github/workflows/uv-dependency-submission.yml"),
-            AdditionKind.SUBMISSION_CALLER,
+            AdditionKind.GENERATED_WORKFLOW,
         ),
         adopt.Locking(),
         Pushed(BRANCH),
@@ -400,7 +400,7 @@ def test_the_preview_plans_a_new_branch_with_each_file_it_would_change(
             adopt.FileChanged(Path("renovate.json"), 1, 0),
             adopt.FileAdded(
                 Path(".github/workflows/uv-dependency-submission.yml"),
-                AdditionKind.SUBMISSION_CALLER,
+                AdditionKind.GENERATED_WORKFLOW,
             ),
         ),
         locks=True,

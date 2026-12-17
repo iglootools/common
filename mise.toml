@@ -144,6 +144,10 @@ run = "uv run --no-sync iglootools repo lint lock-uv"
 description = "Check that regenerating the iglootools tasks in mise.toml changes nothing (fix with `mise run mise-tasks`)"
 run = "uv run --no-sync iglootools repo lint mise-tasks"
 
+[tasks.lint-workflows]
+description = "Check that regenerating the workflows generated from iglootools/common's templates changes nothing (fix with `mise run workflows`)"
+run = "uv run --no-sync iglootools repo lint workflows"
+
 [tasks.lint-usage-table]
 description = "Check that regenerating the command table in guidelines/iglootools-usage.md changes nothing (fix with `mise run usage-table`)"
 run = "uv run --no-sync iglootools repo lint usage-table"
@@ -207,6 +211,10 @@ run = "uv run --no-sync iglootools repo gen"
 [tasks.mise-tasks]
 description = "Regenerate the iglootools tasks in mise.toml"
 run = "uv run --no-sync iglootools repo gen mise-tasks"
+
+[tasks.workflows]
+description = "Regenerate the workflows generated from iglootools/common's templates"
+run = "uv run --no-sync iglootools repo gen workflows"
 
 [tasks.usage-table]
 description = "Regenerate the command table in guidelines/iglootools-usage.md"

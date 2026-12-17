@@ -188,6 +188,10 @@ workflow = "demo.yml"
 artifact = "demo-recording"
 cast = "demo.cast"
 readme = "README.md"
+apt-packages = ["pv", "tree"]          # default: the shared demo workflow's
+
+[tool.iglootools.workflows]
+hand-written = ["check-links.yml"]     # generated workflows written by hand
 ```
 
 **Why:** every default fits nbkp and photree, so most projects write nothing,
@@ -195,6 +199,10 @@ and a setting that restates a default hides the ones that matter.
 
 - A setting of the wrong type fails the command and names the key, rather than
   falling back to the default.
+- `[tool.iglootools.workflows] hand-written` and `[tool.iglootools.demo]
+  apt-packages` shape the generated workflows, as
+  [shared-workflows.md › Generate the callers](shared-workflows.md#generate-the-callers-and-never-edit-one-by-hand)
+  describes. `hand-written` is a documented exception, never a default.
 
 ## Teach iglootools a project's difference instead of working around it
 

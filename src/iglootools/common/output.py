@@ -267,8 +267,8 @@ def format_addition(kind: AdditionKind) -> str:
             return "the release's mise tasks for the checks"
         case AdditionKind.TASK_REFERENCE:
             return "those tasks in the task reference"
-        case AdditionKind.SUBMISSION_CALLER:
-            return "the dependency graph submission's caller"
+        case AdditionKind.GENERATED_WORKFLOW:
+            return "the workflow the release generates"
         case AdditionKind.WORKFLOW_ROW:
             return "its row in the Workflows table"
         case AdditionKind.TYPE_CHECKER:

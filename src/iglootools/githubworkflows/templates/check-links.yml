@@ -1,0 +1,37 @@
+name: check-links
+
+# Checks every link in the documentation each Monday, and keeps one issue open listing the
+# broken ones. Scheduled rather than run on pull requests, so a site going down never blocks a
+# merge.
+
+on:
+  # Manually trigger the workflow using
+  # gh workflow run check-links.yml # --ref <branch>
+  # gh run list --workflow check-links.yml # --branch <branch>
+  workflow_dispatch:
+  repository_dispatch:
+  schedule:
+    - cron: "00 18 * * 1"
+
+concurrency:
+  # A link check only reads and reports, so a run in flight can be abandoned and redone. It
+  # stays here rather than in the shared workflow because concurrency governs the run these
+  # triggers create (workflows.md in iglootools/common).
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && format('main-{0}', github.event.workflow_run.head_sha || github.sha) || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check-links:
+    permissions:
+      # Both are granted here: `permissions` in the called workflow is only a ceiling on what
+      # the caller allows. A public repository would clone without contents: read, through
+      # checkout's anonymous fallback, but a private one fails at checkout without it.
+      contents: read # actions/checkout
+      issues: write # filing the report issue
+    # The shared link checker (shared-workflows.md in iglootools/common). The hosts this
+    # repository skips stay in its own .lycheeignore, which the shared job reads.
+    uses: <uses:reusable-check-links.yml>
+    with:
+      # The version mise.lock was generated with; the shared Renovate preset keeps it current.
+      # renovate: datasource=github-releases depName=jdx/mise
+      version: <mise-version>

@@ -1,0 +1,38 @@
+name: release
+
+# Started by hand to cut a release: tags the next version, chosen from the conventional commits
+# since the last tag, and creates the GitHub release. publish.yml and demo.yml start when it
+# completes.
+
+on:
+  # Manually trigger the workflow using
+  # gh workflow run release.yml # --ref <branch>
+  # gh run list --workflow release.yml
+  # gh workflow run release.yml -f dry-run=true # preview the next version and notes
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Print the next version and its release notes; tag and release nothing.
+        type: boolean
+        default: false
+  repository_dispatch:
+
+concurrency:
+  # Queued, never cancelled: a release killed part-way leaves a tag without its release, which
+  # no later run can redo. The key is the workflow name alone, so a manual run and an automatic
+  # one aimed at the same version never overlap (workflows.md in iglootools/common).
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    permissions:
+      # Must be granted here: `permissions` in the called workflow is a ceiling on what the
+      # caller allowed, not a grant. github-tag-action pushes the tag, release-action creates
+      # the GitHub release.
+      contents: write
+    # The job lives in iglootools/common (shared-workflows.md there). Keep this workflow named
+    # `release`: publish.yml and demo.yml start on its completion.
+    uses: <uses:reusable-release.yml>
+    with:
+      dry-run: ${{ inputs.dry-run == true }}

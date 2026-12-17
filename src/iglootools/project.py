@@ -53,6 +53,12 @@ which needs no [project] table, so a project that builds no package has it too:
     lint = ["lint-configdocs"]
     gen = ["configdocs"]
     preflight = ["build"]                       # full preflight only
+
+    [tool.iglootools.workflows]                 # `github-workflows generate`
+    hand-written = ["check-links.yml"]          # generated workflows written by hand
+
+    [tool.iglootools.demo]
+    apt-packages = ["pv", "tree"]               # default: the shared demo workflow's
 """
 
 import re
@@ -97,6 +103,10 @@ class DocsSettings:
     cli_reference: Path
     architecture: Path
     depgraph_exclude: tuple[str, ...]
+
+
+DEFAULT_DEMO_SCRIPT = "demo/demo.sh"
+"""What `demo record` runs, unless `[tool.iglootools.demo] script` names another."""
 
 
 @dataclass(frozen=True)
@@ -232,6 +242,12 @@ class Settings:
     """None: one suite, `pytest`, running every test, quick."""
     tasks: tuple[tuple[str, tuple[str, ...]], ...] = ()
     """The project's own mise tasks, by the family they extend, in TASK_FAMILIES."""
+    hand_written_workflows: tuple[str, ...] = ()
+    """The workflows common generates that the project writes by hand, by file name."""
+    demo_script: str = DEFAULT_DEMO_SCRIPT
+    """The demo's script, relative to the root: a project that tracks it has a demo."""
+    demo_apt_packages: tuple[str, ...] | None = None
+    """The demo's system packages; None leaves the shared demo workflow's default."""
 
 
 def load_settings(root: Path) -> Settings:
@@ -251,6 +267,7 @@ def load_settings(root: Path) -> Settings:
     python: dict[str, Any] = table.get("python", {})
     suites: dict[str, Any] = table.get("test", {}).get("suites", {})
     tasks: dict[str, Any] = table.get("tasks", {})
+    demo: dict[str, Any] = table.get("demo", {})
     unknown = sorted(set(tasks) - set(TASK_FAMILIES))
     if unknown:
         setting = f"tasks.{unknown[0]}"
@@ -267,6 +284,15 @@ def load_settings(root: Path) -> Settings:
             (family, _strings(tasks, family, path))
             for family in TASK_FAMILIES
             if family in tasks
+        ),
+        hand_written_workflows=_strings(
+            table.get("workflows", {}),
+            "hand-written",
+            path,
+        ),
+        demo_script=_string(demo, "script", path, DEFAULT_DEMO_SCRIPT),
+        demo_apt_packages=(
+            _strings(demo, "apt-packages", path) if "apt-packages" in demo else None
         ),
     )
 
@@ -316,7 +342,7 @@ def _docs_settings(
 
 def _demo_settings(table: dict[str, Any], root: Path, path: Path) -> DemoSettings:
     return DemoSettings(
-        script=root / _string(table, "script", path, "demo/demo.sh"),
+        script=root / _string(table, "script", path, DEFAULT_DEMO_SCRIPT),
         recording=root / _string(table, "recording", path, "demo/demo.cast"),
         window_size=_string(table, "window-size", path, "160x45"),
         workflow=_string(table, "workflow", path, "demo.yml"),

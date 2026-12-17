@@ -19,8 +19,9 @@ class Plan:
     """
     What would move a project to a release of common.
 
-    *files* holds the pin rewrites, and *additions* the shared workflows' callers the
-    project lacks, with their listing rows (callers.py).
+    *files* holds the pin rewrites, and *additions* what else the release writes: the
+    workflows it generates, with the listing rows of new ones, and the rest callers.py
+    describes.
     """
 
     version: str
@@ -41,9 +42,9 @@ def plan(root: Path, version: str, sha: str, *, run: Run = capture) -> Plan:
     Plan the files under *root*, as they stand, that change to adopt *version*.
 
     Each pin on common moves to the release, and each command a release renamed is
-    renamed with it, so the project's own tasks call what the release provides. A
-    shared workflow's caller the project lacks is added, pinned to the release, and so
-    are the plugins a project with Python code enables, in `.claude/settings.json`; a
+    renamed with it, so the project's own tasks call what the release provides. The
+    workflows common generates are written as the release generates them, and so are
+    the plugins a project with Python code enables, in `.claude/settings.json`; a
     project still on pyright moves to ty (typechecker.py); a dev container is made to
     install the recommended VSCode extensions.
     """
@@ -61,7 +62,7 @@ def plan(root: Path, version: str, sha: str, *, run: Run = capture) -> Plan:
     texts = {**texts, **{path: addition.text for path, addition in migrated.items()}}
     additions = {
         **migrated,
-        **callers.missing_callers(root, version, sha, texts),
+        **callers.generated_workflows(root, version, sha, texts, run=run),
         **callers.missing_plugins(root, texts, run=run),
         **callers.devcontainer_extensions(root, texts),
         **callers.mise_tasks(root, texts, run=run),
@@ -127,15 +128,16 @@ def commit_message(version: str, *, added: bool = False) -> str:
     """
     Return the message of the commit that moves the pins to *version*.
 
-    It also says so when the commit *added* a shared workflow's caller.
+    It also says so when the commit *added* what the release generates.
     """
     return (
         f"chore: move to iglootools {version}\n\n"
         "Every pin on iglootools/common moves to the release: the reusable workflows,\n"
         "the Renovate presets and the iglootools command."
         + (
-            "\n\nThe project lacked a caller of a shared workflow its files call for,\n"
-            "so the release's copy is added, pinned to it, and listed with the others."
+            "\n\nWhat the release generates in the project is written as it generates\n"
+            "it: the workflows that call the shared ones, and the mise tasks for its\n"
+            "checks among them."
             if added
             else ""
         )
@@ -569,7 +571,7 @@ def _switch(root: Path, branch: str, start: Start, *, run: Run) -> None:
 
 def _move_pins(root: Path, found: Plan, report: Report, *, run: Run) -> list[str]:
     """
-    Write the moved pins and the added callers, then refresh uv.lock.
+    Write the moved pins and what the release adds, then refresh uv.lock.
 
     Returns the paths to commit.
     """
