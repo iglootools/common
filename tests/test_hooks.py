@@ -157,3 +157,39 @@ def test_other_commands_get_no_description_reminder(
 ) -> None:
     bin_dir = _fake_gh(tmp_path, "42")
     assert _description_reminder(git_repo, "git status", bin_dir) == ""
+
+
+SUBAGENT_BRIEF = ROOT / "hooks" / "brief-subagent.sh"
+
+
+def _brief(project: Path) -> str:
+    output = subprocess.run(
+        ["bash", str(SUBAGENT_BRIEF)],
+        input=json.dumps({"hook_event_name": "SubagentStart", "agent_type": "Explore"}),
+        env={
+            **os.environ,
+            "CLAUDE_PROJECT_DIR": str(project),
+            "CLAUDE_PLUGIN_ROOT": str(ROOT),
+        },
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    ).stdout
+    context = json.loads(output)["hookSpecificOutput"]
+    assert context["hookEventName"] == "SubagentStart"
+    return context["additionalContext"]
+
+
+def test_a_subagent_is_pointed_at_every_index(tmp_path: Path) -> None:
+    brief = _brief(tmp_path)
+    indexes = [GUIDELINES / "README.md"] + [
+        GUIDELINES / name / "README.md" for name in DIRECTORIES
+    ]
+    assert [str(index) for index in indexes if str(index) not in brief] == []
+
+
+def test_a_subagent_is_pointed_at_the_project_s_guidelines(tmp_path: Path) -> None:
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "guidelines.md").write_text("# Guidelines\n", encoding="utf-8")
+    assert f"{tmp_path}/docs/guidelines.md" in _brief(tmp_path)

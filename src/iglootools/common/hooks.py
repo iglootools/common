@@ -32,6 +32,8 @@ WIRED_IN_PROJECT: Mapping[str, bool] = {
     # It points at /iglootools:audit-pr, which common has only under
     # `claude --plugin-dir .`, and that loads this hook with it.
     "hooks/remind-audit-pr.sh": False,
+    # Common's subagents need the indexes as much as anyone's; read from the project.
+    "hooks/brief-subagent.sh": True,
     "hooks/remind-clean-branch.sh": True,
     "hooks/remind-pr-description.sh": True,
 }
