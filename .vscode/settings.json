@@ -5,9 +5,13 @@
   "mise.enable": true,
   "mise.configureExtensionsAutomatically": false,
 
-  // The in-project venv, which [tool.pyright] in pyproject.toml also points at. No
-  // "packageManager": the python-envs extension has no uv manager to name.
+  // The in-project venv, which [tool.ty.environment] in pyproject.toml also points at.
+  // No "packageManager": the python-envs extension has no uv manager to name.
   "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
+
+  // ty's extension serves the language and reports the types, as CI checks them: the
+  // Python extension's own server, Pylance, stays off.
+  "python.languageServer": "None",
   "python-envs.pythonProjects": [
     {
       "path": ".",

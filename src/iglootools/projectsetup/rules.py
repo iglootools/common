@@ -75,6 +75,7 @@ class SetupRule(StrEnum):
     RENOVATE_TOOL = "renovate-tool"
     EXTENSION_RECOMMENDED = "extension-recommended"
     FORMAT_ON_SAVE = "format-on-save"
+    TY_EXTENSION = "ty-extension"
 
 
 @dataclass(frozen=True)
@@ -196,6 +197,7 @@ class Project:
     vscode_settings_lines: tuple[str, ...] = ()
     vscode_extensions: object = None
     """`.vscode/extensions.json`, read as vscode_settings is."""
+    vscode_extensions_lines: tuple[str, ...] = ()
     devcontainer: object = None
     """`.devcontainer/devcontainer.json`, read as vscode_settings is."""
     devcontainer_lines: tuple[str, ...] = ()
@@ -307,6 +309,7 @@ def read_project(
         vscode_settings=_jsonc(root / VSCODE_SETTINGS),
         vscode_settings_lines=_lines(root / VSCODE_SETTINGS),
         vscode_extensions=_jsonc(root / VSCODE_EXTENSIONS),
+        vscode_extensions_lines=_lines(root / VSCODE_EXTENSIONS),
         devcontainer=_jsonc(root / DEVCONTAINER),
         devcontainer_lines=_lines(root / DEVCONTAINER),
         executables=frozenset(executables),

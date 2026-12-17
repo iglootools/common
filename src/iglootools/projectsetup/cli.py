@@ -120,6 +120,10 @@ _MESSAGES: dict[SetupRule, str] = {
         " machine's tool paths into the committed file (ide.md › Never let"
         " hverlin.mise-vscode write .vscode/settings.json)"
     ),
+    SetupRule.TY_EXTENSION: (
+        "{subject}: VSCode reports types through ty's extension, as CI does"
+        " (ide.md › Recommend ty's extension, and turn Pylance off)"
+    ),
     SetupRule.DEMO_CAST: (
         "{subject} is a recording, kept out of git (cli-demo.md › Keep the cast out of"
         " git)"

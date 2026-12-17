@@ -29,6 +29,11 @@ from iglootools.projectsetup.rules import (
 FORMATTER = "editor.defaultFormatter"
 FORMAT_ON_SAVE = "editor.formatOnSave"
 MISE_CONFIGURES = "mise.configureExtensionsAutomatically"
+TY_EXTENSION = "astral-sh.ty"
+PYLANCE = "ms-python.vscode-pylance"
+LANGUAGE_SERVER = "python.languageServer"
+NO_LANGUAGE_SERVER = "None"
+"""The Python extension's own language server, turned off for ty's (ide.md)."""
 
 MISE_EXTENSION = "hverlin.mise-vscode"
 TOML_EXTENSION = "tombi-toml.tombi"
@@ -48,6 +53,66 @@ def check_editor(project: Project) -> list[SetupFinding]:
         *check_mise_settings(project),
         *check_recommended(project, recommended),
         *check_format_on_save(project),
+        *check_type_checker(project, recommended),
+    ]
+
+
+def check_type_checker(
+    project: Project,
+    recommended: Sequence[str],
+) -> list[SetupFinding]:
+    """
+    Report a Python project's VSCode set up for Pylance rather than ty.
+
+    `.vscode/extensions.json` recommends ty's extension and not Pylance, and
+    `.vscode/settings.json` turns the Python extension's language server off, so one
+    server, the one CI agrees with, reports the types. Each file is checked when the
+    project has it.
+    """
+    if not project.is_python:
+        return []
+    wanted = {name.lower() for name in recommended}
+    extensions = project.vscode_extensions is not None
+    settings = project.vscode_settings is not None
+    server = _mapping(project.vscode_settings).get(LANGUAGE_SERVER)
+    return [
+        *(
+            [
+                SetupFinding(
+                    VSCODE_EXTENSIONS,
+                    1,
+                    SetupRule.TY_EXTENSION,
+                    f"does not recommend {TY_EXTENSION}",
+                ),
+            ]
+            if extensions and TY_EXTENSION not in wanted
+            else []
+        ),
+        *(
+            [
+                SetupFinding(
+                    VSCODE_EXTENSIONS,
+                    _line(project.vscode_extensions_lines, PYLANCE),
+                    SetupRule.TY_EXTENSION,
+                    f"recommends {PYLANCE}",
+                ),
+            ]
+            if extensions and PYLANCE in wanted
+            else []
+        ),
+        *(
+            [
+                SetupFinding(
+                    VSCODE_SETTINGS,
+                    _line(project.vscode_settings_lines, LANGUAGE_SERVER),
+                    SetupRule.TY_EXTENSION,
+                    f"sets {LANGUAGE_SERVER} to {json.dumps(server)}, not"
+                    f" {json.dumps(NO_LANGUAGE_SERVER)}",
+                ),
+            ]
+            if settings and server != NO_LANGUAGE_SERVER
+            else []
+        ),
     ]
 
 

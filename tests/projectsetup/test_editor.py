@@ -43,8 +43,61 @@ def _rules(tmp_path: Path, **files: str) -> list[SetupRule]:
         SetupRule.DEVCONTAINER_SETTINGS,
         SetupRule.INVALID_IGNORE,
         SetupRule.MISE_WRITES_SETTINGS,
+        SetupRule.TY_EXTENSION,
     }
     return [f.rule for f in check_project(project) if f.rule in editor_rules]
+
+
+PYPROJECT = '[project]\nname = "demo"\n\n[build-system]\nrequires = ["hatchling"]\n'
+TY_EXTENSIONS = (
+    '{ "recommendations": ["dprint.dprint", "rvben.rumdl", "astral-sh.ty"] }'
+)
+TY_SETTINGS = SETTINGS.replace("{\n", '{\n  "python.languageServer": "None",\n', 1)
+
+
+class TestTypeChecker:
+    def test_a_python_project_set_up_for_ty_passes(self, tmp_path: Path) -> None:
+        files = {
+            "pyproject.toml": PYPROJECT,
+            ".vscode/extensions.json": TY_EXTENSIONS,
+            ".vscode/settings.json": TY_SETTINGS,
+        }
+        assert _rules(tmp_path, **files) == []
+
+    def test_a_python_project_without_ty_s_extension_is_reported(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        files = {"pyproject.toml": PYPROJECT, ".vscode/settings.json": TY_SETTINGS}
+        assert _rules(tmp_path, **files) == [SetupRule.TY_EXTENSION]
+
+    def test_pylance_recommended_alongside_ty_is_reported(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        extensions = TY_EXTENSIONS.replace(
+            '"astral-sh.ty"',
+            '"astral-sh.ty", "ms-python.vscode-pylance"',
+        )
+        files = {
+            "pyproject.toml": PYPROJECT,
+            ".vscode/extensions.json": extensions,
+            ".vscode/settings.json": TY_SETTINGS,
+        }
+        assert _rules(tmp_path, **files) == [SetupRule.TY_EXTENSION]
+
+    def test_the_python_language_server_left_on_is_reported(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        files = {"pyproject.toml": PYPROJECT, ".vscode/extensions.json": TY_EXTENSIONS}
+        assert _rules(tmp_path, **files) == [SetupRule.TY_EXTENSION]
+
+    def test_a_project_that_builds_no_package_needs_no_ty(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        assert _rules(tmp_path) == []
 
 
 def test_jsonc_drops_comments_and_trailing_commas_but_keeps_urls() -> None:
