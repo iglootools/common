@@ -87,7 +87,7 @@ Every task, with its description from `mise.toml`. Regenerate the table with
 | `mise run lint-shell` | Lint the tracked shell scripts with shellcheck |
 | `mise run lint-taskdocs` | Check that regenerating the task reference in docs/building-and-testing.md changes nothing (fix with `mise run taskdocs`) |
 | `mise run lint-toc` | Check that regenerating the tables of contents in the Markdown changes nothing (fix with `mise run toc`) |
-| `mise run lint-types` | Type-check the Python with pyright |
+| `mise run lint-types` | Type-check the Python with ty |
 | `mise run lint-usage-table` | Check that regenerating the command table in guidelines/iglootools-usage.md changes nothing (fix with `mise run usage-table`) |
 | `mise run lock` | Regenerate every lock file |
 | `mise run lock-mise` | Regenerate mise.lock from mise.toml |

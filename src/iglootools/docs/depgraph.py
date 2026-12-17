@@ -18,11 +18,7 @@ from importlib.util import find_spec
 from pathlib import Path
 from textwrap import indent
 
-# mermaid-ascii leaves render_ascii's parameter unannotated; drop the ignore once fixed.
-from mermaid_ascii import (
-    parse_mermaid,
-    render_ascii,  # pyright: ignore[reportUnknownVariableType]
-)
+from mermaid_ascii import parse_mermaid, render_ascii
 
 # The marker text and the section's wording are what nbkp's and photree's architecture
 # documents already carry; changing them rewrites every consumer's generated section.

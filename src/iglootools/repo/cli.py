@@ -235,7 +235,7 @@ def lint_setup_cmd(ctx: typer.Context) -> None:
 
     Reads mise.toml and its file tasks, pyproject.toml, .gitignore, renovate.json and
     .claude/settings.json: the task families, one-command tasks, tools run through
-    uv, the Python version settings, pyright and ruff, the build pins, the ignored
+    uv, the Python version settings, ty and ruff, the build pins, the ignored
     files, the shared Renovate presets and the plugins. Silence a finding with a
     comment giving the reason: `# iglootools: ignore=<rule> <reason>`. Runs offline,
     as the `lint-setup` task it is named after does in `lint`.

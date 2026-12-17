@@ -36,8 +36,8 @@ _MESSAGES: dict[SetupRule, str] = {
         "{subject} is not pinned in [tool.uv] build-constraint-dependencies "
         "(python-tooling.md)"
     ),
-    SetupRule.PYRIGHT_CONFIG: (
-        "[tool.pyright] {subject}: expected {expected} (python-tooling.md)"
+    SetupRule.TY_CONFIG: (
+        "{subject}: expected {expected} (python-tooling.md › Type-check with ty)"
     ),
     SetupRule.PATCHING_BAN: (
         "ruff's banned-api does not ban {subject} (python-tooling.md)"

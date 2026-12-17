@@ -144,13 +144,20 @@ combine-as-imports = true
 "unittest.mock".msg = "Inject a fake."
 "pytest.MonkeyPatch".msg = "Inject a fake."
 
-[tool.pyright]
-pythonVersion = "3.14"
+[tool.ty.environment]
+python = ".venv"
+
+[tool.ty.src]
 include = ["src", "tests"]
-typeCheckingMode = "strict"
-reportUnnecessaryTypeIgnoreComment = "error"
-venvPath = "."
-venv = ".venv"
+
+[tool.ty.rules]
+all = "error"
+
+[tool.ty.analysis]
+respect-type-ignore-comments = false
+
+[tool.ty.terminal]
+error-on-warning = true
 
 [tool.importlinter]
 root_package = "demo"
@@ -312,23 +319,30 @@ class TestTasks:
     [
         ("ruff check .", ["ruff"]),
         ("uv run --no-sync ruff check .", []),
-        ("FOO=1 pytest -x && uv run --no-sync pyright", ["pytest"]),
+        ("FOO=1 pytest -x && uv run --no-sync ty check", ["pytest"]),
         ("dprint check", []),
     ],
 )
 def test_bare_tools_are_found_in_every_command(command: str, bare: list[str]) -> None:
-    assert bare_tools(command, {"ruff", "pytest", "pyright"}) == bare
+    assert bare_tools(command, {"ruff", "pytest", "ty"}) == bare
 
 
 class TestPython:
     def test_a_python_version_out_of_step_is_reported(self, tmp_path: Path) -> None:
         pyproject = PYPROJECT.replace(
-            'pythonVersion = "3.14"',
-            'pythonVersion = "3.13"',
+            'python = ".venv"',
+            'python = ".venv"\npython-version = "3.13"',
         )
         assert lint_files(tmp_path, **{"pyproject.toml": pyproject}) == [
             SetupRule.PYTHON_VERSION,
         ]
+
+    def test_ty_s_version_matching_the_floor_passes(self, tmp_path: Path) -> None:
+        pyproject = PYPROJECT.replace(
+            'python = ".venv"',
+            'python = ".venv"\npython-version = "3.14"',
+        )
+        assert lint_files(tmp_path, **{"pyproject.toml": pyproject}) == []
 
     def test_a_ceiling_past_the_latest_is_reported(self, tmp_path: Path) -> None:
         pyproject = PYPROJECT.replace(">=3.14,<3.16", ">=3.14,<3.17")
@@ -342,16 +356,34 @@ class TestPython:
             SetupRule.BUILD_CONSTRAINTS,
         ]
 
-    def test_pyright_in_standard_mode_is_reported(self, tmp_path: Path) -> None:
-        pyproject = PYPROJECT.replace('"strict"', '"standard"')
+    def test_ty_with_rules_left_at_their_default_is_reported(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        pyproject = PYPROJECT.replace('all = "error"', 'all = "warn"')
         assert lint_files(tmp_path, **{"pyproject.toml": pyproject}) == [
-            SetupRule.PYRIGHT_CONFIG,
+            SetupRule.TY_CONFIG,
         ]
 
-    def test_pyright_leaving_out_the_tests_is_reported(self, tmp_path: Path) -> None:
+    def test_ty_honouring_type_ignore_comments_is_reported(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        pyproject = PYPROJECT.replace("respect-type-ignore-comments = false\n", "")
+        assert lint_files(tmp_path, **{"pyproject.toml": pyproject}) == [
+            SetupRule.TY_CONFIG,
+        ]
+
+    def test_ty_leaving_out_the_tests_is_reported(self, tmp_path: Path) -> None:
         pyproject = PYPROJECT.replace('["src", "tests"]', '["src"]')
         assert lint_files(tmp_path, **{"pyproject.toml": pyproject}) == [
-            SetupRule.PYRIGHT_CONFIG,
+            SetupRule.TY_CONFIG,
+        ]
+
+    def test_a_leftover_pyright_table_is_reported(self, tmp_path: Path) -> None:
+        pyproject = PYPROJECT + '\n[tool.pyright]\ntypeCheckingMode = "strict"\n'
+        assert lint_files(tmp_path, **{"pyproject.toml": pyproject}) == [
+            SetupRule.TY_CONFIG,
         ]
 
     def test_a_patching_api_left_unbanned_is_reported(self, tmp_path: Path) -> None:
@@ -567,10 +599,10 @@ class TestEnvironment:
             **{"mise.toml": mise, ".github/workflows/preflight.yml": "name: x\n"},
         ) == [SetupRule.TASK_UNREACHED]
 
-    def test_pyright_without_the_venv_is_reported(self, tmp_path: Path) -> None:
-        pyproject = PYPROJECT.replace('venv = ".venv"\n', "")
+    def test_ty_without_the_venv_is_reported(self, tmp_path: Path) -> None:
+        pyproject = PYPROJECT.replace('python = ".venv"\n', "")
         assert lint_files(tmp_path, **{"pyproject.toml": pyproject}) == [
-            SetupRule.PYRIGHT_CONFIG,
+            SetupRule.TY_CONFIG,
         ]
 
     def test_a_version_not_from_git_is_reported_once_per_setting(

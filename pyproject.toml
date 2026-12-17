@@ -9,10 +9,10 @@ dynamic = ["version"]
 # A library, so a range (guidelines/project-setup/python-tooling.md "Target the latest stable
 # Python, unless others install the package"): the package installs into each consumer's
 # environment, and photree is held on 3.14 by onnxruntime (no cp315 wheels); nbkp runs it on
-# 3.15. mise.toml develops and CI tests on 3.15, while ruff and pyright target the 3.14 floor, so
+# 3.15. mise.toml develops and CI tests on 3.15, while ruff and ty target the 3.14 floor, so
 # 3.15-only syntax and standard-library APIs fail the checks. What they cannot see, a behaviour
 # that differs on 3.14, shows up in photree's CI instead. Narrow to ">=3.15,<3.16", and move
-# ruff's and pyright's targets to 3.15, when photree moves to 3.15.
+# ruff's target to 3.15, when photree moves to 3.15.
 requires-python = ">=3.14,<3.16"
 dependencies = [
   "typer>=0.27.0,<1.0.0",
@@ -31,11 +31,11 @@ iglootools = "iglootools.cli:main"
 [dependency-groups]
 dev = [
   "ruff>=0.17,<0.18",
-  "pyright>=1.1,<2.0",
   "pytest>=9.2.0,<10.0",
   "pytest-xdist>=3.5.0,<4.0",
   "import-linter>=2.15,<3.0",
   "deadcode>=2.7.0,<3.0",
+  "ty>=1.4,<2.0",
 ]
 
 [build-system]
@@ -164,14 +164,23 @@ testpaths = ["tests"]
 # iglootools.build. testpaths already keeps pytest out of the build output.
 norecursedirs = ["*.egg", ".*", "_darcs", "CVS", "dist", "node_modules", "venv", "{arch}"]
 
-[tool.pyright]
-pythonVersion = "3.14"
+# guidelines/project-setup/python-tooling.md › Type-check with ty, every rule an error, tests
+# included. ty takes the Python version from requires-python's floor.
+[tool.ty.environment]
+# guidelines/project-setup/ide.md › Pin the venv for ty in [tool.ty.environment].
+python = ".venv"
+
+[tool.ty.src]
 include = ["src", "tests"]
-typeCheckingMode = "strict"
-reportUnnecessaryTypeIgnoreComment = "error"
-# guidelines/project-setup/ide.md › Pin the venv for pyright in [tool.pyright].
-venvPath = "."
-venv = ".venv"
+
+[tool.ty.rules]
+all = "error"
+
+[tool.ty.analysis]
+respect-type-ignore-comments = false
+
+[tool.ty.terminal]
+error-on-warning = true
 
 # Module boundaries, enforced by `mise run lint-boundaries` (part of `lint`). The layers
 # are docs/internals.md#the-iglootools-command's. The layout is flat, so these are the
