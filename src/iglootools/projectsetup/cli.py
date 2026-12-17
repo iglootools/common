@@ -51,7 +51,7 @@ _MESSAGES: dict[SetupRule, str] = {
         "{subject} is not extended, pinned to a release (dependency-automation.md)"
     ),
     SetupRule.CLAUDE_PLUGIN: (
-        ".claude/settings.json {subject} (claude-code.md › Install pyright-lsp at"
+        ".claude/settings.json {subject} (claude-code.md › Install ty-lsp at"
         " project scope wherever there is Python)"
     ),
     SetupRule.INVALID_IGNORE: (

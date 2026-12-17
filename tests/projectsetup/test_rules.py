@@ -180,7 +180,7 @@ RENOVATE = {
     ],
 }
 
-CLAUDE = {"enabledPlugins": {"pyright-lsp@claude-plugins-official": True}}
+CLAUDE = {"enabledPlugins": {"ty-lsp@iglootools-plugins": True}}
 
 
 DEPENDABOT = """\
@@ -430,7 +430,7 @@ class TestPython:
             == []
         )
 
-    def test_a_project_without_python_needs_no_pyright_lsp(
+    def test_a_project_without_python_needs_no_ty_lsp(
         self,
         tmp_path: Path,
     ) -> None:
@@ -444,7 +444,7 @@ class TestPython:
         )
         assert SetupRule.CLAUDE_PLUGIN not in findings
 
-    def test_a_project_that_builds_nothing_still_enables_pyright_lsp(
+    def test_a_project_that_builds_nothing_still_enables_ty_lsp(
         self,
         tmp_path: Path,
     ) -> None:
@@ -501,13 +501,28 @@ class TestRepositoryFiles:
             == []
         )
 
-    def test_a_project_without_pyright_lsp_is_reported(
+    def test_a_project_without_ty_lsp_is_reported(
         self,
         tmp_path: Path,
     ) -> None:
         assert lint_files(tmp_path, **{".claude/settings.json": "{}"}) == [
             SetupRule.CLAUDE_PLUGIN,
         ]
+
+    def test_a_project_still_enabling_pyright_lsp_is_reported(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        settings = {
+            "enabledPlugins": {
+                "ty-lsp@iglootools-plugins": True,
+                "pyright-lsp@claude-plugins-official": True,
+            },
+        }
+        assert lint_files(
+            tmp_path,
+            **{".claude/settings.json": json.dumps(settings)},
+        ) == [SetupRule.CLAUDE_PLUGIN]
 
 
 class TestIgnoreComments:

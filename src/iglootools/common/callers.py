@@ -122,18 +122,23 @@ def missing_plugins(
     run: Run = capture,
 ) -> dict[Path, Addition]:
     """
-    Return `.claude/settings.json` enabling every project's plugins, where needed.
+    Return `.claude/settings.json` enabling the project plugins, where needed.
 
-    Only a project that contains or manages Python code gets them. *texts* holds the
-    files adopting already rewrites, by absolute path.
+    Only a project that contains or manages Python code gets them; any project drops
+    the retired ones. *texts* holds the files adopting already rewrites, by absolute
+    path.
     """
-    if not manages_python(root, run=run):
-        return {}
+    python = manages_python(root, run=run)
     path = root / plugin.SETTINGS
+    if not python and not path.is_file():
+        return {}
     current = texts.get(path) or (
         path.read_text(encoding="utf-8") if path.is_file() else None
     )
-    enabled = plugin.with_project_plugins(current)
+    enabled = plugin.with_project_plugins(
+        current,
+        plugin.PROJECT_PLUGINS if python else (),
+    )
     if enabled is None:
         return {}
     return {path: Addition(enabled, AdditionKind.PROJECT_PLUGINS)}

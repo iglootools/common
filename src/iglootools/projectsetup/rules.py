@@ -27,7 +27,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import cast
 
-from iglootools.common.plugin import PROJECT_PLUGINS
+from iglootools.common.plugin import PROJECT_PLUGINS, RETIRED_PLUGINS
 from iglootools.projectsetup import jsonc
 
 
@@ -927,7 +927,7 @@ def check_claude(project: Project) -> list[SetupFinding]:
     Check that `.claude/settings.json` is committed and enables the project plugins.
 
     Every project that contains or manages Python code enables each of PROJECT_PLUGINS
-    (claude-code.md).
+    (claude-code.md), and no project enables one of RETIRED_PLUGINS.
     """
     plugins = cast(
         "Mapping[str, object]",
@@ -957,5 +957,16 @@ def check_claude(project: Project) -> list[SetupFinding]:
             )
             for name in PROJECT_PLUGINS
             if project.manages_python and plugins.get(name) is not True
+        ),
+        *(
+            SetupFinding(
+                CLAUDE_SETTINGS,
+                1,
+                SetupRule.CLAUDE_PLUGIN,
+                f"enables {name}, which {', '.join(PROJECT_PLUGINS)} replaces: remove"
+                " it, or let `iglootools repo adopt-common` do so",
+            )
+            for name in RETIRED_PLUGINS
+            if plugins.get(name) is True
         ),
     ]
