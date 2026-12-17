@@ -20,8 +20,9 @@ the [kinds of document](../writing.md), so the rules for
   - [State the rule, then why, then the details](#state-the-rule-then-why-then-the-details)
   - [Say how firmly a rule holds](#say-how-firmly-a-rule-holds)
   - [Move a long why out of the rule](#move-a-long-why-out-of-the-rule)
-- [Ownership](#ownership)
-  - [Own each rule in one file, and cite it everywhere else](#own-each-rule-in-one-file-and-cite-it-everywhere-else)
+- [Placement](#placement)
+  - [Place each rule at the level of modularity it applies to](#place-each-rule-at-the-level-of-modularity-it-applies-to)
+  - [State each rule once, and cite it everywhere else](#state-each-rule-once-and-cite-it-everywhere-else)
   - [Let a check hold what a check can enforce](#let-a-check-hold-what-a-check-can-enforce)
   - [Register a new or renamed guideline in its directory's index](#register-a-new-or-renamed-guideline-in-its-directorys-index)
   - [Keep the always-on files to what every change needs](#keep-the-always-on-files-to-what-every-change-needs)
@@ -105,15 +106,45 @@ rule's **Why:** line. Reasoning that more than one guideline rests on goes in
 **Why:** the rules stay compact enough to scan, and the argument is still one
 click away for the reader who needs it.
 
-## Ownership
+## Placement
 
-### Own each rule in one file, and cite it everywhere else
+### Place each rule at the level of modularity it applies to
+
+Guidelines exist at three levels, from the widest to the narrowest:
+
+| Level | Where | Applies to |
+|---|---|---|
+| Common | the shared guidelines in iglootools/common | every project |
+| Repository | the project's `docs/guidelines.md` or `docs/guidelines/` | every file of one project |
+| Module | `<dir>/guidelines.md` or `<dir>/guidelines/` | every file under `<dir>` |
+
+State a rule at the widest level where it holds for everything below it, and no
+wider. A rule that holds for one module goes in that module's guidelines; one
+that every project follows goes in common.
+
+**Why:** a rule placed too wide is broken by everything it does not fit, and
+gets departed from until it means nothing. A rule placed too narrow is copied
+from module to module and from project to project, and the copies drift. The
+level also decides who reads it: common's indexes reach every session, a
+module's file only the changes under it.
+
+- **Move a rule up when the levels below repeat it**: two modules with the same
+  rule share it at the repository level, and two projects at common, as
+  [workflow.md › Add to common before removing the projects' copies](../../coding/workflow.md#add-to-common-before-removing-the-projects-copies)
+  describes. The consistency audit reports such a rule as `PROMOTE`.
+- **Move a rule down when only one part follows it**, rather than listing
+  exceptions for every other part.
+- **A narrower level departs from a wider one only in writing**, as
+  [applying-the-guidelines.md › Precedence](../../applying-the-guidelines.md#precedence)
+  describes.
+
+### State each rule once, and cite it everywhere else
 
 This is
 [Give each fact one home](../writing.md#give-each-fact-one-home-and-link-to-it)
-applied to rules. State a rule in the guideline whose trigger covers it. Any
-other guideline that touches the subject cites it in one line, linking to the
-section: "Name the task as
+applied to rules. Within its level, state a rule in the one guideline whose
+trigger covers it. Any other guideline that touches the subject cites it in one
+line, linking to the section: "Name the task as
 [mise.md › Name tasks by family](../../project-setup/mise.md#name-tasks-by-family)
 describes." Do not summarize it. If the other file's readers need the rule in
 front of them, route them to both files from the directory's index rather than

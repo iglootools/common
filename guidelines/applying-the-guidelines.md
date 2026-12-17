@@ -30,9 +30,13 @@ shared one stands. Where the guidelines live is
 and what goes in them
 [documents/guidelines.md](documentation/documents/guidelines.md)'s.
 
-**Why:** the people who own an area know its constraints, so their written rule
-beats a general one; written down, it can be reviewed, where a divergence only
-in the code cannot be told from a mistake.
+**Why:** the narrower the level, the closer its rule is to the constraints of
+the code it governs, so a module's written rule beats the project's, and the
+project's beats common's. Written down, it can be reviewed, where a divergence
+only in the code cannot be told from a mistake. Which level a rule belongs to
+is decided as
+[documents/guidelines.md](documentation/documents/guidelines.md#place-each-rule-at-the-level-of-modularity-it-applies-to)
+describes.
 
 - **Check before departing:** the project's guidelines entry file; any
   guidelines file that governs what you are editing; and any comment at the
