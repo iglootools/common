@@ -329,6 +329,10 @@ _DOC_MESSAGES: dict[doclint.DocRule, str] = {
     doclint.DocRule.SELF_LINK: (
         "{subject} links to this repository by URL; use {expected} (layout.md)"
     ),
+    doclint.DocRule.PLAIN_WORDS: (
+        "{subject!r} is inflated wording: use a plain word, or drop it (writing.md ›"
+        " Write plainly)"
+    ),
     doclint.DocRule.INVALID_IGNORE: (
         "the ignore comment for {subject!r} names no documentation rule, or gives no"
         " reason"

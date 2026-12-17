@@ -71,7 +71,7 @@ relevant.
 - **A citation is not a copy.** One line that names the shared rule and links to
   it is the form
   [Own each rule in one file, and cite it everywhere else](../../guidelines/documentation/documents/guidelines.md#own-each-rule-in-one-file-and-cite-it-everywhere-else)
-  asks for. A project restating a shared rule in order to override it is an
+  asks for. A project restating a shared rule to override it is an
   exception, judged as one.
 - **A copy common prescribes is not a candidate.** When a guideline says to copy
   a file from common (a file task, a config snippet), compare each project's
