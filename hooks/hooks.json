@@ -1,5 +1,5 @@
 {
-  "description": "Loads the iglootools guideline indexes into every session, reminds the user to run /iglootools:audit-pr before a pull request is opened, marked ready or merged, reminds Claude to clean up a branch's history before pushing it, and to check its pull request's description after each push.",
+  "description": "Loads the iglootools guideline indexes into every session and points every subagent at them, reminds the user to run /iglootools:audit-pr before a pull request is opened, marked ready or merged, reminds Claude to clean up a branch's history before pushing it, and to check its pull request's description after each push.",
   "hooks": {
     "SessionStart": [
       {
@@ -8,6 +8,16 @@
           {
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/load-guideline-indexes.sh\""
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/brief-subagent.sh\""
           }
         ]
       }
