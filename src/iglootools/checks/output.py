@@ -44,7 +44,7 @@ def _format_check(found: CheckFiles, *, files: bool) -> list[str]:
     check = found.check
     labels = [
         check.task,
-        *([f"fix: {check.fix}"] if check.fix else []),
+        *([f"fix: {check.fix}"] if check.fix is not None else []),
         *(["quick" if check.quick else "slow"] if check.family == Family.TEST else []),
         *(["own task"] if check.own else []),
     ]

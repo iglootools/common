@@ -21,7 +21,7 @@ def _front_matter(path: Path) -> str:
     match = FRONT_MATTER.match(path.read_text(encoding="utf-8"))
     if match is None:
         pytest.fail(f"{path.relative_to(ROOT)} has no front matter")
-    return match["body"]
+    return str(match["body"])
 
 
 def test_there_are_skills_to_check() -> None:

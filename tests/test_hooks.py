@@ -178,7 +178,7 @@ def _brief(project: Path) -> str:
     ).stdout
     context = json.loads(output)["hookSpecificOutput"]
     assert context["hookEventName"] == "SubagentStart"
-    return context["additionalContext"]
+    return str(context["additionalContext"])
 
 
 def test_a_subagent_is_pointed_at_every_index(tmp_path: Path) -> None:
