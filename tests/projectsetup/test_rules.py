@@ -424,8 +424,21 @@ class TestPython:
 
 
 class TestRepositoryFiles:
+    def test_committed_vscode_settings_need_mise_tools_ignored(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        settings = {".vscode/settings.json": "{}"}
+        assert SetupRule.GITIGNORE_ENTRY in lint_files(tmp_path, **settings)
+        gitignore = ".DS_Store\n.iglootools/\n.venv/\n.vscode/mise-tools/\n"
+        assert SetupRule.GITIGNORE_ENTRY not in lint_files(
+            tmp_path / "ignored",
+            **settings,
+            **{".gitignore": gitignore},
+        )
+
     def test_a_missing_gitignore_entry_is_reported(self, tmp_path: Path) -> None:
-        assert lint_files(tmp_path, **{".gitignore": ".DS_Store\n"}) == [
+        assert lint_files(tmp_path, **{".gitignore": ".DS_Store\n.venv/\n"}) == [
             SetupRule.GITIGNORE_ENTRY,
         ]
 
@@ -623,7 +636,7 @@ class TestEnvironment:
         ]
 
     def test_a_tracked_recording_is_reported(self, tmp_path: Path) -> None:
-        gitignore = ".DS_Store\n.iglootools/\ndemo/demo.cast\ndemo/demo.gif\n"
+        gitignore = ".DS_Store\n.iglootools/\n.venv/\ndemo/demo.cast\ndemo/demo.gif\n"
         assert lint_files(
             tmp_path,
             **{"demo/session.cast": "{}\n", ".gitignore": gitignore},

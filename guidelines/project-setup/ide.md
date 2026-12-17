@@ -85,7 +85,10 @@ listed.
 
 - `iglootools repo lint-setup` fails a formatter `.vscode/settings.json` names,
   as `editor.defaultFormatter` in any language block, that
-  `.vscode/extensions.json` does not recommend (`formatter-recommended`).
+  `.vscode/extensions.json` does not recommend (`formatter-recommended`), and a
+  `.vscode/extensions.json` missing `hverlin.mise-vscode`, `tombi-toml.tombi`,
+  `dprint.dprint`, `rvben.rumdl` or `charliermarsh.ruff` where the table above
+  needs it (`extension-recommended`).
 
 ### Install the recommended extensions in the dev container
 
@@ -129,6 +132,11 @@ the editor passes `lint-fmt` only if the editor uses the task's formatter.
 Without `formatOnSave` they run only on **Format Document**.
 
 - tombi stays for validation, which dprint does not do.
+
+- `iglootools repo lint-setup` fails a language whose files the `fmt` task
+  formats with another formatter, or without `formatOnSave`
+  (`format-on-save`): JSON, JSONC, TOML, YAML and Dockerfiles with dprint,
+  Markdown with rumdl, and Python with ruff.
 
 - **Where another tool formats the code, turn `formatOnSave` on per language.**
   In a Nuxt project ESLint's stylistic rules own `.vue` and `.ts`, and a global
@@ -210,7 +218,8 @@ one person's home directory.
   `.git/info/exclude`, as
   [repository.md › the committed `.gitignore`](repository.md#ignore-os-and-editor-cruft-and-generated-iglootools-output-in-the-committed-gitignore)
   describes: the symlinks are per machine, and the extension's documentation
-  makes this a condition of sharing the settings file.
+  makes this a condition of sharing the settings file. `iglootools repo
+  lint-setup` checks it (`gitignore-entry`).
 - **A tool the project installs with uv**, such as ruff or pyright, needs no
   setting: its extension finds it in the selected interpreter's environment.
 - `iglootools repo lint-setup` fails a `.vscode/settings.json` without the

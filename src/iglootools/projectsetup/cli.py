@@ -160,6 +160,14 @@ _MESSAGES: dict[SetupRule, str] = {
         " accepts patterns Renovate rejects (dependency-automation.md › Validate and"
         " preview the config with Renovate itself)"
     ),
+    SetupRule.EXTENSION_RECOMMENDED: (
+        "does not recommend {subject}, which the project's tools need (ide.md ›"
+        " Commit the extension set to .vscode/extensions.json)"
+    ),
+    SetupRule.FORMAT_ON_SAVE: (
+        "{subject} should be {expected}, so a saved file is formatted as the fmt task"
+        " formats it (ide.md › Format on save with the tools the tasks run)"
+    ),
     SetupRule.IGLOOTOOLS_PIN: (
         "the dev dependency group does not pin {subject} as {expected!r}"
         " (iglootools-cli.md › Install it as a dev dependency)"

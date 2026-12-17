@@ -42,7 +42,8 @@ Python have one as well is in
   the dependency group, `package = false` under `[tool.uv]`, and a comment
   saying why the file is there. Its `mise.toml` sets uv up as
   [python-tooling.md › Mise and uv](python-tooling.md#mise-and-uv) describes.
-  Commit `uv.lock`, and ignore `.venv/`. alberta-hiking-resources'
+  Commit `uv.lock`, and ignore `.venv/`, as `gitignore-entry` checks.
+  alberta-hiking-resources'
   [pyproject.toml](https://github.com/iglootools/alberta-hiking-resources/blob/main/pyproject.toml)
   is a working example.
 - `uv.lock` records the commit the tag resolved to. Move the pin, then
@@ -124,7 +125,7 @@ checks the code against one version and runs it on another.
   | `ruff-config` | [Lint and format with ruff](python-tooling.md#lint-and-format-with-ruff): `[tool.ruff.lint]` holds common's settings and ignores every rule ADR-003 lists |
   | `boundaries-config` | [Declare module boundaries as import-linter contracts](python-tooling.md#declare-module-boundaries-as-import-linter-contracts) |
   | `ignore-imports-reason` | [Give every `ignore_imports` entry its reason](python-tooling.md#give-every-ignore_imports-entry-its-reason) |
-  | `gitignore-entry` | [Ignore OS and editor cruft, and iglootools output](repository.md#ignore-os-and-editor-cruft-and-generated-iglootools-output-in-the-committed-gitignore) |
+  | `gitignore-entry` | [Ignore OS and editor cruft, and iglootools output](repository.md#ignore-os-and-editor-cruft-and-generated-iglootools-output-in-the-committed-gitignore), with [`.vscode/mise-tools/`](ide.md#never-let-hverlinmise-vscode-write-vscodesettingsjson) where `.vscode/settings.json` is committed, and `.venv/` where there is a `uv.lock` |
   | `dprint-config` | [Add dprint's plugins](formatting.md#add-dprints-plugins-with-dprint-config-add) and [exclude what a tool writes in its own style](formatting.md#exclude-from-dprint-what-a-tool-writes-in-its-own-style) |
   | `rumdl-config` | [Change rumdl's defaults only where they fail](formatting.md#change-rumdls-defaults-only-where-they-fail), and [leave generated documents to their generator](formatting.md#leave-generated-documents-to-their-generator) |
   | `mise-lockfile` | [`lockfile = true` where `mise.lock` is committed](mise.md#check-miselock-in-a-scratch-copy) |
@@ -134,7 +135,8 @@ checks the code against one version and runs it on another.
   | `community-file` | [Inherit the code of conduct and security policy](repository.md#inherit-the-code-of-conduct-and-security-policy-from-the-organization) |
   | `demo-cast` | [Keep the cast out of git](cli-demo.md#keep-the-cast-out-of-git) |
   | `iglootools-pin` | [Install it as a dev dependency, pinned to a release](#install-it-as-a-dev-dependency-pinned-to-a-release) |
-  | `formatter-recommended` | [Recommend every extension a setting names](ide.md#commit-the-extension-set-to-vscodeextensionsjson) as a formatter |
+  | `formatter-recommended`, `extension-recommended` | [Recommend every extension a setting names](ide.md#commit-the-extension-set-to-vscodeextensionsjson) as a formatter, and every one the project's tools need |
+  | `format-on-save` | [Format on save with the tools the tasks run](ide.md#format-on-save-with-the-tools-the-tasks-run) |
   | `devcontainer-extensions` | [The dev container installs exactly the recommended extensions](ide.md#install-the-recommended-extensions-in-the-dev-container) |
   | `mise-writes-settings` | [Never let `hverlin.mise-vscode` write `.vscode/settings.json`](ide.md#never-let-hverlinmise-vscode-write-vscodesettingsjson) |
   | `devcontainer-settings` | [The dev container sets no VSCode settings of its own](ide.md#install-the-recommended-extensions-in-the-dev-container) |

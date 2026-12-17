@@ -204,3 +204,85 @@ def test_settings_silent_on_mise_vscode_are_reported(tmp_path: Path) -> None:
     assert _rules(tmp_path, **{".vscode/settings.json": settings}) == [
         SetupRule.MISE_WRITES_SETTINGS,
     ]
+
+
+def _findings(tmp_path: Path, rule: SetupRule, **files: str) -> list[str]:
+    """Lint *files* alone, and return the subject of each *rule* finding."""
+    for name, text in files.items():
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    project = read_project(tmp_path, list(files))
+    return [f.subject for f in check_project(project) if f.rule == rule]
+
+
+def test_an_extension_a_tool_needs_unrecommended_is_reported(tmp_path: Path) -> None:
+    assert _findings(
+        tmp_path,
+        SetupRule.EXTENSION_RECOMMENDED,
+        **{
+            ".vscode/extensions.json": EXTENSIONS,
+            "mise.toml": "[tools]\nnode = '24'\n",
+            "dprint.json": "{}",
+        },
+    ) == ["hverlin.mise-vscode", "tombi-toml.tombi"]
+
+
+def test_every_extension_the_tools_need_recommended_passes(tmp_path: Path) -> None:
+    extensions = json.dumps(
+        {"recommendations": ["hverlin.mise-vscode", "tombi-toml.tombi"]},
+    )
+    assert (
+        _findings(
+            tmp_path,
+            SetupRule.EXTENSION_RECOMMENDED,
+            **{".vscode/extensions.json": extensions, "mise.toml": "[tools]\n"},
+        )
+        == []
+    )
+
+
+def test_a_language_not_formatted_on_save_by_its_task_is_reported(
+    tmp_path: Path,
+) -> None:
+    settings = json.dumps(
+        {
+            "[json]": {"editor.defaultFormatter": "dprint.dprint"},
+            "[jsonc]": {"editor.defaultFormatter": "dprint.dprint"},
+            "[toml]": {"editor.defaultFormatter": "tombi-toml.tombi"},
+            "[yaml]": {"editor.defaultFormatter": "dprint.dprint"},
+            "[markdown]": {
+                "editor.defaultFormatter": "rvben.rumdl",
+                "editor.formatOnSave": False,
+            },
+            "editor.formatOnSave": True,
+        },
+    )
+    assert _findings(
+        tmp_path,
+        SetupRule.FORMAT_ON_SAVE,
+        **{
+            ".vscode/settings.json": settings,
+            "dprint.json": "{}",
+            ".rumdl.toml": "",
+        },
+    ) == ["[toml] editor.defaultFormatter", "[markdown] editor.formatOnSave"]
+
+
+def test_format_on_save_turned_on_per_language_passes(tmp_path: Path) -> None:
+    settings = json.dumps(
+        {
+            "[markdown]": {
+                "editor.defaultFormatter": "rvben.rumdl",
+                "editor.formatOnSave": True,
+            },
+        },
+    )
+    assert (
+        _findings(
+            tmp_path,
+            SetupRule.FORMAT_ON_SAVE,
+            **{".vscode/settings.json": settings, ".rumdl.toml": ""},
+        )
+        == []
+    )
