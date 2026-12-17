@@ -66,7 +66,7 @@ def _loaded_after_import(modules: list[str]) -> list[str]:
         text=True,
         check=True,
     )
-    return json.loads(result.stdout)
+    return [str(module) for module in json.loads(result.stdout)]
 
 
 @pytest.mark.parametrize("group", CORE_GROUPS)

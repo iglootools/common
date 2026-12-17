@@ -163,14 +163,17 @@ def problems(found: Sequence[Reference], lock: Locked | None, root: Path) -> lis
     ] + [
         f"{where(r)}: pinned by SHA with no `# vX.Y.Z` comment naming its release"
         for r in found
-        if r.sha and not r.version
+        if r.sha is not None and r.version is None
     ]
     versions = sorted(
-        {r.version for r in found if r.version} | ({lock.version} if lock else set()),
+        {r.version for r in found if r.version is not None}
+        | ({lock.version} if lock else set()),
     )
     if len(versions) > 1:
         issues.append(f"the pins name different releases: {', '.join(versions)}")
-        issues += [f"  {where(r)}: v{r.version}" for r in found if r.version]
+        issues += [
+            f"  {where(r)}: v{r.version}" for r in found if r.version is not None
+        ]
         if lock:
             issues.append(f"  uv.lock: v{lock.version}")
     if lock:
@@ -178,7 +181,7 @@ def problems(found: Sequence[Reference], lock: Locked | None, root: Path) -> lis
             f"{where(r)}: {r.sha[:12]} is not v{lock.version}'s commit "
             f"{lock.sha[:12]}, which uv.lock records"
             for r in found
-            if r.sha and r.sha != lock.sha
+            if r.sha is not None and r.sha != lock.sha
         ]
     return issues
 
@@ -256,7 +259,9 @@ def lint(root: Path, *, run: Run = capture) -> PinLint:
     """Check the pins on common in the project at *root*, as `lint-common-pins` does."""
     found, lock = scan(root, run=run)
     issues = problems(found, lock, root)
-    releases = sorted({reference.version for reference in found if reference.version})
+    releases = sorted(
+        {reference.version for reference in found if reference.version is not None},
+    )
     return PinLint(
         len(found),
         releases[0] if releases and not issues else "",

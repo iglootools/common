@@ -165,7 +165,7 @@ def assess(
             return Verdict(Action.REFUSE, VerdictKind.DRAFT)
         case _:
             pass  # open and ready for review: the checks decide
-    if expected_head and pull.head_sha != expected_head and not settled:
+    if expected_head is not None and pull.head_sha != expected_head and not settled:
         return Verdict(Action.WAIT, VerdictKind.STALE_HEAD, head=expected_head)
     if failed:
         return Verdict(Action.REFUSE, VerdictKind.CHECKS_FAILED, failed)
@@ -200,7 +200,7 @@ def assess(
 
 def _full_name(repo: Json) -> str:
     """Return the `owner/name` of a pull's head repository; empty once it is deleted."""
-    return repo["full_name"] if repo else ""
+    return str(repo["full_name"]) if repo else ""
 
 
 def parse_pull(data: Json) -> PullRequest:

@@ -63,7 +63,7 @@ class FakeGitHub:
         if method == "GET" and path.startswith("/pulls?"):
             branch = path.split("head=iglootools:", 1)[1].split("&", 1)[0]
             found = self.pulls.get(branch)
-            return 200, json.dumps([found] if found else []).encode()
+            return 200, json.dumps([found] if found is not None else []).encode()
         if method == "GET" and path.startswith("/compare/"):
             return 200, b'{"ahead_by": 0}'
         if method == "DELETE" and path.startswith("/git/refs/heads/"):

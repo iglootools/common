@@ -51,12 +51,13 @@ def outside_fences(lines: Sequence[str]) -> list[str]:
 
     def step(fence: str | None, line: str) -> tuple[str | None, str]:
         opening = FENCE.match(line)
-        match fence, opening:
+        marker = str(opening[1]) if opening is not None else None
+        match fence, marker:
             case None, None:
                 return None, line
-            case None, _:
-                return opening.group(1), ""
-            case _, _ if opening and opening.group(1).startswith(fence):
+            case None, str() as found:
+                return found, ""
+            case str() as open_fence, str() as found if found.startswith(open_fence):
                 return None, ""
             case _:
                 return fence, ""
@@ -145,7 +146,7 @@ class TocError(ValueError):
     def __init__(self, kind: TocErrorKind, path: Path | None = None) -> None:
         """Build the error from its kind and the file's path, when there is one."""
         super().__init__(f"{kind}: {path}")
-        self.kind = kind
+        self.kind: TocErrorKind = kind
         self.path = path
 
 

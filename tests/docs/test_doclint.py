@@ -93,7 +93,9 @@ def _docs(**files: str | None) -> Docs:
         "docs/building-and-testing.md": "# Building and Testing\n",
     }
     contents.update(files)
-    present = {name: dedent(text) for name, text in contents.items() if text}
+    present = {
+        name: dedent(text) for name, text in contents.items() if text is not None
+    }
     return Docs(
         files={n: t for n, t in present.items() if n.endswith(".md")},
         tracked=frozenset(present),

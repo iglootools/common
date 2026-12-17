@@ -433,7 +433,7 @@ def _bodies(text: str) -> list[tuple[_Section, str]]:
 
 def _heading(line: str) -> tuple[int, str] | None:
     match = re.match(r"^(#{1,6})[ \t]+(.+?)[ \t#]*$", line)
-    return (len(match[1]), match[2]) if match is not None else None
+    return (len(match[1]), str(match[2])) if match is not None else None
 
 
 # documents/domain-architecture-internals.md
@@ -641,9 +641,9 @@ def link_targets(text: str) -> list[tuple[int, str]]:
 
 def anchors(text: str) -> set[str]:
     """Return the anchors a Markdown file offers: its headings' and its HTML ones."""
-    return {heading.anchor for heading in headings(text)} | set(
-        _HTML_ANCHOR.findall(text),
-    )
+    return {heading.anchor for heading in headings(text)} | {
+        str(anchor) for anchor in _HTML_ANCHOR.findall(text)
+    }
 
 
 def check_links(docs: Docs) -> list[DocFinding]:

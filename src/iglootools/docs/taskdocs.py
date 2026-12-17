@@ -12,7 +12,7 @@ import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import TypedDict
+from typing import TypedDict, cast
 
 from iglootools.common.usage import cell
 
@@ -50,7 +50,7 @@ def project_tasks(listing: str, root: Path) -> list[TaskRow]:
     directories above *root*, and of `mise.local.toml`, none of which a reader of the
     project's document can run; hidden tasks are left out too.
     """
-    facts: list[_TaskFact] = json.loads(listing or "[]")
+    facts: list[_TaskFact] = cast("list[_TaskFact]", json.loads(listing or "[]"))
     resolved = root.resolve()
     return sorted(
         (

@@ -12,7 +12,11 @@ from iglootools.project import DemoSettings
 
 def title(name: str, installed_version: str | None) -> str:
     """Return the cast's title: the project's name, with its version when known."""
-    return f"{name} v{installed_version} demo" if installed_version else f"{name} demo"
+    return (
+        f"{name} v{installed_version} demo"
+        if installed_version is not None
+        else f"{name} demo"
+    )
 
 
 def installed_version(distribution: str) -> str | None:

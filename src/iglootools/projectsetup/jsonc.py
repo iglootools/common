@@ -23,9 +23,9 @@ def strip(text: str) -> str:
 
     def keep(match: re.Match[str]) -> str:
         if match["string"] is not None:
-            return match["string"]
+            return str(match["string"])
         if match["comma"] is not None:
-            return match["comma"][1:]
+            return str(match["comma"])[1:]
         return "\n" * match[0].count("\n")
 
     return _TOKEN.sub(keep, text)

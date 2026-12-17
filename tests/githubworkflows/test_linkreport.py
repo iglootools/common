@@ -76,7 +76,9 @@ class FakeIssues:
         body: bytes | None,
     ) -> tuple[int, bytes]:
         path = url.removeprefix("https://api.github.com")
-        self.calls.append((method, path, json.loads(body) if body else None))
+        self.calls.append(
+            (method, path, json.loads(body) if body is not None else None),
+        )
         match method:
             case "GET":
                 return 200, json.dumps(self.issues).encode()

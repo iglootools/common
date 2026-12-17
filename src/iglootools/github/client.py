@@ -85,7 +85,7 @@ def urllib_transport(
     )
     try:
         with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310 - an https://api.github.com URL, as above
-            return response.status, response.read()
+            return int(response.status), bytes(response.read())
     except urllib.error.HTTPError as error:
         return error.code, error.read()
 
@@ -177,7 +177,7 @@ def _message(raw: bytes) -> str:
 def resolve_token(root: Path, *, environ: Mapping[str, str], run: Run = capture) -> str:
     """Return the token `gh` would use: GH_TOKEN, GITHUB_TOKEN, then `gh auth token`."""
     for name in ("GH_TOKEN", "GITHUB_TOKEN"):
-        if environ.get(name):
+        if environ.get(name, ""):
             return environ[name]
     try:
         result = run(["gh", "auth", "token"], root)

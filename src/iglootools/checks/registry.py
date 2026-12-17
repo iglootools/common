@@ -107,7 +107,7 @@ class Context:
     @property
     def is_common(self) -> bool:
         """Whether the project is iglootools/common itself."""
-        return self.pyproject.get("project", {}).get("name") == COMMON_PROJECT
+        return bool(self.pyproject.get("project", {}).get("name") == COMMON_PROJECT)
 
     @property
     def tool(self) -> dict[str, Any]:

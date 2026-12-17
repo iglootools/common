@@ -97,9 +97,10 @@ def package_directory(package: str) -> Path:
     Raises DepgraphError(PACKAGE_NOT_FOUND) when it is not importable.
     """
     spec = find_spec(package)
-    if spec is None or not spec.submodule_search_locations:
+    locations = spec.submodule_search_locations if spec is not None else None
+    if locations is None or not locations:
         raise DepgraphError(DepgraphErrorKind.PACKAGE_NOT_FOUND, package)
-    return Path(next(iter(spec.submodule_search_locations)))
+    return Path(next(iter(locations)))
 
 
 def pydeps_command(

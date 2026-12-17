@@ -349,7 +349,7 @@ def check_version_input(workflow: Workflow, job: Job) -> list[WorkflowFinding]:
         if workflow.callable
         else []
     )
-    called = job.calls.split("@")[0].rsplit("/", 1)[-1] if job.calls else ""
+    called = job.calls.split("@")[0].rsplit("/", 1)[-1] if job.calls is not None else ""
     names = {call_input.name for call_input in job.call_inputs}
     return [
         *handed_on,
@@ -743,7 +743,7 @@ def check_job_tasks(path: Path, job: Job) -> list[WorkflowFinding]:
 
 
 def _last_task(step: Step) -> str | None:
-    tasks = [task for line in step.script for task in _CI_TASK.findall(line)]
+    tasks = [str(task) for line in step.script for task in _CI_TASK.findall(line)]
     return tasks[-1] if step.uses is None and tasks else None
 
 

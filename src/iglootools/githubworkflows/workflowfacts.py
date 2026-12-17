@@ -13,7 +13,7 @@ import subprocess
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import NotRequired, TypedDict
+from typing import NotRequired, TypedDict, cast
 
 
 class _LocationFact(TypedDict):
@@ -232,7 +232,7 @@ def parse_workflows(facts: str, texts: Mapping[Path, str]) -> list[Workflow]:
 
     *texts* maps each workflow's path, as the facts name it, to its content.
     """
-    parsed: _Facts = json.loads(facts)
+    parsed: _Facts = cast("_Facts", json.loads(facts))
     return [
         _workflow(fact, tuple(texts[Path(fact["path"])].splitlines()))
         for fact in parsed["workflows"]

@@ -48,7 +48,7 @@ class Recorder:
 
     def __call__(self, command: Sequence[str], directory: Path) -> int:
         self.calls.append((tuple(command), directory))
-        if self.writes:
+        if self.writes is not None:
             touch(directory, self.writes)
         return self.status
 

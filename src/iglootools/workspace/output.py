@@ -292,7 +292,7 @@ def format_plugin_error(error: PluginError) -> str:
 def format_plugin_step(step: PluginStep, *, dry_run: bool) -> str:
     """Return what a plugin of a project needed, and the version it ended on."""
     would = "would " if dry_run else ""
-    version = f": {step.version}" if step.version else ""
+    version = f": {step.version}" if step.version is not None else ""
     return f"{would}{step.action} plugin {step.plugin}{version}"
 
 
