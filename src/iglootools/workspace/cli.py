@@ -91,6 +91,11 @@ app = typer.Typer(
     no_args_is_help=True,
 )
 
+WORKSPACE_PROJECT = "(workspace)"
+"""
+The workspace's name among the projects whose plugins sync installs: no repository
+can have it, since GitHub allows no parenthesis in a name.
+"""
 DRY_RUN_OPTION = typer.Option(
     "--dry-run",
     "-n",
@@ -230,10 +235,11 @@ def init_cmd(
     Creates .iglootools-workspace/, which marks the workspace and holds what the
     commands reuse, and sets the workspace up as a project without Python of
     its own: a pyproject.toml pinning iglootools to common's newest release and a
-    mise.toml from common's, installed with uv, so `iglootools` works there bare. Safe
-    to run again; workspace sync keeps the files on the newest release. Refuses inside
-    a git checkout, which is a project, not the directory that holds them. Clones
-    nothing: `iglootools workspace sync` does, next.
+    mise.toml from common's, installed with uv, so `iglootools` works there bare;
+    and a .claude/settings.json enabling the iglootools plugin, which sync installs.
+    Safe to run again; workspace sync keeps the files on the newest release. Refuses
+    inside a git checkout, which is a project, not the directory that holds them.
+    Clones nothing: `iglootools workspace sync` does, next.
     """
     root = invocation(ctx).root
     if (root / ".git").exists():
@@ -324,9 +330,9 @@ def sync_cmd(
     GitHub and locally, as `repo prune-branches` does; a local branch with commits
     the default branch lacks is kept; and runs mise install and mise deps install, so
     its tools and dependencies match what it now pins (--skip-install leaves them).
-    Then installs or updates, at project scope, every
-    Claude Code plugin each project enables. Marks each repository, with its warnings
-    and problems; with --verbose, also what was done, the branches kept and the other
+    Then installs or updates, at project scope, every Claude Code plugin each project
+    and the workspace itself enable. Marks each repository, with its warnings and
+    problems; with --verbose, also what was done, the branches kept and the other
     worktrees. Fails if there was any problem.
     """
     ensure(ctx, requirements.WORKSPACE_MISE)
@@ -373,7 +379,10 @@ def sync_cmd(
         plugins.PluginSync([], [])
         if skip_plugins
         else bring_plugins_up_to_date(
-            [(r.name, clone.checkout_path(session.workspace, r)) for r in present],
+            [
+                (WORKSPACE_PROJECT, session.workspace),
+                *((r.name, clone.checkout_path(session.workspace, r)) for r in present),
+            ],
             session.workspace,
             dry_run=dry_run,
         )
@@ -556,7 +565,16 @@ def print_sync(
         if r.failure
     ]
     plugin_problems = [
-        output.format_plugin_sync_problem(problem) for problem in plugin_sync.problems
+        *(
+            output.format_plugin_sync_problem(problem)
+            for problem in plugin_sync.problems
+        ),
+        *(
+            f"workspace: {step.plugin}: "
+            f"{output.format_plugin_step_problem(step, step.problem)}"
+            for step in _workspace_steps(plugin_sync)
+            if step.problem is not None
+        ),
     ]
     plugin_warnings = [output.format_user_scoped(p) for p in plugin_sync.user_scoped]
     done = _workspace_done(cloned, plugin_sync, dry_run=dry_run)
@@ -623,7 +641,11 @@ def _workspace_done(
     *,
     dry_run: bool,
 ) -> list[str]:
-    """Return what sync did outside any one repository: clones, marketplaces added."""
+    """
+    Return what sync did outside any one repository.
+
+    The clones, the marketplaces added, and the workspace's own plugins.
+    """
     cloned_it = "Would clone" if dry_run else "Cloned"
     added = "Would add" if dry_run else "Added"
     return [
@@ -633,7 +655,16 @@ def _workspace_done(
             if result.action == clone.CloneAction.CLONED
         ),
         *(f"{added} the marketplace {name}" for name in plugin_sync.added),
+        *(
+            f"workspace: {output.format_plugin_step(step, dry_run=dry_run)}"
+            for step in _workspace_steps(plugin_sync)
+            if step.problem is None
+        ),
     ]
+
+
+def _workspace_steps(plugin_sync: plugins.PluginSync) -> list[plugins.PluginStep]:
+    return [step for step in plugin_sync.steps if step.project == WORKSPACE_PROJECT]
 
 
 def _sync_block(

@@ -486,6 +486,14 @@ the workspace. A task or a project's own setting would show in every project,
 so neither is on it. Each project's `mise.lock` still lists only its own
 tools.
 
+The workspace's `.claude/settings.json` follows the same idea. It enables the
+iglootools plugin and `PROJECT_PLUGINS` exactly as a project declares them,
+marketplace included, so a session opened in the workspace to work across the
+projects has the guidelines. Sync's plugin step treats the workspace as one more
+project, under the name `(workspace)`, which no repository can have, and
+installs its plugins at project scope. The file is rewritten whenever it
+differs, without reinstalling `iglootools`, since uv does not read it.
+
 ### Why run cleans the environment it starts tasks in
 
 `iglootools` runs in common's environment: its virtual environment's `bin` is

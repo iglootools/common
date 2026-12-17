@@ -8,6 +8,7 @@ from textwrap import dedent
 
 import pytest
 
+from iglootools.common import plugin
 from iglootools.github.client import GitHub
 from iglootools.workspace import toolchain
 from iglootools.workspace.toolchain import (
@@ -193,6 +194,7 @@ def test_set_up_writes_trusts_and_installs_then_has_nothing_left(
     assert _kinds(first) == [
         (SetupStepKind.WRITE, "mise.toml"),
         (SetupStepKind.WRITE, "pyproject.toml"),
+        (SetupStepKind.WRITE, ".claude/settings.json"),
         (SetupStepKind.INSTALL, "2.5.0"),
     ]
     assert first.problems == []
@@ -219,6 +221,7 @@ def test_planning_writes_nothing(tmp_path: Path) -> None:
     assert [step.kind for step in steps] == [
         SetupStepKind.WRITE,
         SetupStepKind.WRITE,
+        SetupStepKind.WRITE,
         SetupStepKind.INSTALL,
     ]
     assert list(tmp_path.iterdir()) == []
@@ -229,6 +232,7 @@ def test_a_failed_install_is_a_problem(tmp_path: Path) -> None:
     assert _kinds(result) == [
         (SetupStepKind.WRITE, "mise.toml"),
         (SetupStepKind.WRITE, "pyproject.toml"),
+        (SetupStepKind.WRITE, ".claude/settings.json"),
     ]
     assert result.problems == [
         SetupFailure(
@@ -243,3 +247,23 @@ def test_a_create_step_makes_the_directory(tmp_path: Path) -> None:
     result = toolchain.set_up(tmp_path, [step], run=FakeTools())
     assert result.done == [step]
     assert (tmp_path / ".iglootools-workspace").is_dir()
+
+
+def test_set_up_enables_the_plugin_as_projects_declare_it(tmp_path: Path) -> None:
+    _set_up(tmp_path, TOOLCHAIN, FakeTools())
+    assert plugin.enabled_plugins(tmp_path) == sorted(
+        [plugin.PLUGIN, *plugin.PROJECT_PLUGINS],
+    )
+    assert plugin.declared_marketplaces(tmp_path) == {
+        plugin.MARKETPLACE: "iglootools/common",
+    }
+
+
+def test_rewriting_only_the_claude_settings_installs_nothing(tmp_path: Path) -> None:
+    _set_up(tmp_path, TOOLCHAIN, FakeTools())
+    (tmp_path / toolchain.CLAUDE_SETTINGS).write_text("{}\n", encoding="utf-8")
+    tools = FakeTools()
+    assert _kinds(_set_up(tmp_path, TOOLCHAIN, tools)) == [
+        (SetupStepKind.WRITE, ".claude/settings.json"),
+    ]
+    assert tools.commands == []

@@ -39,7 +39,16 @@ without Python of its own is: a `pyproject.toml` pinning the `iglootools`
 command to common's newest release, a `mise.toml` with the tools and uv
 settings common's own `mise.toml` has at that release, and the `uv.lock` and
 `.venv` that install it. From then on `iglootools` runs from anywhere in the
-workspace, as in every project. Clone every repository of the organization
+workspace, as in every project.
+
+It also writes `.claude/settings.json`, which enables the iglootools plugin
+from its marketplace, iglootools/common on GitHub, and the language server
+plugin every project with Python enables, as each project declares them. A
+Claude Code session opened in the workspace itself, to work across the
+projects, then gets the guidelines. `iglootools workspace sync` installs both
+plugins for the workspace at project scope, as it does for each project. Claude
+Code loads them once you accept the trust dialog the first time you open a
+session there. Clone every repository of the organization
 with:
 
 ```bash
@@ -64,11 +73,13 @@ A variable that names no directory is an error, not a reason to fall back on the
 marker directory. With neither, a workspace command stops and prints the
 commands, with the directory above where it ran filled in.
 
-`iglootools workspace sync` keeps the workspace's four files current: each run
-brings them to the newest release, rewriting `mise.toml` and `pyproject.toml`
-whenever they differ, so they are always on the recommended version. Do not edit
-them; a change belongs in common. mise applies the `mise.toml` in every project
-below it as well, so it holds only what each project sets the same way.
+`iglootools workspace sync` keeps the workspace's five files current: each run
+brings them to the newest release, rewriting `mise.toml`, `pyproject.toml` and
+`.claude/settings.json` whenever they differ, so they are always on the
+recommended version. Do not edit them; a change belongs in common, and a
+personal setting in `.claude/settings.local.json`. mise applies the `mise.toml`
+in every project below it as well, so it holds only what each project sets the
+same way.
 
 Every workspace command starts from the organization's list of repositories,
 which rarely changes. The commands keep that list in

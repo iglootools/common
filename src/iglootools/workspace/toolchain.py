@@ -6,6 +6,9 @@ The workspace is set up as a project without Python of its own is
 as a dev dependency pinned to the release, locked in `uv.lock` and installed in `.venv`,
 and a `mise.toml` that makes `iglootools` work there bare, as in every project.
 Workspace sync writes both files for each new release, which is what keeps them on it.
+It also writes the workspace's `.claude/settings.json`, which enables the iglootools
+plugin and the language server every project with Python enables, so a Claude Code
+session opened in the workspace gets the guidelines.
 
 The `mise.toml` is not a template: it holds the entries of common's own `mise.toml` at
 the release that INHERITED names, with their values, so a guideline change reaches the
@@ -26,11 +29,15 @@ from textwrap import dedent
 from typing import cast
 
 from iglootools.common import pins
+from iglootools.common.plugin import MARKETPLACE, PLUGIN, PROJECT_PLUGINS, SETTINGS
 from iglootools.github import contents
 from iglootools.github.client import GitHub, GitHubError, Run
 
 MISE_CONFIG = "mise.toml"
 PYPROJECT = "pyproject.toml"
+CLAUDE_SETTINGS = str(SETTINGS)
+INSTALLED_FROM = (MISE_CONFIG, PYPROJECT)
+"""The files `uv sync` installs from: a change to one installs again."""
 HEADER = (
     "# Written by `iglootools workspace sync` for the newest release of\n"
     "# iglootools/common, and rewritten for the next: edits here are lost.\n"
@@ -262,6 +269,24 @@ def render_pyproject(toolchain: Toolchain) -> str:
         """)
 
 
+def render_claude_settings() -> str:
+    """
+    Return the workspace's `.claude/settings.json`, as each project declares it.
+
+    The iglootools plugin with the marketplace it comes from, and PROJECT_PLUGINS,
+    since the workspace has a `pyproject.toml`
+    (guidelines/project-setup/claude-code.md). JSON holds no comment, so the file
+    does not say that sync rewrites it.
+    """
+    settings = {
+        "extraKnownMarketplaces": {
+            MARKETPLACE: {"source": {"source": "github", "repo": pins.COMMON.slug}},
+        },
+        "enabledPlugins": dict.fromkeys(sorted([PLUGIN, *PROJECT_PLUGINS]), True),
+    }
+    return json.dumps(settings, indent=2) + "\n"
+
+
 class SetupStepKind(StrEnum):
     """What setting the workspace up does: write a file, or install iglootools."""
 
@@ -313,44 +338,55 @@ class SetupResult:
 
 @dataclass(frozen=True)
 class SetupState:
-    """The workspace's two files as they are, None if missing, and whether installed."""
+    """The workspace's files as they are, None if missing, and whether installed."""
 
     texts: dict[str, str | None]
     installed: bool
 
 
 def read_setup_state(workspace: Path) -> SetupState:
-    """Read the workspace's two files and whether uv installed it, changing nothing."""
+    """Read the workspace's files and whether uv installed it, changing nothing."""
     return SetupState(
-        texts={name: _read(workspace / name) for name in (MISE_CONFIG, PYPROJECT)},
+        texts={
+            name: _read(workspace / name)
+            for name in (MISE_CONFIG, PYPROJECT, CLAUDE_SETTINGS)
+        },
         installed=(workspace / "uv.lock").is_file() and (workspace / ".venv").is_dir(),
     )
 
 
 def plan_set_up(state: SetupState, toolchain: Toolchain) -> list[SetupStep]:
     """
-    Decide which of the workspace's two files to write for *toolchain*, and to install.
+    Decide which of the workspace's files to write for *toolchain*, and to install.
 
-    Installs whenever a file changes or nothing is installed yet, and does nothing
-    once both files match and the workspace is installed.
+    Installs whenever `mise.toml` or `pyproject.toml` changes or nothing is installed
+    yet, and does nothing once every file matches and the workspace is installed.
     """
     wanted = {
         MISE_CONFIG: render_mise_config(toolchain),
         PYPROJECT: render_pyproject(toolchain),
+        CLAUDE_SETTINGS: render_claude_settings(),
     }
     writes = [
         SetupStep(SetupStepKind.WRITE, name=name, text=text)
         for name, text in wanted.items()
         if state.texts.get(name) != text
     ]
-    if not writes and state.installed:
-        return []
+    reinstall = not state.installed or any(
+        step.name in INSTALLED_FROM for step in writes
+    )
     return [
         *writes,
-        SetupStep(
-            SetupStepKind.INSTALL,
-            version=toolchain.version,
-            python=toolchain.python,
+        *(
+            [
+                SetupStep(
+                    SetupStepKind.INSTALL,
+                    version=toolchain.version,
+                    python=toolchain.python,
+                ),
+            ]
+            if reinstall
+            else []
         ),
     ]
 
@@ -376,7 +412,9 @@ def _carry_out(workspace: Path, step: SetupStep, *, run: Run) -> SetupFailure | 
             (workspace / step.name).mkdir(exist_ok=True)
             return None
         case SetupStepKind.WRITE:
-            (workspace / step.name).write_text(step.text, encoding="utf-8")
+            path = workspace / step.name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(step.text, encoding="utf-8")
             return None
         case SetupStepKind.INSTALL:
             return _install(workspace, step, run=run)

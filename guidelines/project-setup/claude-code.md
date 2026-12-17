@@ -42,9 +42,10 @@ the project works on the machine that has the user install and nowhere else.
   `iglootools repo adopt-common` adds it to one that does not, in the adopt pull
   request.
 - `iglootools repo sync` and `workspace sync` install it for each project that
-  enables it, at project scope, and warn when it is also installed at user
-  scope, with the command that removes it. They do not remove it themselves:
-  the user scope is the person's, not the project's.
+  enables it, and `workspace sync` for the workspace itself, at project scope,
+  and warn when it is also installed at user scope, with the command that
+  removes it. They do not remove it themselves: the user scope is the person's,
+  not the project's.
 - It provides go-to-definition, find-references, hover types, symbol search and
   call hierarchy, and pushes diagnostics into Claude's context after each edit.
 - Resolution stays per project in a multi-project session, even one rooted
