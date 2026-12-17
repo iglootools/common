@@ -54,6 +54,7 @@ class SettingKind(StrEnum):
     VULNERABILITY_ALERTS = "vulnerability-alerts"
     SECURITY_UPDATES = "security-updates"
     PRIVATE_VULNERABILITY_REPORTING = "private-vulnerability-reporting"
+    SECRET_SCANNING = "secret-scanning"  # noqa: S105 - a setting's name, not a secret
     WORKFLOW_TOKEN = "workflow-token"  # noqa: S105 - a setting's name, not a secret
     RENOVATE_LOCK_SECRETS = "renovate-lock-secrets"
 
@@ -106,6 +107,8 @@ class RepositoryFacts:
     """The checks the default branch requires; none drops the rule."""
     regenerates_mise_lock: bool
     settings: GitHubSettings
+    security_and_analysis: Mapping[str, Json] | None = None
+    """The repository's `security_and_analysis`, None when GitHub gives none."""
 
 
 class OrganizationCheckKind(StrEnum):
@@ -155,6 +158,7 @@ def read_facts(github: GitHub, repository: Repository) -> RepositoryFacts:
             pyproject,
             Path(repository.slug) / PYPROJECT,
         ),
+        security_and_analysis=found.get("security_and_analysis"),
     )
 
 
@@ -214,6 +218,7 @@ def check_settings(
         _vulnerability_alerts(github, repository),
         _security_updates(github, repository),
         _private_vulnerability_reporting(github, repository, facts),
+        check_secret_scanning(repository, facts),
         _workflow_token(github, repository),
         _lock_secrets(github, repository, facts),
     ]
@@ -438,6 +443,54 @@ def _private_vulnerability_reporting(
         github,
         SettingKind.PRIVATE_VULNERABILITY_REPORTING,
         f"/repos/{repository.slug}/private-vulnerability-reporting",
+    )
+
+
+SECRET_SCANNING = ("secret_scanning", "secret_scanning_push_protection")
+"""
+The `security_and_analysis` features that keep a secret out of the repository.
+
+Secret scanning reports a secret already pushed; push protection refuses a push that
+holds one (coding/general.md › Keep secrets out of logs, output and history).
+"""
+
+
+def check_secret_scanning(
+    repository: Repository,
+    facts: RepositoryFacts,
+) -> SettingCheck:
+    """
+    Compare secret scanning and its push protection with what every repository has.
+
+    A feature GitHub does not list for the repository, as for a private one without
+    the code security product, is unavailable rather than off.
+    """
+    features = facts.security_and_analysis or {}
+    offered = [name for name in SECRET_SCANNING if name in features]
+    if not offered:
+        return SettingCheck(SettingKind.SECRET_SCANNING, SettingState.UNAVAILABLE)
+    off = tuple(
+        name
+        for name in offered
+        if cast("Mapping[str, Json]", features[name]).get("status") != "enabled"
+    )
+    if not off:
+        return SettingCheck(SettingKind.SECRET_SCANNING, SettingState.OK)
+    return SettingCheck(
+        SettingKind.SECRET_SCANNING,
+        SettingState.DRIFT,
+        off,
+        (
+            Request(
+                "PATCH",
+                f"/repos/{repository.slug}",
+                {
+                    "security_and_analysis": {
+                        name: {"status": "enabled"} for name in off
+                    },
+                },
+            ),
+        ),
     )
 
 
