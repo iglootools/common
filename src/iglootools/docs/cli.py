@@ -292,12 +292,12 @@ def cli_reference(
 
 _DOC_MESSAGES: dict[doclint.DocRule, str] = {
     doclint.DocRule.REQUIRED_DOC: (
-        "no {subject}, which every project has (layout.md › Write the documents the"
-        " project's shape calls for)"
+        "no {subject}, which the project's shape calls for (layout.md › Write the"
+        " documents the project's shape calls for)"
     ),
     doclint.DocRule.TEMPLATE_SECTIONS: (
-        "section {subject!r} is not one of the template's, or not in its order:"
-        " {expected} (documents/)"
+        "{subject!r} is missing, not one of the template's, or out of its order:"
+        " expected {expected} (documents/)"
     ),
     doclint.DocRule.EXCEPTION_SHAPE: (
         "exception {subject!r} has no {expected!r} (documents/guidelines.md › Hold the"

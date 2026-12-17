@@ -771,7 +771,7 @@ and nothing reports it.
 
    @pytest.fixture
    def monkeypatch() -> Iterator[MonkeyPatch]:
-       """Patching is allowed in this file only: see docs/guidelines.md › Tests."""
+       """Patching is allowed in this file only: see docs/guidelines/testing.md › Patches."""
        with MonkeyPatch.context() as patch:
            yield patch
    ```
@@ -787,10 +787,11 @@ and nothing reports it.
           yield lambda path: stack.enter_context(contextlib.chdir(path))
   ```
 
-- The patch table under `docs/guidelines.md` › Tests stays the one list of
-  reasons. Each `noqa` comment carries a short form of its row.
+- The patch table in `docs/guidelines/testing.md` › Patches stays the one list
+  of reasons. Each `noqa` comment carries a short form of its row.
 
-- A patch already in place on adoption, listed as **pending** as general.md
+- A patch already in place on adoption, listed as **pending** as
+  [testing.md](../coding/testing.md#patch-only-in-the-three-documented-cases-and-list-each-one)
   says, gets its `noqa` like any other, so the checks go in before the tests
   are converted.
 

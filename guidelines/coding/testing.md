@@ -25,7 +25,9 @@ Python project runs its suites and enforces the patching rule.
 
 ### Give every new behaviour a test
 
-Put it in the suite the project's testing strategy assigns.
+Put it in the suite the project's testing strategy,
+`docs/guidelines/testing.md`, assigns it to
+([documents/testing.md](../documentation/documents/testing.md)).
 
 **Why:** a behaviour no test covers can break in any later change without
 anything failing.
@@ -57,9 +59,10 @@ developer's machine, such as a home directory.
 
 **Why:** an enforced list keeps each patch an exception, not a precedent.
 
-- The project's `docs/guidelines.md` lists each patch in a table under Tests:
-  file, what it replaces, category, why, what would retire it. A tool enforces
-  the list, so a new patch fails the build until removed or listed.
+- The project lists each patch in `docs/guidelines/testing.md` › Patches, as
+  [documents/testing.md](../documentation/documents/testing.md#list-every-patch-in-the-patches-table)
+  describes. A tool enforces the list, so a new patch fails the build until
+  removed or listed.
 - Patches already in place on adoption are listed as **pending**: the guard
   stops new ones on day one, and the table is the work left.
 - A test never touches the developer's real environment: a user-level secret

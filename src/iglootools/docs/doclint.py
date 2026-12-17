@@ -74,6 +74,12 @@ ALWAYS = (
 """The documents every project has (layout.md › Write the documents …)."""
 
 RELEASING = "docs/releasing-and-publishing.md"
+TESTING = "docs/guidelines/testing.md"
+"""The project's testing strategy (documents/testing.md)."""
+_TEST_FILE = re.compile(
+    r"(?:^|/)tests?/|(?:^|/)test_[^/]*\.py$|_test\.py$|\.(?:test|spec)\.[^/.]+$",
+)
+"""A path git tracks that holds tests: under `tests/` or `test/`, or named as one."""
 RELEASE_WORKFLOWS = (".github/workflows/release.yml", ".github/workflows/publish.yml")
 
 AGENTS_SECTIONS = ("Commands", "Guidelines", "Where things are")
@@ -88,10 +94,18 @@ ENTRY_SECTIONS = (
     "Out of scope",
     "Exceptions",
     "Rules",
-    "Tests",
     "Documentation",
 )
 """The sections of a guidelines entry file, in their order (documents/guidelines.md)."""
+TESTING_SECTIONS = (
+    "Suites",
+    "Building blocks",
+    "Rules",
+    "Patches",
+    "Known gaps",
+    "Manual testing",
+)
+"""The sections of the testing strategy, in their order (documents/testing.md)."""
 
 AGENTS_MD_MAX_LINES = 80
 """Two screens: longer, and an index has become a manual (documents/agents-md.md)."""
@@ -178,6 +192,7 @@ def check_docs(docs: Docs) -> list[DocFinding]:
         *check_agents_md(docs),
         *check_contributing(docs),
         *check_entry_file(docs),
+        *check_testing(docs),
         *check_trio(docs),
         *check_adr(docs),
         *check_rule_why(docs),
@@ -217,7 +232,8 @@ def check_required(docs: Docs) -> list[DocFinding]:
     releasing = (
         [RELEASING] if any(path in docs.tracked for path in RELEASE_WORKFLOWS) else []
     )
-    wanted = [*ALWAYS, *releasing]
+    testing = [] if docs.is_common or not has_tests(docs) else [TESTING]
+    wanted = [*ALWAYS, *releasing, *testing]
     missing = [path for path in wanted if path not in docs.files]
     no_entry = [
         names for names in entry if not any(p in docs.files for p in ENTRY_FILES)
@@ -228,7 +244,12 @@ def check_required(docs: Docs) -> list[DocFinding]:
     ]
 
 
-# documents/agents-md.md, layout.md, documents/guidelines.md
+def has_tests(docs: Docs) -> bool:
+    """Tell whether git tracks a test file in the project."""
+    return any(_TEST_FILE.search(path) for path in docs.tracked)
+
+
+# documents/agents-md.md, layout.md, documents/guidelines.md, documents/testing.md
 
 
 def _sections(text: str, level: int = 2) -> list[tuple[int, str]]:
@@ -364,6 +385,54 @@ def check_entry_file(docs: Docs) -> list[DocFinding]:
         if title not in ENTRY_SECTIONS
     ]
     return [*unknown, *_order(path, found, ENTRY_SECTIONS), *_exceptions(path, text)]
+
+
+def check_testing(docs: Docs) -> list[DocFinding]:
+    """
+    Check the testing strategy: only the template's sections, in its order.
+
+    The entry file links it, since the entry file gives the paths it governs.
+    """
+    text = docs.files.get(TESTING)
+    if text is None:
+        return []
+    found = _sections(text)
+    unknown = [
+        DocFinding(
+            Path(TESTING),
+            line,
+            DocRule.TEMPLATE_SECTIONS,
+            title,
+            expected=" › ".join(TESTING_SECTIONS),
+        )
+        for line, title in found
+        if title not in TESTING_SECTIONS
+    ]
+    entry = entry_file(docs)
+    unlinked = (
+        [
+            DocFinding(
+                Path(entry),
+                1,
+                DocRule.TEMPLATE_SECTIONS,
+                f"a link to {TESTING}",
+                expected="a row under Area conventions",
+            ),
+        ]
+        if entry is not None and not _links_to(entry, docs.files[entry], TESTING)
+        else []
+    )
+    return [*unknown, *_order(TESTING, found, TESTING_SECTIONS), *unlinked]
+
+
+def _links_to(path: str, text: str, target: str) -> bool:
+    """Tell whether *text*, the file at *path*, links to the file *target*."""
+    base = posixpath.dirname(path)
+    return any(
+        posixpath.normpath(posixpath.join(base, unquote(link.split("#")[0]))) == target
+        for _, link in link_targets(text)
+        if link and not _SCHEME.match(link) and not link.startswith("#")
+    )
 
 
 def _exceptions(path: str, text: str) -> list[DocFinding]:
@@ -591,7 +660,8 @@ def guideline_files(docs: Docs) -> list[str]:
     Return the files that state rules: common's guidelines, or a project's.
 
     An index (`README.md` under `guidelines/`) and common's principles are not rules.
-    The entry file's rules are its Exceptions and Rules sections.
+    The entry file's rules, and the testing strategy's, are the `###` headings of their
+    Exceptions and Rules sections.
     """
     if docs.is_common:
         return [
@@ -623,7 +693,7 @@ def check_rule_why(docs: Docs) -> list[DocFinding]:
                 continue
             rationale = None
             ruled = section.level == SUBSECTION and section.parent in ENTRY_RULES
-            if path == entry and not ruled:
+            if path in {entry, TESTING} and not ruled:
                 continue
             if section.has_children or WHY in body:
                 continue
