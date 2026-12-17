@@ -34,6 +34,7 @@ before any code change.
   - [Use UTF-8 and UTC everywhere](#use-utf-8-and-utc-everywhere)
 - [Security](#security)
   - [Never store a secret in cleartext; keep it in the environment's secret store](#never-store-a-secret-in-cleartext-keep-it-in-the-environments-secret-store)
+  - [Keep secrets out of logs, output and history](#keep-secrets-out-of-logs-output-and-history)
 - [Testability](#testability)
   - [Give every new behaviour a test](#give-every-new-behaviour-a-test)
   - [Control what a test needs with a decider, a fake or a cheap real resource](#control-what-a-test-needs-with-a-decider-a-fake-or-a-cheap-real-resource)
@@ -387,8 +388,46 @@ who reads it, and records and rotates access. See
 - Read a secret the user types at a hidden prompt, and store it at once. Never
   take one as a command-line argument: `ps` shows it to other users, and the
   shell keeps it in its history.
-- An error or a log line names the secret, never its value.
+- An error or a log line names the secret, never its value, as
+  [Keep secrets out of logs, output and history](#keep-secrets-out-of-logs-output-and-history)
+  describes.
 - ruff's `S105`, `S106` and `S107` flag a password written in the code.
+
+### Keep secrets out of logs, output and history
+
+A secret's value appears only where it is used: in the call to the service that
+needs it. It never appears in a log line, an error, command output, a trace, a
+test snapshot, a CI log, a commit, an issue or a pull request. Where code
+handles a value that may hold one, it redacts it before the value leaves.
+
+**Why:** logs and output are copied, kept and shared far more widely than the
+secret store: to a terminal scrollback, a CI log anyone with read access can
+open, a bug report, an agent's transcript. A secret that reaches one of them
+has leaked, and nothing fails when it does. See
+[Security as a default](../philosophy.md#security-as-a-default-not-a-phase).
+Never acceptable.
+
+- **Hold a secret in a type that hides it**, such as pydantic's `SecretStr` in
+  Python, whose `repr` and `str` print `**********`. Unwrap it only in the call
+  that sends it.
+- **Redact what may carry one before logging it**: an `Authorization` or
+  `Cookie` header, a URL's user info and its token query parameters, a
+  command's arguments, a configuration dump, the environment. Name the secret,
+  or print `***`, never its value or a prefix of it.
+- **Pass a secret to a child process through its environment or standard
+  input**, never as an argument: `ps` shows arguments to every user, and a
+  failed command's error prints them. Never run `set -x` around one.
+- **In GitHub Actions, keep it in a secret**, which the logs mask, and mask a
+  value derived from one with `::add-mask::` before printing anything.
+- **Never hand one to a tool that keeps a transcript**, a coding agent
+  included: do not paste a token into a prompt, an issue or a pull request, or
+  print a credentials file in an agent's session. Let the tool read it from the
+  secret store, as the person would.
+- **A leaked secret is rotated at once.** Deleting the line or rewriting the
+  history does not undo the leak, since logs, caches and clones keep it.
+- GitHub's secret scanning and push protection, which
+  `iglootools repo github-settings` turns on in every repository, refuse a push
+  that holds a known kind of token, and report one already pushed.
 
 ## Testability
 

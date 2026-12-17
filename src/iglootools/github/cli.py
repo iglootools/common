@@ -47,6 +47,7 @@ _SETTING_LABELS = {
     settings.SettingKind.PRIVATE_VULNERABILITY_REPORTING: (
         "private vulnerability reporting"
     ),
+    settings.SettingKind.SECRET_SCANNING: "secret scanning and push protection",
     settings.SettingKind.WORKFLOW_TOKEN: "read-only workflow token",
     settings.SettingKind.RENOVATE_LOCK_SECRETS: "Renovate lock secrets",
 }
@@ -55,6 +56,9 @@ _UNAVAILABLE_REASONS = {
     settings.SettingKind.MAIN_RULESET: "a private repository on the free plan",
     settings.SettingKind.RELEASE_TAG_RULESET: "a private repository on the free plan",
     settings.SettingKind.PRIVATE_VULNERABILITY_REPORTING: "a private repository",
+    settings.SettingKind.SECRET_SCANNING: (
+        "a private repository without GitHub's code security"
+    ),
 }
 
 _ORGANIZATION_LABELS = {

@@ -107,6 +107,7 @@ def _answers(
     reporting: bool = True,
     token: str = "read",
     secrets: tuple[str, ...] = settings.LOCK_SECRETS,
+    scanning: str | None = "enabled",
 ) -> dict[str, Json]:
     """Answer every read of a repository whose settings are all in place, by default."""
     slug = f"/repos/{REPO.slug}"
@@ -115,7 +116,19 @@ def _answers(
     found = (main, tags) if rulesets is None else rulesets
     contents = f"{slug}/contents/"
     return {
-        slug: {"private": private},
+        slug: {
+            "private": private,
+            **(
+                {
+                    "security_and_analysis": {
+                        "secret_scanning": {"status": scanning},
+                        "secret_scanning_push_protection": {"status": scanning},
+                    },
+                }
+                if scanning is not None
+                else {}
+            ),
+        },
         "/orgs/iglootools": {"plan": {"name": plan}},
         f"{contents}{settings.PREFLIGHT_WORKFLOW}": (
             _file(preflight) if preflight is not None else 404
@@ -472,3 +485,27 @@ class TestParseGitHubSettings:
         text = f"[tool.iglootools.github]\nrelease-tag-prefixes = {value}\n"
         with pytest.raises(ProjectError):
             parse_github_settings(text, self.PATH)
+
+
+class TestSecretScanning:
+    def test_scanning_turned_off_is_turned_on_with_push_protection(self) -> None:
+        found = _review(_answers(scanning="disabled"))
+        check = _check(found, SettingKind.SECRET_SCANNING)
+        assert check.state is settings.SettingState.DRIFT
+        assert check.differences == settings.SECRET_SCANNING
+        assert check.fix == (
+            Request(
+                "PATCH",
+                f"/repos/{REPO.slug}",
+                {
+                    "security_and_analysis": {
+                        "secret_scanning": {"status": "enabled"},
+                        "secret_scanning_push_protection": {"status": "enabled"},
+                    },
+                },
+            ),
+        )
+
+    def test_a_repository_github_offers_no_scanning_is_unavailable(self) -> None:
+        check = _check(_review(_answers(scanning=None)), SettingKind.SECRET_SCANNING)
+        assert check.state is settings.SettingState.UNAVAILABLE
