@@ -1,11 +1,13 @@
 """
 Bring one checkout in line with GitHub: its default branch current, merged ones gone.
 
-A checkout with uncommitted changes is never switched, one on a branch that has not
-merged is switched only when forced, and a branch with commits its default branch lacks
-is never deleted: each is someone's work, and is reported instead. Which branches go
-follows prune-branches: those whose latest pull request merged, on GitHub and locally,
-and the worktrees and branches Claude Code's agents left with nothing unmerged.
+A clean checkout is switched to its default branch from whatever it is on, and the
+branch it leaves is kept unless it merged. A checkout with uncommitted changes is never
+switched, unless forced, which stashes the changes first. A branch with commits its
+default branch lacks is never deleted. Each of these is someone's work, and is reported.
+Which branches go follows prune-branches: those whose latest pull request merged, on
+GitHub and locally, and the worktrees and branches Claude Code's agents left with
+nothing unmerged.
 """
 
 from collections.abc import Mapping
@@ -24,6 +26,7 @@ from iglootools.workspace.repositories import OrganizationRepository
 class SyncStepKind(StrEnum):
     """What sync did to a checkout, or would do in a dry run."""
 
+    STASHED = "stashed"
     SWITCHED = "switched"
     FAST_FORWARDED = "fast-forwarded"
     INSTALLED = "installed"
@@ -34,13 +37,19 @@ class SyncStep:
     """
     One thing sync did to a checkout, with the fields its kind uses.
 
-    A switch goes from *from_branch*, empty for a detached HEAD, to *branch*; a
-    fast-forward moves *branch*; an install runs *commands* in turn.
+    A stash saves the uncommitted changes on *branch*, empty for a detached HEAD at
+    *head*, under *message*. A switch goes from *from_branch*, empty for a detached
+    HEAD at *head*, to *branch*. Both carry *left*, prune's decision on the branch the
+    checkout leaves, None for a detached HEAD. A fast-forward moves *branch*; an
+    install runs *commands* in turn.
     """
 
     kind: SyncStepKind
     branch: str = ""
     from_branch: str = ""
+    head: str = ""
+    message: str = ""
+    left: prune.Decision | None = None
     commands: tuple[tuple[str, ...], ...] = ()
 
 
@@ -51,23 +60,27 @@ MISE_STEPS = (("mise", "install"), ("mise", "deps", "install"))
 class SyncWarningKind(StrEnum):
     """What sync left alone on purpose, though it is not as sync would leave it."""
 
-    LEFT_UNMERGED = "left-unmerged"
+    SWITCHED_FROM_UNMERGED = "switched-from-unmerged"
+    STASHED = "stashed"
     UNCOMMITTED_ON_MERGED = "uncommitted-on-merged"
 
 
 @dataclass(frozen=True)
 class SyncWarning:
     """
-    What sync left alone on purpose, with the fields its kind uses.
+    What sync left alone on purpose, or did to someone's work, with its kind's fields.
 
-    *branch* is the branch the checkout was left on, empty for a detached HEAD; for a
-    branch that has not merged, *base* is the branch a forced sync would switch to, and
-    *decision* why prune keeps the branch, None when it is no branch.
+    *branch* is the branch concerned, empty for a detached HEAD at *head*. A switch
+    from unmerged work went to *base*, and *decision* is why prune keeps the branch,
+    None when it is no branch. A stash saved the changes on *branch* under *message*,
+    and *decision* says whether the branch is deleted.
     """
 
     kind: SyncWarningKind
     branch: str
     base: str = ""
+    head: str = ""
+    message: str = ""
     decision: prune.Decision | None = None
 
 
@@ -86,13 +99,16 @@ class SyncProblem:
     """
     What sync could not bring in line, with the fields its kind uses.
 
-    *branch* is the branch concerned, empty for a detached HEAD; *checkout* the other
-    checkout whose changes kept *branch* from a fast-forward; *command* the install
-    step that failed, and *output* the last line it printed.
+    *branch* is the branch concerned, empty for a detached HEAD; *base* the default
+    branch a forced sync would stash the uncommitted changes on *branch* to switch to,
+    empty when *branch* is the default branch; *checkout* the other checkout whose
+    changes kept *branch* from a fast-forward; *command* the install step that failed,
+    and *output* the last line it printed.
     """
 
     kind: SyncProblemKind
     branch: str = ""
+    base: str = ""
     checkout: Path | None = None
     command: tuple[str, ...] = ()
     output: str = ""
@@ -169,8 +185,45 @@ class SyncResult:
 
     @property
     def warnings(self) -> list[SyncWarning]:
-        """Return what the plan left alone on purpose."""
-        return self.plan.warnings if self.plan else []
+        """
+        Return what the plan left alone on purpose, and what the steps did to work.
+
+        A stash, and a switch away from a branch that stays, are warnings once carried
+        out, or in a dry run, so one that ran before a failure is still reported.
+        """
+        return [
+            *(self.plan.warnings if self.plan else []),
+            *(
+                warning
+                for warning in map(_step_warning, self.steps)
+                if warning is not None
+            ),
+        ]
+
+
+def _step_warning(step: SyncStep) -> SyncWarning | None:
+    """Return the warning a stash, or a switch away from unmerged work, makes."""
+    match step:
+        case SyncStep(kind=SyncStepKind.STASHED):
+            return SyncWarning(
+                SyncWarningKind.STASHED,
+                step.branch,
+                head=step.head,
+                message=step.message,
+                decision=step.left,
+            )
+        case SyncStep(kind=SyncStepKind.SWITCHED, left=left) if not (
+            left and left.delete
+        ):
+            return SyncWarning(
+                SyncWarningKind.SWITCHED_FROM_UNMERGED,
+                step.from_branch,
+                base=step.branch,
+                head=step.head,
+                decision=left,
+            )
+        case _:
+            return None
 
 
 @dataclass(frozen=True)
@@ -180,7 +233,8 @@ class SyncFacts:
 
     *path* is the checkout, *base* the repository's default branch, and *decisions*
     prune's on every other branch. *current* is the branch the checkout is on, empty
-    for a detached HEAD, and *clean* whether it has no changes. *base_state* is where
+    for a detached HEAD, *head* the abbreviated commit it is at, and *clean* whether it
+    has no changes, untracked files included. *base_state* is where
     *base* stands against origin's, None when sync does not fast-forward.
     *agent_worktrees* are the worktrees Claude Code's agents left, their commits
     counted against *base*, and *has_mise_toml* whether the checkout pins tools to
@@ -192,6 +246,7 @@ class SyncFacts:
     base: str
     decisions: list[prune.Decision]
     current: str
+    head: str
     clean: bool
     base_state: worktree.BaseState | None
     agent_worktrees: list[prune.AgentWorktree]
@@ -212,15 +267,16 @@ def sync_one(
     """
     Sync the checkout at *path* of *repository*, after clone has fetched it.
 
-    Switches a clean checkout to the default branch when the branch it is on merged,
-    or whatever it is on when *force*, and warns of one it leaves on unmerged work.
-    Fast-forwards the default branch where safe and checks it matches origin's,
-    removes the agents' worktrees with nothing unmerged, deletes the branches whose
-    pull request merged and the agents' with nothing unmerged, and lists the branches
-    kept and the other worktrees. Then, when *install*, installs the project's tools and
-    dependencies as they now stand, running mise with *tools*. A dry run returns the
-    plan and changes nothing. Each failure is a problem of its result, never an
-    exception.
+    Switches a clean checkout to the default branch from whatever it is on, and warns
+    when the branch it leaves has not merged. One with uncommitted changes stays where
+    it is, as a problem, unless *force*: then sync stashes the changes, switches, and
+    warns of the stash. Fast-forwards the default branch where safe and checks it
+    matches origin's, removes the agents' worktrees with nothing unmerged, deletes the
+    branches whose pull request merged and the agents' with nothing unmerged, and lists
+    the branches kept and the other worktrees. Then, when *install*, installs the
+    project's tools and dependencies as they now stand, running mise with *tools*. A dry
+    run returns the plan and changes nothing. Each failure is a problem of its result,
+    never an exception.
     """
     return _sync(
         path,
@@ -356,6 +412,7 @@ def read_facts(
         base=base,
         decisions=prune.plan(branches, default_branch),
         current=local.git(path, "branch", "--show-current", run=run).strip(),
+        head=local.git(path, "rev-parse", "--short", "HEAD", run=run).strip(),
         clean=not local.git(path, "status", "--porcelain", run=run).strip(),
         base_state=worktree.read_base_state(path, base, run=run)
         if fast_forward
@@ -379,18 +436,20 @@ def plan_sync(
     """
     Decide what sync, or with neither *fast_forward* nor *install* prune, does.
 
-    Sync switches a clean checkout to the default branch when the branch it is on
-    merged, or from any branch when *force*; prune only leaves a merged branch. The
-    fast-forward is decided from where the switch leaves the checkout, and the
-    branches are deleted from there too.
+    Sync switches a clean checkout to the default branch from any branch, and, when
+    *force*, stashes the changes of one that is not clean first; prune only leaves a
+    merged branch, and only when clean. The fast-forward is decided from where the
+    switch leaves the checkout, and the branches are deleted from there too, the one
+    it left included.
     """
     switched = _plan_switch(facts, force=force) if fast_forward else _plan_leave(facts)
+    switching = SyncStepKind.SWITCHED in {step.kind for step in switched.steps}
     moved = (
-        _plan_fast_forward(facts, switching=bool(switched.steps))
+        _plan_fast_forward(facts, switching=switching)
         if fast_forward and facts.base_state is not None
         else SyncPlan(facts.name)
     )
-    current = facts.base if switched.steps else facts.current
+    current = facts.base if switching else facts.current
     return SyncPlan(
         facts.name,
         steps=[
@@ -430,35 +489,60 @@ def _install_steps(*, install: bool, has_mise_toml: bool) -> list[SyncStep]:
 
 
 def _plan_switch(facts: SyncFacts, *, force: bool) -> SyncPlan:
+    """
+    Plan the switch to the default branch, from any branch or a detached HEAD.
+
+    Uncommitted changes keep the checkout where it is, as a problem, unless *force*
+    and the checkout is off the default branch: then they are stashed first.
+    """
     current, base = facts.current, facts.base
-    merged = {d.branch.name for d in facts.decisions if d.delete}
     match facts:
-        case SyncFacts(clean=False):
+        case SyncFacts(clean=True) if current == base:
+            return SyncPlan(facts.name)
+        case SyncFacts() if current == base:
             return SyncPlan(
                 facts.name,
                 problems=[
                     SyncProblem(SyncProblemKind.UNCOMMITTED_CHANGES, branch=current),
                 ],
             )
-        case SyncFacts() if current == base:
-            return SyncPlan(facts.name)
-        case SyncFacts() if current not in merged and not force:
+        case SyncFacts(clean=True):
+            return _switch(facts)
+        case SyncFacts() if not force:
             return SyncPlan(
                 facts.name,
-                warnings=[
-                    SyncWarning(
-                        SyncWarningKind.LEFT_UNMERGED,
-                        current,
+                problems=[
+                    SyncProblem(
+                        SyncProblemKind.UNCOMMITTED_CHANGES,
+                        branch=current,
                         base=base,
-                        decision=next(
-                            (d for d in facts.decisions if d.branch.name == current),
-                            None,
-                        ),
                     ),
                 ],
             )
         case _:
-            return _switch(facts)
+            return SyncPlan(
+                facts.name,
+                steps=[
+                    SyncStep(
+                        SyncStepKind.STASHED,
+                        branch=current,
+                        head=facts.head,
+                        message=stash_message(current, facts.head),
+                        left=_left(facts),
+                    ),
+                    *_switch(facts).steps,
+                ],
+            )
+
+
+def stash_message(branch: str, head: str) -> str:
+    """
+    Return the message sync stashes the changes on *branch*, or at *head*, under.
+
+    It is what `git stash list` shows, so it names the branch and that sync made it.
+    """
+    where = branch or f"a detached HEAD at {head}"
+    return f"iglootools sync: uncommitted changes on {where}"
 
 
 def _plan_leave(facts: SyncFacts) -> SyncPlan:
@@ -489,9 +573,16 @@ def _switch(facts: SyncFacts) -> SyncPlan:
                 SyncStepKind.SWITCHED,
                 branch=facts.base,
                 from_branch=facts.current,
+                head=facts.head,
+                left=_left(facts),
             ),
         ],
     )
+
+
+def _left(facts: SyncFacts) -> prune.Decision | None:
+    """Return prune's decision on the branch the checkout is on, None when detached."""
+    return next((d for d in facts.decisions if d.branch.name == facts.current), None)
 
 
 def _plan_fast_forward(facts: SyncFacts, *, switching: bool) -> SyncPlan:
@@ -499,7 +590,7 @@ def _plan_fast_forward(facts: SyncFacts, *, switching: bool) -> SyncPlan:
     Plan the fast-forward of the default branch, from where the switch leaves it.
 
     A switch leaves the default branch checked out here, with no changes, since only a
-    clean checkout is switched.
+    clean checkout is switched, or one whose changes were stashed first.
     """
     if facts.base_state is None:
         return SyncPlan(facts.name)
@@ -574,12 +665,21 @@ def tidy(
     refs. Returns the plan with what came of each step. A git or GitHub step that
     fails ends the run as a problem of the result.
     """
+    moved, failed = _carry_out_steps(
+        path,
+        planned,
+        [step for step in planned.steps if step.kind != SyncStepKind.INSTALLED],
+        run=run,
+    )
+    if failed is not None:
+        # The steps done stay in the result: a stash made is reported.
+        return SyncResult(
+            planned.name,
+            planned,
+            steps=[step for step, _ in moved],
+            problems=[failed],
+        )
     try:
-        moved = [
-            _carry_out_step(path, planned, step, run=run)
-            for step in planned.steps
-            if step.kind != SyncStepKind.INSTALLED
-        ]
         # Before the branches: git deletes none a worktree has checked out.
         removed = prune.remove_worktrees(
             path,
@@ -622,6 +722,26 @@ def _kept_because(
     }
 
 
+def _carry_out_steps(
+    path: Path,
+    planned: SyncPlan,
+    steps: list[SyncStep],
+    *,
+    run: Run,
+) -> tuple[list[tuple[SyncStep, list[SyncProblem]]], GitStepError | None]:
+    """Carry out *steps* in turn until one fails; return those done, and the error."""
+    match steps:
+        case [step, *rest]:
+            try:
+                done = _carry_out_step(path, planned, step, run=run)
+            except GitStepError as error:
+                return [], error
+            later, failed = _carry_out_steps(path, planned, rest, run=run)
+            return [done, *later], failed
+        case _:
+            return [], None
+
+
 def _carry_out_step(
     path: Path,
     planned: SyncPlan,
@@ -629,8 +749,19 @@ def _carry_out_step(
     *,
     run: Run,
 ) -> tuple[SyncStep, list[SyncProblem]]:
-    """Carry out a switch or a fast-forward; return it with the problems it met."""
+    """Carry out a stash, a switch or a fast-forward; return it with its problems."""
     match step.kind:
+        case SyncStepKind.STASHED:
+            local.git(
+                path,
+                "stash",
+                "push",
+                "--include-untracked",
+                "-m",
+                step.message,
+                run=run,
+            )
+            return step, []
         case SyncStepKind.SWITCHED:
             local.git(path, "switch", "-q", step.branch, run=run)
             return step, []

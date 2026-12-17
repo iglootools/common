@@ -131,9 +131,12 @@ def _format_toolchain_error(error: ToolchainError) -> str:
 def format_sync_step(step: SyncStep, *, dry_run: bool) -> str:
     """Return what sync did to a checkout, or would do in a dry run."""
     match step.kind:
+        case SyncStepKind.STASHED:
+            verb = "would stash" if dry_run else "stashed"
+            return f"{verb} the uncommitted changes on {_on(step.branch, step.head)}"
         case SyncStepKind.SWITCHED:
             verb = "would switch" if dry_run else "switched"
-            return f"{verb} from {step.from_branch or DETACHED} to {step.branch}"
+            return f"{verb} from {_on(step.from_branch, step.head)} to {step.branch}"
         case SyncStepKind.FAST_FORWARDED:
             verb = "would fast-forward" if dry_run else "fast-forwarded"
             return f"{verb} {step.branch}"
@@ -143,21 +146,40 @@ def format_sync_step(step: SyncStep, *, dry_run: bool) -> str:
             return f"{verb} {commands}"
 
 
-def format_sync_warning(warning: SyncWarning) -> str:
-    """Return what sync left alone on purpose, and how to have it act."""
+def format_sync_warning(warning: SyncWarning, *, dry_run: bool) -> str:
+    """Return what sync left alone, or did to someone's work, and how to undo it."""
+    branch = warning.branch
     match warning.kind:
-        case SyncWarningKind.LEFT_UNMERGED:
-            why = (
-                format_decision_reason(warning.decision)
-                if warning.decision
-                else "no branch"
+        case SyncWarningKind.SWITCHED_FROM_UNMERGED:
+            verb = "would switch" if dry_run else "switched"
+            where = _on(branch, warning.head)
+            back = (
+                f"{branch} is kept ({format_decision_reason(warning.decision)})"
+                if branch and warning.decision
+                else f"'git switch --detach {warning.head}' returns to it"
             )
             return (
-                f"left on {warning.branch or DETACHED} ({why}), which has not merged; "
-                f"--force switches it to {warning.base}"
+                f"{verb} from {where}, which has not merged, to {warning.base}; {back}"
+            )
+        case SyncWarningKind.STASHED:
+            verb = "would stash" if dry_run else "stashed"
+            kept = bool(branch) and not (warning.decision and warning.decision.delete)
+            back = (
+                f"'git switch {branch} && git stash pop' brings them back"
+                if kept
+                else "'git stash branch <new-branch>' brings them back on a new branch"
+            )
+            return (
+                f"{verb} the uncommitted changes on {_on(branch, warning.head)} as "
+                f"'{warning.message}', the latest in 'git stash list'; {back}"
             )
         case SyncWarningKind.UNCOMMITTED_ON_MERGED:
-            return f"has uncommitted changes on {warning.branch}, which merged; kept"
+            return f"has uncommitted changes on {branch}, which merged; kept"
+
+
+def _on(branch: str, head: str) -> str:
+    """Return *branch*, or the detached HEAD at *head* when there is no branch."""
+    return branch or (f"{DETACHED} at {head}" if head else DETACHED)
 
 
 def format_sync_failure(failure: SyncFailure) -> str:
@@ -177,7 +199,14 @@ def _format_sync_problem(problem: SyncProblem) -> str:
     branch = problem.branch
     match problem.kind:
         case SyncProblemKind.UNCOMMITTED_CHANGES:
-            return f"has uncommitted changes on {branch or DETACHED}; left as it is"
+            force = (
+                f"; --force stashes them and switches to {problem.base}"
+                if problem.base
+                else ""
+            )
+            return (
+                f"has uncommitted changes on {branch or DETACHED}; left as it is{force}"
+            )
         case SyncProblemKind.DIVERGED:
             return f"{branch} has commits origin/{branch} lacks; left as it is"
         case SyncProblemKind.BASE_HAS_CHANGES:

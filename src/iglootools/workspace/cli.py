@@ -104,8 +104,8 @@ SKIP_INSTALL_OPTION = typer.Option(
 )
 FORCE_OPTION = typer.Option(
     "--force",
-    help="Switch a clean checkout to the default branch even from a branch "
-    "that has not merged.",
+    help="Stash a checkout's uncommitted changes, so it switches to the default branch "
+    "too.",
 )
 VERBOSE_OPTION = typer.Option(
     "--verbose",
@@ -313,9 +313,9 @@ def sync_cmd(
     Bring every checkout in line with GitHub, and report what needs a person.
 
     Clones and fetches as `clone` does. Then, in each checkout: switches to the default
-    branch when the branch it is on merged (with --force, from any branch), never with
-    uncommitted changes, and warns of one left on unmerged work; fast-forwards it where
-    safe and checks
+    branch from any branch, warning when the branch it leaves has not merged, which is
+    kept; leaves one with uncommitted changes where it is, unless --force, which stashes
+    them first and says how to get them back; fast-forwards it where safe and checks
     it matches origin's, and deletes every branch whose latest pull request merged, on
     GitHub and locally, as `repo prune-branches` does; a local branch with commits
     the default branch lacks is kept; and runs mise install and mise deps install, so
@@ -576,7 +576,13 @@ def print_sync(
         for line in lines if verbose else []:
             say(f"  {line}")
         for warning in result.warnings:
-            warn(marked(Mark.WARNING, output.format_sync_warning(warning), indent=1))
+            warn(
+                marked(
+                    Mark.WARNING,
+                    output.format_sync_warning(warning, dry_run=dry_run),
+                    indent=1,
+                ),
+            )
         for problem in problems:
             warn(marked(Mark.FAILED, problem, indent=1))
     everything = [

@@ -399,11 +399,15 @@ a choice, with its reason written down, not something nobody noticed.
 ### Why sync leaves some checkouts where they are
 
 The checkouts are where people and agent sessions work, so sync changes only
-what holds nobody's work. A checkout with uncommitted changes is not switched.
-One on a branch whose pull request merged is switched to the default branch,
-since sync is about to delete that branch; one on any other branch stays, with a
-warning, unless `--force`: an open pull request or a local branch with no pull
-request is most likely a session's work in progress. The default branch is
+what holds nobody's work. A clean checkout is switched to the default branch
+from any branch, since every commit there is safe on its branch. A branch whose
+pull request merged is then deleted, and any other branch is kept, with a
+warning that sync left it. Sessions that should not be switched work in a
+worktree of their own, which sync never switches. A checkout with uncommitted
+changes is not switched, because the changes are nobody's commit yet.
+`--force` stashes them first, with a message naming the branch and sync, and
+the warning says how to get them back. The stash is a step of the plan, so a
+dry run shows it. The default branch is
 fast-forwarded wherever that is safe: by its ref when no checkout has it, by a
 fast-forward merge when the one that has it is clean.
 

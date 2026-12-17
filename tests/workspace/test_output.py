@@ -10,6 +10,8 @@ from iglootools.workspace.run import RunReason, RunReasonKind
 from iglootools.workspace.sync import (
     MISE_STEPS,
     OtherWorktree,
+    SyncProblem,
+    SyncProblemKind,
     SyncResult,
     SyncStep,
     SyncStepKind,
@@ -55,10 +57,77 @@ class TestFormatSyncDone:
         assert output.format_sync_step(step, dry_run=True) == "would fast-forward main"
 
 
-def test_a_branch_left_unmerged_suggests_forcing_the_switch() -> None:
-    warning = SyncWarning(SyncWarningKind.LEFT_UNMERGED, "feat/y", base="main")
-    assert output.format_sync_warning(warning) == (
-        "left on feat/y (no branch), which has not merged; --force switches it to main"
+def _opened(name: str) -> prune.Decision:
+    branch = prune.Branch(
+        name,
+        on_remote=True,
+        local=True,
+        protected=False,
+        pull=prune.PullState.OPEN,
+        pull_number=8,
+    )
+    return prune.decide(branch, "main")
+
+
+class TestFormatSyncWarning:
+    def test_a_switch_from_unmerged_work_says_the_branch_is_kept(self) -> None:
+        warning = SyncWarning(
+            SyncWarningKind.SWITCHED_FROM_UNMERGED,
+            "feat/y",
+            base="main",
+            decision=_opened("feat/y"),
+        )
+        assert output.format_sync_warning(warning, dry_run=False) == (
+            "switched from feat/y, which has not merged, to main; feat/y is kept "
+            "(#8 open)"
+        )
+
+    def test_a_switch_from_a_detached_head_says_how_to_return(self) -> None:
+        warning = SyncWarning(
+            SyncWarningKind.SWITCHED_FROM_UNMERGED,
+            "",
+            base="main",
+            head="abc1234",
+        )
+        assert output.format_sync_warning(warning, dry_run=True) == (
+            "would switch from a detached HEAD at abc1234, which has not merged, to "
+            "main; 'git switch --detach abc1234' returns to it"
+        )
+
+    def test_a_stash_on_a_kept_branch_pops_back_onto_it(self) -> None:
+        warning = SyncWarning(
+            SyncWarningKind.STASHED,
+            "feat/y",
+            message="iglootools sync: uncommitted changes on feat/y",
+            decision=_opened("feat/y"),
+        )
+        assert output.format_sync_warning(warning, dry_run=False) == (
+            "stashed the uncommitted changes on feat/y as 'iglootools sync: "
+            "uncommitted changes on feat/y', the latest in 'git stash list'; "
+            "'git switch feat/y && git stash pop' brings them back"
+        )
+
+    def test_a_stash_on_a_deleted_branch_comes_back_on_a_new_one(self) -> None:
+        warning = SyncWarning(
+            SyncWarningKind.STASHED,
+            "feat/x",
+            message="m",
+            decision=_merged("feat/x"),
+        )
+        assert output.format_sync_warning(warning, dry_run=False).endswith(
+            "'git stash branch <new-branch>' brings them back on a new branch",
+        )
+
+
+def test_uncommitted_changes_off_the_default_branch_suggest_forcing() -> None:
+    problem = SyncProblem(
+        SyncProblemKind.UNCOMMITTED_CHANGES,
+        branch="feat/y",
+        base="main",
+    )
+    assert output.format_sync_failure(problem) == (
+        "has uncommitted changes on feat/y; left as it is; --force stashes them and "
+        "switches to main"
     )
 
 
