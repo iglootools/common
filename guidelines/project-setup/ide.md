@@ -1,65 +1,64 @@
 # IDE Guidelines
 
-Editor configuration: `.vscode/`, a `*.code-workspace` and `[tool.pyright]`.
-Read it before changing any of them, or when the editor and the tasks disagree
-about a file. The Claude Code side is in [claude-code.md](claude-code.md), and
-the toolchain the editor points at in [python-tooling.md](python-tooling.md).
+Editor configuration: `.vscode/`, a `*.code-workspace` and
+`[tool.ty.environment]`. Read it before changing any of them, or when the editor
+and the tasks disagree about a file. The Claude Code side is in
+[claude-code.md](claude-code.md), and the toolchain the editor points at in
+[python-tooling.md](python-tooling.md).
 
 <!-- toc -->
 **On this page**
 
-- [Pin the venv for pyright in `[tool.pyright]`](#pin-the-venv-for-pyright-in-toolpyright)
+- [Pin the venv for ty in `[tool.ty.environment]`](#pin-the-venv-for-ty-in-tooltyenvironment)
 - [VSCode](#vscode)
   - [Commit the extension set to `.vscode/extensions.json`](#commit-the-extension-set-to-vscodeextensionsjson)
+  - [Recommend ty's extension, and turn Pylance off](#recommend-tys-extension-and-turn-pylance-off)
   - [Install the recommended extensions in the dev container](#install-the-recommended-extensions-in-the-dev-container)
   - [Format on save with the tools the tasks run](#format-on-save-with-the-tools-the-tasks-run)
   - [Check the in-project venv into `.vscode/settings.json`](#check-the-in-project-venv-into-vscodesettingsjson)
   - [Never let `hverlin.mise-vscode` write `.vscode/settings.json`](#never-let-hverlinmise-vscode-write-vscodesettingsjson)
-  - [Reload after changing interpreter or pyright settings](#reload-after-changing-interpreter-or-pyright-settings)
+  - [Restart ty's server after changing the interpreter or `[tool.ty]`](#restart-tys-server-after-changing-the-interpreter-or-toolty)
   - [Keep projects apart in a multi-root workspace with per-project settings](#keep-projects-apart-in-a-multi-root-workspace-with-per-project-settings)
 - [Rationale](#rationale)
   - [Never let `hverlin.mise-vscode` write `.vscode/settings.json`](#never-let-hverlinmise-vscode-write-vscodesettingsjson-1)
   - [Keep projects apart in a multi-root workspace with per-project settings](#keep-projects-apart-in-a-multi-root-workspace-with-per-project-settings-1)
 <!-- tocstop -->
 
-## Pin the venv for pyright in `[tool.pyright]`
+## Pin the venv for ty in `[tool.ty.environment]`
 
 Pin the project's virtualenv in `pyproject.toml`:
 
 ```toml
-[tool.pyright]
-venvPath = "."
-venv = ".venv"
+[tool.ty.environment]
+python = ".venv"
 ```
 
-**Why:** with nothing configured, pyright falls back to the `python` on `PATH`.
-A language server spawned by an editor inherits no activated environment, so it
-reports `Import "<dep>" could not be resolved` on a file `mise run lint-types`
-passes.
+**Why:** with nothing configured, ty takes the environment `VIRTUAL_ENV` names,
+then a `.venv` at the project root, then the `python` on `PATH`. A language
+server spawned by an editor inherits whatever environment it was started with,
+and a shell with another project's venv active would send ty to the wrong
+dependencies. The pin wins over `VIRTUAL_ENV`, so every consumer checks against
+the project's own `.venv`.
 
 - It is for a Python project, as [python-tooling.md](python-tooling.md)'s
   opening defines it.
 
-- The two settings serve every consumer at once: Pylance, the Claude Code
-  pyright server, the CLI and CI. They restate uv's default `.venv` for the
-  consumers that cannot discover it.
+- The setting serves every consumer at once: ty's VSCode extension, the
+  Claude Code ty server, the CLI and CI. It is relative to the project root,
+  wherever ty runs from.
 
-- Both keys are needed: `venv` is a directory name looked up inside `venvPath`,
-  not a path.
+- The Python version is not set here: ty reads `requires-python`'s floor, as
+  [python-tooling.md](python-tooling.md#name-the-version-in-the-three-places-that-pin-it)
+  describes.
 
-- `pythonVersion` is a separate setting, the language level to check against,
-  which pyright does not infer from `.venv`. It is one of the
-  [four version settings](python-tooling.md#name-the-version-in-the-four-places-that-pin-it).
-
-- Verify it the way a language server sees it, with the venv off `PATH` (an
-  activated shell or a `uv run` prefix masks the failure):
+- Verify it the way a language server sees it, with the venv off `PATH` and
+  another one active:
 
   ```bash
-  env -u VIRTUAL_ENV PATH=/usr/bin:/bin ./.venv/bin/pyright <file importing a dependency>
+  env VIRTUAL_ENV=/elsewhere PATH=/usr/bin:/bin ./.venv/bin/ty check -vv 2>&1 | grep site-packages
   ```
 
-  Expect `0 errors`. With `--verbose`, the search paths include
-  `.venv/lib/python<X.Y>/site-packages`.
+  Expect `.venv/lib/python<X.Y>/site-packages` in the project, and no other.
 
 ## VSCode
 
@@ -75,7 +74,7 @@ listed.
 | Extension | Needed for | Consequence if missing |
 |---|---|---|
 | `ms-python.python` | every Python project | no test discovery, debugger, or terminal activation |
-| `ms-python.vscode-pylance` | every Python project | the language server. Without it the Python extension falls back to Jedi and ignores `[tool.pyright]` |
+| `astral-sh.ty` | every Python project | the language server and the type checker, reading `[tool.ty]` as `lint-types` does. Without it there is no completion, go-to-definition or type error in the editor |
 | `ms-python.vscode-python-envs` | projects committing `python-envs.*` settings | the committed `pythonProjects` entry does nothing |
 | `charliermarsh.ruff` | projects using ruff | `editor.defaultFormatter` names it, so format-on-save silently stops |
 | `hverlin.mise-vscode` | projects using mise | `mise.enable` has no reader; tasks and tool versions stop surfacing |
@@ -89,6 +88,34 @@ listed.
   `.vscode/extensions.json` missing `hverlin.mise-vscode`, `tombi-toml.tombi`,
   `dprint.dprint`, `rvben.rumdl` or `charliermarsh.ruff` where the table above
   needs it (`extension-recommended`).
+
+### Recommend ty's extension, and turn Pylance off
+
+A Python project recommends `astral-sh.ty`, not `ms-python.vscode-pylance`, and
+commits the Python extension's language server off:
+
+```json
+{
+    "python.languageServer": "None"
+}
+```
+
+**Why:** the editor then reports the types `lint-types` reports, from the same
+`[tool.ty]`. Pylance is pyright underneath, with its own settings, so it would
+flag what CI passes and miss what CI fails. ty's extension sets
+`python.languageServer` to `"None"` as its default, but a user setting that
+picks Pylance wins over a default, and two servers would answer every hover and
+report every error twice. The committed value wins over the user's.
+
+- `ms-python.python` stays: it runs the tests, the debugger and the
+  interpreter selection, none of which needs a language server.
+- ty's extension runs the `ty` installed in the selected interpreter's
+  environment, or in the venv `[tool.ty.environment]` names
+  (`ty.importStrategy` `fromEnvironment`), so the editor uses the version
+  `uv.lock` pins. It falls back to `PATH`, then to the one it bundles, before
+  `.venv` exists.
+- `iglootools repo lint-setup` checks both files (`ty-extension`), and
+  `iglootools repo adopt-common` moves a project from Pylance to ty.
 
 ### Install the recommended extensions in the dev container
 
@@ -220,18 +247,18 @@ one person's home directory.
   describes: the symlinks are per machine, and the extension's documentation
   makes this a condition of sharing the settings file. `iglootools repo
   lint-setup` checks it (`gitignore-entry`).
-- **A tool the project installs with uv**, such as ruff or pyright, needs no
+- **A tool the project installs with uv**, such as ruff or ty, needs no
   setting: its extension finds it in the selected interpreter's environment.
 - `iglootools repo lint-setup` fails a `.vscode/settings.json` without the
   `false` (`mise-writes-settings`).
 
-### Reload after changing interpreter or pyright settings
+### Restart ty's server after changing the interpreter or `[tool.ty]`
 
-Use **Developer: Reload Window**.
+Use **ty: Restart server**, or **Developer: Reload Window** after changing the
+interpreter.
 
 **Why:** a running server keeps serving diagnostics from the configuration it
-started with, and current Pylance releases have no "Python: Restart Language
-Server" command.
+started with.
 
 ### Keep projects apart in a multi-root workspace with per-project settings
 
@@ -241,8 +268,8 @@ settings mise-vscode generates into a `.code-workspace` file, and repeat
 
 | Consumer | Mechanism | Scope |
 |---|---|---|
-| pyright: CLI, CI, Claude Code's LSP | `[tool.pyright] venvPath`/`venv` in each `pyproject.toml` | per project, with no VSCode involvement |
-| Pylance, test discovery, debugger | `python.defaultInterpreterPath` in the folder's own `.vscode/settings.json` | `machine-overridable`, so a folder value overrides the workspace one |
+| ty: CLI, CI, the editor, Claude Code's LSP | `[tool.ty.environment] python` in each `pyproject.toml` | per project, with no VSCode involvement |
+| test discovery, debugger | `python.defaultInterpreterPath` in the folder's own `.vscode/settings.json` | `machine-overridable`, so a folder value overrides the workspace one |
 | terminals and tasks | `uv run --no-sync <tool>` for a tool in the project's environment, which resolves from the project root and ignores `PATH`; `mise exec -- <tool>` for one mise installs; a bare name only in an interactive, mise-activated terminal with no other virtualenv active | per invocation |
 
 **Why:** every `mise.*` setting is window-scoped, so a folder's value is ignored

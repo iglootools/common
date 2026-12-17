@@ -567,7 +567,7 @@ what the harness is made of:
   mistake with a precise message at the moment it is made. A rule that a tool
   can check should be checked by the tool; prose is for the rules that cannot
   be. The checks reach from the language to the repository:
-  - *Types*: a statically typed language, or a type checker such as pyright
+  - *Types*: a statically typed language, or a type checker such as ty
     over fully annotated code, with types that make illegal states
     unrepresentable: an enum rather than a string, a frozen dataclass rather
     than a dict, a distinct type for a value that has been validated.

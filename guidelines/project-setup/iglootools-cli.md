@@ -118,9 +118,9 @@ checks the code against one version and runs it on another.
   | `versioning` | [Build with hatchling and uv-dynamic-versioning](python-tooling.md#build-with-hatchling-and-uv-dynamic-versioning), [Guard against a `0.0.0` release](python-tooling.md#guard-against-a-000-release) and [Keep the version honest](python-tooling.md#keep-the-version-honest-in-editable-installs), all reported at the `build-backend` line |
   | `packaging` | [Tell hatchling what to package](python-tooling.md#tell-hatchling-what-to-package) |
   | `git-environment` | [Run the tests apart from the repository that starts them](python-tooling.md#run-the-tests-apart-from-the-repository-that-starts-them), where the code runs git |
-  | `python-version` | [Name the version in the four places that pin it](python-tooling.md#name-the-version-in-the-four-places-that-pin-it) |
+  | `python-version` | [Name the version in the three places that pin it](python-tooling.md#name-the-version-in-the-three-places-that-pin-it), and ty's `python-version` where a project sets it |
   | `build-constraints` | [Pin the build backend explicitly](python-tooling.md#pin-the-build-backend-explicitly) |
-  | `pyright-config` | [Type-check with pyright, in strict mode, tests included](python-tooling.md#type-check-with-pyright-in-strict-mode-tests-included), and [Pin the venv for pyright](ide.md#pin-the-venv-for-pyright-in-toolpyright) |
+  | `ty-config` | [Type-check with ty, every rule an error, tests included](python-tooling.md#type-check-with-ty-every-rule-an-error-tests-included), [Pin the venv for ty](ide.md#pin-the-venv-for-ty-in-tooltyenvironment), and no `[tool.pyright]` left |
   | `patching-ban`, `patching-fixture` | [Enforce the patching rule](python-tooling.md#enforce-the-patching-rule): ruff bans the patching APIs, the root `tests/conftest.py` fails the `monkeypatch` fixture, and no other `conftest.py` defines one |
   | `ruff-config` | [Lint and format with ruff](python-tooling.md#lint-and-format-with-ruff): `[tool.ruff.lint]` holds common's settings and ignores every rule ADR-003 lists |
   | `boundaries-config` | [Declare module boundaries as import-linter contracts](python-tooling.md#declare-module-boundaries-as-import-linter-contracts) |
@@ -139,10 +139,11 @@ checks the code against one version and runs it on another.
   | `format-on-save` | [Format on save with the tools the tasks run](ide.md#format-on-save-with-the-tools-the-tasks-run) |
   | `devcontainer-extensions` | [The dev container installs exactly the recommended extensions](ide.md#install-the-recommended-extensions-in-the-dev-container) |
   | `mise-writes-settings` | [Never let `hverlin.mise-vscode` write `.vscode/settings.json`](ide.md#never-let-hverlinmise-vscode-write-vscodesettingsjson) |
+  | `ty-extension` | [Recommend ty's extension, and turn Pylance off](ide.md#recommend-tys-extension-and-turn-pylance-off), in a Python project |
   | `devcontainer-settings` | [The dev container sets no VSCode settings of its own](ide.md#install-the-recommended-extensions-in-the-dev-container) |
   | `dependabot-uv` | [Every project with a `uv.lock` lists `uv` in `dependabot.yml`](dependency-automation.md#split-renovate-and-dependabot-by-job-not-by-ecosystem) |
   | `dependabot-version-updates` | [Every `dependabot.yml` entry keeps version updates off with `open-pull-requests-limit: 0`](dependency-automation.md#split-renovate-and-dependabot-by-job-not-by-ecosystem) |
-  | `claude-plugin` | [Install pyright-lsp](claude-code.md#install-pyright-lsp-at-project-scope-wherever-there-is-python-never-at-user-scope), and [commit `.claude/settings.json`](claude-code.md#commit-claudesettingsjson-so-the-team-gets-the-plugins) |
+  | `claude-plugin` | [Install ty-lsp](claude-code.md#install-ty-lsp-at-project-scope-wherever-there-is-python-never-at-user-scope), and not pyright-lsp, and [commit `.claude/settings.json`](claude-code.md#commit-claudesettingsjson-so-the-team-gets-the-plugins) |
 
 - The Python rules apply to a Python project only, one whose `pyproject.toml`
   has a `[build-system]`. The rules of workflow files are
