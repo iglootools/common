@@ -176,7 +176,7 @@ What each command does:
 | Command | `workspace` | `repo` | What it does |
 |---|---|---|---|
 | `status` | ✓ | ✓ | Shows where each checkout stands: its branch, uncommitted changes, how its default branch compares with origin's, its other branches and worktrees, and its open pull requests. Changes nothing but fetched refs. |
-| `sync` | ✓ | ✓ | Brings each checkout in line with GitHub: clones what is missing (`workspace` only), fetches, switches off a merged branch to the default branch, fast-forwards it, deletes the branches whose pull request merged, runs `mise install` and `mise deps install` so the tools and dependencies match what the checkout now pins (`--skip-install` leaves them), and installs or updates the Claude Code plugins the project enables. |
+| `sync` | ✓ | ✓ | Brings each checkout in line with GitHub: clones what is missing (`workspace` only), fetches, switches each clean checkout to the default branch (`--force` stashes uncommitted changes first), fast-forwards it, deletes the branches whose pull request merged, runs `mise install` and `mise deps install` so the tools and dependencies match what the checkout now pins (`--skip-install` leaves them), and installs or updates the Claude Code plugins the project enables. |
 | `run <task>` | ✓ | ✓ | Runs one mise task, such as `preflight`, in each project's own environment. |
 | `preflight`, `preflight-quick` | ✓ | ✓ | Runs that mise task: `run preflight` and `run preflight-quick`, with the same options. |
 | `renovate` | ✓ | ✓ | Lists the open Renovate and Dependabot pull requests and what merge-when-green would do with each; `--merge` merges the ones it would not refuse. |
@@ -202,9 +202,11 @@ uv run --no-sync iglootools workspace renovate --merge
 Swap `workspace` for `repo` to do the same in the current repository alone.
 
 - **Start with `status`**: it is the only one that changes nothing.
-- **`sync` never discards work.** It leaves alone a checkout with uncommitted
-  changes, one on a branch that has not merged (`--force` switches it), and a
-  branch with commits its default branch lacks, and reports each. It prints
+- **`sync` never discards work.** It switches a clean checkout to the default
+  branch from any branch. A branch that has not merged stays, and sync warns
+  that it left it. A checkout with uncommitted changes stays where it is.
+  `--force` stashes the changes, then switches, and says how to get them back.
+  A branch with commits its default branch lacks is never deleted. It prints
   only warnings and problems; `-v` also lists what it did and every branch and
   worktree it kept. Restart Claude Code, or run `/reload-plugins`, in a project
   whose plugins it changed.

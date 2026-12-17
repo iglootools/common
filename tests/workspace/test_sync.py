@@ -110,8 +110,12 @@ def _sync(
     )
 
 
-def _switched(from_branch: str) -> SyncStep:
-    return SyncStep(SyncStepKind.SWITCHED, branch="main", from_branch=from_branch)
+def _kinds(steps: Sequence[SyncStep]) -> list[SyncStepKind]:
+    return [step.kind for step in steps]
+
+
+def _stashes(clone: Path) -> list[str]:
+    return git(clone, "stash", "list", "--format=%gs").splitlines()
 
 
 FAST_FORWARDED = SyncStep(SyncStepKind.FAST_FORWARDED, branch="main")
@@ -161,12 +165,14 @@ def test_a_merged_branch_is_left_for_an_up_to_date_main_and_deleted(
     _merged_branch(clone, "feat/x")
     github = FakeGitHub(["feat/x"], {"feat/x": MERGED})
     result = _sync(clone, github)
-    assert result.steps == [_switched("feat/x"), FAST_FORWARDED]
+    assert _kinds(result.steps) == [SyncStepKind.SWITCHED, SyncStepKind.FAST_FORWARDED]
+    assert result.steps[0].from_branch == "feat/x"
     assert _pruned(result) == [
         ("feat/x on GitHub", DecisionReason.MERGED),
         ("local feat/x", DecisionReason.MERGED),
     ]
     assert result.problems == []
+    assert result.warnings == []
     assert github.deleted == ["feat/x"]
     assert git(clone, "branch", "--show-current").strip() == "main"
     assert git(clone, "rev-parse", "main") == git(clone, "rev-parse", "origin/main")
@@ -178,7 +184,7 @@ def test_a_dry_run_says_the_same_and_changes_nothing(clone: Path) -> None:
     git(clone, "fetch", "-q", "origin")
     github = FakeGitHub(["feat/x"], {"feat/x": MERGED})
     result = _sync(clone, github, dry_run=True)
-    assert result.steps == [_switched("feat/x"), FAST_FORWARDED]
+    assert _kinds(result.steps) == [SyncStepKind.SWITCHED, SyncStepKind.FAST_FORWARDED]
     assert _pruned(result) == [
         ("feat/x on GitHub", DecisionReason.MERGED),
         ("local feat/x", DecisionReason.MERGED),
@@ -194,10 +200,78 @@ def test_uncommitted_changes_keep_the_checkout_where_it_is(clone: Path) -> None:
     result = _sync(clone, github)
     assert git(clone, "branch", "--show-current").strip() == "feat/x"
     assert result.problems == [
-        SyncProblem(SyncProblemKind.UNCOMMITTED_CHANGES, branch="feat/x"),
+        SyncProblem(SyncProblemKind.UNCOMMITTED_CHANGES, branch="feat/x", base="main"),
     ]
     assert _prune_problems(result) == [("feat/x", LocalKeepKind.CHECKED_OUT)]
     assert FAST_FORWARDED in result.steps
+    assert _stashes(clone) == []
+
+
+def test_force_stashes_changes_on_a_merged_branch_then_deletes_it(
+    clone: Path,
+) -> None:
+    _merged_branch(clone, "feat/x")
+    (clone / "notes.txt").write_text("wip", encoding="utf-8")
+    github = FakeGitHub(["feat/x"], {"feat/x": MERGED})
+    result = _sync(clone, github, force=True)
+    assert _kinds(result.steps) == [
+        SyncStepKind.STASHED,
+        SyncStepKind.SWITCHED,
+        SyncStepKind.FAST_FORWARDED,
+    ]
+    assert result.problems == []
+    assert git(clone, "branch", "--show-current").strip() == "main"
+    assert "feat/x" not in git(clone, "branch")
+    assert not (clone / "notes.txt").exists()
+    message = sync.stash_message("feat/x", "")
+    assert _stashes(clone) == [f"On feat/x: {message}"]
+    assert [(w.kind, w.branch, w.message) for w in result.warnings] == [
+        (SyncWarningKind.STASHED, "feat/x", message),
+    ]
+
+
+def test_force_stashes_changes_on_unmerged_work_and_keeps_the_branch(
+    clone: Path,
+) -> None:
+    git(clone, "switch", "-q", "-c", "feat/y")
+    commit(clone, "y")
+    (clone / "y").write_text("changed\n", encoding="utf-8")
+    result = _sync(clone, FakeGitHub([], {"feat/y": OPEN}), force=True)
+    assert git(clone, "branch", "--show-current").strip() == "main"
+    assert _kept(result) == [("feat/y", "local", DecisionReason.OPEN)]
+    assert [w.kind for w in result.warnings] == [
+        SyncWarningKind.STASHED,
+        SyncWarningKind.SWITCHED_FROM_UNMERGED,
+    ]
+    git(clone, "switch", "-q", "feat/y")
+    git(clone, "stash", "pop", "-q")
+    assert (clone / "y").read_text(encoding="utf-8") == "changed\n"
+
+
+def test_a_forced_dry_run_says_it_would_stash_and_changes_nothing(
+    clone: Path,
+) -> None:
+    git(clone, "switch", "-q", "-c", "feat/y")
+    (clone / "wip.txt").write_text("wip\n", encoding="utf-8")
+    result = _sync(clone, FakeGitHub([], {"feat/y": OPEN}), force=True, dry_run=True)
+    assert _kinds(result.steps) == [SyncStepKind.STASHED, SyncStepKind.SWITCHED]
+    assert SyncWarningKind.STASHED in [w.kind for w in result.warnings]
+    assert git(clone, "branch", "--show-current").strip() == "feat/y"
+    assert _stashes(clone) == []
+
+
+def test_a_stash_made_before_a_failed_switch_is_still_reported(
+    clone: Path,
+    tmp_path: Path,
+) -> None:
+    git(clone, "switch", "-q", "-c", "feat/y")
+    git(clone, "worktree", "add", "-q", str(tmp_path / "elsewhere"), "main")
+    (clone / "wip.txt").write_text("wip\n", encoding="utf-8")
+    result = _sync(clone, FakeGitHub([], {"feat/y": OPEN}), force=True)
+    assert _kinds(result.steps) == [SyncStepKind.STASHED]
+    assert [w.kind for w in result.warnings] == [SyncWarningKind.STASHED]
+    assert len(result.problems) == 1
+    assert len(_stashes(clone)) == 1
 
 
 def test_a_branch_with_an_open_pull_request_is_kept_and_reported(
@@ -276,26 +350,32 @@ def test_an_agent_s_unmerged_worktree_and_branch_are_kept(clone: Path) -> None:
     ]
 
 
-def test_a_clean_checkout_on_unmerged_work_stays_with_a_warning(clone: Path) -> None:
+def test_a_clean_checkout_leaves_unmerged_work_and_keeps_it(clone: Path) -> None:
     git(clone, "switch", "-q", "-c", "feat/y")
     commit(clone, "y")
     result = _sync(clone, FakeGitHub([], {"feat/y": OPEN}))
-    assert git(clone, "branch", "--show-current").strip() == "feat/y"
+    assert git(clone, "branch", "--show-current").strip() == "main"
+    assert result.steps[0].from_branch == "feat/y"
+    assert _kept(result) == [("feat/y", "local", DecisionReason.OPEN)]
+    assert "feat/y" in git(clone, "branch")
     assert [(w.kind, w.branch, w.base) for w in result.warnings] == [
-        (SyncWarningKind.LEFT_UNMERGED, "feat/y", "main"),
+        (SyncWarningKind.SWITCHED_FROM_UNMERGED, "feat/y", "main"),
     ]
     assert result.warnings[0].decision is not None
     assert result.warnings[0].decision.reason == DecisionReason.OPEN
     assert result.problems == []
 
 
-def test_force_switches_a_clean_checkout_off_unmerged_work(clone: Path) -> None:
-    git(clone, "switch", "-q", "-c", "feat/y")
-    commit(clone, "y")
-    result = _sync(clone, FakeGitHub([], {"feat/y": OPEN}), force=True)
+def test_a_clean_detached_head_is_switched_with_its_commit_named(
+    clone: Path,
+) -> None:
+    head = git(clone, "rev-parse", "--short", "HEAD").strip()
+    git(clone, "switch", "-q", "--detach")
+    result = _sync(clone, FakeGitHub([], {}))
     assert git(clone, "branch", "--show-current").strip() == "main"
-    assert result.steps[0] == _switched("feat/y")
-    assert _kept(result) == [("feat/y", "local", DecisionReason.OPEN)]
+    assert [(w.kind, w.branch, w.head) for w in result.warnings] == [
+        (SyncWarningKind.SWITCHED_FROM_UNMERGED, "", head),
+    ]
 
 
 def test_pruning_deletes_a_merged_branch_and_leaves_main_where_it_is(
@@ -311,7 +391,7 @@ def test_pruning_deletes_a_merged_branch_and_leaves_main_where_it_is(
         GitHub("t", transport=github),
         dry_run=False,
     )
-    assert result.steps == [_switched("feat/x")]
+    assert _kinds(result.steps) == [SyncStepKind.SWITCHED]
     assert _pruned(result) == [
         ("feat/x on GitHub", DecisionReason.MERGED),
         ("local feat/x", DecisionReason.MERGED),
@@ -432,6 +512,7 @@ def _facts(
     current: str,
     clean: bool = True,
     merged: tuple[str, ...] = (),
+    opened: tuple[str, ...] = (),
 ) -> sync.SyncFacts:
     branches = [
         Branch(
@@ -439,10 +520,11 @@ def _facts(
             on_remote=True,
             local=True,
             protected=False,
-            pull=PullState.MERGED,
+            pull=pull,
             pull_number=7,
         )
-        for name in merged
+        for names, pull in ((merged, PullState.MERGED), (opened, PullState.OPEN))
+        for name in names
     ]
     return sync.SyncFacts(
         name="nbkp",
@@ -450,6 +532,7 @@ def _facts(
         base="main",
         decisions=plan(branches, "main"),
         current=current,
+        head="abc1234",
         clean=clean,
         base_state=BaseState(
             base="main",
@@ -472,7 +555,10 @@ class TestPlanSync:
             fast_forward=True,
             install=False,
         )
-        assert planned.steps == [_switched("feat/x"), FAST_FORWARDED]
+        assert _kinds(planned.steps) == [
+            SyncStepKind.SWITCHED,
+            SyncStepKind.FAST_FORWARDED,
+        ]
         assert planned.fast_forward is not None
         assert planned.fast_forward.action == FastForwardAction.MERGE
         assert planned.fast_forward.state.checkout == Path("/w/nbkp")
@@ -500,6 +586,63 @@ class TestPlanSync:
         ]
         assert planned.fast_forward is not None
         assert planned.fast_forward.action == FastForwardAction.MOVE_REF
+
+    def test_a_clean_checkout_leaves_unmerged_work_without_force(self) -> None:
+        planned = sync.plan_sync(
+            _facts(current="feat/y", opened=("feat/y",)),
+            force=False,
+            fast_forward=True,
+            install=False,
+        )
+        assert _kinds(planned.steps) == [
+            SyncStepKind.SWITCHED,
+            SyncStepKind.FAST_FORWARDED,
+        ]
+        assert [d.branch.name for d in planned.kept] == ["feat/y"]
+        assert planned.problems == []
+
+    def test_force_stashes_changes_then_switches_and_deletes_the_merged_branch(
+        self,
+    ) -> None:
+        planned = sync.plan_sync(
+            _facts(current="feat/x", clean=False, merged=("feat/x",)),
+            force=True,
+            fast_forward=True,
+            install=False,
+        )
+        assert _kinds(planned.steps) == [
+            SyncStepKind.STASHED,
+            SyncStepKind.SWITCHED,
+            SyncStepKind.FAST_FORWARDED,
+        ]
+        assert planned.steps[0].message == sync.stash_message("feat/x", "abc1234")
+        assert [(p.local, p.kept) for p in planned.deletions] == [(True, None)]
+        assert planned.fast_forward is not None
+        assert planned.fast_forward.action == FastForwardAction.MERGE
+
+    def test_force_never_stashes_changes_on_the_default_branch(self) -> None:
+        planned = sync.plan_sync(
+            _facts(current="main", clean=False),
+            force=True,
+            fast_forward=True,
+            install=False,
+        )
+        assert SyncStepKind.STASHED not in _kinds(planned.steps)
+        assert planned.problems[0] == SyncProblem(
+            SyncProblemKind.UNCOMMITTED_CHANGES,
+            branch="main",
+        )
+
+    def test_a_detached_head_s_stash_names_its_commit(self) -> None:
+        planned = sync.plan_sync(
+            _facts(current="", clean=False),
+            force=True,
+            fast_forward=True,
+            install=False,
+        )
+        assert planned.steps[0].message == (
+            "iglootools sync: uncommitted changes on a detached HEAD at abc1234"
+        )
 
     def test_pruning_neither_fast_forwards_nor_installs(self) -> None:
         facts = replace(_facts(current="main"), base_state=None, has_mise_toml=True)
