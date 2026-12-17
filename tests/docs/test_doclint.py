@@ -70,7 +70,7 @@ ADR = """\
 
     ### Context
 
-    Some.
+    Some, as [python.md](https://example.com/python.md#seams) says.
 
     ### Decision
 
@@ -217,6 +217,22 @@ class TestAdr:
             adr_on_default_branch=before,
         )
         assert _rules(edited) == [DocRule.ADR_APPEND_ONLY]
+
+    def test_a_moved_link_target_is_not_an_edit(self) -> None:
+        before = dedent(ADR)
+        moved = before.replace("/python.md#seams", "/testing.md#seams")
+        reworded = before.replace("[python.md](", "[the seams](")
+        docs = _docs(**{"docs/architecture-decision-record.md": ADR})
+
+        def on_branch(text: str) -> Docs:
+            return Docs(
+                {**docs.files, "docs/architecture-decision-record.md": text},
+                docs.tracked,
+                adr_on_default_branch=before,
+            )
+
+        assert DocRule.ADR_APPEND_ONLY not in _rules(on_branch(moved))
+        assert DocRule.ADR_APPEND_ONLY in _rules(on_branch(reworded))
 
 
 class TestRuleWhy:
