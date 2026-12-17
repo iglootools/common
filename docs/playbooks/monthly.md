@@ -87,7 +87,7 @@ For each memory, in a session opened in its project:
   describes. A procedure or a fact about the project goes in its `docs/`. A
   mistake a check or the code could prevent is fixed there instead, by
   autonomous pull requests as
-  [git.md](../../guidelines/coding/git.md#autonomous-merge-when-green-and-report-afterwards)
+  [workflow.md](../../guidelines/coding/workflow.md#autonomous-merge-when-green-and-report-afterwards)
   describes.
 - **Already covered, finished or stale:** delete it.
 
