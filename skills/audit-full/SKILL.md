@@ -1,5 +1,5 @@
 ---
-description: Audit the whole codebase, or the paths given, for bugs, error handling, data integrity, security, performance, tests, architecture and module boundaries, dependencies, maintainability, operability, documentation and divergence from the shared and project guidelines — with parallel auditor agents — and write a navigable Markdown report with an ID for every finding.
+description: Audit the whole codebase, or the paths given, for bugs, error handling, data integrity, security, performance, tests, architecture and module boundaries, dependencies, maintainability, operability, documentation and divergence from the shared and project guidelines — with parallel auditor agents — and write a navigable Markdown report with an ID for every finding. Runs only when you type it; Claude never starts it.
 argument-hint: "[path ...] [only:CAT,CAT | skip:CAT,CAT]"
 disable-model-invocation: true
 ---
