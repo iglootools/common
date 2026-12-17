@@ -55,7 +55,8 @@ same everywhere, and a check says when one has drifted.
 - **What it sets**, each explained in the rule that owns it: the
   [two rulesets](#protect-the-default-branch-and-release-tags),
   [Dependabot alerts and security updates](dependency-automation.md#turn-on-the-dependency-graph-alerts-and-security-updates),
-  [private vulnerability reporting](#inherit-the-code-of-conduct-and-security-policy-from-the-organization)
+  [private vulnerability reporting](#inherit-the-code-of-conduct-and-security-policy-from-the-organization),
+  [secret scanning and push protection](../coding/general.md#keep-secrets-out-of-logs-output-and-history),
   and the
   [read-only workflow token](#keep-the-default-workflow-token-read-only-and-unable-to-approve).
 - **What it only checks**, being set up by hand once: that the
