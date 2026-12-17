@@ -45,6 +45,7 @@ class AdditionKind(StrEnum):
     TASK_REFERENCE = "task-reference"
     SUBMISSION_CALLER = "submission-caller"
     WORKFLOW_ROW = "workflow-row"
+    TYPE_CHECKER = "type-checker"
 
 
 @dataclass(frozen=True)
@@ -159,10 +160,8 @@ def devcontainer_extensions(
     if not container.is_file() or not extensions.is_file():
         return {}
     current = texts.get(container) or container.read_text(encoding="utf-8")
-    rewritten = editor.with_extensions(
-        current,
-        editor.recommendations(extensions.read_text(encoding="utf-8")),
-    )
+    recommended = texts.get(extensions) or extensions.read_text(encoding="utf-8")
+    rewritten = editor.with_extensions(current, editor.recommendations(recommended))
     if rewritten is None:
         return {}
     return {container: Addition(rewritten, AdditionKind.VSCODE_EXTENSIONS)}

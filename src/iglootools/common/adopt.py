@@ -6,7 +6,7 @@ from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from pathlib import Path
 
-from iglootools.common import callers, pins, renames
+from iglootools.common import callers, pins, renames, typechecker
 from iglootools.github import local, merge, prune, pulls, worktree
 from iglootools.github.client import GitHub, GitHubError, Repository, Run, capture
 from iglootools.github.events import Branched, Opened, Pushed
@@ -44,7 +44,8 @@ def plan(root: Path, version: str, sha: str, *, run: Run = capture) -> Plan:
     renamed with it, so the project's own tasks call what the release provides. A
     shared workflow's caller the project lacks is added, pinned to the release, and so
     are the plugins a project with Python code enables, in `.claude/settings.json`; a
-    dev container is made to install the recommended VSCode extensions.
+    project still on pyright moves to ty (typechecker.py); a dev container is made to
+    install the recommended VSCode extensions.
     """
     paths = sorted(
         {*pins.candidate_files(root, run=run), *renames.candidate_files(root, run=run)},
@@ -56,7 +57,10 @@ def plan(root: Path, version: str, sha: str, *, run: Run = capture) -> Plan:
         if rewritten.text != path.read_text(encoding="utf-8")
     }
     texts = {path: rewritten.text for path, rewritten in files.items()}
+    migrated = typechecker.migrate(root, texts)
+    texts = {**texts, **{path: addition.text for path, addition in migrated.items()}}
     additions = {
+        **migrated,
         **callers.missing_callers(root, version, sha, texts),
         **callers.missing_plugins(root, texts, run=run),
         **callers.devcontainer_extensions(root, texts),
