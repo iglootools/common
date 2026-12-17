@@ -277,10 +277,12 @@ class TestSettings:
             '[tool.iglootools.test.suites.unit]\npaths = ["tests/"]\nquick = true\n'
             '[tool.iglootools.tasks]\nlint = ["lint-x"]\n'
             '[tool.iglootools.workflows]\nhand-written = ["check-links.yml"]\n'
-            '[tool.iglootools.demo]\nscript = "demo/run.sh"\napt-packages = []\n',
+            '[tool.iglootools.demo]\nscript = "demo/run.sh"\napt-packages = []\n'
+            '[tool.iglootools.links]\npaths = ["./docs/**/*.md", "./README.md"]\n',
             encoding="utf-8",
         )
         settings = load_settings(tmp_path)
+        assert settings.link_paths == ("./docs/**/*.md", "./README.md")
         assert settings.hand_written_workflows == ("check-links.yml",)
         assert settings.demo_script == "demo/run.sh"
         assert settings.demo_apt_packages == ()
@@ -301,6 +303,29 @@ class TestSettings:
             encoding="utf-8",
         )
         assert load_settings(tmp_path).demo_apt_packages is None
+
+    def test_link_paths_left_out_mean_the_shared_default(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        assert load_settings(tmp_path).link_paths is None
+
+    @pytest.mark.parametrize(
+        "paths",
+        ["[]", '["./my docs/*.md"]', "[\"'./*.md'\"]", '[""]'],
+        ids=["none", "a-space", "a-quote", "empty"],
+    )
+    def test_link_paths_the_shared_checker_cannot_take_are_an_error(
+        self,
+        tmp_path: Path,
+        paths: str,
+    ) -> None:
+        (tmp_path / "pyproject.toml").write_text(
+            f"[tool.iglootools.links]\npaths = {paths}\n",
+            encoding="utf-8",
+        )
+        with pytest.raises(ProjectError):
+            load_settings(tmp_path)
 
     def test_an_unknown_family_is_an_error(self, tmp_path: Path) -> None:
         (tmp_path / "pyproject.toml").write_text(

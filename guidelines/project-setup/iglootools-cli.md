@@ -190,6 +190,9 @@ cast = "demo.cast"
 readme = "README.md"
 apt-packages = ["pv", "tree"]          # default: the shared demo workflow's
 
+[tool.iglootools.links]
+paths = ["./docs/**/*.md", "./README.md"]  # default: every Markdown file
+
 [tool.iglootools.workflows]
 hand-written = ["check-links.yml"]     # generated workflows written by hand
 ```
@@ -199,8 +202,9 @@ and a setting that restates a default hides the ones that matter.
 
 - A setting of the wrong type fails the command and names the key, rather than
   falling back to the default.
-- `[tool.iglootools.workflows] hand-written` and `[tool.iglootools.demo]
-  apt-packages` shape the generated workflows, as
+- `[tool.iglootools.workflows] hand-written`, `[tool.iglootools.demo]
+  apt-packages` and `[tool.iglootools.links] paths` shape the generated
+  workflows, as
   [shared-workflows.md › Generate the callers](shared-workflows.md#generate-the-callers-and-never-edit-one-by-hand)
   describes. `hand-written` is a documented exception, never a default.
 

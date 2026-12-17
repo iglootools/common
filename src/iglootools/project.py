@@ -59,6 +59,9 @@ which needs no [project] table, so a project that builds no package has it too:
 
     [tool.iglootools.demo]
     apt-packages = ["pv", "tree"]               # default: the shared demo workflow's
+
+    [tool.iglootools.links]
+    paths = ["./docs/**/*.md", "./README.md"]   # default: every Markdown file
 """
 
 import re
@@ -248,6 +251,8 @@ class Settings:
     """The demo's script, relative to the root: a project that tracks it has a demo."""
     demo_apt_packages: tuple[str, ...] | None = None
     """The demo's system packages; None leaves the shared demo workflow's default."""
+    link_paths: tuple[str, ...] | None = None
+    """The globs the link checker checks; None leaves the shared workflow's default."""
 
 
 def load_settings(root: Path) -> Settings:
@@ -268,6 +273,7 @@ def load_settings(root: Path) -> Settings:
     suites: dict[str, Any] = table.get("test", {}).get("suites", {})
     tasks: dict[str, Any] = table.get("tasks", {})
     demo: dict[str, Any] = table.get("demo", {})
+    links: dict[str, Any] = table.get("links", {})
     unknown = sorted(set(tasks) - set(TASK_FAMILIES))
     if unknown:
         setting = f"tasks.{unknown[0]}"
@@ -294,6 +300,7 @@ def load_settings(root: Path) -> Settings:
         demo_apt_packages=(
             _strings(demo, "apt-packages", path) if "apt-packages" in demo else None
         ),
+        link_paths=_globs(links, "paths", path) if "paths" in links else None,
     )
 
 
@@ -371,6 +378,19 @@ def _is_strings(value: object) -> TypeIs[list[str]]:
     return isinstance(value, list) and all(
         isinstance(item, str) for item in cast("list[object]", value)
     )
+
+
+def _globs(table: dict[str, Any], key: str, path: Path) -> tuple[str, ...]:
+    """
+    Return the non-empty list of globs at *key*.
+
+    The shared link checker takes them as one string, separated by spaces, and quotes
+    each one: a glob holding a space or a quote, or no glob at all, is an error.
+    """
+    globs = _strings(table, key, path)
+    if not globs or any(re.search(r"[\s'\"]", glob) or not glob for glob in globs):
+        raise ProjectError(ProjectErrorKind.INVALID_SETTING, path, key)
+    return globs
 
 
 def _strings(table: dict[str, Any], key: str, path: Path) -> tuple[str, ...]:
