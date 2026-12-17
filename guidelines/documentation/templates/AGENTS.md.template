@@ -22,7 +22,7 @@ The shared iglootools guidelines govern every change. Claude Code loads their in
 the `iglootools` plugin. Other agents: read [iglootools/common's
 index](https://github.com/iglootools/common/blob/main/guidelines/README.md) and the `README.md`
 of each directory it lists, then, before any change, every guideline their rows send you to. Read
-[docs/guidelines.md](docs/guidelines.md) before any change too: it holds this project's deviations
+[docs/guidelines/README.md](docs/guidelines/README.md) before any change too: it holds this project's deviations
 and its own rules, and links to the project's other guidelines files.
 
 ## Where things are

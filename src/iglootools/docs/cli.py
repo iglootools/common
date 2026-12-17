@@ -295,6 +295,11 @@ _DOC_MESSAGES: dict[doclint.DocRule, str] = {
         "no {subject}, which the project's shape calls for (layout.md › Write the"
         " documents the project's shape calls for)"
     ),
+    doclint.DocRule.GUIDELINES_FORM: (
+        "{subject} sits beside a directory of guidelines: move it to {expected}, so"
+        " the guidelines take one form (layout.md › Keep the project's guidelines at"
+        " conventional paths)"
+    ),
     doclint.DocRule.TEMPLATE_SECTIONS: (
         "{subject!r} is missing, not one of the template's, or out of its order:"
         " expected {expected} (documents/)"

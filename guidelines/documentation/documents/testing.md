@@ -20,9 +20,11 @@ describes, and it applies the shared rules of
 ## Keep the testing strategy in `docs/guidelines/testing.md`
 
 Every project with tests keeps its testing strategy, and every other testing
-instruction it has, in `docs/guidelines/testing.md`. Its guidelines entry file
-indexes it under `## Area conventions`, with the paths of the tests and of the
-test helpers. Start it from
+instruction it has, in `docs/guidelines/testing.md`, so its guidelines are a
+directory whose entry file is `docs/guidelines/README.md`
+([layout.md](../layout.md#keep-the-projects-guidelines-at-conventional-paths)).
+The entry file indexes it under `## Area conventions`, with the paths of the
+tests and of the test helpers. Start it from
 [templates/testing.md.template](../templates/testing.md.template), written for
 nbkp.
 

@@ -13,8 +13,8 @@ Read the linked document in full before changing files under these paths.
 
 | Paths | Conventions |
 |-------|-------------|
-| `nbkp/cli/`, `nbkp/*/cli/` — and adding a command or option anywhere | [cli.md](guidelines/cli.md) — the helper modules, and the exceptions to the shared CLI rules |
-| `tests/`, `nbkp/*/testkit/` — and adding a parameter a test needs to control | [testing.md](guidelines/testing.md) — which suite a test goes in, what tests are built from, the patches they make, and what no test covers |
+| `nbkp/cli/`, `nbkp/*/cli/` — and adding a command or option anywhere | [cli.md](cli.md) — the helper modules, and the exceptions to the shared CLI rules |
+| `tests/`, `nbkp/*/testkit/` — and adding a parameter a test needs to control | [testing.md](testing.md) — which suite a test goes in, what tests are built from, the patches they make, and what no test covers |
 
 ## Out of scope
 
@@ -55,4 +55,4 @@ a bug in one of them.
 | a runtime behavior, a persisted format or an external command | `internals.md` |
 | a module or the layering | `architecture.md` and the import-linter contracts; `mise run depgraph` |
 | a framework the code is built on, or where a new kind of code goes | `architecture.md` |
-| a test suite, a shared fake, a patch in a test, or a behaviour left untested | [testing.md](guidelines/testing.md) |
+| a test suite, a shared fake, a patch in a test, or a behaviour left untested | [testing.md](testing.md) |
