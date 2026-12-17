@@ -1,5 +1,5 @@
 ---
-description: Audit every pull request in a stack, each against the pull request below it, the way audit-pr audits one branch — bugs, error handling, data integrity, security, performance, tests, architecture, dependencies, maintainability, operability, documentation, guideline conformance and commit history — with parallel auditor agents, and write one navigable Markdown report per pull request.
+description: Audit every pull request in a stack, each against the pull request below it, the way audit-pr audits one branch — bugs, error handling, data integrity, security, performance, tests, architecture, dependencies, maintainability, operability, documentation, guideline conformance and commit history — with parallel auditor agents, and write one navigable Markdown report per pull request. Runs only when you type it; Claude never starts it.
 argument-hint: "[pr-number | branch] [only:CAT,CAT | skip:CAT,CAT]"
 disable-model-invocation: true
 ---

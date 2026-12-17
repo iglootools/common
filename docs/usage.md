@@ -15,6 +15,14 @@ skills and hooks work in [internals.md](internals.md).
 The guidelines themselves need nothing run: once the plugin is installed, they
 load into each session and are read as a change reaches the files they govern.
 
+**The audits run only when you type them.** Every audit skill, the
+`/iglootools:audit-*` ones and common's `/audit-consistency-*` ones, sets
+`disable-model-invocation: true`: Claude cannot start one by itself, and does
+not run one because a task or a hook mentions it. An audit starts several
+agents and takes a while, so when it runs is your call. The plugin's hook only
+reminds you, before a pull request is opened, marked ready or merged, that no
+audit report covers the current commit.
+
 <!-- toc -->
 **On this page**
 
