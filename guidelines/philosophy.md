@@ -470,7 +470,7 @@ a table. So each document has one kind and opens by saying who it is for, and a
 document that grows a second intent is split, with the halves linked. The kinds
 are in [documentation/writing.md](documentation/writing.md). They follow
 [Diátaxis](https://diataxis.fr/), plus what a codebase adds to it: rules,
-records and maps.
+records and indexes.
 
 ### State each fact once
 

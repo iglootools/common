@@ -6,7 +6,7 @@
 #
 # Only the indexes go out: guidelines/README.md and every directory's README.md, each a table
 # of which file to read for which change. The guidelines themselves are read when a change
-# reaches them, so a session pays for the map and for the files its work needs, not for every
+# reaches them, so a session pays for the indexes and for the files its work needs, not for every
 # rule (ADR-005 in docs/architecture-decision-record.md).
 #
 # Matched on startup|clear|compact, not resume or fork. A resumed or forked session still

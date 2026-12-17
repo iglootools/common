@@ -93,7 +93,7 @@ ENTRY_SECTIONS = (
 """The sections of a guidelines entry file, in their order (documents/guidelines.md)."""
 
 AGENTS_MD_MAX_LINES = 80
-"""Two screens: longer, and a map has become a manual (documents/agents-md.md)."""
+"""Two screens: longer, and an index has become a manual (documents/agents-md.md)."""
 
 TRIO = ("docs/domain.md", "docs/architecture.md", "docs/internals.md")
 GLOSSARY = "Glossary"
