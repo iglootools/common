@@ -2,12 +2,16 @@
 Every rule of the project-setup guidelines, run over one project.
 
 The rules themselves are in iglootools.projectsetup.rules (the tasks, the Python
-settings, the repository files) and iglootools.projectsetup.environment (installing,
-running and shipping); this applies the ignore comments over all of them.
+settings, the repository files), iglootools.projectsetup.environment (installing,
+running and shipping), iglootools.projectsetup.editor (VSCode) and
+iglootools.projectsetup.toolconfig (each tool's own configuration); this applies the
+ignore comments over all of them.
 """
 
+from pathlib import Path
+
 from iglootools import ignorecomments
-from iglootools.projectsetup import editor, rules
+from iglootools.projectsetup import editor, rules, toolconfig
 from iglootools.projectsetup.environment import check_environment
 from iglootools.projectsetup.rules import (
     GITIGNORE,
@@ -29,6 +33,7 @@ def check_project(project: Project) -> list[SetupFinding]:
         *rules.check_claude(project),
         *check_environment(project),
         *editor.check_editor(project),
+        *toolconfig.check_tool_config(project),
     ]
     known = set(SetupRule)
     commented = {
@@ -37,6 +42,16 @@ def check_project(project: Project) -> list[SetupFinding]:
         GITIGNORE: project.gitignore or (),
         editor.VSCODE_SETTINGS: project.vscode_settings_lines,
         editor.DEVCONTAINER: project.devcontainer_lines,
+        rules.DPRINT: project.dprint_lines,
+        rules.RUMDL: project.rumdl_lines,
+        **{
+            rules.MISE_TASKS / name.replace(":", "/"): tuple(text.splitlines())
+            for name, text in project.file_tasks.items()
+        },
+        **{
+            Path(path): tuple(text.splitlines())
+            for path, text in project.conftests.items()
+        },
     }
     ignores = {path: ignorecomments.find(lines) for path, lines in commented.items()}
     return [

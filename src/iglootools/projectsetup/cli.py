@@ -124,6 +124,50 @@ _MESSAGES: dict[SetupRule, str] = {
         "{subject} is a recording, kept out of git (cli-demo.md › Keep the cast out of"
         " git)"
     ),
+    SetupRule.RUFF_CONFIG: (
+        "[tool.ruff.lint] {subject} should hold {expected}, as common's does"
+        " (python-tooling.md › Lint and format with ruff)"
+    ),
+    SetupRule.PATCHING_FIXTURE: (
+        "{subject}: only the root tests/conftest.py defines a monkeypatch fixture, and"
+        " it calls pytest.fail (python-tooling.md › Enforce the patching rule)"
+    ),
+    SetupRule.BOUNDARIES_CONFIG: (
+        "[tool.importlinter] does not set {subject!r}, so lint-boundaries checks less"
+        " than it should (python-tooling.md › Declare module boundaries as"
+        " import-linter contracts)"
+    ),
+    SetupRule.DPRINT_CONFIG: (
+        "{subject}: dprint formats JSON, TOML, YAML and Dockerfiles, and leaves alone"
+        " Markdown, Python and what another tool writes in its own style"
+        " (formatting.md)"
+    ),
+    SetupRule.RUMDL_CONFIG: (
+        "{subject}: change rumdl's defaults as common's .rumdl.toml does, and keep it"
+        " off front matter and generated documents (formatting.md)"
+    ),
+    SetupRule.MISE_LOCKFILE: (
+        "{subject} should be {expected}, so mise.lock records every tool (mise.md ›"
+        " Check mise.lock in a scratch copy)"
+    ),
+    SetupRule.FILE_TASK: (
+        "{subject} should be {expected!r}: mise ignores a file task that is not"
+        " executable, and runs a shell one without strict mode past its errors"
+        " (mise.md › Put a multi-line task body in a file task)"
+    ),
+    SetupRule.RENOVATE_TOOL: (
+        "{subject} should be pinned in [tools] with {expected}, or the validator"
+        " accepts patterns Renovate rejects (dependency-automation.md › Validate and"
+        " preview the config with Renovate itself)"
+    ),
+    SetupRule.EXTENSION_RECOMMENDED: (
+        "does not recommend {subject}, which the project's tools need (ide.md ›"
+        " Commit the extension set to .vscode/extensions.json)"
+    ),
+    SetupRule.FORMAT_ON_SAVE: (
+        "{subject} should be {expected}, so a saved file is formatted as the fmt task"
+        " formats it (ide.md › Format on save with the tools the tasks run)"
+    ),
     SetupRule.IGLOOTOOLS_PIN: (
         "the dev dependency group does not pin {subject} as {expected!r}"
         " (iglootools-cli.md › Install it as a dev dependency)"
@@ -133,8 +177,16 @@ _MESSAGES: dict[SetupRule, str] = {
 
 def lint_project(root: Path) -> list[SetupFinding]:
     """Read the project at *root*, and return what it breaks."""
-    tracked = git(root, "ls-files").splitlines()
-    return check.check_project(rules.read_project(root, tracked))
+    staged = [
+        line.split(maxsplit=3) for line in git(root, "ls-files", "-s").splitlines()
+    ]
+    return check.check_project(
+        rules.read_project(
+            root,
+            [path for *_, path in staged],
+            [path for mode, *_, path in staged if mode == rules.EXECUTABLE_MODE],
+        ),
+    )
 
 
 def format_finding(finding: SetupFinding) -> str:

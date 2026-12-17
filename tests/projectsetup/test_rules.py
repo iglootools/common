@@ -1,4 +1,5 @@
 import json
+from collections.abc import Mapping
 from pathlib import Path
 from textwrap import dedent
 
@@ -16,6 +17,7 @@ MISE = """\
 python = "3.15.2"
 dprint = "0.65.0"
 rumdl = "0.3.5"
+"npm:renovate" = { version = "44.0.0", allow_builds = ["re2"] }
 
 [env]
 UV_PYTHON = { value = "{{ tools.python.path }}", tools = true }
@@ -116,6 +118,28 @@ cache-keys = [{ file = "pyproject.toml" }, { git = { commit = true, tags = true 
 [tool.ruff]
 target-version = "py314"
 
+[tool.ruff.lint]
+preview = true
+explicit-preview-rules = true
+select = ["ALL"]
+extend-select = ["PLW1514"]
+ignore = [
+  "D203", "D212", "CPY001", "TC001", "TC002", "TC003", "RET505", "RET506", "RET507",
+  "RET508", "C901", "PLR0911", "PLR0912", "PLR0913", "S603", "S607",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tmp-refactoring/**" = ["INP001"]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.ruff.lint.pylint]
+max-statements = 30
+
+[tool.ruff.lint.isort]
+combine-as-imports = true
+
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 "unittest.mock".msg = "Inject a fake."
 "pytest.MonkeyPatch".msg = "Inject a fake."
@@ -127,6 +151,10 @@ typeCheckingMode = "strict"
 reportUnnecessaryTypeIgnoreComment = "error"
 venvPath = "."
 venv = ".venv"
+
+[tool.importlinter]
+root_package = "demo"
+include_external_packages = true
 
 [[tool.importlinter.contracts]]
 name = "Layers"
@@ -164,9 +192,31 @@ updates:
     open-pull-requests-limit: 0 # security updates only
 """
 
+CONFTEST = """\
+@pytest.fixture
+def monkeypatch() -> NoReturn:
+    pytest.fail("tests do not patch")
+"""
 
-def _project(tmp_path: Path, **files: str | None) -> list[SetupRule]:
+SHELL_TASK = "#!/usr/bin/env bash\nset -euo pipefail\n\nlychee .\n"
+
+
+def lint_files(tmp_path: Path, **files: str | None) -> list[SetupRule]:
     """Write a compliant Python project, with *files* replaced, and lint it."""
+    return lint_project_files(tmp_path, files)
+
+
+def lint_project_files(
+    tmp_path: Path,
+    files: Mapping[str, str | None],
+    *,
+    executable: bool = True,
+) -> list[SetupRule]:
+    """
+    Write a compliant Python project, with *files* replaced, and lint it.
+
+    Its file tasks are tracked as executable unless *executable* is false.
+    """
     contents: dict[str, str | None] = {
         "mise.toml": MISE,
         "pyproject.toml": PYPROJECT,
@@ -175,6 +225,7 @@ def _project(tmp_path: Path, **files: str | None) -> list[SetupRule]:
         ".claude/settings.json": json.dumps(CLAUDE),
         "uv.lock": "version = 1\n",
         ".github/dependabot.yml": DEPENDABOT,
+        "tests/conftest.py": CONFTEST,
     }
     contents.update(files)
     for name, text in contents.items():
@@ -185,11 +236,15 @@ def _project(tmp_path: Path, **files: str | None) -> list[SetupRule]:
     for directory in ("src", "tests"):
         (tmp_path / directory).mkdir(parents=True, exist_ok=True)
     tracked = [name for name, text in contents.items() if text is not None]
-    return [finding.rule for finding in check_project(read_project(tmp_path, tracked))]
+    executables = [
+        name for name in tracked if executable and name.startswith("mise-tasks/")
+    ]
+    project = read_project(tmp_path, tracked, executables)
+    return [finding.rule for finding in check_project(project)]
 
 
 def test_a_compliant_project_has_no_findings(tmp_path: Path) -> None:
-    assert _project(tmp_path) == []
+    assert lint_files(tmp_path) == []
 
 
 class TestTasks:
@@ -198,7 +253,7 @@ class TestTasks:
         tmp_path: Path,
     ) -> None:
         mise = MISE + '\n[tasks.lint-extra]\nrun = "dprint check"\n'
-        assert _project(tmp_path, **{"mise.toml": mise}) == [
+        assert lint_files(tmp_path, **{"mise.toml": mise}) == [
             SetupRule.TASK_UNREACHED,
         ]
 
@@ -209,7 +264,8 @@ class TestTasks:
             'test = ["test-slow"]\nlint = ["lint-extra"]',
         )
         assert (
-            _project(tmp_path, **{"mise.toml": mise, "pyproject.toml": pyproject}) == []
+            lint_files(tmp_path, **{"mise.toml": mise, "pyproject.toml": pyproject})
+            == []
         )
 
     def test_a_quick_own_test_counts_as_listed(self, tmp_path: Path) -> None:
@@ -217,35 +273,37 @@ class TestTasks:
             'test = ["test-slow"]',
             'test-quick = ["test-slow"]',
         )
-        assert _project(tmp_path, **{"pyproject.toml": pyproject}) == []
+        assert lint_files(tmp_path, **{"pyproject.toml": pyproject}) == []
 
     def test_a_missing_preflight_is_reported(self, tmp_path: Path) -> None:
         mise = MISE.replace("[tasks.preflight-quick]", "[tasks.quick]")
-        assert SetupRule.TASK_MISSING in _project(tmp_path, **{"mise.toml": mise})
+        assert SetupRule.TASK_MISSING in lint_files(tmp_path, **{"mise.toml": mise})
 
     def test_an_old_name_is_reported(self, tmp_path: Path) -> None:
         mise = MISE + '\n[tasks.format]\nrun = "dprint fmt"\n'
-        assert _project(tmp_path, **{"mise.toml": mise}) == [SetupRule.TASK_NAME]
+        assert lint_files(tmp_path, **{"mise.toml": mise}) == [SetupRule.TASK_NAME]
 
     def test_two_commands_in_one_task_are_reported(self, tmp_path: Path) -> None:
         mise = MISE + '\n[tasks.docs]\nrun = ["echo a", "echo b"]\n'
-        assert _project(tmp_path, **{"mise.toml": mise}) == [SetupRule.MULTI_LINE_TASK]
+        assert lint_files(tmp_path, **{"mise.toml": mise}) == [
+            SetupRule.MULTI_LINE_TASK,
+        ]
 
     def test_a_bare_tool_is_reported(self, tmp_path: Path) -> None:
         mise = MISE + '\n[tasks.report]\nrun = "ruff check ."\n'
-        assert _project(tmp_path, **{"mise.toml": mise}) == [SetupRule.BARE_TOOL]
+        assert lint_files(tmp_path, **{"mise.toml": mise}) == [SetupRule.BARE_TOOL]
 
     def test_a_generated_task_is_held_to_no_body_rule(self, tmp_path: Path) -> None:
         mise = MISE.replace(
             'run = "uv run --no-sync iglootools repo lint ruff"',
             'run = ["ruff check .", "pytest"]',
         )
-        assert _project(tmp_path, **{"mise.toml": mise}) == []
+        assert lint_files(tmp_path, **{"mise.toml": mise}) == []
 
     def test_an_unlisted_file_task_is_reported(self, tmp_path: Path) -> None:
-        assert _project(
+        assert lint_files(
             tmp_path,
-            **{"mise-tasks/lint-links": "#!/bin/sh\nlychee .\n"},
+            **{"mise-tasks/lint-links": SHELL_TASK},
         ) == [SetupRule.TASK_UNREACHED]
 
 
@@ -268,37 +326,37 @@ class TestPython:
             'pythonVersion = "3.14"',
             'pythonVersion = "3.13"',
         )
-        assert _project(tmp_path, **{"pyproject.toml": pyproject}) == [
+        assert lint_files(tmp_path, **{"pyproject.toml": pyproject}) == [
             SetupRule.PYTHON_VERSION,
         ]
 
     def test_a_ceiling_past_the_latest_is_reported(self, tmp_path: Path) -> None:
         pyproject = PYPROJECT.replace(">=3.14,<3.16", ">=3.14,<3.17")
-        assert _project(tmp_path, **{"pyproject.toml": pyproject}) == [
+        assert lint_files(tmp_path, **{"pyproject.toml": pyproject}) == [
             SetupRule.PYTHON_VERSION,
         ]
 
     def test_an_unpinned_build_backend_is_reported(self, tmp_path: Path) -> None:
         pyproject = PYPROJECT.replace('["hatchling==1.33.0"]', "[]")
-        assert _project(tmp_path, **{"pyproject.toml": pyproject}) == [
+        assert lint_files(tmp_path, **{"pyproject.toml": pyproject}) == [
             SetupRule.BUILD_CONSTRAINTS,
         ]
 
     def test_pyright_in_standard_mode_is_reported(self, tmp_path: Path) -> None:
         pyproject = PYPROJECT.replace('"strict"', '"standard"')
-        assert _project(tmp_path, **{"pyproject.toml": pyproject}) == [
+        assert lint_files(tmp_path, **{"pyproject.toml": pyproject}) == [
             SetupRule.PYRIGHT_CONFIG,
         ]
 
     def test_pyright_leaving_out_the_tests_is_reported(self, tmp_path: Path) -> None:
         pyproject = PYPROJECT.replace('["src", "tests"]', '["src"]')
-        assert _project(tmp_path, **{"pyproject.toml": pyproject}) == [
+        assert lint_files(tmp_path, **{"pyproject.toml": pyproject}) == [
             SetupRule.PYRIGHT_CONFIG,
         ]
 
     def test_a_patching_api_left_unbanned_is_reported(self, tmp_path: Path) -> None:
         pyproject = PYPROJECT.replace('"unittest.mock".msg = "Inject a fake."\n', "")
-        assert _project(tmp_path, **{"pyproject.toml": pyproject}) == [
+        assert lint_files(tmp_path, **{"pyproject.toml": pyproject}) == [
             SetupRule.PATCHING_BAN,
         ]
 
@@ -307,7 +365,7 @@ class TestPython:
         tmp_path: Path,
     ) -> None:
         pyproject = PYPROJECT.replace("  # The CLI wires everything.\n", "")
-        assert _project(tmp_path, **{"pyproject.toml": pyproject}) == [
+        assert lint_files(tmp_path, **{"pyproject.toml": pyproject}) == [
             SetupRule.IGNORE_IMPORTS_REASON,
         ]
 
@@ -316,7 +374,7 @@ class TestPython:
             '  "demo.cli -> demo.core",\n',
             '  "demo.cli -> demo.core",\n  "demo.cli -> demo.store",\n',
         )
-        assert _project(tmp_path, **{"pyproject.toml": pyproject}) == []
+        assert lint_files(tmp_path, **{"pyproject.toml": pyproject}) == []
 
     def test_a_project_that_builds_nothing_is_not_held_to_them(
         self,
@@ -329,7 +387,7 @@ class TestPython:
         )
         renovate = {"extends": ["github>iglootools/common//renovate/base#v4.5.0"]}
         assert (
-            _project(
+            lint_files(
                 tmp_path,
                 **{
                     "pyproject.toml": pyproject,
@@ -344,9 +402,13 @@ class TestPython:
         self,
         tmp_path: Path,
     ) -> None:
-        findings = _project(
+        findings = lint_files(
             tmp_path,
-            **{"pyproject.toml": None, ".claude/settings.json": "{}"},
+            **{
+                "pyproject.toml": None,
+                ".claude/settings.json": "{}",
+                "tests/conftest.py": None,
+            },
         )
         assert SetupRule.CLAUDE_PLUGIN not in findings
 
@@ -355,15 +417,28 @@ class TestPython:
         tmp_path: Path,
     ) -> None:
         pyproject = '[project]\nname = "site"\nrequires-python = ">=3.15"\n'
-        assert SetupRule.CLAUDE_PLUGIN in _project(
+        assert SetupRule.CLAUDE_PLUGIN in lint_files(
             tmp_path,
             **{"pyproject.toml": pyproject, ".claude/settings.json": "{}"},
         )
 
 
 class TestRepositoryFiles:
+    def test_committed_vscode_settings_need_mise_tools_ignored(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        settings = {".vscode/settings.json": "{}"}
+        assert SetupRule.GITIGNORE_ENTRY in lint_files(tmp_path, **settings)
+        gitignore = ".DS_Store\n.iglootools/\n.venv/\n.vscode/mise-tools/\n"
+        assert SetupRule.GITIGNORE_ENTRY not in lint_files(
+            tmp_path / "ignored",
+            **settings,
+            **{".gitignore": gitignore},
+        )
+
     def test_a_missing_gitignore_entry_is_reported(self, tmp_path: Path) -> None:
-        assert _project(tmp_path, **{".gitignore": ".DS_Store\n"}) == [
+        assert lint_files(tmp_path, **{".gitignore": ".DS_Store\n.venv/\n"}) == [
             SetupRule.GITIGNORE_ENTRY,
         ]
 
@@ -374,7 +449,7 @@ class TestRepositoryFiles:
                 "github>iglootools/common//renovate/python#v4.5.0",
             ],
         }
-        assert _project(tmp_path, **{"renovate.json": json.dumps(renovate)}) == [
+        assert lint_files(tmp_path, **{"renovate.json": json.dumps(renovate)}) == [
             SetupRule.RENOVATE_PRESET,
         ]
 
@@ -387,7 +462,7 @@ class TestRepositoryFiles:
         }
         pyproject = PYPROJECT.replace('name = "demo"', 'name = "iglootools"')
         assert (
-            _project(
+            lint_files(
                 tmp_path,
                 **{"renovate.json": json.dumps(renovate), "pyproject.toml": pyproject},
             )
@@ -398,7 +473,7 @@ class TestRepositoryFiles:
         self,
         tmp_path: Path,
     ) -> None:
-        assert _project(tmp_path, **{".claude/settings.json": "{}"}) == [
+        assert lint_files(tmp_path, **{".claude/settings.json": "{}"}) == [
             SetupRule.CLAUDE_PLUGIN,
         ]
 
@@ -413,14 +488,14 @@ class TestIgnoreComments:
             "# iglootools: ignore=bare-tool ruff comes from the system here\n"
             'run = "ruff check ."\n'
         )
-        assert _project(tmp_path, **{"mise.toml": mise}) == []
+        assert lint_files(tmp_path, **{"mise.toml": mise}) == []
 
     def test_a_comment_without_a_reason_is_reported(self, tmp_path: Path) -> None:
         mise = (
             MISE
             + '\n[tasks.report]\n# iglootools: ignore=bare-tool\nrun = "ruff check ."\n'
         )
-        assert sorted(_project(tmp_path, **{"mise.toml": mise})) == sorted(
+        assert sorted(lint_files(tmp_path, **{"mise.toml": mise})) == sorted(
             [SetupRule.BARE_TOOL, SetupRule.INVALID_IGNORE],
         )
 
@@ -431,37 +506,37 @@ class TestEnvironment:
         tmp_path: Path,
     ) -> None:
         mise = MISE.replace('UV_PYTHON_DOWNLOADS = "never"\n', "")
-        assert _project(tmp_path, **{"mise.toml": mise}) == [SetupRule.UV_INTERPRETER]
+        assert lint_files(tmp_path, **{"mise.toml": mise}) == [SetupRule.UV_INTERPRETER]
 
     def test_mise_creating_the_venv_is_reported(self, tmp_path: Path) -> None:
         mise = MISE.replace('uv_venv_auto = "source"', 'uv_venv_auto = "create|source"')
-        assert _project(tmp_path, **{"mise.toml": mise}) == [SetupRule.DEPS_UV]
+        assert lint_files(tmp_path, **{"mise.toml": mise}) == [SetupRule.DEPS_UV]
 
     def test_an_install_that_leaves_no_venv_is_reported(self, tmp_path: Path) -> None:
         mise = MISE.replace('postinstall = "mise deps install"', 'postinstall = "true"')
-        assert _project(tmp_path, **{"mise.toml": mise}) == [SetupRule.DEPS_UV]
+        assert lint_files(tmp_path, **{"mise.toml": mise}) == [SetupRule.DEPS_UV]
 
     def test_a_postinstall_list_running_the_deps_passes(self, tmp_path: Path) -> None:
         mise = MISE.replace(
             'postinstall = "mise deps install"',
             'postinstall = ["echo hi", { run = "mise deps install" }]',
         )
-        assert _project(tmp_path, **{"mise.toml": mise}) == []
+        assert lint_files(tmp_path, **{"mise.toml": mise}) == []
 
     def test_an_install_running_uv_sync_is_reported(self, tmp_path: Path) -> None:
         mise = MISE.replace('"mise deps install uv"', '"uv sync"')
-        assert _project(tmp_path, **{"mise.toml": mise}) == [SetupRule.INSTALL_TASKS]
+        assert lint_files(tmp_path, **{"mise.toml": mise}) == [SetupRule.INSTALL_TASKS]
 
     def test_a_serial_pytest_task_is_reported(self, tmp_path: Path) -> None:
         mise = MISE.replace("pytest slow/ -n auto", "pytest slow/")
-        assert _project(tmp_path, **{"mise.toml": mise}) == [SetupRule.PYTEST_XDIST]
+        assert lint_files(tmp_path, **{"mise.toml": mise}) == [SetupRule.PYTEST_XDIST]
 
     def test_an_unpinned_formatter_is_reported(self, tmp_path: Path) -> None:
         mise = MISE.replace('rumdl = "0.3.5"\n', "")
-        assert _project(tmp_path, **{"mise.toml": mise}) == [SetupRule.FORMAT_TOOLS]
+        assert lint_files(tmp_path, **{"mise.toml": mise}) == [SetupRule.FORMAT_TOOLS]
 
     def test_a_preflight_workflow_needs_ci_preflight(self, tmp_path: Path) -> None:
-        assert _project(
+        assert lint_files(
             tmp_path,
             **{".github/workflows/preflight.yml": "name: preflight\n"},
         ) == [SetupRule.TASK_MISSING]
@@ -475,7 +550,7 @@ class TestEnvironment:
             ' { task = "preflight-quick" }]\n'
         )
         assert (
-            _project(
+            lint_files(
                 tmp_path,
                 **{"mise.toml": mise, ".github/workflows/preflight.yml": "name: x\n"},
             )
@@ -487,14 +562,14 @@ class TestEnvironment:
         tmp_path: Path,
     ) -> None:
         mise = MISE + '\n[tasks.ci-preflight]\nrun = [{ task = "preflight" }]\n'
-        assert _project(
+        assert lint_files(
             tmp_path,
             **{"mise.toml": mise, ".github/workflows/preflight.yml": "name: x\n"},
         ) == [SetupRule.TASK_UNREACHED]
 
     def test_pyright_without_the_venv_is_reported(self, tmp_path: Path) -> None:
         pyproject = PYPROJECT.replace('venv = ".venv"\n', "")
-        assert _project(tmp_path, **{"pyproject.toml": pyproject}) == [
+        assert lint_files(tmp_path, **{"pyproject.toml": pyproject}) == [
             SetupRule.PYRIGHT_CONFIG,
         ]
 
@@ -506,7 +581,7 @@ class TestEnvironment:
             '[tool.uv-dynamic-versioning]\nfallback-version = "0.0.0"\n',
             "",
         )
-        assert _project(tmp_path, **{"pyproject.toml": pyproject}) == [
+        assert lint_files(tmp_path, **{"pyproject.toml": pyproject}) == [
             SetupRule.VERSIONING,
         ]
 
@@ -518,24 +593,28 @@ class TestEnvironment:
         ).replace('source = "uv-dynamic-versioning"', 'path = "VERSION"')
         mise = MISE.replace("[tasks.build-verify]", "[tasks.other-verify]")
         assert (
-            _project(tmp_path, **{"pyproject.toml": pyproject, "mise.toml": mise}) == []
+            lint_files(tmp_path, **{"pyproject.toml": pyproject, "mise.toml": mise})
+            == []
         )
 
     def test_a_package_hatchling_must_guess_is_reported(self, tmp_path: Path) -> None:
         pyproject = PYPROJECT.replace('exclude = [".DS_Store"]', "exclude = []")
-        assert _project(tmp_path, **{"pyproject.toml": pyproject}) == [
+        assert lint_files(tmp_path, **{"pyproject.toml": pyproject}) == [
             SetupRule.PACKAGING,
         ]
 
     def test_code_running_git_needs_the_conftest_hook(self, tmp_path: Path) -> None:
         run_git = 'import subprocess\nsubprocess.run(["git", "status"], check=True)\n'
-        assert _project(tmp_path, **{"src/demo/vcs.py": run_git}) == [
+        assert lint_files(tmp_path, **{"src/demo/vcs.py": run_git}) == [
             SetupRule.GIT_ENVIRONMENT,
         ]
-        hook = "def pytest_configure() -> None:\n    names('--local-env-vars')\n"
+        hook = (
+            CONFTEST
+            + "def pytest_configure() -> None:\n    names('--local-env-vars')\n"
+        )
         other = tmp_path / "other"
         assert (
-            _project(
+            lint_files(
                 other,
                 **{"src/demo/vcs.py": run_git, "tests/conftest.py": hook},
             )
@@ -549,23 +628,23 @@ class TestEnvironment:
         run_git = (
             'import subprocess\nsubprocess.run(["git", "mv", "a", "b"], check=True)\n'
         )
-        assert _project(tmp_path, **{"tmp-refactoring/rename.py": run_git}) == []
+        assert lint_files(tmp_path, **{"tmp-refactoring/rename.py": run_git}) == []
 
     def test_a_copied_security_policy_is_reported(self, tmp_path: Path) -> None:
-        assert _project(tmp_path, **{".github/SECURITY.md": "# Security\n"}) == [
+        assert lint_files(tmp_path, **{".github/SECURITY.md": "# Security\n"}) == [
             SetupRule.COMMUNITY_FILE,
         ]
 
     def test_a_tracked_recording_is_reported(self, tmp_path: Path) -> None:
-        gitignore = ".DS_Store\n.iglootools/\ndemo/demo.cast\ndemo/demo.gif\n"
-        assert _project(
+        gitignore = ".DS_Store\n.iglootools/\n.venv/\ndemo/demo.cast\ndemo/demo.gif\n"
+        assert lint_files(
             tmp_path,
             **{"demo/session.cast": "{}\n", ".gitignore": gitignore},
         ) == [SetupRule.DEMO_CAST]
 
     def test_an_unpinned_iglootools_is_reported(self, tmp_path: Path) -> None:
         pyproject = PYPROJECT.replace("common@v4.5.0", "common@main")
-        assert _project(tmp_path, **{"pyproject.toml": pyproject}) == [
+        assert lint_files(tmp_path, **{"pyproject.toml": pyproject}) == [
             SetupRule.IGLOOTOOLS_PIN,
         ]
 
@@ -576,7 +655,7 @@ class TestDependabot:
         tmp_path: Path,
     ) -> None:
         text = DEPENDABOT.replace('"uv"', '"npm"')
-        assert _project(tmp_path, **{".github/dependabot.yml": text}) == [
+        assert lint_files(tmp_path, **{".github/dependabot.yml": text}) == [
             SetupRule.DEPENDABOT_UV,
         ]
 
@@ -584,7 +663,7 @@ class TestDependabot:
         self,
         tmp_path: Path,
     ) -> None:
-        assert _project(tmp_path, **{".github/dependabot.yml": None}) == [
+        assert lint_files(tmp_path, **{".github/dependabot.yml": None}) == [
             SetupRule.DEPENDABOT_UV,
         ]
 
@@ -596,12 +675,12 @@ class TestDependabot:
             "open-pull-requests-limit: 0 # security updates only",
             "open-pull-requests-limit: 5",
         )
-        assert _project(tmp_path, **{".github/dependabot.yml": text}) == [
+        assert lint_files(tmp_path, **{".github/dependabot.yml": text}) == [
             SetupRule.DEPENDABOT_VERSION_UPDATES,
         ]
 
     def test_an_entry_without_a_limit_is_reported(self, tmp_path: Path) -> None:
         text = DEPENDABOT.replace("    open-pull-requests-limit: 0\n\n", "\n", 1)
-        assert _project(tmp_path, **{".github/dependabot.yml": text}) == [
+        assert lint_files(tmp_path, **{".github/dependabot.yml": text}) == [
             SetupRule.DEPENDABOT_VERSION_UPDATES,
         ]

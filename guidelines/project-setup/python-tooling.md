@@ -427,12 +427,11 @@ Configure ruff in `pyproject.toml` with `target-version` as
 `select = ["ALL"]`, and `ignore` holding only the rules
 [ADR-003](../../docs/architecture-decision-record.md#adr-003--enable-every-ruff-rule-except-those-our-conventions-are-against)
 lists: the rules a convention is against, or that fight the formatter. Copy
-common's `[tool.ruff.lint]` block, which also bans relative imports, sets
-`max-statements = 30`, combines `as` imports with the other names from their
-module (`combine-as-imports`), selects the preview rule `PLW1514`, and ignores
-`INP001` under `tmp-refactoring/`, where a
+common's `[tool.ruff.lint]` block, including its `INP001` exemption for
+`tmp-refactoring/`, where a
 [refactoring's script](../coding/git.md#commit-the-script-behind-a-scripted-change-then-remove-it)
-is a standalone file.
+is a standalone file. `iglootools repo lint-setup` fails a block that differs
+from common's (`ruff-config`), and lets a project ignore more rules.
 
 **Why:** a rule that is on rejects the mistake when it is made
 ([general.md](../coding/general.md#enforce-with-a-tool-what-a-tool-can-check)),
@@ -502,6 +501,10 @@ include_external_packages = true   # lets a contract name rich and typer
 
 **Why:** a boundary no check enforces erodes one convenient import at a time.
 
+- `lint-boundaries` runs only where `[tool.importlinter]` is configured, so
+  `iglootools repo lint-setup` fails a Python project whose table names no root
+  package, leaves out `include_external_packages = true`, or declares no
+  contract (`boundaries-config`).
 - The comment above the table names the task and the architecture section that
   explains the rules. Update it when either is renamed: nothing fails when it
   points at something that no longer exists.
@@ -683,7 +686,8 @@ quick = true
 
 - Keep `-n` out of `addopts`, which applies to every invocation: one test run by
   hand, or under `--pdb`, would also start a worker per CPU, and under xdist a
-  debugger has no interactive terminal.
+  debugger has no interactive terminal. `iglootools repo lint-setup` reports
+  it (`pytest-xdist`).
 - A test that passes alone and fails under `-n auto` depends on state another
   test leaves behind, or on order. Fix the isolation rather than dropping
   `-n auto`.
@@ -708,7 +712,8 @@ and nothing reports it.
    fixture defined there overrides pytest's for every test below it. Not
    `-p no:monkeypatch` in `addopts`: pytest loads its built-in plugins before it
    reads `addopts` from `pyproject.toml`, so the flag works only on the command
-   line.
+   line. `iglootools repo lint-setup` checks the fixture
+   (`patching-fixture`).
 
 2. **Ban what is left with ruff.** `TID251` (`banned-api`) bans `unittest.mock`
    and `pytest.MonkeyPatch`, the only ways to patch once the fixture is gone,
@@ -719,7 +724,8 @@ and nothing reports it.
    `per-file-ignores`: ruff does not report a stale `per-file-ignores` entry,
    while `RUF100` reports a stale `noqa`. A file that patches in several tests
    defines its own `monkeypatch` fixture in the test module, never in a
-   `conftest.py`, where it would re-enable patching for the whole directory.
+   `conftest.py`, where it would re-enable patching for the whole directory
+   (`patching-fixture` reports one).
 
    ```python
    from pytest import MonkeyPatch  # noqa: TID251 -- (c) HOME, read by a library below any seam

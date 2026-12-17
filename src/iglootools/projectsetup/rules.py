@@ -22,7 +22,7 @@ import re
 import shlex
 import tomllib
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
 from typing import cast
@@ -65,6 +65,16 @@ class SetupRule(StrEnum):
     DEVCONTAINER_EXTENSIONS = "devcontainer-extensions"
     DEVCONTAINER_SETTINGS = "devcontainer-settings"
     MISE_WRITES_SETTINGS = "mise-writes-settings"
+    RUFF_CONFIG = "ruff-config"
+    PATCHING_FIXTURE = "patching-fixture"
+    BOUNDARIES_CONFIG = "boundaries-config"
+    DPRINT_CONFIG = "dprint-config"
+    RUMDL_CONFIG = "rumdl-config"
+    MISE_LOCKFILE = "mise-lockfile"
+    FILE_TASK = "file-task"
+    RENOVATE_TOOL = "renovate-tool"
+    EXTENSION_RECOMMENDED = "extension-recommended"
+    FORMAT_ON_SAVE = "format-on-save"
 
 
 @dataclass(frozen=True)
@@ -93,6 +103,10 @@ VSCODE_SETTINGS = Path(".vscode/settings.json")
 VSCODE_EXTENSIONS = Path(".vscode/extensions.json")
 DEVCONTAINER = Path(".devcontainer/devcontainer.json")
 CLAUDE_SETTINGS = Path(".claude/settings.json")
+DPRINT = Path("dprint.json")
+EXECUTABLE_MODE = "100755"
+"""The mode git tracks an executable file with."""
+RUMDL = Path(".rumdl.toml")
 
 FAMILIES = (
     ("lint-", "lint"),
@@ -123,6 +137,10 @@ VENV_TOOLS = frozenset(
 
 GITIGNORE_ENTRIES = (".DS_Store", ".iglootools/")
 """What every committed `.gitignore` lists (repository.md)."""
+MISE_TOOLS_ENTRY = ".vscode/mise-tools/"
+"""What a project committing `.vscode/settings.json` ignores too (ide.md)."""
+VENV_ENTRY = ".venv/"
+"""What a project with a `uv.lock` ignores too (iglootools-cli.md)."""
 
 RENOVATE_PRESET = "github>iglootools/common//renovate/{name}"
 PATCHING_APIS = ("unittest.mock", "pytest.MonkeyPatch")
@@ -181,6 +199,16 @@ class Project:
     devcontainer: object = None
     """`.devcontainer/devcontainer.json`, read as vscode_settings is."""
     devcontainer_lines: tuple[str, ...] = ()
+    executables: frozenset[str] = frozenset()
+    """Every file git tracks as executable (mode 100755)."""
+    conftests: Mapping[str, str] = field(default_factory=dict[str, str])
+    """Every tracked `conftest.py`, by its path, to its content."""
+    dprint: object = None
+    """`dprint.json`, read as vscode_settings is."""
+    dprint_lines: tuple[str, ...] = ()
+    rumdl: Mapping[str, object] | None = None
+    """`.rumdl.toml`, None when absent or unreadable."""
+    rumdl_lines: tuple[str, ...] = ()
 
     @property
     def tasks(self) -> Mapping[str, Mapping[str, object]]:
@@ -229,8 +257,17 @@ class Project:
         return table(self.pyproject, "project").get("name") == COMMON_PACKAGE
 
 
-def read_project(root: Path, tracked: Iterable[str]) -> Project:
-    """Read the files the rules check from the project at *root*; *tracked* by git."""
+def read_project(
+    root: Path,
+    tracked: Iterable[str],
+    executables: Iterable[str] = (),
+) -> Project:
+    """
+    Read the files the rules check from the project at *root*.
+
+    *tracked* is every file git tracks, and *executables* those it tracks as
+    executable.
+    """
     tracked_paths = set(tracked)
     mise_text = _text(root / MISE_TOML) or ""
     pyproject_text = _text(root / PYPROJECT)
@@ -272,7 +309,29 @@ def read_project(root: Path, tracked: Iterable[str]) -> Project:
         vscode_extensions=_jsonc(root / VSCODE_EXTENSIONS),
         devcontainer=_jsonc(root / DEVCONTAINER),
         devcontainer_lines=_lines(root / DEVCONTAINER),
+        executables=frozenset(executables),
+        conftests={
+            path: text
+            for path in sorted(tracked_paths)
+            if Path(path).name == "conftest.py"
+            and (text := _text(root / path)) is not None
+        },
+        dprint=_jsonc(root / DPRINT),
+        dprint_lines=_lines(root / DPRINT),
+        rumdl=_toml(root / RUMDL),
+        rumdl_lines=_lines(root / RUMDL),
     )
+
+
+def _toml(path: Path) -> Mapping[str, object] | None:
+    """Read *path* as TOML; None when absent or unreadable."""
+    text = _text(path)
+    if text is None:
+        return None
+    try:
+        return tomllib.loads(text)
+    except tomllib.TOMLDecodeError:
+        return None
 
 
 def _jsonc(path: Path) -> object:
@@ -775,12 +834,22 @@ def _explained(lines: Sequence[str], number: int) -> bool:
 
 
 def check_gitignore(project: Project) -> list[SetupFinding]:
-    """Check that the committed `.gitignore` lists what every project ignores."""
-    entries = {line.strip().rstrip("/") for line in project.gitignore or ()}
+    """
+    Check that the committed `.gitignore` lists what every project ignores.
+
+    And `.vscode/mise-tools/` where `.vscode/settings.json` is committed, and `.venv/`
+    where there is a `uv.lock`.
+    """
+    entries = {line.strip().strip("/") for line in project.gitignore or ()}
+    wanted = (
+        *GITIGNORE_ENTRIES,
+        *([MISE_TOOLS_ENTRY] if VSCODE_SETTINGS.as_posix() in project.tracked else []),
+        *([VENV_ENTRY] if project.has_uv_lock else []),
+    )
     return [
         SetupFinding(GITIGNORE, 1, SetupRule.GITIGNORE_ENTRY, entry)
-        for entry in GITIGNORE_ENTRIES
-        if entry.rstrip("/") not in entries
+        for entry in wanted
+        if entry.strip("/") not in entries
     ]
 
 

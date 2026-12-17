@@ -42,7 +42,8 @@ Python have one as well is in
   the dependency group, `package = false` under `[tool.uv]`, and a comment
   saying why the file is there. Its `mise.toml` sets uv up as
   [python-tooling.md › Mise and uv](python-tooling.md#mise-and-uv) describes.
-  Commit `uv.lock`, and ignore `.venv/`. alberta-hiking-resources'
+  Commit `uv.lock`, and ignore `.venv/`, as `gitignore-entry` checks.
+  alberta-hiking-resources'
   [pyproject.toml](https://github.com/iglootools/alberta-hiking-resources/blob/main/pyproject.toml)
   is a working example.
 - `uv.lock` records the commit the tag resolved to. Move the pin, then
@@ -112,7 +113,7 @@ checks the code against one version and runs it on another.
   | `uv-interpreter` | [Pin uv to mise's interpreter by absolute path](python-tooling.md#pin-uv-to-mises-interpreter-by-absolute-path), where there is a `uv.lock` |
   | `deps-uv` | [Let `[deps.uv]` install the environment](python-tooling.md#let-depsuv-install-the-environment-and-mise-only-source-it), and [create `.venv` on `mise install`](python-tooling.md#create-venv-on-mise-install-with-a-postinstall-hook), where there is a `uv.lock` |
   | `install-tasks` | [Keep `install` and `reinstall` as tasks over `mise deps`](python-tooling.md#keep-install-and-reinstall-as-tasks-over-mise-deps) |
-  | `pytest-xdist` | [Run test suites in parallel with pytest-xdist](python-tooling.md#run-test-suites-in-parallel-with-pytest-xdist): pytest-xdist is a dev dependency, and an own task running pytest passes `-n`; a suite sharing one expensive resource leaves `-n` off with an ignore comment saying which |
+  | `pytest-xdist` | [Run test suites in parallel with pytest-xdist](python-tooling.md#run-test-suites-in-parallel-with-pytest-xdist): pytest-xdist is a dev dependency, an own task running pytest passes `-n`, and `addopts` does not; a suite sharing one expensive resource leaves `-n` off with an ignore comment saying which |
   | `format-tools` | [Pin dprint and rumdl in mise](formatting.md#pin-dprint-and-rumdl-in-mise) |
   | `versioning` | [Build with hatchling and uv-dynamic-versioning](python-tooling.md#build-with-hatchling-and-uv-dynamic-versioning), [Guard against a `0.0.0` release](python-tooling.md#guard-against-a-000-release) and [Keep the version honest](python-tooling.md#keep-the-version-honest-in-editable-installs), all reported at the `build-backend` line |
   | `packaging` | [Tell hatchling what to package](python-tooling.md#tell-hatchling-what-to-package) |
@@ -120,14 +121,22 @@ checks the code against one version and runs it on another.
   | `python-version` | [Name the version in the four places that pin it](python-tooling.md#name-the-version-in-the-four-places-that-pin-it) |
   | `build-constraints` | [Pin the build backend explicitly](python-tooling.md#pin-the-build-backend-explicitly) |
   | `pyright-config` | [Type-check with pyright, in strict mode, tests included](python-tooling.md#type-check-with-pyright-in-strict-mode-tests-included), and [Pin the venv for pyright](ide.md#pin-the-venv-for-pyright-in-toolpyright) |
-  | `patching-ban` | [Enforce the patching rule](python-tooling.md#enforce-the-patching-rule) |
+  | `patching-ban`, `patching-fixture` | [Enforce the patching rule](python-tooling.md#enforce-the-patching-rule): ruff bans the patching APIs, the root `tests/conftest.py` fails the `monkeypatch` fixture, and no other `conftest.py` defines one |
+  | `ruff-config` | [Lint and format with ruff](python-tooling.md#lint-and-format-with-ruff): `[tool.ruff.lint]` holds common's settings and ignores every rule ADR-003 lists |
+  | `boundaries-config` | [Declare module boundaries as import-linter contracts](python-tooling.md#declare-module-boundaries-as-import-linter-contracts) |
   | `ignore-imports-reason` | [Give every `ignore_imports` entry its reason](python-tooling.md#give-every-ignore_imports-entry-its-reason) |
-  | `gitignore-entry` | [Ignore OS and editor cruft, and iglootools output](repository.md#ignore-os-and-editor-cruft-and-generated-iglootools-output-in-the-committed-gitignore) |
+  | `gitignore-entry` | [Ignore OS and editor cruft, and iglootools output](repository.md#ignore-os-and-editor-cruft-and-generated-iglootools-output-in-the-committed-gitignore), with [`.vscode/mise-tools/`](ide.md#never-let-hverlinmise-vscode-write-vscodesettingsjson) where `.vscode/settings.json` is committed, and `.venv/` where there is a `uv.lock` |
+  | `dprint-config` | [Add dprint's plugins](formatting.md#add-dprints-plugins-with-dprint-config-add) and [exclude what a tool writes in its own style](formatting.md#exclude-from-dprint-what-a-tool-writes-in-its-own-style) |
+  | `rumdl-config` | [Change rumdl's defaults only where they fail](formatting.md#change-rumdls-defaults-only-where-they-fail), and [leave generated documents to their generator](formatting.md#leave-generated-documents-to-their-generator) |
+  | `mise-lockfile` | [`lockfile = true` where `mise.lock` is committed](mise.md#check-miselock-in-a-scratch-copy) |
+  | `file-task` | [A file task is executable, and a shell one runs bash in strict mode](mise.md#put-a-multi-line-task-body-in-a-file-task-under-mise-tasks) |
+  | `renovate-tool` | [Renovate is pinned in mise with `allow_builds = ["re2"]`](dependency-automation.md#validate-and-preview-the-config-with-renovate-itself), where `renovate.json` is tracked |
   | `renovate-preset` | [Extend the shared Renovate presets](dependency-automation.md#extend-the-shared-renovate-presets), pinned to a release |
   | `community-file` | [Inherit the code of conduct and security policy](repository.md#inherit-the-code-of-conduct-and-security-policy-from-the-organization) |
   | `demo-cast` | [Keep the cast out of git](cli-demo.md#keep-the-cast-out-of-git) |
   | `iglootools-pin` | [Install it as a dev dependency, pinned to a release](#install-it-as-a-dev-dependency-pinned-to-a-release) |
-  | `formatter-recommended` | [Recommend every extension a setting names](ide.md#commit-the-extension-set-to-vscodeextensionsjson) as a formatter |
+  | `formatter-recommended`, `extension-recommended` | [Recommend every extension a setting names](ide.md#commit-the-extension-set-to-vscodeextensionsjson) as a formatter, and every one the project's tools need |
+  | `format-on-save` | [Format on save with the tools the tasks run](ide.md#format-on-save-with-the-tools-the-tasks-run) |
   | `devcontainer-extensions` | [The dev container installs exactly the recommended extensions](ide.md#install-the-recommended-extensions-in-the-dev-container) |
   | `mise-writes-settings` | [Never let `hverlin.mise-vscode` write `.vscode/settings.json`](ide.md#never-let-hverlinmise-vscode-write-vscodesettingsjson) |
   | `devcontainer-settings` | [The dev container sets no VSCode settings of its own](ide.md#install-the-recommended-extensions-in-the-dev-container) |
@@ -140,9 +149,11 @@ checks the code against one version and runs it on another.
   `github-workflows lint`'s
   ([workflows.md](workflows.md#lint-every-workflow-with-jactionlint-and-the-iglootools-rules)).
 
-- Silence a finding in `mise.toml`, `pyproject.toml` or `.gitignore` with a
-  comment naming the rule and the reason, as for a workflow, at the end of the
-  line it is reported at or alone on the line above:
+- Silence a finding in `mise.toml`, `pyproject.toml`, `.gitignore`,
+  `.rumdl.toml`, a file task or a `conftest.py` with a `#` comment naming the
+  rule and the reason, as for a workflow, at the end of the line it is reported
+  at or alone on the line above (`//` in `dprint.json`, `.vscode/settings.json`
+  and `devcontainer.json`):
 
   ```toml
   run = "ruff check ."  # iglootools: ignore=bare-tool <reason>

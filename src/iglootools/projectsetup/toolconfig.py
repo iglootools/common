@@ -1,0 +1,526 @@
+"""
+The rules about each tool's own configuration, beyond the tasks that run it.
+
+ruff, pytest and import-linter in `pyproject.toml` and the patching fixture in a
+`conftest.py` (python-tooling.md); `dprint.json` and `.rumdl.toml` (formatting.md);
+mise's lockfile setting and its file tasks (mise.md); and the Renovate that validates
+`renovate.json` (dependency-automation.md). Each is a setting nothing fails on when it
+is wrong: the tool runs, and checks less than the project thinks.
+"""
+
+import re
+from collections.abc import Mapping, Sequence
+from pathlib import Path, PurePosixPath
+from typing import cast
+
+from iglootools.projectsetup.rules import (
+    DPRINT,
+    EXECUTABLE_MODE,
+    MISE_TASKS,
+    MISE_TOML,
+    PYPROJECT,
+    RENOVATE,
+    RUMDL,
+    Project,
+    SetupFinding,
+    SetupRule,
+    pyproject_line,
+    table,
+)
+
+ADR_003_IGNORES = frozenset(
+    {
+        "D203",
+        "D212",
+        "CPY001",
+        "TC001",
+        "TC002",
+        "TC003",
+        "RET505",
+        "RET506",
+        "RET507",
+        "RET508",
+        "C901",
+        "PLR0911",
+        "PLR0912",
+        "PLR0913",
+        "S603",
+        "S607",
+    },
+)
+"""The ruff rules every project ignores, each for the reason ADR-003 gives."""
+
+RUFF_SETTINGS: tuple[tuple[tuple[str, ...], object], ...] = (
+    (("select",), ["ALL"]),
+    (("preview",), True),
+    (("explicit-preview-rules",), True),
+    (("flake8-tidy-imports", "ban-relative-imports"), "all"),
+    (("pylint", "max-statements"), 30),
+    (("isort", "combine-as-imports"), True),
+)
+"""The settings of `[tool.ruff.lint]` every project shares, by their keys under it."""
+
+RUFF_PREVIEW_RULES = ("PLW1514",)
+"""The preview rules `extend-select` turns on, which `select = ["ALL"]` leaves out."""
+
+REFACTORING_IGNORE = ("tmp-refactoring/**", "INP001")
+"""A refactoring's script is a standalone file, not a module of a package (git.md)."""
+
+_MONKEYPATCH = re.compile(r"^\s*def monkeypatch\(", re.MULTILINE)
+_FAILS = re.compile(r"\bfail\(")
+_XDIST_OPTION = re.compile(r"^(?:-n(?:\d+|auto|logical)?|--numprocesses.*|-n=.*)$")
+
+DPRINT_PLUGINS = ("json", "toml", "yaml", "dockerfile")
+"""What dprint formats: every format with no formatter of its own (formatting.md)."""
+DPRINT_FOREIGN_PLUGINS = ("markdown", "ruff")
+"""The formats another tool owns: rumdl formats Markdown, and ruff Python."""
+DPRINT_OWN_STYLE = (".mise/locks/", "pnpm-lock.yaml", "package-lock.json")
+"""What another tool rewrites in its own style, which dprint must leave alone."""
+
+RUMDL_MD013 = (("reflow", True), ("code-blocks", False), ("headings", False))
+"""The settings of rumdl's MD013 every project changes, and their values."""
+FRONT_MATTER_MARKDOWN = (
+    "skills/**/SKILL.md",
+    "agents/*.md",
+    ".claude/skills/**/SKILL.md",
+    ".claude/agents/*.md",
+)
+"""Claude Code's skills and agents, which open with front matter and no heading."""
+CLI_REFERENCE = "docs/cli-reference.md"
+"""Where `iglootools docs cli` writes the CLI reference, unless configured."""
+
+BASH_SHEBANG = "#!/usr/bin/env bash"
+_SHELL_SHEBANG = re.compile(r"^#!.*\b(?:ba)?sh\b")
+_STRICT_MODE = re.compile(r"^\s*set\s+-(?=\w*e)(?=\w*u)\w*o\s+pipefail\b", re.MULTILINE)
+
+RENOVATE_TOOL = "npm:renovate"
+RENOVATE_BUILDS = "re2"
+
+
+def check_tool_config(project: Project) -> list[SetupFinding]:
+    """Check how each tool is configured, where the project uses it."""
+    return [
+        *(
+            [
+                *check_ruff(project),
+                *check_pytest_addopts(project),
+                *check_patching_fixture(project),
+                *check_boundaries(project),
+            ]
+            if project.is_python
+            else []
+        ),
+        *check_dprint(project),
+        *check_rumdl(project),
+        *check_mise_lockfile(project),
+        *check_file_tasks(project),
+        *check_renovate_tool(project),
+    ]
+
+
+# python-tooling.md
+
+
+def check_ruff(project: Project) -> list[SetupFinding]:
+    """
+    Check that `[tool.ruff.lint]` selects every rule but ADR-003's, as common does.
+
+    A project may ignore more, for an exception of its own.
+    """
+    lint = table(project.pyproject, "tool", "ruff", "lint")
+    ignored = set(_strings(lint.get("ignore")))
+    extended = set(_strings(lint.get("extend-select")))
+    pattern, rule = REFACTORING_IGNORE
+    per_file = _strings(table(lint, "per-file-ignores").get(pattern))
+    return [
+        *(
+            _ruff_finding(project, ".".join(keys), repr(_toml_value(value)))
+            for keys, value in RUFF_SETTINGS
+            if _get(lint, keys) != value
+        ),
+        *(
+            _ruff_finding(project, "ignore", code)
+            for code in sorted(ADR_003_IGNORES - ignored)
+        ),
+        *(
+            _ruff_finding(project, "extend-select", code)
+            for code in RUFF_PREVIEW_RULES
+            if code not in extended
+        ),
+        *(
+            [_ruff_finding(project, f"per-file-ignores.{pattern!r}", rule)]
+            if rule not in per_file
+            else []
+        ),
+    ]
+
+
+def _ruff_finding(project: Project, key: str, expected: str) -> SetupFinding:
+    line = pyproject_line(project, key.rsplit(".", maxsplit=1)[-1].strip("'"))
+    return SetupFinding(PYPROJECT, line, SetupRule.RUFF_CONFIG, key, expected=expected)
+
+
+def _toml_value(value: object) -> object:
+    """Return *value* as TOML writes it, for a message: `true`, not `True`."""
+    return str(value).lower() if isinstance(value, bool) else value
+
+
+def _get(data: Mapping[str, object], keys: Sequence[str]) -> object:
+    current: object = data
+    for key in keys:
+        if not isinstance(current, dict):
+            return None
+        current = cast("Mapping[str, object]", current).get(key)
+    return current
+
+
+def check_pytest_addopts(project: Project) -> list[SetupFinding]:
+    """Check that `addopts` leaves `-n` to the suites (Run test suites in parallel)."""
+    found = [
+        options
+        for options in (
+            table(project.pyproject, "tool", "pytest", "ini_options").get("addopts"),
+            table(project.pyproject, "tool", "pytest").get("addopts"),
+        )
+        if options is not None
+    ]
+    words = [
+        word
+        for options in found
+        for word in (options.split() if isinstance(options, str) else _strings(options))
+    ]
+    return (
+        [
+            SetupFinding(
+                PYPROJECT,
+                pyproject_line(project, "addopts"),
+                SetupRule.PYTEST_XDIST,
+                "addopts",
+                expected="no -n",
+            ),
+        ]
+        if any(_XDIST_OPTION.match(word) for word in words)
+        else []
+    )
+
+
+def check_patching_fixture(project: Project) -> list[SetupFinding]:
+    """
+    Check that the root `conftest.py` fails the monkeypatch fixture, and no other one.
+
+    A `monkeypatch` fixture in any other `conftest.py` would re-enable patching for
+    its whole directory (python-tooling.md › Enforce the patching rule).
+    """
+    if "tests" not in project.directories:
+        return []
+    root = project.conftest or ""
+    disabled = _MONKEYPATCH.search(root) is not None and _FAILS.search(root) is not None
+    return [
+        *(
+            []
+            if disabled
+            else [
+                SetupFinding(
+                    Path("tests/conftest.py"),
+                    1,
+                    SetupRule.PATCHING_FIXTURE,
+                    "tests/conftest.py",
+                    expected="a monkeypatch fixture calling pytest.fail",
+                ),
+            ]
+        ),
+        *(
+            SetupFinding(
+                Path(path),
+                _line_of(text, _MONKEYPATCH),
+                SetupRule.PATCHING_FIXTURE,
+                path,
+            )
+            for path, text in project.conftests.items()
+            if path != "tests/conftest.py" and _MONKEYPATCH.search(text)
+        ),
+    ]
+
+
+def _line_of(text: str, pattern: re.Pattern[str]) -> int:
+    match = pattern.search(text)
+    return text.count("\n", 0, match.start()) + 1 if match else 1
+
+
+def check_boundaries(project: Project) -> list[SetupFinding]:
+    """
+    Check that import-linter is configured, so the boundaries check runs at all.
+
+    `lint-boundaries` runs only where `[tool.importlinter]` names a root package with
+    a contract, so a project without one checks no boundary and says nothing.
+    """
+    linter = table(project.pyproject, "tool", "importlinter")
+    contracts = linter.get("contracts")
+    wanted = (
+        ("root_package", "root_package" in linter or "root_packages" in linter),
+        ("include_external_packages", linter.get("include_external_packages") is True),
+        (
+            "contracts",
+            isinstance(contracts, list) and bool(cast("list[object]", contracts)),
+        ),
+    )
+    return [
+        SetupFinding(
+            PYPROJECT,
+            pyproject_line(project, key),
+            SetupRule.BOUNDARIES_CONFIG,
+            key,
+        )
+        for key, present in wanted
+        if not present
+    ]
+
+
+# formatting.md
+
+
+def check_dprint(project: Project) -> list[SetupFinding]:
+    """
+    Check that dprint formats what nothing else does, and leaves the rest alone.
+
+    Its plugins cover JSON, TOML, YAML and Dockerfiles, and none Markdown or Python;
+    its `excludes` name the files another tool rewrites in its own style.
+    """
+    if project.dprint is None:
+        return []
+    config = _mapping(project.dprint)
+    plugins = [name.lower() for name in _strings(config.get("plugins"))]
+    excludes = {_pattern(entry) for entry in _strings(config.get("excludes"))}
+    lines = project.dprint_lines
+    return [
+        *(
+            SetupFinding(
+                DPRINT,
+                _line(lines, '"plugins"'),
+                SetupRule.DPRINT_CONFIG,
+                f"no {kind} plugin",
+                expected="dprint config add",
+            )
+            for kind in DPRINT_PLUGINS
+            if not any(kind in plugin for plugin in plugins)
+        ),
+        *(
+            SetupFinding(DPRINT, _line(lines, plugin), SetupRule.DPRINT_CONFIG, plugin)
+            for plugin in plugins
+            if any(kind in plugin for kind in DPRINT_FOREIGN_PLUGINS)
+        ),
+        *(
+            SetupFinding(
+                DPRINT,
+                _line(lines, '"excludes"'),
+                SetupRule.DPRINT_CONFIG,
+                f"{path} is not excluded",
+            )
+            for path in DPRINT_OWN_STYLE
+            if _is_tracked(project, path) and _pattern(path) not in excludes
+        ),
+    ]
+
+
+def _pattern(entry: str) -> str:
+    """Return a path pattern without what spells the same files differently."""
+    return entry.removeprefix("./").removesuffix("/**").strip("/")
+
+
+def _is_tracked(project: Project, path: str) -> bool:
+    """Whether git tracks *path*, or a file under it when it ends with `/`."""
+    if path.endswith("/"):
+        return any(name.startswith(path) for name in project.tracked)
+    return path in project.tracked
+
+
+def check_rumdl(project: Project) -> list[SetupFinding]:
+    """
+    Check rumdl's three changed defaults, and what it must leave alone.
+
+    Skills and agents open with front matter, not a heading (MD041); the generated CLI
+    reference is its generator's to format.
+    """
+    if project.rumdl is None:
+        return []
+    md013 = table(project.rumdl, "MD013")
+    lines = project.rumdl_lines
+    return [
+        *(
+            SetupFinding(
+                RUMDL,
+                _line(lines, key),
+                SetupRule.RUMDL_CONFIG,
+                f"MD013 {key}",
+                expected=str(value).lower(),
+            )
+            for key, value in RUMDL_MD013
+            if md013.get(key, md013.get(key.replace("-", "_"))) is not value
+        ),
+        *(
+            SetupFinding(
+                RUMDL,
+                _line(lines, "[per-file-ignores]"),
+                SetupRule.RUMDL_CONFIG,
+                f"{path} is not exempt from MD041",
+            )
+            for path in sorted(project.tracked)
+            if _matches(path, FRONT_MATTER_MARKDOWN)
+            and not _ignores_md041(project.rumdl, path)
+        ),
+        *(
+            SetupFinding(
+                RUMDL,
+                _line(lines, "exclude"),
+                SetupRule.RUMDL_CONFIG,
+                f"{reference} is not excluded",
+            )
+            for reference in [_cli_reference(project)]
+            if reference in project.tracked
+            and not _matches(
+                reference,
+                [*_strings(table(project.rumdl, "global").get("exclude"))],
+            )
+        ),
+    ]
+
+
+def _cli_reference(project: Project) -> str:
+    configured = table(project.pyproject, "tool", "iglootools", "docs").get(
+        "cli-reference",
+    )
+    return configured if isinstance(configured, str) else CLI_REFERENCE
+
+
+def _matches(path: str, patterns: Sequence[str]) -> bool:
+    """Whether *path* is one of *patterns*, a file a glob matches, or under a dir."""
+    pure = PurePosixPath(path)
+    return any(
+        path == pattern.strip("/")
+        or path.startswith(pattern.rstrip("/") + "/")
+        or pure.full_match(pattern)
+        for pattern in patterns
+    )
+
+
+def _ignores_md041(rumdl: Mapping[str, object], path: str) -> bool:
+    ignores = table(rumdl, "per-file-ignores")
+    return any(
+        "MD041" in _strings(rules) and _matches(path, [pattern])
+        for pattern, rules in ignores.items()
+    )
+
+
+# mise.md
+
+
+def check_mise_lockfile(project: Project) -> list[SetupFinding]:
+    """Check that a project committing `mise.lock` has mise record every tool in it."""
+    if "mise.lock" not in project.tracked:
+        return []
+    lockfile = table(project.mise, "settings").get("lockfile")
+    return (
+        []
+        if lockfile is True
+        else [
+            SetupFinding(
+                MISE_TOML,
+                _line(project.mise_lines, "[settings]"),
+                SetupRule.MISE_LOCKFILE,
+                "settings.lockfile",
+                expected="true",
+            ),
+        ]
+    )
+
+
+def check_file_tasks(project: Project) -> list[SetupFinding]:
+    """
+    Check that each file task is executable, and a shell one runs strict bash.
+
+    mise silently ignores a file task that is not executable: the task vanishes.
+    """
+    findings: list[SetupFinding] = []
+    for path in sorted(project.tracked):
+        if not path.startswith(f"{MISE_TASKS.as_posix()}/"):
+            continue
+        if path not in project.executables:
+            findings.append(
+                SetupFinding(
+                    Path(path),
+                    1,
+                    SetupRule.FILE_TASK,
+                    "mode",
+                    expected=EXECUTABLE_MODE,
+                ),
+            )
+        name = path.removeprefix(f"{MISE_TASKS.as_posix()}/").replace("/", ":")
+        findings.extend(_shell_findings(path, project.file_tasks.get(name, "")))
+    return findings
+
+
+def _shell_findings(path: str, text: str) -> list[SetupFinding]:
+    first = text.splitlines()[0] if text else ""
+    if not _SHELL_SHEBANG.match(first):
+        return []
+    return [
+        *(
+            [SetupFinding(Path(path), 1, SetupRule.FILE_TASK, first, BASH_SHEBANG)]
+            if first.strip() != BASH_SHEBANG
+            else []
+        ),
+        *(
+            []
+            if _STRICT_MODE.search(text)
+            else [
+                SetupFinding(
+                    Path(path),
+                    1,
+                    SetupRule.FILE_TASK,
+                    "no strict mode",
+                    "set -euo pipefail",
+                ),
+            ]
+        ),
+    ]
+
+
+# dependency-automation.md
+
+
+def check_renovate_tool(project: Project) -> list[SetupFinding]:
+    """Check that Renovate is pinned in mise with re2, where `renovate.json` is."""
+    if RENOVATE.as_posix() not in project.tracked:
+        return []
+    pin = table(project.mise, "tools").get(RENOVATE_TOOL)
+    builds = _strings(_mapping(pin).get("allow_builds"))
+    return (
+        []
+        if RENOVATE_BUILDS in builds
+        else [
+            SetupFinding(
+                MISE_TOML,
+                _line(project.mise_lines, f'"{RENOVATE_TOOL}"'),
+                SetupRule.RENOVATE_TOOL,
+                RENOVATE_TOOL,
+                expected=f'allow_builds = ["{RENOVATE_BUILDS}"]',
+            ),
+        ]
+    )
+
+
+def _mapping(value: object) -> Mapping[str, object]:
+    return cast("Mapping[str, object]", value) if isinstance(value, dict) else {}
+
+
+def _strings(value: object) -> list[str]:
+    items = cast("list[object]", value) if isinstance(value, list) else []
+    return [item for item in items if isinstance(item, str)]
+
+
+def _line(lines: Sequence[str], text: str) -> int:
+    """Return the first line (1-based) holding *text*, or 1."""
+    return next(
+        (number for number, line in enumerate(lines, start=1) if text in line),
+        1,
+    )

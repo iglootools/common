@@ -11,11 +11,15 @@ import json
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from pathlib import PurePosixPath
 from typing import cast
 
 from iglootools.projectsetup import jsonc
 from iglootools.projectsetup.rules import (
     DEVCONTAINER,
+    DPRINT,
+    RUMDL,
+    VSCODE_EXTENSIONS,
     VSCODE_SETTINGS,
     Project,
     SetupFinding,
@@ -23,7 +27,16 @@ from iglootools.projectsetup.rules import (
 )
 
 FORMATTER = "editor.defaultFormatter"
+FORMAT_ON_SAVE = "editor.formatOnSave"
 MISE_CONFIGURES = "mise.configureExtensionsAutomatically"
+
+MISE_EXTENSION = "hverlin.mise-vscode"
+TOML_EXTENSION = "tombi-toml.tombi"
+DPRINT_EXTENSION = "dprint.dprint"
+RUMDL_EXTENSION = "rvben.rumdl"
+RUFF_EXTENSION = "charliermarsh.ruff"
+DPRINT_LANGUAGES = ("json", "jsonc", "toml", "yaml")
+"""The languages whose files dprint formats in every project (formatting.md)."""
 
 
 def check_editor(project: Project) -> list[SetupFinding]:
@@ -33,7 +46,94 @@ def check_editor(project: Project) -> list[SetupFinding]:
         *check_formatters(project, recommended),
         *check_devcontainer(project, recommended),
         *check_mise_settings(project),
+        *check_recommended(project, recommended),
+        *check_format_on_save(project),
     ]
+
+
+def wanted_extensions(project: Project) -> list[str]:
+    """
+    Return the extensions the project's tools need recommended (ide.md).
+
+    The Python extensions are left to the Python rules.
+    """
+    return [
+        *([MISE_EXTENSION] if project.mise else []),
+        TOML_EXTENSION,
+        *([DPRINT_EXTENSION] if DPRINT.as_posix() in project.tracked else []),
+        *([RUMDL_EXTENSION] if RUMDL.as_posix() in project.tracked else []),
+        *([RUFF_EXTENSION] if project.is_python else []),
+    ]
+
+
+def check_recommended(
+    project: Project,
+    recommended: Sequence[str],
+) -> list[SetupFinding]:
+    """Report an extension the project's tools need that is not recommended."""
+    if project.vscode_extensions is None:
+        return []
+    have = {name.lower() for name in recommended}
+    return [
+        SetupFinding(VSCODE_EXTENSIONS, 1, SetupRule.EXTENSION_RECOMMENDED, name)
+        for name in wanted_extensions(project)
+        if name.lower() not in have
+    ]
+
+
+def wanted_formatters(project: Project) -> dict[str, str]:
+    """Return, by language, the formatter the `fmt` task runs on its files."""
+    dockerfiles = any(
+        PurePosixPath(path).name.startswith("Dockerfile") for path in project.tracked
+    )
+    dprint = DPRINT.as_posix() in project.tracked
+    return {
+        **(dict.fromkeys(DPRINT_LANGUAGES, DPRINT_EXTENSION) if dprint else {}),
+        **({"dockerfile": DPRINT_EXTENSION} if dprint and dockerfiles else {}),
+        **(
+            {"markdown": RUMDL_EXTENSION} if RUMDL.as_posix() in project.tracked else {}
+        ),
+        **({"python": RUFF_EXTENSION} if project.is_python else {}),
+    }
+
+
+def check_format_on_save(project: Project) -> list[SetupFinding]:
+    """
+    Report a language the editor does not format on save with the task's formatter.
+
+    A language block's setting wins over the window's, as in VSCode.
+    """
+    if project.vscode_settings is None:
+        return []
+    settings = _mapping(project.vscode_settings)
+    lines = project.vscode_settings_lines
+    findings: list[SetupFinding] = []
+    for language, extension in wanted_formatters(project).items():
+        block = _mapping(settings.get(f"[{language}]"))
+        formatter = block.get(FORMATTER, settings.get(FORMATTER))
+        on_save = block.get(FORMAT_ON_SAVE, settings.get(FORMAT_ON_SAVE))
+        line = _line(lines, f'"[{language}]"')
+        if not isinstance(formatter, str) or formatter.lower() != extension.lower():
+            findings.append(
+                SetupFinding(
+                    VSCODE_SETTINGS,
+                    line,
+                    SetupRule.FORMAT_ON_SAVE,
+                    f"[{language}] {FORMATTER}",
+                    expected=f'"{extension}"',
+                ),
+            )
+        if on_save is not True:
+            findings.append(
+                SetupFinding(
+                    VSCODE_SETTINGS,
+                    line,
+                    SetupRule.FORMAT_ON_SAVE,
+                    f"[{language}] {FORMAT_ON_SAVE}",
+                    expected="true",
+                ),
+            )
+    return findings
 
 
 def check_mise_settings(project: Project) -> list[SetupFinding]:
