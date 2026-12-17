@@ -4,7 +4,8 @@ How to run the audits and act on their reports, and how to work across every
 project at once, for two readers:
 
 - **Anyone working in an iglootools project** with the plugin installed: the
-  `/iglootools:audit-*` skills, in the first three sections.
+  `/iglootools:audit-*` skills, in the first three sections. In common's own
+  checkout they are `/audit-pr`, `/audit-pr-stack` and `/audit-full`.
 - **Whoever maintains common, or several projects**: the
   `/audit-consistency-*` skills, which exist only in common's own checkout, and
   the `iglootools workspace` and `iglootools repo` commands.

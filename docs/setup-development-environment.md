@@ -90,15 +90,17 @@ repositories again now, for instance just after one is created.
 ## Loading the plugin from the working tree
 
 This repository does not install its own plugin. Its `.claude/settings.json`
-runs the plugin's hooks from the working tree, so every session started here,
-from any client, gets the guideline indexes as the branch has them; why is in
-[internals.md](internals.md#how-common-applies-its-own-guidelines). Do not
-install or enable `iglootools@iglootools-plugins` for this repository.
+runs the plugin's hooks from the working tree, and `.claude/` holds copies of
+its skills and agents (`/audit-pr`, `/audit-pr-stack`, `/audit-full`), so every
+session started here, from any client, has them as the branch has them; why is
+in [internals.md](internals.md#how-common-applies-its-own-guidelines). Do not
+install or enable `iglootools@iglootools-plugins` for this repository. After
+changing a skill, an agent or a runbook under `audit/`, run `mise run gen` to
+regenerate the copies.
 
-To run the audit skills, or to work on the skills and agents, load the plugin
-from the working tree without installing it, which is what makes
-`${CLAUDE_PLUGIN_ROOT}` resolve here. The hooks then run twice, once from the
-plugin and once from the project:
+To try the plugin as other projects get it, under its own names
+(`/iglootools:audit-pr`), load it from the working tree without installing it.
+The hooks then run twice, once from the plugin and once from the project:
 
 ```bash
 claude --plugin-dir .

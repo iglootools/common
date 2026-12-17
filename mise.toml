@@ -80,6 +80,10 @@ run = "uv run --no-sync iglootools repo lint fmt"
 description = "Run lint-lock-mise, lint-lock-uv"
 run = "uv run --no-sync iglootools repo lint lock"
 
+[tasks.lint-project]
+description = "Run lint-project-hooks, lint-project-skills"
+run = "uv run --no-sync iglootools repo lint project"
+
 [tasks.lint-renovate]
 description = "Run lint-renovate-config, lint-renovate-presets"
 run = "uv run --no-sync iglootools repo lint renovate"
@@ -152,6 +156,10 @@ run = "uv run --no-sync iglootools repo lint usage-table"
 description = "Check that regenerating the hooks in .claude/settings.json changes nothing (fix with `mise run project-hooks`)"
 run = "uv run --no-sync iglootools repo lint project-hooks"
 
+[tasks.lint-project-skills]
+description = "Check that regenerating the copies of the plugin's skills and agents under .claude/ changes nothing (fix with `mise run project-skills`)"
+run = "uv run --no-sync iglootools repo lint project-skills"
+
 [tasks.lint-taskdocs]
 description = "Check that regenerating the task reference in docs/building-and-testing.md changes nothing (fix with `mise run taskdocs`)"
 run = "uv run --no-sync iglootools repo lint taskdocs"
@@ -204,6 +212,10 @@ run = "uv run --no-sync iglootools repo fmt rumdl"
 description = "Regenerate every generated file and section"
 run = "uv run --no-sync iglootools repo gen"
 
+[tasks.gen-project]
+description = "Run project-hooks, project-skills"
+run = "uv run --no-sync iglootools repo gen project"
+
 [tasks.mise-tasks]
 description = "Regenerate the iglootools tasks in mise.toml"
 run = "uv run --no-sync iglootools repo gen mise-tasks"
@@ -219,6 +231,10 @@ run = "uv run --no-sync iglootools repo gen usage-table"
 [tasks.project-hooks]
 description = "Regenerate the hooks in .claude/settings.json"
 run = "uv run --no-sync iglootools repo gen project-hooks"
+
+[tasks.project-skills]
+description = "Regenerate the copies of the plugin's skills and agents under .claude/"
+run = "uv run --no-sync iglootools repo gen project-skills"
 
 [tasks.taskdocs]
 description = "Regenerate the task reference in docs/building-and-testing.md"

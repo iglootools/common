@@ -61,6 +61,7 @@ Every task, with its description from `mise.toml`. Regenerate the table with
 | `mise run fmt-ruff-imports` | Sort the Python imports with ruff |
 | `mise run fmt-rumdl` | Format the Markdown with rumdl |
 | `mise run gen` | Regenerate every generated file and section |
+| `mise run gen-project` | Run project-hooks, project-skills |
 | `mise run install` | Install dependencies |
 | `mise run lint` | Run every lint |
 | `mise run lint-boundaries` | Check the module boundaries (import-linter, in pyproject.toml) |
@@ -77,7 +78,9 @@ Every task, with its description from `mise.toml`. Regenerate the table with
 | `mise run lint-lock-uv` | Check that uv.lock is up to date with pyproject.toml (fix with `mise run lock-uv`) |
 | `mise run lint-markdown` | Lint the Markdown with rumdl (fix with `mise run fmt-rumdl`) |
 | `mise run lint-mise-tasks` | Check that regenerating the iglootools tasks in mise.toml changes nothing (fix with `mise run mise-tasks`) |
+| `mise run lint-project` | Run lint-project-hooks, lint-project-skills |
 | `mise run lint-project-hooks` | Check that regenerating the hooks in .claude/settings.json changes nothing (fix with `mise run project-hooks`) |
+| `mise run lint-project-skills` | Check that regenerating the copies of the plugin's skills and agents under .claude/ changes nothing (fix with `mise run project-skills`) |
 | `mise run lint-python` | Check the Python for what the coding guidelines ask and ruff cannot |
 | `mise run lint-renovate` | Run lint-renovate-config, lint-renovate-presets |
 | `mise run lint-renovate-config` | Validate renovate.json with Renovate's validator, strictly |
@@ -97,6 +100,7 @@ Every task, with its description from `mise.toml`. Regenerate the table with
 | `mise run preflight` | Run every lint and every test (what CI runs) |
 | `mise run preflight-quick` | Run every lint and the quick tests (before each commit) |
 | `mise run project-hooks` | Regenerate the hooks in .claude/settings.json |
+| `mise run project-skills` | Regenerate the copies of the plugin's skills and agents under .claude/ |
 | `mise run reinstall` | Delete .venv and reinstall dependencies from scratch |
 | `mise run renovate-dry-run` | List the updates Renovate would propose, from this checkout, without writing anything |
 | `mise run taskdocs` | Regenerate the task reference in docs/building-and-testing.md |

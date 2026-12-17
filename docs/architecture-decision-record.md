@@ -64,6 +64,11 @@ format is in
   - [Decision](#decision-10)
   - [Rationale](#rationale-10)
   - [Consequences](#consequences-10)
+- [ADR-012 — Copy the plugin's skills and agents into common's .claude/](#adr-012--copy-the-plugins-skills-and-agents-into-commons-claude)
+  - [Context](#context-11)
+  - [Decision](#decision-11)
+  - [Rationale](#rationale-11)
+  - [Consequences](#consequences-11)
 <!-- tocstop -->
 
 ## ADR-001 — Check the pins on common offline, trusting uv.lock and IGLOOTOOLS_VERSION's name
@@ -812,7 +817,8 @@ Alternatives not pursued:
 
 ## ADR-011 — Wire the plugin's hooks in common's project settings, not through CLAUDE_CODE_PLUGIN_DIRS
 
-**Date:** 2026-12-17 **Status:** Accepted
+**Date:** 2026-12-17 **Status:** Accepted; ADR-012 replaces its decision on the
+skills
 
 ### Context
 
@@ -869,3 +875,47 @@ Two other ways were tried and fail:
 - Under `claude --plugin-dir .`, the hooks run twice, once from the plugin and
   once from the project, so the indexes are in context twice.
 - Common does not enable the released plugin, for ADR-008's reasons.
+
+## ADR-012 — Copy the plugin's skills and agents into common's .claude/
+
+**Date:** 2026-12-17 **Status:** Accepted
+
+### Context
+
+[ADR-011](#adr-011--wire-the-plugins-hooks-in-commons-project-settings-not-through-claude_code_plugin_dirs)
+left the audit skills and the auditor agent to `claude --plugin-dir .`, so a
+normal session in common had none of them. The reasons ADR-008 gave against
+copying them were what only a plugin resolves: `${CLAUDE_PLUGIN_ROOT}`, which
+project skills do not fill in, and the `iglootools:` namespace, which project
+skills and agents do not have. Both appear in a few known places: the skills,
+the auditor agent, and the two runbooks under `audit/`.
+
+### Decision
+
+- **`iglootools common project-skills`, run as `mise run project-skills`**,
+  copies every file of `skills/`, `agents/` and `audit/` into `.claude/`. It
+  writes `${CLAUDE_PLUGIN_ROOT}/audit/` as `.claude/audit/` and any other plugin
+  path as a path from the repository root, and drops `iglootools:` from the
+  plugin's own skill and agent names.
+- **Each copy names its source in a comment.** `lint-project-skills` fails on a
+  copy that differs from what the generator writes, and on one whose source is
+  gone; the generator removes the latter.
+- **The generator refuses** a copy that would still name `CLAUDE_PLUGIN_ROOT` or
+  an `iglootools:` name, and a copy that would replace a file common wrote by
+  hand.
+
+### Rationale
+
+- **Every session in common has the audits**, from any client, as the branch
+  has them, which is what ADR-008 wanted from loading the plugin.
+- **The rewrite is small and checked.** It covers two patterns, and anything
+  else only the plugin resolves stops the generator instead of reaching a copy.
+
+### Consequences
+
+- The skills are `/audit-pr`, `/audit-pr-stack` and `/audit-full` in common, and
+  `/iglootools:audit-pr` and so on elsewhere.
+- Six generated files are committed under `.claude/`, and a change to a skill
+  shows twice in a diff.
+- `claude --plugin-dir .` is needed only to try the plugin as other projects
+  load it.

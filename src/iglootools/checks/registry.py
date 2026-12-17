@@ -316,6 +316,14 @@ def _generators(context: Context) -> list[tuple[str, str, tuple[str, ...], Files
                     ("common", "project-hooks"),
                     Files((".claude/settings.json",)),
                 ),
+                (
+                    "project-skills",
+                    "the copies of the plugin's skills and agents under .claude/",
+                    ("common", "project-skills"),
+                    Files(
+                        (".claude/skills/**", ".claude/agents/**", ".claude/audit/**"),
+                    ),
+                ),
             ]
             if context.is_common
             else []

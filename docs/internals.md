@@ -13,7 +13,9 @@ it is in [installation.md](installation.md), and running the audits in
 - [Auditing consistency across the projects](#auditing-consistency-across-the-projects)
 - [The hook that loads the indexes](#the-hook-that-loads-the-indexes)
 - [How common applies its own guidelines](#how-common-applies-its-own-guidelines)
+  - [How common came to load its own plugin this way](#how-common-came-to-load-its-own-plugin-this-way)
   - [Why common does not install its own plugin](#why-common-does-not-install-its-own-plugin)
+  - [Why the skills are copied, and how](#why-the-skills-are-copied-and-how)
 - [The `iglootools` command](#the-iglootools-command)
   - [Why each command checks its own requirements](#why-each-command-checks-its-own-requirements)
   - [Why the workflow rules read jactionlint's facts](#why-the-workflow-rules-read-jactionlints-facts)
@@ -184,12 +186,40 @@ generated from `hooks/hooks.json` by `mise run project-hooks`:
 | The indexes | the `SessionStart` hook injects them from the installed plugin | the same hook, run from the working tree |
 | The guidelines a change reaches | the agent reads them from the installed plugin, as the indexes route it | the same, from the working tree |
 | The other hooks | from the installed plugin | from the working tree, all but the reminder to run `/iglootools:audit-pr` |
-| Audit skills and the auditor agent | from the installed plugin | from the working tree, with `claude --plugin-dir .`, as [setup-development-environment.md](setup-development-environment.md#loading-the-plugin-from-the-working-tree) shows |
+| Audit skills and the auditor agent | from the installed plugin, as `/iglootools:audit-pr` | copies under `.claude/`, as `/audit-pr`, generated from the working tree by `mise run project-skills` |
 
 Settings files reach every client, so this needs no setup in the terminal, in
-VS Code or anywhere else. Why common does not load the plugin through
-`CLAUDE_CODE_PLUGIN_DIRS` is
-[ADR-011](architecture-decision-record.md#adr-011--wire-the-plugins-hooks-in-commons-project-settings-not-through-claude_code_plugin_dirs).
+VS Code or anywhere else.
+
+### How common came to load its own plugin this way
+
+Common needs the plugin as the branch has it, in every session, from any
+client. Each way of getting there was tried or weighed:
+
+| Way | Follows the branch | Works in VS Code with no setup | Skills under their plugin names | Cost |
+|---|---|---|---|---|
+| Install the released plugin | no | yes | yes | the agent follows the released rules while editing the new ones (below) |
+| `claude --plugin-dir .`, typed each time | yes | no | yes | forgotten in most sessions |
+| `CLAUDE_CODE_PLUGIN_DIRS` from `mise.toml` ([ADR-008](architecture-decision-record.md#adr-008--load-the-plugin-from-the-working-tree-in-commons-own-sessions)) | yes | no: the extension starts Claude Code with the editor's environment, which mise has not set | yes | a wrapper, a terminal, or launching the editor from a shell |
+| `env` in `.claude/settings.json` | — | — | — | does not load the plugin at all |
+| The checkout as a directory marketplace | no: installing copies the plugin into Claude Code's cache | yes | yes | a reinstall after every change |
+| Hooks wired and skills copied into `.claude/` ([ADR-011](architecture-decision-record.md#adr-011--wire-the-plugins-hooks-in-commons-project-settings-not-through-claude_code_plugin_dirs), [ADR-012](architecture-decision-record.md#adr-012--copy-the-plugins-skills-and-agents-into-commons-claude)) | yes | yes | no: `/audit-pr`, not `/iglootools:audit-pr` | two generators, and generated files committed beside their sources |
+
+Common takes the last. What it gives up:
+
+- **Two names for each skill.** Common's copies drop the `iglootools:`
+  namespace, so a skill is `/audit-pr` here and `/iglootools:audit-pr`
+  everywhere else, and a skill that names another is rewritten in its copy.
+- **Generated files to keep in step.** A change to a hook, skill, agent or
+  runbook needs `mise run gen`, and shows twice in a diff. `lint-project-hooks`
+  and `lint-project-skills` catch a copy left behind.
+- **The plugin's packaging is not exercised.** Nothing in a normal session loads
+  `.claude-plugin/` or resolves `${CLAUDE_PLUGIN_ROOT}`. To try the plugin as
+  other projects get it, start a session with `claude --plugin-dir .`, as
+  [setup-development-environment.md](setup-development-environment.md#loading-the-plugin-from-the-working-tree)
+  shows, and the hooks then run twice.
+- **One hook stays unwired.** `remind-audit-pr.sh` names `/iglootools:audit-pr`,
+  which common's sessions do not have.
 
 ### Why common does not install its own plugin
 
@@ -210,9 +240,23 @@ here is the next release:
   same name. At best the guidelines are injected twice. At worst you cannot tell
   which copy's hooks and skills ran.
 
-Running the hooks from the project avoids all four. A new plugin hook fails
-`mise run project-hooks` until `WIRED_IN_PROJECT` in
-`src/iglootools/common/hooks.py` says whether common wires it.
+Running the hooks from the project, and copies of the skills and agents, avoids
+all four. A new plugin hook fails `mise run project-hooks` until
+`WIRED_IN_PROJECT` in `src/iglootools/common/hooks.py` says whether common wires
+it.
+
+### Why the skills are copied, and how
+
+Project skills do not fill in `${CLAUDE_PLUGIN_ROOT}`, and have no `iglootools:`
+namespace. So `mise run project-skills` copies `skills/`, `agents/` and the
+runbooks under `audit/` into `.claude/`, rewriting what only a plugin resolves:
+a plugin path becomes a path from the repository root, a runbook is read from
+its copy, and `/iglootools:audit-pr` becomes `/audit-pr`. It refuses a copy that
+would still name `CLAUDE_PLUGIN_ROOT` or an `iglootools:` name, and
+`lint-project-skills` fails on a copy that differs. Change the plugin's file,
+never the copy: each copy says where it comes from. Why copies rather than
+loading the plugin is
+[ADR-012](architecture-decision-record.md#adr-012--copy-the-plugins-skills-and-agents-into-commons-claude).
 
 ## The `iglootools` command
 
