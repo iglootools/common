@@ -15,7 +15,7 @@ into common. How commits and pull requests are shaped and written is in
 - [Choosing the Workflow](#choosing-the-workflow)
   - [Agree on the workflow before the first change](#agree-on-the-workflow-before-the-first-change)
   - [Interactive: iterate in small steps, and publish only when asked](#interactive-iterate-in-small-steps-and-publish-only-when-asked)
-  - [PR-driven: one reviewed pull request at a time](#pr-driven-one-reviewed-pull-request-at-a-time)
+  - [PR-driven: the person reviews each pull request before it merges](#pr-driven-the-person-reviews-each-pull-request-before-it-merges)
   - [Autonomous: merge when green, and report afterwards](#autonomous-merge-when-green-and-report-afterwards)
 - [Doing the Work](#doing-the-work)
   - [Work in a worktree of your own, away from the main checkout](#work-in-a-worktree-of-your-own-away-from-the-main-checkout)
@@ -39,8 +39,8 @@ happens, when it is committed, when a pull request opens, and who merges it.
 | Workflow | For | Where the work happens | Pull request | Merged by |
 |---|---|---|---|---|
 | [Interactive](#interactive-iterate-in-small-steps-and-publish-only-when-asked) | discovery, design, many judgment calls | the main checkout | at the end, once the person approves it | the person |
-| [PR-driven](#pr-driven-one-reviewed-pull-request-at-a-time) | clear, lower-risk changes, such as fixing audit findings | a worktree of its own | as soon as the change is ready | the person, or the agent once the person approves |
-| [Autonomous](#autonomous-merge-when-green-and-report-afterwards) | mechanical changes, such as carrying a change across the projects | a worktree of its own | as soon as the change is ready | the agent, once the checks pass |
+| [PR-driven](#pr-driven-the-person-reviews-each-pull-request-before-it-merges) | clear, lower-risk changes, such as fixing audit findings | a worktree per pull request | as soon as each is ready; one per project, or a stack | the person, or the agent once the person approves |
+| [Autonomous](#autonomous-merge-when-green-and-report-afterwards) | mechanical changes, such as carrying a change across the projects | a worktree per pull request | as soon as the change is ready | the agent, once the checks pass |
 
 The person names the workflow when they hand over the task. An agent that was
 not told proposes one, says why, and waits for agreement before its first
@@ -72,15 +72,22 @@ pull request made too early is one more thing to rewrite. In the main checkout,
 the person reads, runs and edits each change as it is made, in the editor and
 terminal they already have open.
 
-### PR-driven: one reviewed pull request at a time
+### PR-driven: the person reviews each pull request before it merges
 
-Work in a worktree of your own. Shape the commits, open one pull request, and
-watch its checks until they pass. Then hand it to the person, who reviews it
-and merges it, or approves the merge.
+Work in worktrees of your own. Shape the commits, open the pull requests the
+change needs, and watch their checks until they pass. Then hand them to the
+person, who reviews each one and merges it, or approves the merge.
 
 **Why:** the change is clear enough to finish without discussion, but it still
 deserves a person reading it before it lands. A pull request whose checks fail
 is not ready for that reading.
+
+- **A change can take several pull requests**: one per project it reaches, or
+  a stack per project when its steps are easier to review apart, as
+  [git.md › Give a pull request one intent](git.md#give-a-pull-request-one-intent-and-a-commit-one-step)
+  describes.
+- **List them when handing over**, with links, in the order to review them, and
+  say which ones depend on which.
 
 ### Autonomous: merge when green, and report afterwards
 
