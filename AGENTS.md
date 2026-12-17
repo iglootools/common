@@ -12,9 +12,11 @@ calls, and the `iglootools` command.
   after a change it might break.
 - `mise tasks` lists the rest.
 - `mise run gen` after adding, renaming or removing a heading in a Markdown
-  file, editing `hooks/hooks.json`, changing a mise task or an `iglootools`
+  file, editing `hooks/hooks.json`, a skill, an agent or a runbook under
+  `audit/`, changing a mise task or an `iglootools`
   command, or changing the checks' settings in pyproject.toml: it regenerates
-  the mise tasks, the tables of contents, the hooks, the task reference and the
+  the mise tasks, the tables of contents, the hooks, the copies of the skills
+  and agents under `.claude/`, the task reference and the
   command table. `mise run fmt` after editing any file.
 
 ## Guidelines
