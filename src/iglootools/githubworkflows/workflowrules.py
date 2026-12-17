@@ -48,6 +48,7 @@ class WorkflowRule(StrEnum):
     SHARED_WORKFLOW_TAG = "shared-workflow-tag"
     SHARED_WORKFLOW_USED = "shared-workflow-used"
     DEPENDENCY_SUBMISSION = "dependency-submission"
+    PATH_FILTER = "path-filter"
     INVALID_IGNORE = "invalid-ignore"
 
 
@@ -122,6 +123,13 @@ CI_SECTION = "Workflows"
 """The heading of the section that lists a project's workflows, at any level."""
 
 _CI_TASK = re.compile(r"\bmise run (ci-[\w-]+)")
+_RUNS_CHECKS = re.compile(
+    r"\bmise run (?:ci-preflight|ci-build|preflight|lint|test)\b"
+    r"|\biglootools repo (?:preflight|lint|test)\b",
+)
+"""A `run:` line that runs the project's checks: a ci-* task, a family or one check."""
+CHECK_TRIGGERS = frozenset({"push", "pull_request", "pull_request_target"})
+"""The triggers that run a workflow on a change, which a path filter narrows."""
 _HEADING = re.compile(r"^(?P<level>#{1,6})\s+(?P<title>.+?)\s*$")
 _LISTED_FILE = re.compile(r"`([^`/]+\.ya?ml)`")
 
@@ -145,6 +153,7 @@ def check_workflow(
         *check_release_queue(workflow),
         *check_release_dry_run(workflow),
         *check_dependency_submission(workflow),
+        *check_path_filters(workflow),
         *(finding for job in workflow.jobs for finding in check_job(workflow, job)),
         *(
             finding
@@ -520,6 +529,40 @@ def check_release_queue(workflow: Workflow) -> list[WorkflowFinding]:
             ),
         ]
     )
+
+
+def runs_checks(workflow: Workflow) -> bool:
+    """Whether a job of *workflow* runs the project's checks, from a `run:` step."""
+    return any(
+        _RUNS_CHECKS.search(line)
+        for job in workflow.jobs
+        for step in job.steps
+        for line in step.script
+    )
+
+
+def check_path_filters(workflow: Workflow) -> list[WorkflowFinding]:
+    """
+    Check that a workflow running the checks filters no change trigger by path.
+
+    A filter skips the run for a change it leaves out, and the tests a check runs can
+    read any file, so no filter is safe (workflows.md › Filter no trigger that runs the
+    checks by path). A workflow that runs no check, such as the dependency graph
+    submission, may filter.
+    """
+    if not runs_checks(workflow):
+        return []
+    return [
+        WorkflowFinding(
+            workflow.path,
+            path_filter.line,
+            WorkflowRule.PATH_FILTER,
+            subject=path_filter.event,
+            expected=path_filter.key,
+        )
+        for path_filter in workflow.path_filters
+        if path_filter.event in CHECK_TRIGGERS
+    ]
 
 
 def cuts_release(workflow: Workflow) -> bool:

@@ -149,6 +149,19 @@ class Concurrency:
 
 
 @dataclass(frozen=True)
+class PathFilter:
+    """A trigger's `paths:` or `paths-ignore:` filter, at the trigger's line."""
+
+    event: str
+    key: str
+    patterns: tuple[str, ...]
+    line: int
+
+
+PATH_FILTER_KEYS = ("paths", "paths-ignore")
+
+
+@dataclass(frozen=True)
 class Workflow:
     """
     One workflow file, as the rules see it.
@@ -173,6 +186,8 @@ class Workflow:
     """The workflow-level `permissions:`, `(("*", "none"),)` for `{}`, None if unset."""
     dispatch_inputs: tuple[str, ...] = ()
     """The names of the inputs `workflow_dispatch` declares."""
+    path_filters: tuple[PathFilter, ...] = ()
+    """Every trigger's `paths:` and `paths-ignore:` filters."""
 
 
 class WorkflowFactsError(Exception):
@@ -275,6 +290,12 @@ def _workflow(fact: _WorkflowFact, lines: tuple[str, ...]) -> Workflow:
             for event in fact.get("events", [])
             if event["name"] == "workflow_dispatch"
             for name in event.get("inputs", [])
+        ),
+        path_filters=tuple(
+            PathFilter(event["name"], key, tuple(patterns), event["location"]["line"])
+            for event in fact.get("events", [])
+            for key in PATH_FILTER_KEYS
+            if (patterns := event.get("filters", {}).get(key)) is not None
         ),
     )
 

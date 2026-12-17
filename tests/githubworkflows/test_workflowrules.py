@@ -790,3 +790,40 @@ class TestDependencySubmission:
     ) -> None:
         workflow = _load(tmp_path, _compliant())
         assert check_dependency_submission(workflow) == []
+
+
+class TestPathFilters:
+    def _filtered(self, filters: str, *, task: str = "ci-preflight") -> str:
+        return _compliant(task=task).replace(
+            "  pull_request:\n",
+            f"  pull_request:\n{filters}",
+        )
+
+    def test_a_check_run_filtered_by_path_is_reported(self, tmp_path: Path) -> None:
+        text = self._filtered("            paths-ignore:\n              - '**.md'\n")
+        [finding] = check_workflow(_load(tmp_path, text))
+        assert (finding.rule, finding.subject, finding.expected) == (
+            WorkflowRule.PATH_FILTER,
+            "pull_request",
+            "paths-ignore",
+        )
+
+    def test_a_paths_filter_is_reported_too(self, tmp_path: Path) -> None:
+        text = self._filtered("            paths:\n              - 'src/**'\n")
+        assert _rules(tmp_path, text) == [WorkflowRule.PATH_FILTER]
+
+    def test_a_workflow_that_runs_no_check_may_filter(self, tmp_path: Path) -> None:
+        text = self._filtered(
+            "            paths:\n              - 'docs/**'\n",
+            task="ci-demo-record",
+        ).replace("  preflight:\n", "  demo-record:\n")
+        assert WorkflowRule.PATH_FILTER not in _rules(tmp_path, text)
+
+    def test_an_ignore_comment_silences_it(self, tmp_path: Path) -> None:
+        text = self._filtered(
+            "            paths:\n              - 'src/**'\n",
+        ).replace(
+            "  pull_request:\n",
+            "  pull_request: # iglootools: ignore=path-filter only src is checked\n",
+        )
+        assert _rules(tmp_path, text) == []
