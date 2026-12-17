@@ -38,6 +38,7 @@ before any code change.
   - [Keep secrets out of logs, output and history](#keep-secrets-out-of-logs-output-and-history)
 - [Code Comments](#code-comments)
   - [Comment why, never what](#comment-why-never-what)
+  - [Move a long explanation to the technical documents, and link to it](#move-a-long-explanation-to-the-technical-documents-and-link-to-it)
   - [Document every public module, class and function](#document-every-public-module-class-and-function)
 - [Naming](#naming)
   - [Name from the domain's vocabulary, then the surface's conventions](#name-from-the-domains-vocabulary-then-the-surfaces-conventions)
@@ -447,6 +448,29 @@ them drifts without failing anything. See
   [Document every public module, class and function](#document-every-public-module-class-and-function).
 - Delete commented-out code. Update or remove a comment in the edit that changes
   its reasoning: a wrong comment is worse than none.
+
+### Move a long explanation to the technical documents, and link to it
+
+A comment or a doc comment gives the reason in a few lines. When explaining how
+something works takes more than that, such as a mechanism several modules share,
+a protocol, or why a design was chosen over the alternatives, write it in the
+project's technical documents (`docs/internals.md`, `docs/architecture.md`, or
+an ADR for a decision) and leave a one-line comment that links to the section:
+`# Why the marker holds the plan: docs/internals.md › Recovering a batch`.
+
+**Why:** a long comment is read only by whoever opens that file, and when the
+same explanation is needed in several places, it gets copied and the copies
+drift. A document is found from the index, read in one place, and kept up to
+date by the change that changes the mechanism.
+
+- **Never repeat an explanation in several comments.** Explain it once in a
+  document, and link to it from each place that needs it.
+- **Keep in the comment what only that line needs**: the constraint that forces
+  this line, the bug it works around, what retires it. Move the rest.
+- **A script's opening comment may still say how to run it**, with an example,
+  as [Comment why, never what](#comment-why-never-what) allows for usage hints.
+- A long comment is left to the reviewer and the audit: a check on its length
+  would also flag the usage examples this rule allows.
 
 ### Document every public module, class and function
 
