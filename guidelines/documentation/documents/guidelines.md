@@ -146,11 +146,11 @@ argues.
 
 Give every file under `guidelines/`, templates included, one line in its
 directory's `README.md`, written as
-[maps](../writing.md#say-when-to-go-there-not-what-is-inside) are: every change
-that should send a reader there, precisely enough to recognize the change by the
-files it touches. A new directory, or a file at the top of `guidelines/`, also
-gets a line in `guidelines/README.md`. Update the line when the file is renamed
-or its trigger changes. `mise run lint-guideline-indexes`
+[indexes](../writing.md#say-when-to-go-there-not-what-is-inside) are: every
+change that should send a reader there, precisely enough to recognize the change
+by the files it touches. A new directory, or a file at the top of `guidelines/`,
+also gets a line in `guidelines/README.md`. Update the line when the file is
+renamed or its trigger changes. `mise run lint-guideline-indexes`
 (`iglootools common check-indexes`) fails on a file missing from its index.
 
 **Why:** the indexes are the only route to a guideline: people find the files

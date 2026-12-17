@@ -35,7 +35,7 @@ guidelines themselves: `guidelines/README.md` and each directory's `README.md`,
 each a table of which file to read for which change. The agent reads a
 guideline when a change matches its row, `coding/general.md` for any code
 change and `coding/git.md` before committing among them, and it reads the whole
-file. A session pays for the map and for the files its work reaches, not for
+file. A session pays for the indexes and for the files its work reaches, not for
 every rule.
 
 The indexes are the only route, for people and agents alike: no skill or table

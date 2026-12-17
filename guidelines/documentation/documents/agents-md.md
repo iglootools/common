@@ -1,13 +1,13 @@
 # AGENTS.md
 
 What a project's `AGENTS.md` holds, and what it leaves to other documents. Read
-it before writing `AGENTS.md` or adding a line to it. It is a
-[map](../writing.md#map), read by every coding agent in every session.
+it before writing `AGENTS.md` or adding a line to it. It is an
+[index](../writing.md#index), read by every coding agent in every session.
 
-## Keep `AGENTS.md` a short map
+## Keep `AGENTS.md` a short index
 
-`AGENTS.md` at the project root is what every coding agent reads first. It is a
-map, not a manual: what the project is, the commands that build and check it,
+`AGENTS.md` at the project root is what every coding agent reads first. It is an
+index, not a manual: what the project is, the commands that build and check it,
 the guidelines to read, where the documentation index is, and what only an agent
 needs, such as which MCP server answers questions about a framework that moves
 faster than any model's training data.
@@ -23,7 +23,7 @@ written for nbkp.
 - **Link, do not `@`-import.** An import loads the document into every session,
   needed or not. Write paths as links or in backticks: Claude Code treats a bare
   `@path` as an import.
-- **Hold it to a map's limits**, as
+- **Hold it to an index's limits**, as
   [writing.md › Say when to go there, not what is inside](../writing.md#say-when-to-go-there-not-what-is-inside)
   sets them. Since it is read in every session, what applies only to some files
   belongs in the document that covers them, and nothing agents already receive

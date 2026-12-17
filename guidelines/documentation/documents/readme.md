@@ -4,7 +4,7 @@ What a project's `README.md` holds, and what it leaves to other documents. Read
 it before writing the README or adding a section to it. Where the README sits
 among the other documents is in
 [layout.md](../layout.md#split-readmemd-contributingmd-and-docs-by-reader); it
-is a [map](../writing.md#map) that also makes the case for the project.
+is an [index](../writing.md#index) that also makes the case for the project.
 
 ## Make the README a pitch that links out
 

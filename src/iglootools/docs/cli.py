@@ -304,7 +304,7 @@ _DOC_MESSAGES: dict[doclint.DocRule, str] = {
         " entry file to rules and links)"
     ),
     doclint.DocRule.AGENTS_MD_SIZE: (
-        "AGENTS.md has {subject} lines, more than {expected}: keep it a short map"
+        "AGENTS.md has {subject} lines, more than {expected}: keep it a short index"
         " (documents/agents-md.md)"
     ),
     doclint.DocRule.AGENTS_MD_IMPORT: (

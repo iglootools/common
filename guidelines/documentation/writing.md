@@ -1,8 +1,8 @@
 # Writing Documents
 
-How any document is written, by its kind: the rules every document follows,
-then what makes a map, a tutorial, a how-to guide, a reference, an explanation
-or a record good. Read it before writing a document or reworking one. Where each
+How any document is written, by its kind: the rules every document follows, then
+what makes an index, a tutorial, a how-to guide, a reference, an explanation or
+a record good. Read it before writing a document or reworking one. Where each
 document lives and what it is named is in [layout.md](layout.md); what a
 particular document holds, such as the README or `domain.md`, is in its file
 under `documents/`, listed in the [index](README.md).
@@ -16,7 +16,7 @@ under `documents/`, listed in the [index](README.md).
   - [Open with who it is for and what it answers](#open-with-who-it-is-for-and-what-it-answers)
   - [Give each fact one home, and link to it](#give-each-fact-one-home-and-link-to-it)
   - [Use real examples](#use-real-examples)
-- [Map](#map)
+- [Index](#index)
   - [Say when to go there, not what is inside](#say-when-to-go-there-not-what-is-inside)
   - [Start each link's description with its kind's verb](#start-each-links-description-with-its-kinds-verb)
 - [Tutorial](#tutorial)
@@ -38,7 +38,7 @@ A document's kind is set by what its reader came to do:
 
 | Kind | The reader wants to | In iglootools projects |
 |---|---|---|
-| [Map](#map) | find where something is | `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, each `guidelines/*/README.md` |
+| [Index](#index) | find where something is | `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, each `guidelines/*/README.md` |
 | [Tutorial](#tutorial) | learn by doing, start to finish | nbkp's `tutorial.md` |
 | [How-to guide](#how-to-guide) | follow the steps of a known task | `installation.md`, `usage.md`, `setup-development-environment.md`, `releasing-and-publishing.md`, network-infra's `operations.md` |
 | [Reference](#reference) | look up an exact fact | `cli-reference.md`, `config-reference.md`, `features.md` |
@@ -46,10 +46,10 @@ A document's kind is set by what its reader came to do:
 | [Rules](#rules) | know what a change must respect | the shared guidelines, `docs/guidelines.md` or `docs/guidelines/`, a subsystem's `guidelines.md` |
 | [Record](#record) | find out what was decided or done, and why | `architecture-decision-record.md`, `divergence-from-the-template.md`, network-infra's host log |
 
-The first five are [Diátaxis](https://diataxis.fr/)'s four kinds plus the maps
-that link them; rules and records are what a codebase adds. Posts written for
-an outside venue, such as nbkp's `marketing/`, follow the venue rather than this
-file.
+The first five are [Diátaxis](https://diataxis.fr/)'s four kinds plus the
+indexes that link them; rules and records are what a codebase adds. Posts
+written for an outside venue, such as nbkp's `marketing/`, follow the venue
+rather than this file.
 
 **Why:** each intent wants a different shape, and a document serving two serves
 both badly. The full argument is in
@@ -103,19 +103,19 @@ and wrong in a way someone will notice later. A live file is checked and kept
 current by the project that uses it, while a long copy in prose is checked by
 nothing and costs every reader its length whether they need it or not.
 
-## Map
+## Index
 
 ### Say when to go there, not what is inside
 
-A map lists where each thing is, one line per destination, saying when to go
+An index lists where each thing is, one line per destination, saying when to go
 there rather than what is inside. It fits on a screen, and holds no content of
 its own. The README is the one exception: it also makes the case for the
-project, which [documents/readme.md](documents/readme.md) spells out. A map
-groups its links by the reader's journey, not by kind; which maps a project has
-is set by [layout.md](layout.md).
+project, which [documents/readme.md](documents/readme.md) spells out. An index
+groups its links by the reader's journey, not by kind; which indexes a project
+has is set by [layout.md](layout.md).
 
-**Why:** everyone reads a map first, so every line in it costs every reader, and
-any content it holds is a second copy of something else.
+**Why:** everyone reads an index first, so every line in it costs every reader,
+and any content it holds is a second copy of something else.
 
 ### Start each link's description with its kind's verb
 
@@ -123,7 +123,7 @@ Each line says when to go there with the verb of the destination's kind, from
 [the table](#the-kinds): *learn* for a tutorial, *follow* for a how-to guide,
 *look up* for a reference, *understand* for an explanation,
 *know what … must respect* for rules, *find out* for a record, and *find* for
-another map. The
+another index. The
 [`CONTRIBUTING.md` template](templates/CONTRIBUTING.md.template) shows it:
 
 ```markdown
