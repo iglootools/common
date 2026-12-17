@@ -1,4 +1,7 @@
 {
+  "enabledPlugins": {
+    "pyright-lsp@claude-plugins-official": true
+  },
   "hooks": {
     "PreToolUse": [
       {
@@ -11,9 +14,19 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(git push*)",
+            "command": "\"${CLAUDE_PROJECT_DIR}/hooks/remind-pr-description.sh\"",
+            "timeout": 15
+          }
+        ]
+      }
     ]
-  },
-  "enabledPlugins": {
-    "pyright-lsp@claude-plugins-official": true
   }
 }
