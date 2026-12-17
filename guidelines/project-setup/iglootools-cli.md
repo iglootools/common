@@ -112,7 +112,7 @@ checks the code against one version and runs it on another.
   | `uv-interpreter` | [Pin uv to mise's interpreter by absolute path](python-tooling.md#pin-uv-to-mises-interpreter-by-absolute-path), where there is a `uv.lock` |
   | `deps-uv` | [Let `[deps.uv]` install the environment](python-tooling.md#let-depsuv-install-the-environment-and-mise-only-source-it), and [create `.venv` on `mise install`](python-tooling.md#create-venv-on-mise-install-with-a-postinstall-hook), where there is a `uv.lock` |
   | `install-tasks` | [Keep `install` and `reinstall` as tasks over `mise deps`](python-tooling.md#keep-install-and-reinstall-as-tasks-over-mise-deps) |
-  | `pytest-xdist` | [Run test suites in parallel with pytest-xdist](python-tooling.md#run-test-suites-in-parallel-with-pytest-xdist): pytest-xdist is a dev dependency, and an own task running pytest passes `-n`; a suite sharing one expensive resource leaves `-n` off with an ignore comment saying which |
+  | `pytest-xdist` | [Run test suites in parallel with pytest-xdist](python-tooling.md#run-test-suites-in-parallel-with-pytest-xdist): pytest-xdist is a dev dependency, an own task running pytest passes `-n`, and `addopts` does not; a suite sharing one expensive resource leaves `-n` off with an ignore comment saying which |
   | `format-tools` | [Pin dprint and rumdl in mise](formatting.md#pin-dprint-and-rumdl-in-mise) |
   | `versioning` | [Build with hatchling and uv-dynamic-versioning](python-tooling.md#build-with-hatchling-and-uv-dynamic-versioning), [Guard against a `0.0.0` release](python-tooling.md#guard-against-a-000-release) and [Keep the version honest](python-tooling.md#keep-the-version-honest-in-editable-installs), all reported at the `build-backend` line |
   | `packaging` | [Tell hatchling what to package](python-tooling.md#tell-hatchling-what-to-package) |
@@ -120,7 +120,9 @@ checks the code against one version and runs it on another.
   | `python-version` | [Name the version in the four places that pin it](python-tooling.md#name-the-version-in-the-four-places-that-pin-it) |
   | `build-constraints` | [Pin the build backend explicitly](python-tooling.md#pin-the-build-backend-explicitly) |
   | `pyright-config` | [Type-check with pyright, in strict mode, tests included](python-tooling.md#type-check-with-pyright-in-strict-mode-tests-included), and [Pin the venv for pyright](ide.md#pin-the-venv-for-pyright-in-toolpyright) |
-  | `patching-ban` | [Enforce the patching rule](python-tooling.md#enforce-the-patching-rule) |
+  | `patching-ban`, `patching-fixture` | [Enforce the patching rule](python-tooling.md#enforce-the-patching-rule): ruff bans the patching APIs, the root `tests/conftest.py` fails the `monkeypatch` fixture, and no other `conftest.py` defines one |
+  | `ruff-config` | [Lint and format with ruff](python-tooling.md#lint-and-format-with-ruff): `[tool.ruff.lint]` holds common's settings and ignores every rule ADR-003 lists |
+  | `boundaries-config` | [Declare module boundaries as import-linter contracts](python-tooling.md#declare-module-boundaries-as-import-linter-contracts) |
   | `ignore-imports-reason` | [Give every `ignore_imports` entry its reason](python-tooling.md#give-every-ignore_imports-entry-its-reason) |
   | `gitignore-entry` | [Ignore OS and editor cruft, and iglootools output](repository.md#ignore-os-and-editor-cruft-and-generated-iglootools-output-in-the-committed-gitignore) |
   | `renovate-preset` | [Extend the shared Renovate presets](dependency-automation.md#extend-the-shared-renovate-presets), pinned to a release |

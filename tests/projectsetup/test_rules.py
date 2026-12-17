@@ -116,6 +116,28 @@ cache-keys = [{ file = "pyproject.toml" }, { git = { commit = true, tags = true 
 [tool.ruff]
 target-version = "py314"
 
+[tool.ruff.lint]
+preview = true
+explicit-preview-rules = true
+select = ["ALL"]
+extend-select = ["PLW1514"]
+ignore = [
+  "D203", "D212", "CPY001", "TC001", "TC002", "TC003", "RET505", "RET506", "RET507",
+  "RET508", "C901", "PLR0911", "PLR0912", "PLR0913", "S603", "S607",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tmp-refactoring/**" = ["INP001"]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.ruff.lint.pylint]
+max-statements = 30
+
+[tool.ruff.lint.isort]
+combine-as-imports = true
+
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 "unittest.mock".msg = "Inject a fake."
 "pytest.MonkeyPatch".msg = "Inject a fake."
@@ -127,6 +149,10 @@ typeCheckingMode = "strict"
 reportUnnecessaryTypeIgnoreComment = "error"
 venvPath = "."
 venv = ".venv"
+
+[tool.importlinter]
+root_package = "demo"
+include_external_packages = true
 
 [[tool.importlinter.contracts]]
 name = "Layers"
@@ -164,6 +190,12 @@ updates:
     open-pull-requests-limit: 0 # security updates only
 """
 
+CONFTEST = """\
+@pytest.fixture
+def monkeypatch() -> NoReturn:
+    pytest.fail("tests do not patch")
+"""
+
 
 def lint_files(tmp_path: Path, **files: str | None) -> list[SetupRule]:
     """Write a compliant Python project, with *files* replaced, and lint it."""
@@ -175,6 +207,7 @@ def lint_files(tmp_path: Path, **files: str | None) -> list[SetupRule]:
         ".claude/settings.json": json.dumps(CLAUDE),
         "uv.lock": "version = 1\n",
         ".github/dependabot.yml": DEPENDABOT,
+        "tests/conftest.py": CONFTEST,
     }
     contents.update(files)
     for name, text in contents.items():
@@ -185,7 +218,8 @@ def lint_files(tmp_path: Path, **files: str | None) -> list[SetupRule]:
     for directory in ("src", "tests"):
         (tmp_path / directory).mkdir(parents=True, exist_ok=True)
     tracked = [name for name, text in contents.items() if text is not None]
-    return [finding.rule for finding in check_project(read_project(tmp_path, tracked))]
+    project = read_project(tmp_path, tracked)
+    return [finding.rule for finding in check_project(project)]
 
 
 def test_a_compliant_project_has_no_findings(tmp_path: Path) -> None:
@@ -349,7 +383,11 @@ class TestPython:
     ) -> None:
         findings = lint_files(
             tmp_path,
-            **{"pyproject.toml": None, ".claude/settings.json": "{}"},
+            **{
+                "pyproject.toml": None,
+                ".claude/settings.json": "{}",
+                "tests/conftest.py": None,
+            },
         )
         assert SetupRule.CLAUDE_PLUGIN not in findings
 
@@ -536,7 +574,10 @@ class TestEnvironment:
         assert lint_files(tmp_path, **{"src/demo/vcs.py": run_git}) == [
             SetupRule.GIT_ENVIRONMENT,
         ]
-        hook = "def pytest_configure() -> None:\n    names('--local-env-vars')\n"
+        hook = (
+            CONFTEST
+            + "def pytest_configure() -> None:\n    names('--local-env-vars')\n"
+        )
         other = tmp_path / "other"
         assert (
             lint_files(

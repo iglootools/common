@@ -22,7 +22,7 @@ import re
 import shlex
 import tomllib
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
 from typing import cast
@@ -65,6 +65,9 @@ class SetupRule(StrEnum):
     DEVCONTAINER_EXTENSIONS = "devcontainer-extensions"
     DEVCONTAINER_SETTINGS = "devcontainer-settings"
     MISE_WRITES_SETTINGS = "mise-writes-settings"
+    RUFF_CONFIG = "ruff-config"
+    PATCHING_FIXTURE = "patching-fixture"
+    BOUNDARIES_CONFIG = "boundaries-config"
 
 
 @dataclass(frozen=True)
@@ -181,6 +184,8 @@ class Project:
     devcontainer: object = None
     """`.devcontainer/devcontainer.json`, read as vscode_settings is."""
     devcontainer_lines: tuple[str, ...] = ()
+    conftests: Mapping[str, str] = field(default_factory=dict[str, str])
+    """Every tracked `conftest.py`, by its path, to its content."""
 
     @property
     def tasks(self) -> Mapping[str, Mapping[str, object]]:
@@ -272,6 +277,12 @@ def read_project(root: Path, tracked: Iterable[str]) -> Project:
         vscode_extensions=_jsonc(root / VSCODE_EXTENSIONS),
         devcontainer=_jsonc(root / DEVCONTAINER),
         devcontainer_lines=_lines(root / DEVCONTAINER),
+        conftests={
+            path: text
+            for path in sorted(tracked_paths)
+            if Path(path).name == "conftest.py"
+            and (text := _text(root / path)) is not None
+        },
     )
 
 

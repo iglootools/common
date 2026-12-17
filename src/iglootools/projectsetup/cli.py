@@ -124,6 +124,19 @@ _MESSAGES: dict[SetupRule, str] = {
         "{subject} is a recording, kept out of git (cli-demo.md › Keep the cast out of"
         " git)"
     ),
+    SetupRule.RUFF_CONFIG: (
+        "[tool.ruff.lint] {subject} should hold {expected}, as common's does"
+        " (python-tooling.md › Lint and format with ruff)"
+    ),
+    SetupRule.PATCHING_FIXTURE: (
+        "{subject}: only the root tests/conftest.py defines a monkeypatch fixture, and"
+        " it calls pytest.fail (python-tooling.md › Enforce the patching rule)"
+    ),
+    SetupRule.BOUNDARIES_CONFIG: (
+        "[tool.importlinter] does not set {subject!r}, so lint-boundaries checks less"
+        " than it should (python-tooling.md › Declare module boundaries as"
+        " import-linter contracts)"
+    ),
     SetupRule.IGLOOTOOLS_PIN: (
         "the dev dependency group does not pin {subject} as {expected!r}"
         " (iglootools-cli.md › Install it as a dev dependency)"
