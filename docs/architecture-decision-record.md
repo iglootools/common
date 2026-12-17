@@ -59,6 +59,11 @@ format is in
   - [Decision](#decision-9)
   - [Rationale](#rationale-9)
   - [Consequences](#consequences-9)
+- [ADR-011 — Wire the plugin's hooks in common's project settings, not through CLAUDE_CODE_PLUGIN_DIRS](#adr-011--wire-the-plugins-hooks-in-commons-project-settings-not-through-claude_code_plugin_dirs)
+  - [Context](#context-10)
+  - [Decision](#decision-10)
+  - [Rationale](#rationale-10)
+  - [Consequences](#consequences-10)
 <!-- tocstop -->
 
 ## ADR-001 — Check the pins on common offline, trusting uv.lock and IGLOOTOOLS_VERSION's name
@@ -556,7 +561,8 @@ worktree I am in", ran it there, and it failed on `git switch main`.
 
 ## ADR-008 — Load the plugin from the working tree in common's own sessions
 
-**Date:** 2026-12-16 **Status:** Accepted
+**Date:** 2026-12-16 **Status:** Superseded by ADR-011, which wires the hooks in
+the project again
 
 ### Context
 
@@ -803,3 +809,63 @@ Alternatives not pursued:
 - `adopt-common` refuses to drop the system packages a `demo.yml` passes: until
   `[tool.iglootools.demo] apt-packages` names them, the caller is left as it is,
   and `lint-workflows` fails the adoption's pull request, saying what to set.
+
+## ADR-011 — Wire the plugin's hooks in common's project settings, not through CLAUDE_CODE_PLUGIN_DIRS
+
+**Date:** 2026-12-17 **Status:** Accepted
+
+### Context
+
+[ADR-008](#adr-008--load-the-plugin-from-the-working-tree-in-commons-own-sessions)
+loaded the plugin from the checkout through `CLAUDE_CODE_PLUGIN_DIRS`, which
+mise sets. Claude Code reads that variable only from the environment of its
+own process. The VS Code extension starts Claude Code with the editor's
+environment, which mise has not set unless VS Code was opened from a shell mise
+activates. So in VS Code, common's sessions started with no plugin at all: no
+indexes, no hooks, no skills. Making it work needed a process wrapper, a
+terminal, or launching the editor a certain way, and nothing should be needed
+to work on common from any client.
+
+Two other ways were tried and fail:
+
+- **`env` in `.claude/settings.json`** does not load the plugin: with the
+  variable set there and not in the environment, `claude plugin list` does not
+  list it.
+- **A directory marketplace** installs a copy of the plugin into Claude Code's
+  cache, at the version it had then, so it does not follow the branch.
+
+### Decision
+
+- **Common's `.claude/settings.json` wires the plugin's hooks again**, each
+  running the script from `${CLAUDE_PROJECT_DIR}`, generated from
+  `hooks/hooks.json` by `mise run project-hooks` and checked by
+  `lint-project-hooks`, as before ADR-008.
+- **The `SessionStart` hook is wired too**: `load-guideline-indexes.sh` falls
+  back to the project directory when `CLAUDE_PLUGIN_ROOT` is unset, as the other
+  hooks already do. Common's sessions get the indexes from the working tree the
+  way every other project gets them, and `AGENTS.md` no longer has the agent
+  read them by hand.
+- **`CLAUDE_CODE_PLUGIN_DIRS` and `lint-plugin-shared` are removed.**
+- **The skills and the auditor agent load with `claude --plugin-dir .`**, for
+  a session that runs them or changes them. `remind-audit-pr.sh` stays unwired,
+  since it points at a skill a plain session does not have.
+
+### Rationale
+
+- **Settings files reach every client.** Each client reads
+  `.claude/settings.json` the same way, so the hooks run in the terminal, in
+  VS Code and in any other editor without setup.
+- **The hooks run from the working tree**, so the branch's indexes and
+  reminders are what the session sees, which is what ADR-008 was for.
+- **The skills are the part that cannot be wired.** Project skills do not
+  substitute `${CLAUDE_PLUGIN_ROOT}` and have no `iglootools:` namespace, as
+  ADR-008 found. They are run on demand, so typing `--plugin-dir .` for them is
+  a small price.
+
+### Consequences
+
+- A new plugin hook fails `project-hooks` until `WIRED_IN_PROJECT` in
+  `src/iglootools/common/hooks.py` says whether common wires it.
+- Under `claude --plugin-dir .`, the hooks run twice, once from the plugin and
+  once from the project, so the indexes are in context twice.
+- Common does not enable the released plugin, for ADR-008's reasons.

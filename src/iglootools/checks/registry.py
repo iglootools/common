@@ -310,6 +310,12 @@ def _generators(context: Context) -> list[tuple[str, str, tuple[str, ...], Files
                     ("common", "usage-table"),
                     Files(("guidelines/iglootools-usage.md",)),
                 ),
+                (
+                    "project-hooks",
+                    "the hooks in .claude/settings.json",
+                    ("common", "project-hooks"),
+                    Files((".claude/settings.json",)),
+                ),
             ]
             if context.is_common
             else []
@@ -645,22 +651,6 @@ def built_in(context: Context) -> list[Check]:
                     "common",
                     "check-indexes",
                     files=Files(("guidelines/**",)),
-                ),
-                _iglootools(
-                    Family.LINT,
-                    "plugin-shared",
-                    "Check that common's sessions load the plugin from the checkout",
-                    "common",
-                    "check-plugin-shared",
-                    files=Files(
-                        (
-                            "mise.toml",
-                            ".claude/**",
-                            "hooks/**",
-                            "skills/**",
-                            "agents/**",
-                        ),
-                    ),
                 ),
             ]
             if context.is_common

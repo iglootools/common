@@ -22,10 +22,6 @@ jq = "1.8.2"
 UV_PYTHON = { value = "{{ tools.python.path }}", tools = true }
 UV_PYTHON_DOWNLOADS = "never"
 UV_PYTHON_PREFERENCE = "only-system"
-# Claude Code loads the plugin from this checkout, so common's own sessions run the hooks,
-# skills and agents it ships as they are on the branch (docs/internals.md › Load the plugin
-# from the working tree in common's own sessions). Not inherited by the workspace.
-CLAUDE_CODE_PLUGIN_DIRS = "{{config_root}}"
 
 [settings]
 # guidelines/project-setup/mise.md › Check mise.lock in a scratch copy.
@@ -152,6 +148,10 @@ run = "uv run --no-sync iglootools repo lint workflows"
 description = "Check that regenerating the command table in guidelines/iglootools-usage.md changes nothing (fix with `mise run usage-table`)"
 run = "uv run --no-sync iglootools repo lint usage-table"
 
+[tasks.lint-project-hooks]
+description = "Check that regenerating the hooks in .claude/settings.json changes nothing (fix with `mise run project-hooks`)"
+run = "uv run --no-sync iglootools repo lint project-hooks"
+
 [tasks.lint-taskdocs]
 description = "Check that regenerating the task reference in docs/building-and-testing.md changes nothing (fix with `mise run taskdocs`)"
 run = "uv run --no-sync iglootools repo lint taskdocs"
@@ -163,10 +163,6 @@ run = "uv run --no-sync iglootools repo lint toc"
 [tasks.lint-guideline-indexes]
 description = "Check that every guideline is listed in its directory's index"
 run = "uv run --no-sync iglootools repo lint guideline-indexes"
-
-[tasks.lint-plugin-shared]
-description = "Check that common's sessions load the plugin from the checkout"
-run = "uv run --no-sync iglootools repo lint plugin-shared"
 
 [tasks.lint-renovate-config]
 description = "Validate renovate.json with Renovate's validator, strictly"
@@ -219,6 +215,10 @@ run = "uv run --no-sync iglootools repo gen workflows"
 [tasks.usage-table]
 description = "Regenerate the command table in guidelines/iglootools-usage.md"
 run = "uv run --no-sync iglootools repo gen usage-table"
+
+[tasks.project-hooks]
+description = "Regenerate the hooks in .claude/settings.json"
+run = "uv run --no-sync iglootools repo gen project-hooks"
 
 [tasks.taskdocs]
 description = "Regenerate the task reference in docs/building-and-testing.md"

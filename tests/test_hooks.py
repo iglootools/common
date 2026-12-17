@@ -43,6 +43,22 @@ def test_the_hook_emits_every_index(tmp_path: Path) -> None:
     assert "ERROR:" not in result.stdout
 
 
+def test_wired_in_common_it_reads_the_indexes_from_the_project() -> None:
+    env = {
+        key: value for key, value in os.environ.items() if key != "CLAUDE_PLUGIN_ROOT"
+    }
+    result = subprocess.run(
+        ["bash", str(HOOK)],
+        env={**env, "CLAUDE_PROJECT_DIR": str(ROOT)},
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    )
+    assert f"## Index of {GUIDELINES}/\n" in result.stdout
+    assert "ERROR:" not in result.stdout
+
+
 CLEAN_BRANCH = ROOT / "hooks" / "remind-clean-branch.sh"
 
 

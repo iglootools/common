@@ -14,8 +14,9 @@
 # compacted one may have had it summarized away, which is the case worth paying for.
 set -euo pipefail
 
-plugin_root="${CLAUDE_PLUGIN_ROOT:?this script only runs as a Claude Code plugin hook}"
 project_dir="${CLAUDE_PROJECT_DIR:-$PWD}"
+# Common wires this hook in its own .claude/settings.json, where it is its own plugin root.
+plugin_root="${CLAUDE_PLUGIN_ROOT:-$project_dir}"
 guidelines="$plugin_root/guidelines"
 
 emit() {
