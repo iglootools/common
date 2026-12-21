@@ -3,7 +3,7 @@ python = "3.15.2"
 uv = "0.13.13"
 shellcheck = "0.12.0"
 jactionlint = "2.7.1"
-dprint = "0.66.1"
+dprint = "0.66.2"
 rumdl = "0.3.11"
 # Renovate, for lint-renovate and renovate-dry-run (guidelines/project-setup/dependency-automation.md).
 # The exclusion exempts one dependency release from mise's no-trust-downgrade check: Yarn's
@@ -13,8 +13,8 @@ rumdl = "0.3.11"
 # the attested 3.2.1. Drop the exclusion once Renovate no longer resolves to 3.2.2.
 # allow_builds: guidelines/project-setup/dependency-automation.md › Validate and preview the
 # config with Renovate itself.
-"npm:renovate" = { version = "45.16.2", trust_policy_excludes = ["@yarnpkg/libzip@3.2.2"], allow_builds = ["re2"] }
-node = "26.14.0"
+"npm:renovate" = { version = "45.17.1", trust_policy_excludes = ["@yarnpkg/libzip@3.2.2"], allow_builds = ["re2"] }
+node = "26.15.0"
 jq = "1.8.2"
 
 [env]
