@@ -18,9 +18,9 @@ import typer
 from iglootools.checks import registry
 from iglootools.cliwiring import (
     ensure,
-    format_path,
     github_session,
     invocation,
+    relative_path,
     say,
     tool_settings,
     warn,
@@ -163,7 +163,7 @@ def _read_report(path: Path, root: Path) -> str | None:
     except FileNotFoundError:
         return None
     except (OSError, UnicodeDecodeError) as error:
-        warn(f"{format_path(path, root)} exists but cannot be read: {error}")
+        warn(f"{relative_path(path, root)} exists but cannot be read: {error}")
         raise typer.Exit(1) from None
 
 
@@ -211,7 +211,7 @@ def link_report_cmd(
     if outcome == linkreport.LinkCheckOutcome.NOT_RAN:
         _annotate(
             AnnotationLevel.ERROR,
-            f"lychee did not complete a run: {format_path(path, root)} has no "
+            f"lychee did not complete a run: {relative_path(path, root)} has no "
             "summary. Check the arguments in reusable-check-links.yml.",
         )
         say(text if text is not None else "(no report)")
@@ -552,5 +552,5 @@ def format_finding(finding: workflowrules.WorkflowFinding, root: Path) -> str:
         workflows_dir=lint.WORKFLOWS_DIR,
         marker=workflowrules.MISE_VERSION_MARKER,
     )
-    location = f"{format_path(root / finding.path, root)}:{finding.line}"
+    location = f"{relative_path(root / finding.path, root)}:{finding.line}"
     return f"{location}: {message} [{finding.rule}]"
