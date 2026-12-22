@@ -108,7 +108,7 @@ def invocation(ctx: typer.Context) -> Invocation:
             raise MissingInvocationError(other)
 
 
-def display_path(path: Path, root: Path) -> str:
+def format_path(path: Path, root: Path) -> str:
     """*path* relative to *root* when it is inside it, as given otherwise."""
     return str(path.relative_to(root)) if path.is_relative_to(root) else str(path)
 
@@ -311,7 +311,7 @@ def tool_settings(ctx: typer.Context) -> Settings:
 
 
 def _describe_project_error(error: ProjectError, root: Path) -> str:
-    where = display_path(error.path, root)
+    where = format_path(error.path, root)
     match error.kind:
         case ProjectErrorKind.NO_PYPROJECT:
             return (

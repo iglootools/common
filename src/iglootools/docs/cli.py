@@ -7,8 +7,8 @@ from typing import Annotated
 import typer
 
 from iglootools.cliwiring import (
-    display_path,
     ensure,
+    format_path,
     invocation,
     project,
     say,
@@ -43,7 +43,7 @@ class AddWithCheckError(typer.BadParameter):
 
 
 def _describe_toc_error(error: tocs.TocError, root: Path) -> str:
-    where = display_path(error.path, root) if error.path else "<input>"
+    where = format_path(error.path, root) if error.path else "<input>"
     match error.kind:
         case tocs.TocErrorKind.NO_SECTIONS:
             return f"{where}: no ## or ### heading to put a table of contents before."
@@ -116,15 +116,15 @@ def toc(
     )
     for path in found.duplicated:
         warn(
-            f"More than one table of contents: {display_path(path, root)}; "
+            f"More than one table of contents: {format_path(path, root)}; "
             "remove all but the first.",
         )
     if check:
         out_of_date = tocs.stale(found.with_toc)
         for path in found.missing:
-            warn(f"No table of contents: {display_path(path, root)}")
+            warn(f"No table of contents: {format_path(path, root)}")
         for path in out_of_date:
-            warn(f"Out of date: {display_path(path, root)}")
+            warn(f"Out of date: {format_path(path, root)}")
         if found.missing or out_of_date:
             warn(
                 "Run `iglootools docs toc` to add and regenerate them, or exempt a "
@@ -136,11 +136,11 @@ def toc(
     else:
         for path in found.missing:
             tocs.add_block(path)
-            say(f"Added a table of contents to {display_path(path, root)}")
+            say(f"Added a table of contents to {format_path(path, root)}")
         changed = tocs.regenerate([*found.with_toc, *found.missing])
         for path in changed:
             if path not in found.missing:
-                say(f"Updated {display_path(path, root)}")
+                say(f"Updated {format_path(path, root)}")
         if not changed:
             say(f"{len(found.with_toc)} table(s) of contents already up to date.")
         if found.duplicated:
@@ -201,7 +201,7 @@ def depgraph(
     """
     proj = project(ctx)
     document = proj.docs.architecture
-    shown = display_path(document, proj.root)
+    shown = format_path(document, proj.root)
     try:
         mermaid = _module_graph(proj)
         match fmt:
@@ -266,7 +266,7 @@ def cli_reference(
     """
     proj = project(ctx)
     document = proj.docs.cli_reference
-    shown = display_path(document, proj.root)
+    shown = format_path(document, proj.root)
     try:
         expected = clidocs.generate(
             clidocs.typer_docs_command(proj.docs.cli_module, proj.docs.cli_name),
