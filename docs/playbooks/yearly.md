@@ -60,9 +60,9 @@ Once a year, read them together, in common's checkout, from
   [Let a check hold what a check can enforce](../../guidelines/documentation/documents/guidelines.md#let-a-check-hold-what-a-check-can-enforce)
   asks.
 - **Gaps**: the concerns
-  [cross-cutting-concerns.md](../../guidelines/cross-cutting-concerns.md) lists
-  with no rules yet, and the findings the audits keep reporting under the same
-  category.
+  [cross-cutting-concerns/overview.md](../../guidelines/cross-cutting-concerns/overview.md)
+  lists with no rules yet, and the findings the audits keep reporting under the
+  same category.
 
 A Claude Code session in common's checkout can do the first pass: ask it for
 these five checks over `guidelines/`, as findings with the file and heading of
