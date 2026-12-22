@@ -5,6 +5,10 @@
 # /iglootools:audit-pr has not been run on the commit being submitted. It never blocks: the
 # audit is a judgment call made at strategic points, not a gate.
 #
+# The reminder is a systemMessage, which Claude Code shows the user and does not give to
+# Claude. Whether to audit is the user's call, and they can ask Claude for it; a reminder
+# in Claude's context would nudge it towards starting one on its own.
+#
 # Stays quiet when a report under .iglootools/audits/ already covers HEAD, read from the
 # report's "Scope: <n> commits, <base>..<head>" line. The check uses the current checkout,
 # so `gh pr merge <number>` for another branch still gets the reminder.
@@ -46,10 +50,6 @@ report_covers_head && exit 0
 short="$(git -C "$project_dir" rev-parse --short HEAD)"
 cat <<EOF
 {
-  "systemMessage": "iglootools: no /iglootools:audit-pr report covers ${short}. Consider running it before this pull request is reviewed or merged.",
-  "hookSpecificOutput": {
-    "hookEventName": "PreToolUse",
-    "additionalContext": "No /iglootools:audit-pr report under .iglootools/audits/ covers HEAD (${short}). Go ahead with the command, but tell the user, in your reply, that the branch has not been audited at this commit and that they can run /iglootools:audit-pr. Do not run the audit yourself unless they ask."
-  }
+  "systemMessage": "iglootools: no /iglootools:audit-pr report covers ${short}. Consider running it, or asking Claude for it, before this pull request is reviewed or merged."
 }
 EOF

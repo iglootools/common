@@ -12,6 +12,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.conftest import commit, git
+
 ROOT = Path(__file__).resolve().parents[1]
 GUIDELINES = ROOT / "guidelines"
 HOOK = ROOT / "hooks" / "load-guideline-indexes.sh"
@@ -173,6 +175,54 @@ def test_other_commands_get_no_description_reminder(
 ) -> None:
     bin_dir = _fake_gh(tmp_path, "42")
     assert _description_reminder(git_repo, "git status", bin_dir) == ""
+
+
+AUDIT_PR = ROOT / "hooks" / "remind-audit-pr.sh"
+
+
+def _audit_reminder(repo: Path, command: str) -> str:
+    event = json.dumps({"tool_input": {"command": command}})
+    return subprocess.run(
+        ["bash", str(AUDIT_PR)],
+        input=event,
+        env={**os.environ, "CLAUDE_PROJECT_DIR": str(repo)},
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    ).stdout
+
+
+@pytest.mark.parametrize(
+    "command",
+    ["gh pr create --fill", "gh pr ready", "gh pr merge 3"],
+)
+def test_an_unaudited_pull_request_reminds_only_the_user(
+    git_repo: Path,
+    command: str,
+) -> None:
+    commit(git_repo, "first")
+    reminder = json.loads(_audit_reminder(git_repo, command))
+    head = git(git_repo, "rev-parse", "--short", "HEAD").strip()
+    assert f"covers {head}" in reminder["systemMessage"]
+    assert "hookSpecificOutput" not in reminder
+
+
+def test_a_pull_request_audited_at_head_gets_no_audit_reminder(git_repo: Path) -> None:
+    commit(git_repo, "first")
+    head = git(git_repo, "rev-parse", "HEAD").strip()
+    audits = git_repo / ".iglootools" / "audits"
+    audits.mkdir(parents=True)
+    (audits / "report.md").write_text(
+        f"Scope: 1 commits, origin/main..{head[:12]}\n",
+        encoding="utf-8",
+    )
+    assert _audit_reminder(git_repo, "gh pr create --fill") == ""
+
+
+def test_other_commands_get_no_audit_reminder(git_repo: Path) -> None:
+    commit(git_repo, "first")
+    assert _audit_reminder(git_repo, "gh pr view") == ""
 
 
 SUBAGENT_BRIEF = ROOT / "hooks" / "brief-subagent.sh"

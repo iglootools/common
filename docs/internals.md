@@ -100,7 +100,8 @@ report under `.iglootools/audits/` covers the current commit: it takes the SHA
 after `..` in each report's `Scope:` line, the head an `audit-pr` or
 `audit-pr-stack` report audited. It does not block the command, since an audit
 is a judgment call rather than a gate, and pull requests opened outside Claude
-get no reminder.
+get no reminder. The reminder is a `systemMessage`, shown to the user and not
+given to Claude, so it never prompts Claude to start an audit on its own.
 
 When Claude is about to push a branch other than the default one,
 [hooks/remind-clean-branch.sh](../hooks/remind-clean-branch.sh) asks it to read
