@@ -235,6 +235,7 @@ def lint_project_files(
         "uv.lock": "version = 1\n",
         ".github/dependabot.yml": DEPENDABOT,
         "tests/conftest.py": CONFTEST,
+        "build-constraints.txt": "hatchling==1.33.0\n",
     }
     contents.update(files)
     for name, text in contents.items():
@@ -330,6 +331,14 @@ def test_bare_tools_are_found_in_every_command(command: str, bare: list[str]) ->
 
 
 class TestPython:
+    def test_build_constraints_without_their_hashes_are_reported(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        assert lint_files(tmp_path, **{"build-constraints.txt": None}) == [
+            SetupRule.BUILD_HASHES,
+        ]
+
     def test_a_python_version_out_of_step_is_reported(self, tmp_path: Path) -> None:
         pyproject = PYPROJECT.replace(
             'python = ".venv"',

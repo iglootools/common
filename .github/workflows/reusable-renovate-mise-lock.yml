@@ -9,7 +9,8 @@ name: reusable-renovate-mise-lock
 # dependencies its pep621 manager extracts, but not for a pin a regex custom manager bumps — and
 # `[tool.uv] build-constraint-dependencies` is pinned exactly that way, while uv.lock records those
 # constraints in its `[manifest]`. Without this step every build-backend bump leaves uv.lock stale,
-# and CI's `UV_LOCKED=1` rejects the branch before a single test runs.
+# and CI's `UV_LOCKED=1` rejects the branch before a single test runs. The same bump moves the
+# hashes in build-constraints.txt, which it regenerates too.
 #
 # And it runs the formatters: dprint, in a project that has a dprint.json, and rumdl, in one that
 # has a .rumdl.toml. Renovate rewrites mise.toml, dprint.json, renovate.json and the workflows in
@@ -128,6 +129,20 @@ jobs:
         if: hashFiles('uv.lock') != ''
         run: |
           UV_PYTHON="$(mise which python)" UV_PYTHON_DOWNLOADS=never "$(mise which uv)" lock
+
+      # The hashes of the build constraints a regex manager bumps in pyproject.toml, which the
+      # published build requires (python-tooling.md › Check the published build's backend
+      # against hashes). The command `iglootools repo lock-build` runs, restated because the
+      # project's environment, and so the iglootools command, is not installed here.
+      - name: Regenerate build-constraints.txt
+        if: hashFiles('build-constraints.txt') != ''
+        shell: bash # pipefail, so a failure reading pyproject.toml fails the step
+        run: |
+          python="$(mise which python)"
+          "$python" -c 'import tomllib; print("\n".join(tomllib.load(open("pyproject.toml", "rb"))["tool"]["uv"]["build-constraint-dependencies"]))' \
+            | UV_PYTHON="$python" UV_PYTHON_DOWNLOADS=never "$(mise which uv)" pip compile - \
+              --universal --generate-hashes --no-header --no-annotate --quiet \
+              --output-file build-constraints.txt
 
       # Last, so they also format anything the steps above wrote. Only the formatters are
       # installed, and run by path rather than through `mise exec` for the same reason as uv.

@@ -172,7 +172,8 @@ family name can run the whole family.
 ## Regenerate every lock with the `lock` tasks
 
 `mise run lock` regenerates every lock file the project has, `mise.lock` first,
-and `lock-mise`, `lock-uv` and `lock-pnpm` one each; `lint-lock` checks them.
+and `lock-mise`, `lock-uv`, `lock-build` and `lock-pnpm` one each; `lint-lock`
+checks them.
 
 **Why:** each lock has a way to go wrong that its bare tool does not guard
 against, and the shared Renovate lock regenerator guards against all of them on
@@ -183,6 +184,7 @@ make, and one `mise run lock` fixes whatever `lint-lock` reports.
 |---|---|---|---|
 | `mise.lock` | `iglootools repo lock mise` | `iglootools mise lock-check` | runs without `MISE_PYTHON_VERSION`, which `mise lock` would lock in place of the pin; lists the `.mise/locks/` it wrote, to commit with it |
 | `uv.lock` | `iglootools repo lock uv` | `uv lock --check` | locks on mise's Python with downloads off, and runs uv by path, so mise's `[deps]` auto-sync installs nothing |
+| `build-constraints.txt` | `iglootools repo lock build` | `iglootools repo lock-build-check`, against a scratch copy | compiles `build-constraint-dependencies` with `--generate-hashes` and `--universal`, on mise's Python, as for `uv.lock` |
 | `pnpm-lock.yaml` | `iglootools repo lock pnpm` | `pnpm install --lockfile-only --frozen-lockfile` | writes the lock alone (`--lockfile-only`), installing nothing |
 
 - `mise.lock` goes first: a uv or Python bump is then locked before `uv.lock`,

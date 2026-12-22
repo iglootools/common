@@ -50,6 +50,12 @@ def test_a_python_project_gets_the_python_checks() -> None:
     assert _names(_context(), Family.TEST) == ["pytest"]
 
 
+def test_a_committed_build_lock_is_regenerated_and_checked() -> None:
+    context = _context(tracked=TRACKED | {"build-constraints.txt"})
+    assert _names(context, Family.LOCK) == ["mise", "uv", "build"]
+    assert "lock-build" in _names(context, Family.LINT)
+
+
 @pytest.mark.parametrize(
     ("extra", "linted"),
     [

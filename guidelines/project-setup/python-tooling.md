@@ -27,6 +27,7 @@ applies to it all the same.
 - [Build and Packaging](#build-and-packaging)
   - [Build with hatchling and uv-dynamic-versioning](#build-with-hatchling-and-uv-dynamic-versioning)
   - [Pin the build backend explicitly](#pin-the-build-backend-explicitly)
+  - [Check the published build's backend against hashes](#check-the-published-builds-backend-against-hashes)
   - [Guard against a `0.0.0` release](#guard-against-a-000-release)
   - [Tell hatchling what to package](#tell-hatchling-what-to-package)
   - [Keep the version honest in editable installs](#keep-the-version-honest-in-editable-installs)
@@ -207,6 +208,32 @@ constraints `uv build` resolves them fresh from PyPI on a cold cache.
   with these pins calls the
   [shared lock regenerator](shared-workflows.md#call-the-shared-lock-regenerator-on-renovate-branches),
   which runs `uv lock` on Renovate branches.
+
+### Check the published build's backend against hashes
+
+Commit `build-constraints.txt`, the constraints above with the hash of every
+file each one publishes, written by `mise run lock-build`.
+`iglootools python build` then runs `uv build --require-hashes` against it, so
+the backend that builds the published package is installed only if its bytes
+match.
+
+**Why:** a version pin names whatever PyPI serves under it, and the backend runs
+with the publishing job's permissions. `uv.lock` records no hash for a build
+dependency, and `build-constraint-dependencies` takes none, so without the file
+nothing checks the backend's content, as
+[security.md › Pin every dependency to its content](../cross-cutting-concerns/security.md#pin-every-dependency-to-its-content-and-have-ci-assert-the-pin)
+asks.
+
+- `build-constraint-dependencies` stays the one place a constraint is written,
+  and the file is its lock: `lint-lock-build` fails when the two disagree, and
+  the
+  [shared lock regenerator](shared-workflows.md#call-the-shared-lock-regenerator-on-renovate-branches)
+  rewrites the file on Renovate's branches.
+- The editable install `uv sync` makes is still checked by version only: uv
+  reads hashes for build dependencies from a constraints file, which `uv sync`
+  does not take.
+- `iglootools repo lint-setup` reports a Python project with build constraints
+  and no `build-constraints.txt` (`build-hashes`).
 
 ### Guard against a `0.0.0` release
 

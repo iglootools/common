@@ -120,6 +120,7 @@ checks the code against one version and runs it on another.
   | `git-environment` | [Run the tests apart from the repository that starts them](python-tooling.md#run-the-tests-apart-from-the-repository-that-starts-them), where the code runs git |
   | `python-version` | [Name the version in the three places that pin it](python-tooling.md#name-the-version-in-the-three-places-that-pin-it), and ty's `python-version` where a project sets it |
   | `build-constraints` | [Pin the build backend explicitly](python-tooling.md#pin-the-build-backend-explicitly) |
+  | `build-hashes` | [Check the published build's backend against hashes](python-tooling.md#check-the-published-builds-backend-against-hashes) |
   | `ty-config` | [Type-check with ty, every rule an error, tests included](python-tooling.md#type-check-with-ty-every-rule-an-error-tests-included), [Pin the venv for ty](ide.md#pin-the-venv-for-ty-in-tooltyenvironment), and no `[tool.pyright]` left |
   | `patching-ban`, `patching-fixture` | [Enforce the patching rule](python-tooling.md#enforce-the-patching-rule): ruff bans the patching APIs, the root `tests/conftest.py` fails the `monkeypatch` fixture, and no other `conftest.py` defines one |
   | `ruff-config` | [Lint and format with ruff](python-tooling.md#lint-and-format-with-ruff): `[tool.ruff.lint]` holds common's settings and ignores every rule ADR-003 lists |

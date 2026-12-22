@@ -12,6 +12,7 @@ has no workspace form: it merges one pull request, then tidies this checkout; no
 import dataclasses
 import json
 import os
+import tempfile
 import time
 from pathlib import Path
 from typing import Annotated
@@ -369,13 +370,18 @@ def _regenerate(ctx: typer.Context, lock: locks.Lock) -> None:
     if not (root / files.manifest).is_file():
         warn(f"No {files.manifest} at {root}, so no {lock} lock to regenerate.")
         raise typer.Exit(2)
-    tool = "mise" if lock == locks.Lock.MISE else _mise_tool(root, lock)
-    python = _mise_which(root, "python") if lock == locks.Lock.UV else None
+    tool = "mise" if lock == locks.Lock.MISE else _mise_tool(root, locks.TOOLS[lock])
+    python = (
+        _mise_which(root, "python")
+        if lock in (locks.Lock.UV, locks.Lock.BUILD)
+        else None
+    )
     command = locks.lock_command(lock, tool, ctx.args)
     status = locks.run_in(
         command,
         root,
         locks.lock_environment(lock, os.environ, python),
+        _build_requirements_or_exit(root) if lock == locks.Lock.BUILD else None,
     )
     if status != 0:
         warn(f"{' '.join(command)} exited {status}.")
@@ -429,6 +435,70 @@ def lock_uv_cmd(ctx: typer.Context) -> None:
     `--upgrade-package <name>`.
     """
     _regenerate(ctx, locks.Lock.UV)
+
+
+@app.command("lock-build", hidden=True, context_settings=build_cli.EXTRA_ARGS)
+def lock_build_cmd(ctx: typer.Context) -> None:
+    """
+    Regenerate build-constraints.txt from build-constraint-dependencies, with hashes.
+
+    Runs mise's uv by its path, as lock-uv does, compiling the pins in pyproject.toml's
+    `[tool.uv] build-constraint-dependencies` with the hash of every file each one
+    publishes, which `iglootools python build` then requires. Arguments after the
+    command go to `uv pip compile`.
+    """
+    _regenerate(ctx, locks.Lock.BUILD)
+
+
+@app.command("lock-build-check", hidden=True)
+def lock_build_check_cmd(ctx: typer.Context) -> None:
+    """
+    Fail when build-constraints.txt differs from what lock-build would write.
+
+    Compiles the pins into a scratch file and compares it with the committed one, so
+    the check never writes to the project.
+    """
+    ensure(ctx, (requirements.GIT, requirements.MISE))
+    root = invocation(ctx).root
+    committed = root / locks.BUILD_CONSTRAINTS
+    if not committed.is_file():
+        warn(f"No {locks.BUILD_CONSTRAINTS} at {root}: run `mise run lock-build`.")
+        raise typer.Exit(1)
+    tool = _mise_tool(root, "uv")
+    env = locks.lock_environment(
+        locks.Lock.BUILD,
+        os.environ,
+        _mise_which(root, "python"),
+    )
+    with tempfile.TemporaryDirectory() as scratch:
+        fresh = Path(scratch) / locks.BUILD_CONSTRAINTS
+        status = locks.run_in(
+            locks.build_lock_command(tool, str(fresh)),
+            root,
+            env,
+            _build_requirements_or_exit(root),
+        )
+        if status != 0:
+            warn(f"uv pip compile exited {status}.")
+            raise typer.Exit(1)
+        if fresh.read_text(encoding="utf-8") != committed.read_text(encoding="utf-8"):
+            warn(
+                f"{locks.BUILD_CONSTRAINTS} is out of date with"
+                " build-constraint-dependencies: run `mise run lock-build`.",
+            )
+            raise typer.Exit(1)
+    say(marked(Mark.OK, f"{locks.BUILD_CONSTRAINTS} is up to date."))
+
+
+def _build_requirements_or_exit(root: Path) -> str:
+    """Return the build constraints pyproject.toml pins, or exit 2 when it pins none."""
+    try:
+        return locks.build_requirements(
+            (root / "pyproject.toml").read_text(encoding="utf-8"),
+        )
+    except locks.NoBuildConstraintsError:
+        warn("pyproject.toml has no [tool.uv] build-constraint-dependencies to lock.")
+        raise typer.Exit(2) from None
 
 
 @app.command("lock-pnpm", hidden=True, context_settings=build_cli.EXTRA_ARGS)
