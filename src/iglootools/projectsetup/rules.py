@@ -73,6 +73,7 @@ class SetupRule(StrEnum):
     RUMDL_CONFIG = "rumdl-config"
     MISE_LOCKFILE = "mise-lockfile"
     RELEASE_AGE = "release-age"
+    IMAGE_DIGEST = "image-digest"
     FILE_TASK = "file-task"
     RENOVATE_TOOL = "renovate-tool"
     EXTENSION_RECOMMENDED = "extension-recommended"
@@ -213,6 +214,8 @@ class Project:
     rumdl: Mapping[str, object] | None = None
     """`.rumdl.toml`, None when absent or unreadable."""
     rumdl_lines: tuple[str, ...] = ()
+    dockerfiles: Mapping[str, str] = field(default_factory=dict[str, str])
+    """Every tracked Dockerfile or Containerfile, by its path, to its content."""
 
     @property
     def tasks(self) -> Mapping[str, Mapping[str, object]]:
@@ -325,6 +328,19 @@ def read_project(
         dprint_lines=_lines(root / DPRINT),
         rumdl=_toml(root / RUMDL),
         rumdl_lines=_lines(root / RUMDL),
+        dockerfiles={
+            path: text
+            for path in sorted(tracked_paths)
+            if is_dockerfile(path) and (text := _text(root / path)) is not None
+        },
+    )
+
+
+def is_dockerfile(path: str) -> bool:
+    """Tell whether *path* names a Dockerfile or a Containerfile, by its name."""
+    name = Path(path).name
+    return name.startswith(("Dockerfile", "Containerfile")) or name.endswith(
+        ".Dockerfile",
     )
 
 

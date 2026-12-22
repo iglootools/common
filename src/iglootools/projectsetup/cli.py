@@ -163,6 +163,11 @@ _MESSAGES: dict[SetupRule, str] = {
         "{subject} should be {expected!r}, so a release is taken only once it is 14"
         " days old (security.md › Hold every update until its release is 14 days old)"
     ),
+    SetupRule.IMAGE_DIGEST: (
+        "image {subject} is not pinned by digest: write it as"
+        " <name>:<tag>@sha256:<digest> (containers.md › Pin every image by digest,"
+        " with its tag in front)"
+    ),
     SetupRule.FILE_TASK: (
         "{subject} should be {expected!r}: mise ignores a file task that is not"
         " executable, and runs a shell one without strict mode past its errors"
