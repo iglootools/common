@@ -40,8 +40,8 @@ tools and dependencies that differ between projects are not a DIVERGE: Renovate
 moves them, so a difference is usually an update not yet merged. Report a
 version only when it is held back by a constraint whose stated reason no longer
 holds (STALE), or pinned where no updater reads it (CONFLICT with
-cross-cutting-concerns/security.md › Pin or lock every dependency, and have CI
-assert the lock).
+cross-cutting-concerns/security.md › Pin every dependency to its content, and
+have CI assert the pin).
 Some projects have no Python code and a pyproject.toml only for the iglootools
 command (ADR-004 in common's docs/architecture-decision-record.md): compare
 like with like, and do not report a Python-only setting missing there. Tasks

@@ -14,7 +14,11 @@ repository's own protections, such as secret scanning and its rulesets, are in
   - [Never store a secret in cleartext; keep it in the environment's secret store](#never-store-a-secret-in-cleartext-keep-it-in-the-environments-secret-store)
   - [Keep secrets out of logs, output and history](#keep-secrets-out-of-logs-output-and-history)
 - [Supply Chain](#supply-chain)
-  - [Pin or lock every dependency, and have CI assert the lock](#pin-or-lock-every-dependency-and-have-ci-assert-the-lock)
+  - [Pin every dependency to its content, and have CI assert the pin](#pin-every-dependency-to-its-content-and-have-ci-assert-the-pin)
+  - [Hold every update until its release is 14 days old](#hold-every-update-until-its-release-is-14-days-old)
+- [Rationale](#rationale)
+  - [Pin every dependency to its content, and have CI assert the pin](#pin-every-dependency-to-its-content-and-have-ci-assert-the-pin-1)
+  - [Hold every update until its release is 14 days old](#hold-every-update-until-its-release-is-14-days-old-1)
 <!-- tocstop -->
 
 ## Secrets
@@ -83,17 +87,80 @@ Never acceptable.
 
 ## Supply Chain
 
-### Pin or lock every dependency, and have CI assert the lock
+### Pin every dependency to its content, and have CI assert the pin
 
-Pin an exact version (`mise use --pin uv@<version>`) or commit a lock file
-(`uv.lock`, `mise.lock`), and fail CI when the environment would differ from it,
-as
-[python-tooling.md](../project-setup/python-tooling.md#assert-the-lock-in-ci-with-uv_locked1-and-in-lint-with-uv-lock---check)
-does for uv.
+Every dependency that a build, a test run, CI or a release fetches is pinned to
+an exact version and checked against a hash of its content: a lock file that
+records hashes, a commit SHA, an image digest. CI fails when what it would
+install differs from the pin. A version range, a tag or a branch alone is not a
+pin.
 
-**Why:** a lock nothing asserts drifts, and the build stops being reproducible.
-See [Reproducible environments](../philosophy.md#reproducible-environments).
+**Why:** a version, a tag or a branch names whatever the registry serves under
+it today. A compromised maintainer account, registry or tag can point it at new
+code, which then runs in every build with no diff to review. A hash names the
+bytes that were reviewed, and nothing can change them silently. Never
+acceptable for what CI or a release runs.
+[Rationale](#pin-every-dependency-to-its-content-and-have-ci-assert-the-pin-1)
 
-- Give every pin an updater: a pin nothing reads rots silently, as
+- Each kind of dependency is pinned by the rule that implements this one:
+
+  | Dependency | Pinned by | Rule |
+  |---|---|---|
+  | Python packages, and the `iglootools` command | `uv.lock`, whose hashes every `uv sync` checks; `UV_LOCKED=1` in CI | [python-tooling.md › Assert the lock](../project-setup/python-tooling.md#assert-the-lock-in-ci-with-uv_locked1-and-in-lint-with-uv-lock---check) |
+  | Python build dependencies | exact versions in `build-constraint-dependencies` | [python-tooling.md › Pin the build backend explicitly](../project-setup/python-tooling.md#pin-the-build-backend-explicitly) |
+  | Tools mise installs | `mise.lock`, with a checksum per platform | [mise.md › Check `mise.lock` in a scratch copy](../project-setup/mise.md#check-miselock-in-a-scratch-copy) |
+  | GitHub Actions | a commit SHA | [workflows.md › Pin every action to a commit SHA](../project-setup/workflows.md#pin-every-action-to-a-commit-sha-with-the-tag-in-a-trailing-comment) |
+  | Shared workflows | the commit a `v*` tag names | [shared-workflows.md › Pin `uses:`](../project-setup/shared-workflows.md#pin-uses-to-the-commit-a-v-tag-names) |
+  | Shared Renovate presets | a release tag of common, which its ruleset keeps from moving | [dependency-automation.md › Extend the shared Renovate presets](../project-setup/dependency-automation.md#extend-the-shared-renovate-presets), [repository.md › Protect release tags](../project-setup/repository.md#protect-the-default-branch-and-release-tags) |
+
+- **Give every pin an updater**: a pin nothing reads rots silently, as
   [`build-constraint-dependencies`](../project-setup/python-tooling.md#pin-the-build-backend-explicitly)
-  would without its custom manager.
+  would without its custom manager. A pin that rots is soon bypassed by hand.
+
+- **A new kind of dependency gets its pin before it merges**, and a row here.
+
+- **Known gap**: the mise binary CI installs is pinned by version only, through
+  [jdx/mise-action's `version:`](../project-setup/workflows.md#pin-the-mise-version-in-every-jdxmise-action-step-under-a--renovate-marker).
+
+### Hold every update until its release is 14 days old
+
+Take a new release of a dependency only once it has been public for 14 days,
+whoever makes the update: Renovate, or a person running `uv add` or
+`mise use`. A security fix for a published advisory is the exception, and goes
+in at once.
+
+**Why:** a malicious release is usually found and pulled within days of its
+publication, and a broken one fixed. Waiting lets the rest of the ecosystem find
+it first, at the cost of a fortnight's delay on features nobody urgently needs.
+[Rationale](#hold-every-update-until-its-release-is-14-days-old-1)
+
+- Renovate holds every routine update with `minimumReleaseAge`, and Dependabot
+  opens security updates at once, as
+  [dependency-automation.md › Split Renovate and Dependabot](../project-setup/dependency-automation.md#split-renovate-and-dependabot-by-job-not-by-ecosystem)
+  describes.
+- **iglootools' own releases skip the hold when adopted**: `adopt-common`
+  moves every project to a release of common as soon as it is cut
+  ([workflow.md](../coding/workflow.md#adopt-each-release-of-common-in-every-project-as-soon-as-it-is-cut)).
+  Its changes were reviewed in common, and its tags cannot move.
+
+## Rationale
+
+### Pin every dependency to its content, and have CI assert the pin
+
+Attacks on the supply chain rarely break into a project. They change what the
+project downloads: a new or hijacked maintainer account publishes a new version
+(event-stream in 2018, ua-parser-js in 2021), a tag of a popular action is moved
+to a commit that exfiltrates secrets (tj-actions/changed-files, 2025), an image
+is pushed again under the same tag. Each of these reaches every project that
+names the dependency by version or tag, on its next build, and none of them
+shows in a diff. A pin by content turns each into a failed hash check, and a
+lock asserted in CI keeps a runner from quietly resolving something newer.
+
+### Hold every update until its release is 14 days old
+
+Most malicious releases are found within days, by scanners or by the projects
+that take updates at once, and the registry then removes them. A project that
+waits two weeks takes almost none of them. The hold costs little: an update
+that matters sooner is a security fix, which the exception covers, and a
+project that wants a feature earlier can make an exception for that one
+package, as the rules that implement the hold describe.
