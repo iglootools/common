@@ -55,8 +55,9 @@ intent, and a commit one step describes.
 ## 3. Audit each pull request
 
 For each pull request, follow
-`${CLAUDE_PLUGIN_ROOT}/audit/branch-range.md` with its base and head, and its
-worktree as the directory that has the head checked out, with these changes.
+`${CLAUDE_PLUGIN_ROOT}/audit/branch-range.md` with its base and head, its
+worktree as the directory that has the head checked out, and the pull request
+itself as the one to post the findings on, with these changes.
 
 **Steps 1 to 3** run for every pull request before any auditor starts. To step
 2, add what only a stack shows, as findings in the pull request concerned, with
@@ -84,11 +85,12 @@ pull request at once, with these changes to it:
   introduced it (`git log -L` or `git blame` on the lower head) and move the
   finding to that commit's pull request, with that commit as its origin; drop
   it instead when that pull request already has it, by location and root cause.
-- **Steps 5 to 7** run per pull request, so each report has its own IDs.
+- **Steps 5 to 8** run per pull request, so each report has its own IDs and
+  each pull request its own comment.
   Locations still link as `../../<path>`, to the repository root, since the
   worktrees are removed. A location that is a pull request's URL links to that
   URL.
-- **Step 8** gives the report's summary for each pull request, bottom first,
+- **Step 9** gives the report's summary for each pull request, bottom first,
   under its number, title and head branch. Then it names any pull request left
   out, with why, and says how to continue, asking for findings by pull request
   ("fix SEC-1 in #42"): a fix in a lower pull request is rebased into every

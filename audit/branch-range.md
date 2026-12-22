@@ -1,8 +1,9 @@
 # Auditing a branch range
 
 Shared by `audit-pr` and `audit-pr-stack`, for each range they audit: the
-commits from a base to a head. The skill decides the base, the head, and what
-happens to a range with no commits, then follows these steps. Every category
+commits from a base to a head. The skill decides the base, the head, the open
+pull request whose head branch it is, if any, and what happens to a range with
+no commits, then follows these steps. Every category
 in `${CLAUDE_PLUGIN_ROOT}/guidelines/review/audit.md` runs, `HIST` included.
 
 ## 1. List the range
@@ -37,6 +38,7 @@ as the repository root.
 ## 4. Run the auditors and write the report
 
 Follow `${CLAUDE_PLUGIN_ROOT}/audit/assemble-report.md`, adding your `HIST`
-findings to the auditors' before its "Merge duplicates" step. The report's
-scope name is `pr-<branch>`, the head's branch with `/` replaced by `-`, and
-its `Scope:` line gives the range.
+findings to the auditors' before its "Merge duplicates" step. The report's scope
+name is `pr-<branch>`, the head's branch with `/` replaced by `-`, and its
+`Scope:` line gives the range. Its step 8 posts the findings on the range's pull
+request, when there is one.

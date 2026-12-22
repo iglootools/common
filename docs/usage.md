@@ -52,6 +52,10 @@ The base is the pull request's, or the default branch, unless you name one.
 summary and the path of the report, such as
 `.iglootools/audits/20261114T093012Z-pr-feat-sync-retries.md`.
 
+When the branch has an open pull request, the audit also posts its findings on
+it as a comment, one checkbox per finding, and the report gives the comment's
+link. This needs `gh`, logged in.
+
 When Claude opens a pull request, marks it ready or merges it with no report for
 the current commit, it says so. It does not stop the command.
 
@@ -69,7 +73,8 @@ audit them all at once, from any branch of the stack:
 The stack is every open pull request below and above the one named, or the
 current branch's. Each is audited against the pull request below it, as
 `/iglootools:audit-pr` would audit it alone, and gets its own report, named as
-`audit-pr` names it. Ask for fixes by pull request and ID: `fix SEC-1 in #42`.
+`audit-pr` names it, and its own comment on the pull request. Ask for fixes by
+pull request and ID: `fix SEC-1 in #42`.
 A branch that was not rebased after the one below it was rewritten stops the
 audit until the stack is restacked.
 
@@ -94,8 +99,10 @@ fix all ARCH
 fix every high
 ```
 
-How each fix is committed, and how a finding you disagree with is answered, is
-in [audit.md › Fixing findings](../guidelines/review/audit.md#fixing-findings).
+Each fix updates the finding's status in the report and, once pushed, checks its
+box in the pull request's comment. How each fix is committed, and how a finding
+you disagree with is answered, is in
+[audit.md › Fixing findings](../guidelines/review/audit.md#fixing-findings).
 
 ## Check the projects against common
 
