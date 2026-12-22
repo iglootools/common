@@ -1,7 +1,6 @@
 ---
-description: Audit the shared guidelines in this repository against every iglootools project's own (AGENTS.md, CONTRIBUTING.md, docs/guidelines.md and every other guidelines file) for contradictions, stale exceptions and links, rules restated instead of cited, rules several projects carry that common lacks, and questions the projects answer differently, with parallel auditors, and write a report with an ID for every finding. Runs only when you type it; Claude never starts it.
+description: Audit the shared guidelines in this repository against every iglootools project's own (AGENTS.md, CONTRIBUTING.md, docs/guidelines.md and every other guidelines file) for contradictions, stale exceptions and links, rules restated instead of cited, rules several projects carry that common lacks, and questions the projects answer differently, with parallel auditors, and write a report with an ID for every finding. Start it only when the user asks for it: it runs several agents and takes a while.
 argument-hint: "[project ...] [only:CAT,CAT | skip:CAT,CAT]"
-disable-model-invocation: true
 ---
 
 Audit the consistency of the guidelines across the iglootools repositories.

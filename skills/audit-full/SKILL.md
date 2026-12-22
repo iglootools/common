@@ -1,7 +1,6 @@
 ---
-description: Audit the whole codebase, or the paths given, for bugs, error handling, data integrity, security, performance, tests, architecture and module boundaries, dependencies, maintainability, operability, documentation and divergence from the shared and project guidelines — with parallel auditor agents — and write a navigable Markdown report with an ID for every finding. Runs only when you type it; Claude never starts it.
+description: Audit the whole codebase, or the paths given, for bugs, error handling, data integrity, security, performance, tests, architecture and module boundaries, dependencies, maintainability, operability, documentation and divergence from the shared and project guidelines — with parallel auditor agents — and write a navigable Markdown report with an ID for every finding. Start it only when the user asks for it: it runs several agents and takes a while.
 argument-hint: "[path ...] [only:CAT,CAT | skip:CAT,CAT]"
-disable-model-invocation: true
 ---
 
 Audit the repository as it is committed at `HEAD`. Arguments: $ARGUMENTS

@@ -59,8 +59,9 @@ shows, each split the categories in
 [guidelines/review/audit.md](../guidelines/review/audit.md) across parallel
 `auditor` agents, send the `critical` and `high` findings to a second auditor
 that tries to disprove them, and write a Markdown report to
-`.iglootools/audits/`. All three set `disable-model-invocation`, so they run
-only when typed, because an audit starts several agents and costs accordingly.
+`.iglootools/audits/`. Claude may start them, so a user can ask for an audit
+in their own words, but each description tells it to wait to be asked, because
+an audit starts several agents and costs accordingly.
 Each skill holds only how it finds its scope and splits its work; the steps
 they share are runbooks under [audit/](../audit/), which a skill follows and
 amends: [assemble-report.md](../audit/assemble-report.md), for running the
