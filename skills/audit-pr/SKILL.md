@@ -1,7 +1,6 @@
 ---
-description: Audit the current branch's changes against its base — bugs, error handling, data integrity, security, performance, tests, architecture, dependencies, maintainability, operability, documentation, guideline conformance and commit history — with parallel auditor agents, and write a navigable Markdown report with an ID for every finding. Runs only when you type it; Claude never starts it.
+description: Audit the current branch's changes against its base — bugs, error handling, data integrity, security, performance, tests, architecture, dependencies, maintainability, operability, documentation, guideline conformance and commit history — with parallel auditor agents, and write a navigable Markdown report with an ID for every finding. Start it only when the user asks for it: it runs several agents and takes a while.
 argument-hint: "[base-ref] [only:CAT,CAT | skip:CAT,CAT]"
-disable-model-invocation: true
 ---
 
 Audit the commits on this branch that are not on its base. Arguments: $ARGUMENTS
