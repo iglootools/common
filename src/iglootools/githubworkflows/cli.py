@@ -264,10 +264,7 @@ def _act_on_report(
             say("No broken links, and no open report.")
 
 
-_ARBITRE_MISSING = (
-    "arbitre not found. Pin it in mise.toml:"
-    ' "github:jdx/arbitre" = { version = "3.1.0", version_prefix = "v" }.'
-)
+_ARBITRE_MISSING = 'arbitre not found. Pin it in mise.toml: arbitre = "3.1.0".'
 
 
 @app.command("generate")

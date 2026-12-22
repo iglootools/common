@@ -169,7 +169,7 @@ workflows:
 
 ```toml
 [tools]
-"github:jdx/arbitre" = { version = "<version>", version_prefix = "v" }
+arbitre = "<version>"
 shellcheck = "<version>"
 ```
 
@@ -183,11 +183,9 @@ actionlint's checks and adds the security audits of
 permissions, dangerous triggers, cache poisoning, unpinned actions. Those are
 mistakes no run exposes, so nothing else catches them.
 
-- **Pin it through its GitHub releases**, as above: mise knows the bare name
-  `arbitre` only from 2026.12.11, newer than the version the workflows pin
+- **mise knows the name `arbitre` from 2026.12.11**, so the workflows pin that
+  release or a later one
   ([Pin the mise version](#pin-the-mise-version-in-every-jdxmise-action-step-under-a--renovate-marker)).
-  `version_prefix` strips the `v` of its tags, for mise and for Renovate. Move
-  to `arbitre = "<version>"` once the workflows pin mise 2026.12.11 or later.
 
 - **The project's settings are `.github/arbitre.yaml`.** The command fails
   while a `.github/jactionlint.yaml` is left, naming the `git mv` that renames
