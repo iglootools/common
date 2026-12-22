@@ -298,3 +298,54 @@ class TestRenovateTool:
             tmp_path,
             **{"mise.toml": mise, "renovate.json": None},
         )
+
+
+DIGEST = "sha256:" + "0" * 64
+
+
+class TestImageDigests:
+    def test_an_image_pinned_by_digest_passes(self, tmp_path: Path) -> None:
+        dockerfile = f"FROM debian:13.8@{DIGEST}\nRUN true\n"
+        assert lint_files(tmp_path, Dockerfile=dockerfile) == []
+
+    def test_an_image_pinned_by_tag_alone_is_reported(self, tmp_path: Path) -> None:
+        assert lint_files(
+            tmp_path,
+            **{"docker/Dockerfile.test": "FROM debian:13.8\n"},
+        ) == [
+            SetupRule.IMAGE_DIGEST,
+        ]
+
+    def test_an_image_copied_from_is_held_to_it_too(self, tmp_path: Path) -> None:
+        dockerfile = (
+            f"FROM debian:13.8@{DIGEST}\n"
+            "COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /bin/\n"
+        )
+        assert lint_files(tmp_path, Dockerfile=dockerfile) == [
+            SetupRule.IMAGE_DIGEST,
+        ]
+
+    def test_scratch_stages_and_arguments_are_not_images(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        dockerfile = (
+            f"FROM --platform=linux/amd64 python:3.15-slim@{DIGEST} AS build\n"
+            "ARG BASE\n"
+            "FROM ${BASE}\n"
+            "FROM scratch\n"
+            "COPY --from=build /app /app\n"
+            "COPY --from=0 /etc /etc\n"
+        )
+        assert lint_files(tmp_path, Dockerfile=dockerfile) == []
+
+    def test_the_dev_container_image_is_held_to_it(self, tmp_path: Path) -> None:
+        devcontainer = '{"image": "mcr.microsoft.com/devcontainers/base:ubuntu"}'
+        assert SetupRule.IMAGE_DIGEST in lint_files(
+            tmp_path,
+            **{".devcontainer/devcontainer.json": devcontainer},
+        )
+
+    def test_a_commented_exception_silences_it(self, tmp_path: Path) -> None:
+        dockerfile = "FROM debian:13.8  # iglootools: ignore=image-digest a demo\n"
+        assert lint_files(tmp_path, Dockerfile=dockerfile) == []

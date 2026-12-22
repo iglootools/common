@@ -14,6 +14,7 @@ from pathlib import Path, PurePosixPath
 from typing import cast
 
 from iglootools.projectsetup.rules import (
+    DEVCONTAINER,
     DPRINT,
     EXECUTABLE_MODE,
     MISE_TASKS,
@@ -117,6 +118,7 @@ def check_tool_config(project: Project) -> list[SetupFinding]:
         *check_rumdl(project),
         *check_mise_lockfile(project),
         *check_release_age(project),
+        *check_image_digests(project),
         *check_file_tasks(project),
         *check_renovate_tool(project),
     ]
@@ -476,6 +478,75 @@ def check_release_age(project: Project) -> list[SetupFinding]:
             else []
         ),
     ]
+
+
+# containers.md
+
+_FROM = re.compile(
+    r"^\s*FROM\s+(?:--platform=\S+\s+)?(?P<image>\S+)(?:\s+AS\s+(?P<stage>\S+))?",
+    re.IGNORECASE,
+)
+_COPY_FROM = re.compile(r"^\s*COPY\s+(?:.*\s)?--from=(?P<image>\S+)", re.IGNORECASE)
+_DIGEST = "@sha256:"
+
+
+def check_image_digests(project: Project) -> list[SetupFinding]:
+    """
+    Check that every image a Dockerfile or the dev container names is pinned by digest.
+
+    A Dockerfile's `FROM` and `COPY --from=` name an image, except `scratch`, an
+    earlier stage, and a name built from an `ARG`, which only the build resolves.
+    """
+    return [
+        *(
+            finding
+            for path, text in project.dockerfiles.items()
+            for finding in _dockerfile_digests(Path(path), text)
+        ),
+        *_devcontainer_digest(project),
+    ]
+
+
+def _dockerfile_digests(path: Path, text: str) -> list[SetupFinding]:
+    named = [
+        (number, match.group("image"), match.groupdict().get("stage"))
+        for number, line in enumerate(text.splitlines(), start=1)
+        if (match := _FROM.match(line) or _COPY_FROM.match(line)) is not None
+    ]
+    return [
+        SetupFinding(path, number, SetupRule.IMAGE_DIGEST, image)
+        for index, (number, image, _) in enumerate(named)
+        if _is_unpinned_image(
+            image,
+            {stage.lower() for _, _, stage in named[:index] if stage is not None},
+        )
+    ]
+
+
+def _is_unpinned_image(image: str, stages: set[str]) -> bool:
+    return not (
+        _DIGEST in image
+        or image.lower() == "scratch"
+        or image.lower() in stages
+        or image.isdigit()
+        or "$" in image
+    )
+
+
+def _devcontainer_digest(project: Project) -> list[SetupFinding]:
+    image = _mapping(project.devcontainer).get("image")
+    return (
+        [
+            SetupFinding(
+                DEVCONTAINER,
+                _line(project.devcontainer_lines, '"image"'),
+                SetupRule.IMAGE_DIGEST,
+                image,
+            ),
+        ]
+        if isinstance(image, str) and _DIGEST not in image and "$" not in image
+        else []
+    )
 
 
 def check_file_tasks(project: Project) -> list[SetupFinding]:

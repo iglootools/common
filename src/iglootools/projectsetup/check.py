@@ -46,6 +46,10 @@ def check_project(project: Project) -> list[SetupFinding]:
         rules.DPRINT: project.dprint_lines,
         rules.RUMDL: project.rumdl_lines,
         **{
+            Path(path): tuple(text.splitlines())
+            for path, text in project.dockerfiles.items()
+        },
+        **{
             rules.MISE_TASKS / name.replace(":", "/"): tuple(text.splitlines())
             for name, text in project.file_tasks.items()
         },
