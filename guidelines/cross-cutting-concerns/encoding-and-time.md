@@ -1,8 +1,7 @@
 # Encoding and Time
 
-<!-- toc -->
-<!-- tocstop -->
-
+How text and times are stored and compared, in any language. Read it before
+writing code that reads or writes text, or stores, compares or prints a time.
 
 ## Use UTF-8 and UTC everywhere
 

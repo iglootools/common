@@ -1,8 +1,17 @@
 # Resilience
 
-<!-- toc -->
-<!-- tocstop -->
+How code survives a failure partway through, in any language: a network call
+that hangs or fails, an operation interrupted midway, a batch left half done.
+Read it before writing code that calls over a network, changes data in more
+than one step, or changes many items in one run.
 
+<!-- toc -->
+**On this page**
+
+- [Bound every network operation with a timeout, and retry only where the context calls for it](#bound-every-network-operation-with-a-timeout-and-retry-only-where-the-context-calls-for-it)
+- [Make operations idempotent, and leave state consistent when one fails partway](#make-operations-idempotent-and-leave-state-consistent-when-one-fails-partway)
+- [Mark a batch in progress, and offer the command that recovers it](#mark-a-batch-in-progress-and-offer-the-command-that-recovers-it)
+<!-- tocstop -->
 
 ## Bound every network operation with a timeout, and retry only where the context calls for it
 

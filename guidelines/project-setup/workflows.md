@@ -336,7 +336,7 @@ cover the binary that reads it. The marker is the pin's updater: Renovate's
 - The custom manager in [renovate/base.json](../../renovate/base.json) matches
   the marker followed by a literal `version:` line. A bare `version:` is the pin
   nothing updates that
-  [general.md › Version Management](../cross-cutting-concerns/security.md#supply-chain)
+  [security.md › Supply Chain](../cross-cutting-concerns/security.md#supply-chain)
   warns about.
 
 ### Prefer tools whose mise backend is lockable

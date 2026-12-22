@@ -1,6 +1,20 @@
 # Security
 
+The security rules that reach every project, whatever file a change touches:
+how a secret is kept, and how a dependency is pinned. Read it before writing
+code that handles a secret (a password, a token, a key), and before adding a
+dependency of any kind or changing how one is pinned or updated. The
+repository's own protections, such as secret scanning and its rulesets, are in
+[repository.md](../project-setup/repository.md).
+
 <!-- toc -->
+**On this page**
+
+- [Secrets](#secrets)
+  - [Never store a secret in cleartext; keep it in the environment's secret store](#never-store-a-secret-in-cleartext-keep-it-in-the-environments-secret-store)
+  - [Keep secrets out of logs, output and history](#keep-secrets-out-of-logs-output-and-history)
+- [Supply Chain](#supply-chain)
+  - [Pin or lock every dependency, and have CI assert the lock](#pin-or-lock-every-dependency-and-have-ci-assert-the-lock)
 <!-- tocstop -->
 
 ## Secrets

@@ -1,8 +1,21 @@
 # Error Handling
 
-<!-- toc -->
-<!-- tocstop -->
+How code reports a failure and handles one, in any language: whether an error
+is raised or returned, how specific it is, and what it carries. Read it before
+writing code that can fail, catches an error or reports one. The Python form of
+these rules is in [python.md › Errors](../coding/python.md#errors), and how a
+command reports an error to its user in
+[cli.md](../coding/cli.md#report-errors-and-choose-the-exit-code-only-at-the-cli-edge).
 
+<!-- toc -->
+**On this page**
+
+- [Surface every error; never swallow one](#surface-every-error-never-swallow-one)
+- [Return the errors a caller is expected to handle, and raise the rest](#return-the-errors-a-caller-is-expected-to-handle-and-raise-the-rest)
+- [Raise or return the most specific error that describes the condition](#raise-or-return-the-most-specific-error-that-describes-the-condition)
+- [Give an error every diagnostic needed to handle and report it](#give-an-error-every-diagnostic-needed-to-handle-and-report-it)
+- [Treat a file that exists but cannot be read as an error, never as absent](#treat-a-file-that-exists-but-cannot-be-read-as-an-error-never-as-absent)
+<!-- tocstop -->
 
 ## Surface every error; never swallow one
 
