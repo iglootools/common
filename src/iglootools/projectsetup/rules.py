@@ -41,6 +41,7 @@ class SetupRule(StrEnum):
     BARE_TOOL = "bare-tool"
     PYTHON_VERSION = "python-version"
     BUILD_CONSTRAINTS = "build-constraints"
+    BUILD_HASHES = "build-hashes"
     TY_CONFIG = "ty-config"
     PATCHING_BAN = "patching-ban"
     IGNORE_IMPORTS_REASON = "ignore-imports-reason"
@@ -650,6 +651,7 @@ def check_python(project: Project) -> list[SetupFinding]:
     return [
         *check_python_version(project),
         *check_build_constraints(project),
+        *check_build_hashes(project),
         *check_ty(project),
         *check_patching_ban(project),
         *check_ignore_imports(project),
@@ -726,6 +728,23 @@ def check_build_constraints(project: Project) -> list[SetupFinding]:
                 name,
             ),
         ]
+    )
+
+
+def check_build_hashes(project: Project) -> list[SetupFinding]:
+    """Check that the build constraints are committed with their hashes."""
+    pins = table(project.pyproject, "tool", "uv").get("build-constraint-dependencies")
+    return (
+        [
+            SetupFinding(
+                PYPROJECT,
+                pyproject_line(project, "build-constraint-dependencies"),
+                SetupRule.BUILD_HASHES,
+                "build-constraints.txt",
+            ),
+        ]
+        if pins and "build-constraints.txt" not in project.tracked
+        else []
     )
 
 

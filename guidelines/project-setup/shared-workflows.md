@@ -195,6 +195,9 @@ it by hand.
   re-lock a pin its regex custom manager bumps, such as
   `build-constraint-dependencies`; why that leaves `uv.lock` stale is in
   [python-tooling.md](python-tooling.md#pin-the-build-backend-explicitly).
+  It regenerates `build-constraints.txt` as well, when the repository has one,
+  for the same reason
+  ([python-tooling.md](python-tooling.md#check-the-published-builds-backend-against-hashes)).
 - It runs `dprint fmt` when the repository has a `dprint.json`, and commits what
   it changed with the lock files. Renovate writes `mise.toml`, `dprint.json`,
   `renovate.json` and the workflows in its own style, and without this

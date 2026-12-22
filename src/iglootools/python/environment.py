@@ -11,6 +11,8 @@ type Run = Callable[[Sequence[str], Path], int]
 
 # Directories that belong to the environment or to git, never to the build.
 _SKIPPED = frozenset({".venv", ".git"})
+BUILD_CONSTRAINTS = "build-constraints.txt"
+"""The build constraints with their hashes, which `repo lock-build` writes."""
 
 
 class EnvironmentErrorKind(StrEnum):
@@ -45,10 +47,19 @@ def build(root: Path, run: Run = run_in) -> list[Path]:
     build the wheel from the sdist, which is also correct, since hatchling writes the
     resolved version into the sdist's PKG-INFO, but is one round-trip through generated
     metadata more.
+
+    Where build-constraints.txt exists, the build backend is installed only if each file
+    matches a hash there (python-tooling.md › Check the published build's backend
+    against hashes).
     """
     dist = root / "dist"
     shutil.rmtree(dist, ignore_errors=True)
-    _check(["uv", "build", "--sdist", "--wheel"], root, run)
+    hashes = (
+        ["--require-hashes", "--build-constraints", BUILD_CONSTRAINTS]
+        if (root / BUILD_CONSTRAINTS).is_file()
+        else []
+    )
+    _check(["uv", "build", "--sdist", "--wheel", *hashes], root, run)
     return sorted(dist.iterdir()) if dist.exists() else []
 
 

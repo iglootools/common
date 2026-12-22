@@ -1,5 +1,5 @@
 """
-Regenerate a project's lock files: mise.lock, uv.lock and pnpm-lock.yaml.
+Regenerate a project's lock files, from mise.lock to build-constraints.txt.
 
 Each lock is regenerated in place, by its own tool, with the guards the shared Renovate
 lock regenerator applies on CI, so a lock made on a laptop is the one CI would make:
@@ -11,14 +11,22 @@ lock regenerator applies on CI, so a lock made on a laptop is the one CI would m
   start the project's `[deps]` auto-sync and install what locking does not need.
 - uv locks on mise's Python, never one it downloads (python-tooling.md).
 - pnpm writes only its lock (`--lockfile-only`), installing nothing.
+
+build-constraints.txt is the hashed form of `[tool.uv] build-constraint-dependencies`,
+which `uv build --require-hashes` checks the published build's backend against
+(python-tooling.md › Check the published build's backend against hashes). uv.lock holds
+no hashes for build dependencies, and the setting takes none.
 """
 
 import subprocess
+import tomllib
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
+BUILD_CONSTRAINTS = "build-constraints.txt"
+"""The build constraints with their hashes, which `uv build` checks against."""
 DEPENDENCY_LOCKS = ".mise/locks"
 """Where mise locks an npm tool's dependency tree, which mise.lock pins by digest."""
 
@@ -28,6 +36,7 @@ class Lock(StrEnum):
 
     MISE = "mise"
     UV = "uv"
+    BUILD = "build"
     PNPM = "pnpm"
 
 
@@ -42,17 +51,69 @@ class LockFiles:
 FILES = {
     Lock.MISE: LockFiles("mise.toml", ("mise.lock", DEPENDENCY_LOCKS)),
     Lock.UV: LockFiles("pyproject.toml", ("uv.lock",)),
+    Lock.BUILD: LockFiles("pyproject.toml", (BUILD_CONSTRAINTS,)),
     Lock.PNPM: LockFiles("package.json", ("pnpm-lock.yaml",)),
 }
 
 
+TOOLS = {Lock.MISE: "mise", Lock.UV: "uv", Lock.BUILD: "uv", Lock.PNPM: "pnpm"}
+"""The tool that writes each lock."""
+
+
 def lock_command(lock: Lock, tool: str, extra: Sequence[str] = ()) -> list[str]:
-    """Return the command regenerating *lock* with the *tool* binary, plus *extra*."""
+    """
+    Return the command regenerating *lock* with the *tool* binary, plus *extra*.
+
+    The build lock's command reads the constraints on its standard input, as
+    build_requirements() gives them, and writes them with their hashes, for every
+    platform (`--universal`), with nothing that would differ between runs.
+    """
     match lock:
         case Lock.MISE | Lock.UV:
             return [tool, "lock", *extra]
+        case Lock.BUILD:
+            return build_lock_command(tool, BUILD_CONSTRAINTS, extra)
         case Lock.PNPM:
             return [tool, "install", "--lockfile-only", *extra]
+
+
+def build_lock_command(tool: str, output: str, extra: Sequence[str] = ()) -> list[str]:
+    """Return the uv command writing the build lock to *output*, plus *extra*."""
+    return [
+        tool,
+        "pip",
+        "compile",
+        "-",
+        "--universal",
+        "--generate-hashes",
+        "--no-header",
+        "--no-annotate",
+        "--quiet",
+        "--output-file",
+        output,
+        *extra,
+    ]
+
+
+class NoBuildConstraintsError(ValueError):
+    """pyproject.toml pins no build dependency, so there is no build lock to make."""
+
+    def __init__(self) -> None:
+        """Say what is missing."""
+        super().__init__("[tool.uv] build-constraint-dependencies is empty or missing")
+
+
+def build_requirements(pyproject: str) -> str:
+    """
+    Return `[tool.uv] build-constraint-dependencies` from *pyproject*, one per line.
+
+    Raises NoBuildConstraintsError when it pins nothing.
+    """
+    uv = tomllib.loads(pyproject).get("tool", {}).get("uv", {})
+    pins = uv.get("build-constraint-dependencies", [])
+    if not pins:
+        raise NoBuildConstraintsError
+    return "".join(f"{pin}\n" for pin in pins)
 
 
 def lock_environment(
@@ -70,7 +131,7 @@ def lock_environment(
     match lock:
         case Lock.MISE:
             env.pop("MISE_PYTHON_VERSION", None)
-        case Lock.UV:
+        case Lock.UV | Lock.BUILD:
             if python is not None:
                 env.setdefault("UV_PYTHON", python)
             env["UV_PYTHON_DOWNLOADS"] = "never"
@@ -92,6 +153,22 @@ def changed_files(porcelain: str) -> list[str]:
     ]
 
 
-def run_in(command: Sequence[str], directory: Path, env: Mapping[str, str]) -> int:
-    """Run *command* in *directory*, output to the terminal; return its exit status."""
-    return subprocess.run(command, cwd=directory, env=env, check=False).returncode
+def run_in(
+    command: Sequence[str],
+    directory: Path,
+    env: Mapping[str, str],
+    stdin: str | None = None,
+) -> int:
+    """
+    Run *command* in *directory*, output to the terminal; return its exit status.
+
+    *stdin*, when given, is the command's standard input.
+    """
+    return subprocess.run(
+        command,
+        cwd=directory,
+        env=env,
+        input=stdin,
+        text=True,
+        check=False,
+    ).returncode

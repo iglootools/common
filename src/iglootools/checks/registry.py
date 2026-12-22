@@ -350,6 +350,7 @@ def _locks(context: Context) -> list[tuple[str, str, str]]:
         for name, lockfile, manifest in (
             ("mise", "mise.lock", "mise.toml"),
             ("uv", "uv.lock", "pyproject.toml"),
+            ("build", "build-constraints.txt", "pyproject.toml"),
             ("pnpm", "pnpm-lock.yaml", "package.json"),
         )
         if context.has(lockfile)
@@ -369,6 +370,17 @@ def _lint_lock(name: str, lockfile: str, manifest: str) -> Check:
                 "mise",
                 "lock-check",
                 fix=fix,
+                files=files,
+            )
+        case "build":
+            return _iglootools(
+                Family.LINT,
+                "lock-build",
+                description,
+                "repo",
+                "lock-build-check",
+                fix=fix,
+                needs=LOCKING,
                 files=files,
             )
         case "uv":

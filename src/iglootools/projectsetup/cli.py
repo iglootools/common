@@ -36,6 +36,11 @@ _MESSAGES: dict[SetupRule, str] = {
         "{subject} is not pinned in [tool.uv] build-constraint-dependencies "
         "(python-tooling.md)"
     ),
+    SetupRule.BUILD_HASHES: (
+        "{subject} is not committed, so the published build installs its backend"
+        " unchecked: run `mise run lock-build` (python-tooling.md › Check the"
+        " published build's backend against hashes)"
+    ),
     SetupRule.TY_CONFIG: (
         "{subject}: expected {expected} (python-tooling.md › Type-check with ty)"
     ),
