@@ -1,0 +1,29 @@
+<!-- iglootools-audit: 20261114T093012Z-pr-feat-sync-retries.md -->
+## Audit of `d4e5f6a`
+
+7 commits, `a1b2c3d..d4e5f6a` · Categories: all · Guidelines: iglootools <version>
+
+| critical | high | medium | low |
+|---|---|---|---|
+| 1 | 3 | 1 | 0 |
+
+Not audited: none. A box is checked once its finding is fixed or answered, as
+[Fixing findings](https://github.com/iglootools/common/blob/iglootools--v<version>/guidelines/review/audit.md#fixing-findings)
+describes.
+
+- [ ] **SEC-1** · critical · `rsync` command built from a user path · [sync/rsync.py:88](https://github.com/<owner>/<repo>/blob/<full head sha>/sync/rsync.py#L88)
+- [x] **ERR-1** · high · retry loop swallows `TimeoutError` · [sync/retry.py:41](https://github.com/<owner>/<repo>/blob/<full head sha>/sync/retry.py#L41) · fixed in `9c8b7a6`
+- [x] **ERR-2** · high · no backoff between retries · [sync/retry.py:52](https://github.com/<owner>/<repo>/blob/<full head sha>/sync/retry.py#L52) · won't fix: the remote rate-limits for us
+- [ ] **ERR-3** · high · exit code 0 when every volume failed · [sync/cli.py:120](https://github.com/<owner>/<repo>/blob/<full head sha>/sync/cli.py#L120)
+- [ ] **ERR-4** · medium · `rsync` stderr dropped on failure · [sync/rsync.py:97](https://github.com/<owner>/<repo>/blob/<full head sha>/sync/rsync.py#L97)
+
+<details>
+<summary>Scenarios and fixes</summary>
+
+**SEC-1** — A volume named `x; rm -rf ~` runs the `rm`. *Fix:* build the
+command as an argument list. *Rule:*
+[coding/general.md › Escape interpolated text, or keep it apart from markup](https://github.com/iglootools/common/blob/iglootools--v<version>/guidelines/coding/general.md#escape-interpolated-text-or-keep-it-apart-from-markup)
+
+**ERR-1** — …
+
+</details>

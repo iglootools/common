@@ -1,7 +1,8 @@
 # Running the auditors and assembling the report
 
 Shared by `audit-pr`, `audit-pr-stack` and `audit-full`. Each skill decides the
-scope and how to split the categories across auditors, then follows these steps.
+scope, how to split the categories across auditors, and the pull request each
+report is posted on, if any, then follows these steps.
 The categories, severities, report layout and fixing rules are in
 `${CLAUDE_PLUGIN_ROOT}/guidelines/review/audit.md` — read it in full before step
 1 if it is not already in context.
@@ -107,6 +108,7 @@ layout in `audit.md` exactly:
   counts (upheld, rejected, unverified). Then the line pointing to `audit.md`'s
   "Fixing findings" section, linked as
   `https://github.com/iglootools/common/blob/iglootools--v<version>/guidelines/review/audit.md#fixing-findings`.
+  Step 8 adds the line giving the comment's URL, when it posts one.
 - Summary table with counts, "No findings in" and "Not audited", then the index,
   then one section per category that has findings, then "Outside the scope" when
   notes remain there after step 3.
@@ -134,17 +136,48 @@ reply and suggest adding `.iglootools/` to the committed `.gitignore`. Do not
 edit `.gitignore` yourself, as `audit.md` › Report problems; fix them only
 when asked says.
 
-## 8. Reply
+## 8. Post the findings on the pull request
+
+Skip this step when the skill names no pull request for the report. Otherwise
+post the findings as one comment on it, laid out as
+`${CLAUDE_PLUGIN_ROOT}/guidelines/review/templates/audit-comment.md.template`
+shows and `audit.md` › Post an `audit-pr` report's findings on its pull
+request, as a checklist describes:
+
+1. Read the pull request's head and repository:
+   `gh pr view <pr> --json headRefOid,url` and
+   `gh repo view --json nameWithOwner -q .nameWithOwner`. When `headRefOid` is
+   the audited head, link each location to
+   `https://github.com/<owner>/<repo>/blob/<head SHA>/<path>#L<line>`, with the
+   full SHA. Otherwise write each location as plain `<path>:<line>` in
+   backticks, and say under the heading that the audited commit is not the pull
+   request's head.
+2. Write the comment to a temporary file (`mktemp`), never inline in a shell
+   command, since titles and scenarios are text from the code. Its first line is
+   `<!-- iglootools-audit: <report file name> -->`. List every finding in ID
+   order, each `- [ ]`, with the same escaping as the report. With no findings,
+   write the heading, the scope line and "No findings." in place of the list.
+3. When the file is longer than 60,000 characters, drop the `<details>` block
+   and say in its place that the scenarios and fixes are in the local report:
+   GitHub refuses a comment over 65,536.
+4. Post it: `gh pr comment <pr> --body-file <file>`, which prints the comment's
+   URL. Put that URL in the report's `Posted on the pull request:` line.
+
+When `gh` is missing, not logged in, or the post fails, leave the report's line
+out, and say why in the reply. The report is still complete.
+
+## 9. Reply
 
 Do not paste the report. Reply with the report's summary:
 
-- the report's path, as a link;
+- the report's path, as a link, and the comment's URL when one was posted;
 - the summary table;
 - one line per `critical` and `high` finding: ID, title, location;
 - anything under "Not audited".
 
 Then say how to continue: ask for findings by ID, category or severity ("fix
 SEC-1 ERR-2", "fix all high"), and they will be fixed following the report's
-"Fixing findings" section.
+"Fixing findings" section. Each fix then checks its box in the comment
+too.
 
 Do not start fixing anything until asked.

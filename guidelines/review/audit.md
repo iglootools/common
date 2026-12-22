@@ -25,11 +25,12 @@ use the categories as a checklist. The plugin's `audit-pr`, `audit-pr-stack` and
   - [Lay the report out for navigating](#lay-the-report-out-for-navigating)
   - [State coverage, never imply it](#state-coverage-never-imply-it)
   - [Report what an auditor notices beyond its brief](#report-what-an-auditor-notices-beyond-its-brief)
+  - [Post an `audit-pr` report's findings on its pull request, as a checklist](#post-an-audit-pr-reports-findings-on-its-pull-request-as-a-checklist)
 - [Fixing findings](#fixing-findings)
   - [Ask for fixes by ID, category or severity](#ask-for-fixes-by-id-category-or-severity)
   - [Fold a fix with an origin into that commit; give the rest their own](#fold-a-fix-with-an-origin-into-that-commit-give-the-rest-their-own)
   - [Describe the problem in the commit message, not the ID](#describe-the-problem-in-the-commit-message-not-the-id)
-  - [Update the finding's status with the fix](#update-the-findings-status-with-the-fix)
+  - [Update the finding's status with the fix, in the report and on the pull request](#update-the-findings-status-with-the-fix-in-the-report-and-on-the-pull-request)
   - [Answer a finding you disagree with by `won't fix` or a documented exception](#answer-a-finding-you-disagree-with-by-wont-fix-or-a-documented-exception)
 <!-- tocstop -->
 
@@ -185,6 +186,30 @@ auditor that failed or ran out of turns.
 **Why:** a problem dropped because it was off-brief is lost; one given a
 severity nobody audited is overstated.
 
+### Post an `audit-pr` report's findings on its pull request, as a checklist
+
+When the branch audited has an open pull request, the audit posts one comment
+on it: the summary counts, then one checkbox per finding with its ID, severity,
+title and location, as
+[templates/audit-comment.md.template](templates/audit-comment.md.template)
+shows. The report's header gives the comment's URL. A branch with no pull
+request gets no comment, and `audit-full` never posts one.
+
+**Why:** the reviewer reads the pull request, not the report, which stays on the
+machine that ran the audit. The checklist shows them what was found and what is
+left, without asking.
+
+- **One comment per report.** A later audit of the same pull request posts its
+  own, and leaves the earlier one as it is.
+- **A clean audit posts too**, saying what was audited and that nothing was
+  found, so a missing comment never reads as a clean result.
+- **Locations link to the audited commit on GitHub**, when it is the pull
+  request's head. When the branch has commits not yet pushed, they are plain
+  text, and the comment says which commit was audited.
+- **The report stays the full record.** The comment folds each finding's
+  scenario and fix under a `<details>` element, and leaves out the report's
+  "No findings in" line and its "Outside the scope" list.
+
 ## Fixing findings
 
 ### Ask for fixes by ID, category or severity
@@ -211,12 +236,27 @@ fixes stay apart from older code.
 **Why:** an ID means something only inside one report, and the history outlives
 it.
 
-### Update the finding's status with the fix
+### Update the finding's status with the fix, in the report and on the pull request
 
-In the index and in its section: `fixed in <sha>`, or `won't fix: <reason>`.
-Never delete a finding from a report.
+In the report's index and in its section: `fixed in <sha>`, or
+`won't fix: <reason>`. When the report was posted on a pull request, check the
+finding's box in that comment too, with the same status after it, once the fix
+is pushed. Never delete a finding from a report or from the comment.
 
-**Why:** the IDs stay stable, and the report shows what is left.
+**Why:** the IDs stay stable, and both the report and the pull request show what
+is left. A box left unchecked tells the reviewer a fixed problem is still open.
+
+- **The SHA is the one the fix has once it is in place on the branch**: after
+  `git rebase --autosquash` for a fixup, since folding rewrites the commit it
+  lands in. A later rebase does not change the status already written.
+- **Edit the comment through the API**, from its URL in the report's header:
+  read its body with
+  `gh api repos/{owner}/{repo}/issues/comments/<id> --jq .body > <file>`, change
+  `- [ ]` to `- [x]` on the finding's line and add the status, then write it
+  back with
+  `gh api --method PATCH repos/{owner}/{repo}/issues/comments/<id> -F body=@<file>`.
+- **Check each box as its fix is pushed**, not at the end of a batch, so a
+  session that stops halfway leaves the comment true.
 
 ### Answer a finding you disagree with by `won't fix` or a documented exception
 

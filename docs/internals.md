@@ -70,6 +70,13 @@ auditors and writing the report, followed by all three, and
 with its commit history, followed by `audit-pr` and `audit-pr-stack`. A step
 two skills need goes there, never into both.
 
+`audit-pr` and `audit-pr-stack` also post each report's findings on its pull
+request, as a checklist the fixes check off. The report stays the source: the
+comment is written from it, carries its file name in a hidden marker, and is
+edited only to check a box. It is posted with `--body-file` rather than inline,
+because its titles and scenarios are text from the code and would otherwise
+pass through the shell. `audit-full` posts nothing, as it has no pull request.
+
 The skills run in the main conversation rather than in a subagent of their own,
 for two reasons. The findings have to be in the conversation that will fix them.
 And the fan-out needs no nested delegation when the main conversation starts the
