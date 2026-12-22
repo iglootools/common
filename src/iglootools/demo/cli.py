@@ -7,7 +7,7 @@ from typing import Annotated
 
 import typer
 
-from iglootools.cliwiring import display_path, project, say, warn
+from iglootools.cliwiring import format_path, project, say, warn
 from iglootools.demo import record as recording, upload as uploads
 from iglootools.project import DemoSettings
 
@@ -127,7 +127,7 @@ def _record_in_readme(
 ) -> None:
     """Point the README's embed at the uploaded recording, and commit it if asked."""
     readme = settings.readme
-    shown = display_path(readme, root)
+    shown = format_path(readme, root)
     url = uploads.recording_url(output)
     if url is None:
         warn(
@@ -190,14 +190,14 @@ def record_command(
     """
     proj = project(ctx)
     settings = proj.demo
-    shown = display_path(settings.recording, proj.root)
+    shown = format_path(settings.recording, proj.root)
     cast_title = title or recording.title(
         proj.name,
         recording.installed_version(proj.name),
     )
     if not settings.script.exists():
         warn(
-            f"{display_path(settings.script, proj.root)} not found: nothing to record.",
+            f"{format_path(settings.script, proj.root)} not found: nothing to record.",
         )
         raise typer.Exit(1)
     say(f"Recording {shown} ({cast_title})")

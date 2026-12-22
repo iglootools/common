@@ -65,12 +65,12 @@ def build(
         warn(f"--fix runs the mise task {tasks.FIX_TASK!r}, which this project lacks.")
         raise typer.Exit(2)
     if dry_run:
-        _show(task, ctx.args, fix=fix)
+        _print_dry_run(task, ctx.args, fix=fix)
         return
     raise typer.Exit(_run(root, task, ctx.args, fix=fix))
 
 
-def _show(task: str, args: Sequence[str], *, fix: bool) -> None:
+def _print_dry_run(task: str, args: Sequence[str], *, fix: bool) -> None:
     if fix:
         fmt = shlex.join(tasks.mise_command(tasks.FIX_TASK, []))
         say(f"[dry-run] Would run: {fmt}")

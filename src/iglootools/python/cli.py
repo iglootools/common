@@ -7,7 +7,7 @@ from typing import Annotated
 
 import typer
 
-from iglootools.cliwiring import display_path, invocation, project, say, warn
+from iglootools.cliwiring import format_path, invocation, project, say, warn
 from iglootools.github.local import git
 from iglootools.python import codelint, devversion, environment, verifyversion
 
@@ -18,7 +18,7 @@ app = typer.Typer(
 
 
 def _describe_error(error: verifyversion.VerifyVersionError, root: Path) -> str:
-    wheel = display_path(error.wheel, root)
+    wheel = format_path(error.wheel, root)
     match error.kind:
         case verifyversion.VerifyVersionErrorKind.NO_METADATA:
             return f"{wheel} has no .dist-info/METADATA; it is not a valid wheel."
@@ -48,7 +48,7 @@ def verify_version(
         )
         raise typer.Exit(1)
     directory = dist_dir if dist_dir.is_absolute() else proj.root / dist_dir
-    shown = display_path(directory, proj.root)
+    shown = format_path(directory, proj.root)
     try:
         versions = verifyversion.wheel_versions(directory)
     except verifyversion.VerifyVersionError as error:
@@ -70,7 +70,7 @@ def verify_version(
         )
         warn(
             indent(
-                "\n".join(display_path(f.wheel, proj.root) for f in fallbacks),
+                "\n".join(format_path(f.wheel, proj.root) for f in fallbacks),
                 "  ",
             ),
         )
@@ -99,7 +99,7 @@ def build(ctx: typer.Context) -> None:
     except environment.EnvironmentCommandError as error:
         raise _failed(error) from None
     for path in built:
-        say(f"Built {display_path(path, proj.root)}")
+        say(f"Built {format_path(path, proj.root)}")
 
 
 @app.command()

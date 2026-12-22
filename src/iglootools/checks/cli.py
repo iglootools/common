@@ -96,7 +96,7 @@ def invoke(root: Path, args: Sequence[str]) -> int:
     return status if isinstance(status, int) else 0
 
 
-def _display(check: Check, root: Path) -> str:
+def _format_command(check: Check, root: Path) -> str:
     match check.kind:
         case Kind.IGLOOTOOLS:
             return shlex.join(["iglootools", *check.argv])
@@ -147,7 +147,7 @@ def run_checks(
         needs = ", ".join(need.name for need in runner.needed(checks))
         say(f"[dry-run] Would check: {needs or 'nothing'}")
         for check in checks:
-            say(f"[dry-run] Would run {check.task}: {_display(check, root)}")
+            say(f"[dry-run] Would run {check.task}: {_format_command(check, root)}")
         return
     if not checks:
         say("No check to run.")
@@ -156,7 +156,7 @@ def run_checks(
         raise typer.Exit(1)
 
     def started(check: Check) -> None:
-        say(f"▶ {check.task}: {_display(check, root)}")
+        say(f"▶ {check.task}: {_format_command(check, root)}")
 
     outcomes = runner.run_all(
         checks,
