@@ -451,7 +451,8 @@ SECRET_SCANNING = ("secret_scanning", "secret_scanning_push_protection")
 The `security_and_analysis` features that keep a secret out of the repository.
 
 Secret scanning reports a secret already pushed; push protection refuses a push that
-holds one (coding/general.md › Keep secrets out of logs, output and history).
+holds one (cross-cutting-concerns/security.md › Keep secrets out of logs, output
+and history).
 """
 
 

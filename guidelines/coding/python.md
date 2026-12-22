@@ -1,9 +1,11 @@
 # Python Guidelines
 
-The Python form of [general.md](general.md)'s rules, and the rules only Python
-has. Read it before changing Python code. The Python form of the testing rules
-is in [testing.md › Python](testing.md#python). Building, packaging and checking
-a Python project is [python-tooling.md](../project-setup/python-tooling.md)'s.
+The Python form of the rules in [general.md](general.md) and
+[cross-cutting-concerns/](../cross-cutting-concerns/README.md), and the rules
+only Python has. Read it before changing Python code. The Python form of the
+testing rules is in [testing.md › Python](testing.md#python). Building,
+packaging and checking a Python project is
+[python-tooling.md](../project-setup/python-tooling.md)'s.
 
 <!-- toc -->
 **On this page**
@@ -214,7 +216,7 @@ function parameter `<role>_fn`.
 
 Python has no idiom for returning an error, so a function raises every failure
 in
-[general.md's table](general.md#return-the-errors-a-caller-is-expected-to-handle-and-raise-the-rest),
+[error-handling.md's table](../cross-cutting-concerns/error-handling.md#return-the-errors-a-caller-is-expected-to-handle-and-raise-the-rest),
 domain errors included, each as an exception specific to its condition. A
 caller that handles an exception handles each of its kinds: it matches on
 `kind`, and ends in `case _ as unreachable: assert_never(unreachable)`, so ty

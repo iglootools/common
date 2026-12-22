@@ -154,8 +154,8 @@ _CODE_MESSAGES: dict[codelint.CodeRule, str] = {
         " 1 or 2)"
     ),
     codelint.CodeRule.NETWORK_TIMEOUT: (
-        "{subject} is called without a timeout, so it can wait for ever (general.md ›"
-        " Bound every network operation with a timeout)"
+        "{subject} is called without a timeout, so it can wait for ever (resilience.md"
+        " › Bound every network operation with a timeout)"
     ),
     codelint.CodeRule.OUTPUT_OPTION: (
         "option {subject} has no short form; declare {expected} (cli.md › Select the"

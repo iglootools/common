@@ -233,7 +233,7 @@ front, a bad item costs nothing.
 - **The check covers what can be known without changing anything**: each
   item's inputs exist and are valid, the configuration is complete, and the
   preconditions hold, such as a free destination, no
-  [unfinished batch](general.md#mark-a-batch-in-progress-and-offer-the-command-that-recovers-it)
+  [unfinished batch](../cross-cutting-concerns/resilience.md#mark-a-batch-in-progress-and-offer-the-command-that-recovers-it)
   in the way, and the programs and credentials it needs
   ([above](#provide-preflight-checks-and-troubleshooting-commands)).
 - **What can only fail during the work**, such as a full disk or a refused
