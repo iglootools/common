@@ -179,10 +179,14 @@ A package takes the domain's own noun (`disks/`, `album/`). Layers inside it:
 **Why:** the name says whether it raises, prints or touches the disk.
 
 - **`show_` and `display_` are not prefixes.** A helper that returns text is
-  `format_` (`format_path`, not `display_path`), and one that prints is
-  `print_`. `show` is a command verb (`config show`, `show_cmd`), so a helper
-  named after it does not say whether it prints or returns text. The handler
-  and result of a `show` command keep the verb, as any command's do.
+  `format_`, and one that prints is `print_`. `show` is a command verb
+  (`config show`, `show_cmd`), so a helper named after it does not say whether
+  it prints or returns text. The handler and result of a `show` command keep
+  the verb, as any command's do.
+- **A helper that only changes a path returns a `Path`**, named for the path it
+  gives: `relative_path(path, base)`, not `display_path` or `format_path`. The
+  caller formats it as it prints, escaping or quoting it for where it lands,
+  and can still join onto it.
 - Python's own word for turning a value into text is the same: the `format()`
   builtin and `__format__`.
 - `_or_exit` marks a CLI helper that exits the process on failure, and only
