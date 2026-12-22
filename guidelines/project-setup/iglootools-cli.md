@@ -129,6 +129,7 @@ checks the code against one version and runs it on another.
   | `dprint-config` | [Add dprint's plugins](formatting.md#add-dprints-plugins-with-dprint-config-add) and [exclude what a tool writes in its own style](formatting.md#exclude-from-dprint-what-a-tool-writes-in-its-own-style) |
   | `rumdl-config` | [Change rumdl's defaults only where they fail](formatting.md#change-rumdls-defaults-only-where-they-fail), and [leave generated documents to their generator](formatting.md#leave-generated-documents-to-their-generator) |
   | `mise-lockfile` | [`lockfile = true` where `mise.lock` is committed](mise.md#check-miselock-in-a-scratch-copy) |
+  | `release-age` | [Hold mise's version resolution 14 days](mise.md#hold-mises-version-resolution-14-days-with-minimum_release_age) where there is a `mise.toml`, and [uv's](python-tooling.md#hold-uvs-resolution-14-days-with-exclude-newer) where there is a `uv.lock` |
   | `file-task` | [A file task is executable, and a shell one runs bash in strict mode](mise.md#put-a-multi-line-task-body-in-a-file-task-under-mise-tasks) |
   | `renovate-tool` | [Renovate is pinned in mise with `allow_builds = ["re2"]`](dependency-automation.md#validate-and-preview-the-config-with-renovate-itself), where `renovate.json` is tracked |
   | `renovate-preset` | [Extend the shared Renovate presets](dependency-automation.md#extend-the-shared-renovate-presets), pinned to a release |

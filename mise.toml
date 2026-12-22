@@ -24,6 +24,9 @@ UV_PYTHON_DOWNLOADS = "never"
 UV_PYTHON_PREFERENCE = "only-system"
 
 [settings]
+# guidelines/project-setup/mise.md › Hold mise's version resolution 14 days with
+# minimum_release_age.
+minimum_release_age = "14d"
 # guidelines/project-setup/mise.md › Check mise.lock in a scratch copy.
 lockfile = true
 # experimental, uv_venv_auto and [deps.uv]: guidelines/project-setup/python-tooling.md › Let

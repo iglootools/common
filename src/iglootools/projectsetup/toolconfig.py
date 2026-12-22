@@ -93,6 +93,9 @@ BASH_SHEBANG = "#!/usr/bin/env bash"
 _SHELL_SHEBANG = re.compile(r"^#!.*\b(?:ba)?sh\b")
 _STRICT_MODE = re.compile(r"^\s*set\s+-(?=\w*e)(?=\w*u)\w*o\s+pipefail\b", re.MULTILINE)
 
+RELEASE_AGE_MISE = "14d"
+RELEASE_AGE_UV = "14 days"
+"""The hold on new releases, in each tool's spelling (security.md)."""
 RENOVATE_TOOL = "npm:renovate"
 RENOVATE_BUILDS = "re2"
 
@@ -113,6 +116,7 @@ def check_tool_config(project: Project) -> list[SetupFinding]:
         *check_dprint(project),
         *check_rumdl(project),
         *check_mise_lockfile(project),
+        *check_release_age(project),
         *check_file_tasks(project),
         *check_renovate_tool(project),
     ]
@@ -432,6 +436,46 @@ def check_mise_lockfile(project: Project) -> list[SetupFinding]:
             ),
         ]
     )
+
+
+def check_release_age(project: Project) -> list[SetupFinding]:
+    """
+    Check that mise and uv resolve no release younger than the hold.
+
+    mise's `minimum_release_age` where the project has a `mise.toml`, uv's
+    `exclude-newer` where it has a `uv.lock`: Renovate holds its own updates, and
+    these hold the ones a person makes with `mise use` or `uv add`.
+    """
+    mise = table(project.mise, "settings").get("minimum_release_age")
+    uv = table(project.pyproject, "tool", "uv").get("exclude-newer")
+    return [
+        *(
+            [
+                SetupFinding(
+                    MISE_TOML,
+                    _line(project.mise_lines, "[settings]"),
+                    SetupRule.RELEASE_AGE,
+                    "settings.minimum_release_age",
+                    expected=RELEASE_AGE_MISE,
+                ),
+            ]
+            if project.mise and mise != RELEASE_AGE_MISE
+            else []
+        ),
+        *(
+            [
+                SetupFinding(
+                    PYPROJECT,
+                    _line(project.pyproject_lines, "[tool.uv]"),
+                    SetupRule.RELEASE_AGE,
+                    "tool.uv.exclude-newer",
+                    expected=RELEASE_AGE_UV,
+                ),
+            ]
+            if project.has_uv_lock and uv != RELEASE_AGE_UV
+            else []
+        ),
+    ]
 
 
 def check_file_tasks(project: Project) -> list[SetupFinding]:
