@@ -171,12 +171,20 @@ A package takes the domain's own noun (`disks/`, `album/`). Layers inside it:
 | `validate_` | raise when input is invalid |
 | `require_` | raise, or exit at the CLI, when a precondition is missing |
 | `plan_` / `classify_` | a decider: plain values in, a decision out |
-| `format_` | return the text for a value; never prints |
+| `format_` | return the text a person reads for a value; never prints |
+| `render_` | return the text of a generated file, or of a block written into one; never prints |
 | `print_` | print; only in `cli/` modules |
 | `is_` / `has_` | a boolean predicate |
 
 **Why:** the name says whether it raises, prints or touches the disk.
 
+- **`show_` and `display_` are not prefixes.** A helper that returns text is
+  `format_` (`format_path`, not `display_path`), and one that prints is
+  `print_`. `show` is a command verb (`config show`, `show_cmd`), so a helper
+  named after it does not say whether it prints or returns text. The handler
+  and result of a `show` command keep the verb, as any command's do.
+- Python's own word for turning a value into text is the same: the `format()`
+  builtin and `__format__`.
 - `_or_exit` marks a CLI helper that exits the process on failure, and only
   those.
 - A Typer command function is `<command>_cmd` (`detect_faces_cmd`), so it never
