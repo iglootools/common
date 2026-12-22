@@ -214,7 +214,7 @@ function parameter `<role>_fn`.
 
 Python has no idiom for returning an error, so a function raises every failure
 in
-[general.md's table](general.md#return-the-errors-a-caller-is-expected-to-handle-and-raise-the-rest),
+[general.md's table](../cross-cutting-concerns/error-handling.md#return-the-errors-a-caller-is-expected-to-handle-and-raise-the-rest),
 domain errors included, each as an exception specific to its condition. A
 caller that handles an exception handles each of its kinds: it matches on
 `kind`, and ends in `case _ as unreachable: assert_never(unreachable)`, so ty
