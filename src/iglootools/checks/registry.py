@@ -16,7 +16,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
-from iglootools.githubworkflows import generate
+from iglootools.githubworkflows import generate, lint as workflowlint
 from iglootools.preflight import requirements
 from iglootools.preflight.requirements import Requirement
 from iglootools.project import Settings, Suite
@@ -100,7 +100,7 @@ SETUP_FILES = (
 )
 """The files `repo lint-setup` reads (projectsetup.rules), Python files aside."""
 SHELL_FILES = Files(("**/*.sh", "**/*.bash"), finder=Finder.SHELL)
-WORKFLOW_FILES = Files((".github/workflows/*.yml", ".github/workflows/*.yaml"))
+GITHUB_ACTIONS_FILES = Files(workflowlint.ARBITRE_GLOBS)
 DPRINT_FILES = Files((), finder=Finder.DPRINT)
 RUMDL_FILES = Files((MARKDOWN,), finder=Finder.RUMDL)
 
@@ -548,13 +548,13 @@ def built_in(context: Context) -> list[Check]:
                 _iglootools(
                     Family.LINT,
                     "github-actions",
-                    "Lint the tracked GitHub Actions workflows",
+                    "Lint the workflows, Dependabot config and actions with arbitre",
                     "github-workflows",
                     "lint",
-                    files=WORKFLOW_FILES,
+                    files=GITHUB_ACTIONS_FILES,
                 ),
             ]
-            if context.has(".github/workflows/")
+            if any(workflowlint.is_arbitre_file(Path(path)) for path in context.tracked)
             else []
         ),
         _command(

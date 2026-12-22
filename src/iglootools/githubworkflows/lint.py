@@ -19,27 +19,64 @@ from pathlib import Path
 
 WORKFLOWS_DIR = Path(".github/workflows")
 _WORKFLOW_SUFFIXES = (".yml", ".yaml")
+_DEPENDABOT_CONFIGS = (Path(".github/dependabot.yml"), Path(".github/dependabot.yaml"))
+_ACTIONS_LOCK = WORKFLOWS_DIR / "actions.lock"
+_ACTION_NAMES = ("action.yml", "action.yaml")
+
+ARBITRE_GLOBS = (
+    f"{WORKFLOWS_DIR.as_posix()}/*.yml",
+    f"{WORKFLOWS_DIR.as_posix()}/*.yaml",
+    *(config.as_posix() for config in _DEPENDABOT_CONFIGS),
+    _ACTIONS_LOCK.as_posix(),
+    *(f"**/{name}" for name in _ACTION_NAMES),
+)
+"""The files arbitre lints, as globs over paths relative to the root."""
 
 
-def workflow_files(root: Path) -> list[Path]:
+def is_workflow(path: Path) -> bool:
     """
-    Find the tracked workflow files under *root*'s .github/workflows/.
+    Tell whether *path*, relative to the root, is a workflow file.
 
-    Only the directory's own files: GitHub runs no workflow from a subdirectory. The
-    paths are relative to *root*.
+    Only the directory's own files: GitHub runs no workflow from a subdirectory.
     """
+    return path.parent == WORKFLOWS_DIR and path.suffix in _WORKFLOW_SUFFIXES
+
+
+def is_arbitre_file(path: Path) -> bool:
+    """
+    Tell whether arbitre lints *path*, relative to the root.
+
+    A workflow, the Dependabot configuration, a composite action (action.yml in any
+    directory) or the Actions lock file: what arbitre checks in a repository when no
+    file is named.
+    """
+    return (
+        is_workflow(path)
+        or path in _DEPENDABOT_CONFIGS
+        or path == _ACTIONS_LOCK
+        or path.name in _ACTION_NAMES
+    )
+
+
+def _tracked_files(root: Path) -> list[Path]:
     tracked = subprocess.run(
-        ["git", "ls-files", "-z", "--", str(WORKFLOWS_DIR)],
+        ["git", "ls-files", "-z"],
         cwd=root,
         check=True,
         capture_output=True,
         text=True,
     ).stdout.split("\0")
-    return [
-        path
-        for path in map(Path, filter(None, tracked))
-        if path.parent == WORKFLOWS_DIR and path.suffix in _WORKFLOW_SUFFIXES
-    ]
+    return [Path(name) for name in tracked if name]
+
+
+def workflow_files(root: Path) -> list[Path]:
+    """Find the tracked workflow files under *root*, relative to it."""
+    return [path for path in _tracked_files(root) if is_workflow(path)]
+
+
+def arbitre_files(root: Path) -> list[Path]:
+    """Find the tracked files under *root* arbitre lints, relative to it."""
+    return [path for path in _tracked_files(root) if is_arbitre_file(path)]
 
 
 PROJECT_CONFIG = Path(".github/arbitre.yaml")
@@ -65,11 +102,11 @@ def compose_config(shared: Path, project: Path | None) -> str:
 
 
 def arbitre_command(
-    workflows: Sequence[Path],
+    files: Sequence[Path],
     shellcheck: str,
     config: Path,
 ) -> list[str]:
-    """Return the arbitre command linting *workflows*, `run:` scripts included."""
+    """Return the arbitre command linting *files*, the workflows' `run:` scripts too."""
     # --pyflakes= turns the Python check off rather than leaving it to whether pyflakes
     # happens to be on PATH, so a workflow passes or fails the same on every machine.
     # Workflows run tasks, not inline Python (workflows.md › Keep workflows thin).
@@ -78,7 +115,7 @@ def arbitre_command(
         f"--shellcheck={shellcheck}",
         "--pyflakes=",
         f"--config-file={config}",
-        *map(str, workflows),
+        *map(str, files),
     ]
 
 

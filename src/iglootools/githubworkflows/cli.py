@@ -367,19 +367,21 @@ def _describe_generate_error(error: generate.GenerateError) -> str:
 @app.command("lint")
 def lint_cmd(ctx: typer.Context) -> None:
     """
-    Lint every tracked workflow with arbitre, then with the iglootools rules.
+    Lint workflows, Dependabot config and actions, then the iglootools rules.
 
-    Lints the .yml and .yaml files under .github/workflows/: arbitre with the shared
-    settings under the project's .github/arbitre.yaml, shellcheck on each run:
-    script, then the rules of workflows.md arbitre has no check for, and that
-    docs/continuous-integration.md lists every workflow. Fails when shellcheck is
+    Lints with arbitre, under the shared settings and the project's
+    .github/arbitre.yaml, the .yml and .yaml files under .github/workflows/ (with
+    shellcheck on each run: script), .github/dependabot.yml, every composite action
+    and the Actions lock file. Then checks the workflows against the rules of
+    workflows.md arbitre has no check for, and that docs/continuous-integration.md
+    lists every workflow. Fails when shellcheck is
     missing rather than skipping it, as arbitre alone would, and while the project's
     settings are still at .github/jactionlint.yaml, which this would otherwise skip.
     """
     root = invocation(ctx).root
-    workflows = lint.workflow_files(root)
-    if not workflows:
-        say(f"No workflows to lint under {lint.WORKFLOWS_DIR}.")
+    files = lint.arbitre_files(root)
+    if not files:
+        say("No workflows, Dependabot config or actions to lint.")
         return
     if (root / lint.LEGACY_PROJECT_CONFIG).is_file():
         warn(
@@ -392,9 +394,10 @@ def lint_cmd(ctx: typer.Context) -> None:
     if shellcheck is None:
         warn('shellcheck not found. Pin it in mise.toml: shellcheck = "0.11.0".')
         raise typer.Exit(1)
-    say(f"Linting {len(workflows)} workflow(s) with arbitre")
-    status = _run_arbitre(root, workflows, shellcheck)
-    findings = _check_workflows_or_exit(root, workflows)
+    say(f"Linting {len(files)} file(s) with arbitre")
+    status = _run_arbitre(root, files, shellcheck)
+    workflows = [path for path in files if lint.is_workflow(path)]
+    findings = _check_workflows_or_exit(root, workflows) if workflows else []
     for finding in findings:
         say(format_finding(finding, root))
     match (status, findings):
@@ -406,7 +409,7 @@ def lint_cmd(ctx: typer.Context) -> None:
             raise typer.Exit(status)
 
 
-def _run_arbitre(root: Path, workflows: Sequence[Path], shellcheck: str) -> int:
+def _run_arbitre(root: Path, files: Sequence[Path], shellcheck: str) -> int:
     project_config = root / lint.PROJECT_CONFIG
     with tempfile.TemporaryDirectory() as scratch:
         config = Path(scratch, "arbitre.yaml")
@@ -419,7 +422,7 @@ def _run_arbitre(root: Path, workflows: Sequence[Path], shellcheck: str) -> int:
         )
         try:
             return lint.run_in(
-                lint.arbitre_command(workflows, shellcheck, config),
+                lint.arbitre_command(files, shellcheck, config),
                 root,
             )
         except FileNotFoundError:

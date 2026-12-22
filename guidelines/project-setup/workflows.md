@@ -200,6 +200,12 @@ mistakes no run exposes, so nothing else catches them.
   sets. It fails when shellcheck is missing, where arbitre alone would skip
   those scripts with a note and pass.
 
+- It also gives arbitre every other file arbitre checks:
+  `.github/dependabot.yml`, each tracked composite action (`action.yml` in any
+  directory), and the Actions lock file, `.github/workflows/actions.lock`. A
+  mistake in `dependabot.yml` otherwise shows only on Dependabot's next run, in
+  a log nobody reads. The rules below judge the workflows alone.
+
 - Keep arbitre's `default` profile: leave `profile:` out of the project's
   `.github/arbitre.yaml`. `correctness` drops the security rules, and
   `pedantic` adds opinionated ones whose findings are mostly noise.
