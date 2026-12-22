@@ -134,10 +134,18 @@ publication, and a broken one fixed. Waiting lets the rest of the ecosystem find
 it first, at the cost of a fortnight's delay on features nobody urgently needs.
 [Rationale](#hold-every-update-until-its-release-is-14-days-old-1)
 
-- Renovate holds every routine update with `minimumReleaseAge`, and Dependabot
-  opens security updates at once, as
-  [dependency-automation.md › Split Renovate and Dependabot](../project-setup/dependency-automation.md#split-renovate-and-dependabot-by-job-not-by-ecosystem)
-  describes.
+- Each update path holds by the rule that implements this one:
+
+  | Update made by | Held by | Rule |
+  |---|---|---|
+  | Renovate | `minimumReleaseAge`; Dependabot opens security updates at once | [dependency-automation.md › Split Renovate and Dependabot](../project-setup/dependency-automation.md#split-renovate-and-dependabot-by-job-not-by-ecosystem) |
+  | a person, through uv | `exclude-newer` | [python-tooling.md › Hold uv's resolution](../project-setup/python-tooling.md#hold-uvs-resolution-14-days-with-exclude-newer) |
+  | a person, through mise | `minimum_release_age` | [mise.md › Hold mise's version resolution](../project-setup/mise.md#hold-mises-version-resolution-14-days-with-minimum_release_age) |
+
+- **An exception names its release and its end**: the package alone, a comment
+  saying why, and the date the release turns 14 days old, when the exception
+  is removed.
+
 - **iglootools' own releases skip the hold when adopted**: `adopt-common`
   moves every project to a release of common as soon as it is cut
   ([workflow.md](../coding/workflow.md#adopt-each-release-of-common-in-every-project-as-soon-as-it-is-cut)).

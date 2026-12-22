@@ -71,6 +71,7 @@ class SetupRule(StrEnum):
     DPRINT_CONFIG = "dprint-config"
     RUMDL_CONFIG = "rumdl-config"
     MISE_LOCKFILE = "mise-lockfile"
+    RELEASE_AGE = "release-age"
     FILE_TASK = "file-task"
     RENOVATE_TOOL = "renovate-tool"
     EXTENSION_RECOMMENDED = "extension-recommended"

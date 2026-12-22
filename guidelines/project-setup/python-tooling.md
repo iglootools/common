@@ -35,6 +35,7 @@ applies to it all the same.
   - [Let `[deps.uv]` install the environment, and mise only source it](#let-depsuv-install-the-environment-and-mise-only-source-it)
   - [Create `.venv` on `mise install` with a `postinstall` hook](#create-venv-on-mise-install-with-a-postinstall-hook)
   - [Assert the lock in CI with `UV_LOCKED=1` and in `lint` with `uv lock --check`](#assert-the-lock-in-ci-with-uv_locked1-and-in-lint-with-uv-lock---check)
+  - [Hold uv's resolution 14 days with `exclude-newer`](#hold-uvs-resolution-14-days-with-exclude-newer)
   - [Invoke tools through `uv run --no-sync <tool>` in mise tasks, not bare](#invoke-tools-through-uv-run---no-sync-tool-in-mise-tasks-not-bare)
   - [Add and remove dependencies with `uv add` and `uv remove`, then run `fmt`](#add-and-remove-dependencies-with-uv-add-and-uv-remove-then-run-fmt)
   - [Keep `install` and `reinstall` as tasks over `mise deps`](#keep-install-and-reinstall-as-tasks-over-mise-deps)
@@ -352,6 +353,42 @@ re-resolve on the runner, and CI tests something nobody committed.
   command stays identical locally and in CI and only the strictness differs.
 - The `mise.lock` counterpart, `lint-lock-mise`, is in
   [mise.md](mise.md#check-miselock-in-a-scratch-copy).
+
+### Hold uv's resolution 14 days with `exclude-newer`
+
+```toml
+[tool.uv]
+exclude-newer = "14 days"
+```
+
+**Why:** `uv add`, `uv lock --upgrade` and a raised lower bound otherwise take a
+release published a minute ago, which Renovate's hold would have kept out, as
+[security.md › Hold every update](../cross-cutting-concerns/security.md#hold-every-update-until-its-release-is-14-days-old)
+asks.
+
+- `uv.lock` records the span, not a date, so the lock stays valid as days pass
+  and `uv lock --check` keeps passing.
+
+- **Take one release early** with a cutoff for that package alone, an RFC 3339
+  time in UTC just after its upload, and a comment naming the reason and the
+  date it turns 14 days old. Remove the entry on that date:
+
+  ```toml
+  # - typer 0.29.5, uploaded 2026-12-18, which the CLI is tested with: on 2027-01-02.
+  exclude-newer-package = { typer = "2026-12-19T00:00:00Z" }
+  ```
+
+  A plain date is read in the local time zone, so the lock would differ between
+  contributors; `false` would lift the hold on every later release too.
+
+- **A security update from Dependabot** for a release younger than 14 days
+  fails to lock: add the exception on its branch, as above.
+
+- A lower bound in `dependencies` is raised only to a release the hold lets
+  through, or with an exception: a bound on a younger release fails every
+  project that locks against it.
+
+- `iglootools repo lint-setup` checks the setting (`release-age`).
 
 ### Invoke tools through `uv run --no-sync <tool>` in mise tasks, not bare
 

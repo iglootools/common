@@ -27,6 +27,7 @@ UV_PYTHON_PREFERENCE = "only-system"
 [settings]
 experimental = true
 python.uv_venv_auto = "source"
+minimum_release_age = "14d"
 
 [deps.uv]
 auto = true
@@ -112,6 +113,7 @@ exclude = [".DS_Store"]
 test = ["test-slow"]
 
 [tool.uv]
+exclude-newer = "14 days"
 build-constraint-dependencies = ["hatchling==1.33.0"]
 cache-keys = [{ file = "pyproject.toml" }, { git = { commit = true, tags = true } }]
 
@@ -416,6 +418,7 @@ class TestPython:
             '[project]\nname = "site"\nrequires-python = ">=3.15"\n'
             "[dependency-groups]\n"
             'dev = ["iglootools @ git+https://github.com/iglootools/common@v4.5.0"]\n'
+            '[tool.uv]\nexclude-newer = "14 days"\n'
         )
         renovate = {"extends": ["github>iglootools/common//renovate/base#v4.5.0"]}
         assert (

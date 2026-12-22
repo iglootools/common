@@ -241,6 +241,26 @@ class TestMise:
             == []
         )
 
+    def test_mise_without_the_release_hold_is_reported(self, tmp_path: Path) -> None:
+        mise = MISE.replace('minimum_release_age = "14d"\n', "")
+        assert lint_files(tmp_path, **{"mise.toml": mise}) == [SetupRule.RELEASE_AGE]
+
+    def test_a_shorter_release_hold_is_reported(self, tmp_path: Path) -> None:
+        mise = MISE.replace('minimum_release_age = "14d"', 'minimum_release_age = "1d"')
+        assert lint_files(tmp_path, **{"mise.toml": mise}) == [SetupRule.RELEASE_AGE]
+
+    def test_uv_without_the_release_hold_is_reported(self, tmp_path: Path) -> None:
+        pyproject = PYPROJECT.replace('exclude-newer = "14 days"\n', "")
+        assert lint_files(tmp_path, **{"pyproject.toml": pyproject}) == [
+            SetupRule.RELEASE_AGE,
+        ]
+
+    def test_uv_needs_no_release_hold_without_a_uv_lock(self, tmp_path: Path) -> None:
+        pyproject = PYPROJECT.replace('exclude-newer = "14 days"\n', "")
+        assert (
+            lint_files(tmp_path, **{"pyproject.toml": pyproject, "uv.lock": None}) == []
+        )
+
     def test_a_file_task_that_is_not_executable_is_reported(
         self,
         tmp_path: Path,

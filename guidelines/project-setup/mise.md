@@ -19,6 +19,7 @@ installs mise is in [workflows.md](workflows.md).
 - [Put a multi-line task body in a file task under `mise-tasks/`](#put-a-multi-line-task-body-in-a-file-task-under-mise-tasks)
 - [Lint every shell script with shellcheck](#lint-every-shell-script-with-shellcheck)
 - [Check `mise.lock` in a scratch copy](#check-miselock-in-a-scratch-copy)
+- [Hold mise's version resolution 14 days with `minimum_release_age`](#hold-mises-version-resolution-14-days-with-minimum_release_age)
 - [Rationale](#rationale)
   - [Put a multi-line task body in a file task under `mise-tasks/`](#put-a-multi-line-task-body-in-a-file-task-under-mise-tasks-1)
   - [Check `mise.lock` in a scratch copy](#check-miselock-in-a-scratch-copy-1)
@@ -357,6 +358,27 @@ by a failure, and none is guessable.
   `iglootools repo lint-setup` checks it (`mise-lockfile`).
 - It compares the staged files: stage `mise.toml` and `mise.lock` before
   running it.
+
+## Hold mise's version resolution 14 days with `minimum_release_age`
+
+```toml
+[settings]
+minimum_release_age = "14d"
+```
+
+**Why:** `mise use <tool>@latest` and `mise upgrade` otherwise take a release
+published a minute ago, which Renovate's hold would have kept out, as
+[security.md › Hold every update](../cross-cutting-concerns/security.md#hold-every-update-until-its-release-is-14-days-old)
+asks.
+
+- It holds what mise resolves: `latest`, a prefix such as `node@26`, and the
+  transitive dependencies of an `npm:` or `pypi:` tool. An exact pin and
+  `mise.lock` are not filtered, so Renovate's bumps go through unchanged.
+- **Take one release early** with the tool's own
+  `minimum_release_age = "0s"` option in `[tools]`, with a comment naming the
+  reason and the date the release turns 14 days old, then remove it on that
+  date.
+- `iglootools repo lint-setup` checks the setting (`release-age`).
 
 ## Rationale
 

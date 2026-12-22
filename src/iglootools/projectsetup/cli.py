@@ -154,6 +154,10 @@ _MESSAGES: dict[SetupRule, str] = {
         "{subject} should be {expected}, so mise.lock records every tool (mise.md ›"
         " Check mise.lock in a scratch copy)"
     ),
+    SetupRule.RELEASE_AGE: (
+        "{subject} should be {expected!r}, so a release is taken only once it is 14"
+        " days old (security.md › Hold every update until its release is 14 days old)"
+    ),
     SetupRule.FILE_TASK: (
         "{subject} should be {expected!r}: mise ignores a file task that is not"
         " executable, and runs a shell one without strict mode past its errors"
