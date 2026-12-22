@@ -1,7 +1,7 @@
 """
-The rules of workflows.md that jactionlint has no check for.
+The rules of workflows.md that arbitre has no check for.
 
-Each rule judges the facts jactionlint exports (workflowfacts.py) and returns findings
+Each rule judges the facts arbitre exports (workflowfacts.py) and returns findings
 as values, worded by the CLI. A finding is silenced by a comment on its line or the line
 above, naming the rule and the reason:
 

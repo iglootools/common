@@ -21,16 +21,16 @@ def test_workflow_files_is_empty_without_workflows(git_repo: Path) -> None:
     assert lint.workflow_files(git_repo) == []
 
 
-def test_jactionlint_runs_the_given_shellcheck_and_config_and_no_pyflakes() -> None:
-    assert lint.jactionlint_command(
+def test_arbitre_runs_the_given_shellcheck_and_config_and_no_pyflakes() -> None:
+    assert lint.arbitre_command(
         [Path(".github/workflows/preflight.yml")],
         "/bin/shellcheck",
-        Path("/scratch/jactionlint.yaml"),
+        Path("/scratch/arbitre.yaml"),
     ) == [
-        "jactionlint",
+        "arbitre",
         "--shellcheck=/bin/shellcheck",
         "--pyflakes=",
-        "--config-file=/scratch/jactionlint.yaml",
+        "--config-file=/scratch/arbitre.yaml",
         ".github/workflows/preflight.yml",
     ]
 

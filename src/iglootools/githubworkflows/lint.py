@@ -1,10 +1,10 @@
 """
-Linting the GitHub Actions workflows git tracks with jactionlint.
+Linting the GitHub Actions workflows git tracks with arbitre.
 
-jactionlint runs with the settings every project shares (jactionlint.yaml, beside this
+arbitre runs with the settings every project shares (arbitre.yaml, beside this
 module) under the project's own; the rules it has no check for are workflowrules.py's.
 
-jactionlint checks a workflow's syntax, expressions, action inputs and job graph, its
+arbitre checks a workflow's syntax, expressions, action inputs and job graph, its
 security posture (script injection, token permissions, dangerous triggers, cache
 poisoning) and policy (pinned actions, timeouts), and runs shellcheck on each `run:`
 script. Left to find shellcheck on PATH, it skips it with only a note when it is
@@ -42,18 +42,21 @@ def workflow_files(root: Path) -> list[Path]:
     ]
 
 
-PROJECT_CONFIG = Path(".github/jactionlint.yaml")
-"""The project's own jactionlint settings, layered over the shared ones."""
+PROJECT_CONFIG = Path(".github/arbitre.yaml")
+"""The project's own arbitre settings, layered over the shared ones."""
 
-SHARED_CONFIG = Path(__file__).with_name("jactionlint.yaml")
-"""The jactionlint settings every project shares, shipped with the package."""
+LEGACY_PROJECT_CONFIG = Path(".github/jactionlint.yaml")
+"""Where the project's settings lived before jactionlint was renamed arbitre."""
+
+SHARED_CONFIG = Path(__file__).with_name("arbitre.yaml")
+"""The arbitre settings every project shares, shipped with the package."""
 
 
 def compose_config(shared: Path, project: Path | None) -> str:
     """
-    Return a jactionlint config that extends *shared*, then *project* when it exists.
+    Return an arbitre config that extends *shared*, then *project* when it exists.
 
-    jactionlint reads `.github/jactionlint.yaml` only when no `--config-file` is given,
+    arbitre reads `.github/arbitre.yaml` only when no `--config-file` is given,
     so the project's file is extended too, after the shared one, so that it wins: its
     `ignores:`, and any rule it sets to another level.
     """
@@ -61,17 +64,17 @@ def compose_config(shared: Path, project: Path | None) -> str:
     return "extends:\n" + "".join(f"  - {json.dumps(str(p))}\n" for p in extended)
 
 
-def jactionlint_command(
+def arbitre_command(
     workflows: Sequence[Path],
     shellcheck: str,
     config: Path,
 ) -> list[str]:
-    """Return the jactionlint command linting *workflows*, `run:` scripts included."""
+    """Return the arbitre command linting *workflows*, `run:` scripts included."""
     # --pyflakes= turns the Python check off rather than leaving it to whether pyflakes
     # happens to be on PATH, so a workflow passes or fails the same on every machine.
     # Workflows run tasks, not inline Python (workflows.md › Keep workflows thin).
     return [
-        "jactionlint",
+        "arbitre",
         f"--shellcheck={shellcheck}",
         "--pyflakes=",
         f"--config-file={config}",

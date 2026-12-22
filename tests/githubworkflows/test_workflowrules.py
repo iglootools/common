@@ -22,7 +22,7 @@ def _load(
     text: str,
     name: str = "preflight.yml",
 ) -> workflowfacts.Workflow:
-    """Write one workflow and read its facts with the real jactionlint."""
+    """Write one workflow and read its facts with the real arbitre."""
     path = Path(".github/workflows", name)
     (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
     (tmp_path / path).write_text(dedent(text), encoding="utf-8")

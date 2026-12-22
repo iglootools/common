@@ -1,5 +1,5 @@
-# The jactionlint settings every iglootools project shares, under the project's own
-# .github/jactionlint.yaml, which `iglootools github-workflows lint` layers over it. The
+# The arbitre settings every iglootools project shares, under the project's own
+# .github/arbitre.yaml, which `iglootools github-workflows lint` layers over it. The
 # default profile, plus the rules of workflows.md it leaves to the pedantic one, raised to errors
 # so they fail the lint rather than print a note.
 rules:
