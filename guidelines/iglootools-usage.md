@@ -40,7 +40,7 @@ script in the project.
 | `iglootools github-workflows checkout-release` | Check out the release a workflow run builds: the tag asked for, or the one on HEAD. |
 | `iglootools github-workflows generate` | Write the workflows generated from iglootools/common's templates. |
 | `iglootools github-workflows link-report` | Keep one issue reporting broken links, from a lychee report. |
-| `iglootools github-workflows lint` | Lint every tracked workflow with jactionlint, then with the iglootools rules. |
+| `iglootools github-workflows lint` | Lint workflows, Dependabot config and actions, then the iglootools rules. |
 | `iglootools mise lock-check` | Fail if the staged mise.lock is not what `mise lock` makes of the staged mise.toml. |
 | `iglootools preflight` | Check that every program and credential the iglootools commands use is there. |
 | `iglootools python build` | Build the sdist and wheel into an emptied dist/. |

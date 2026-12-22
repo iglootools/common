@@ -4,7 +4,7 @@ The rules of the project-setup guidelines that a project's own files show broken
 Each rule reads the files git tracks at a project's root (`mise.toml`, the file tasks
 under `mise-tasks/`, `pyproject.toml`, `.gitignore`, `renovate.json` and
 `.claude/settings.json`) and returns findings as values, worded by the CLI. The rules
-about workflows are in iglootools.githubworkflows.workflowrules, and jactionlint checks
+about workflows are in iglootools.githubworkflows.workflowrules, and arbitre checks
 the rest of a workflow.
 
 A finding in a file with `#` comments is silenced as a workflow's is

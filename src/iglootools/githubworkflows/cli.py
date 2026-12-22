@@ -264,8 +264,9 @@ def _act_on_report(
             say("No broken links, and no open report.")
 
 
-_JACTIONLINT_MISSING = (
-    'jactionlint not found. Pin it in mise.toml: jactionlint = "2.6.0".'
+_ARBITRE_MISSING = (
+    "arbitre not found. Pin it in mise.toml:"
+    ' "github:jdx/arbitre" = { version = "3.1.0", version_prefix = "v" }.'
 )
 
 
@@ -366,26 +367,37 @@ def _describe_generate_error(error: generate.GenerateError) -> str:
 @app.command("lint")
 def lint_cmd(ctx: typer.Context) -> None:
     """
-    Lint every tracked workflow with jactionlint, then with the iglootools rules.
+    Lint workflows, Dependabot config and actions, then the iglootools rules.
 
-    Lints the .yml and .yaml files under .github/workflows/: jactionlint with the shared
-    settings under the project's .github/jactionlint.yaml, shellcheck on each run:
-    script, then the rules of workflows.md jactionlint has no check for, and that
-    docs/continuous-integration.md lists every workflow. Fails when shellcheck is
-    missing rather than skipping it, as jactionlint alone would.
+    Lints with arbitre, under the shared settings and the project's
+    .github/arbitre.yaml, the .yml and .yaml files under .github/workflows/ (with
+    shellcheck on each run: script), .github/dependabot.yml, every composite action
+    and the Actions lock file. Then checks the workflows against the rules of
+    workflows.md arbitre has no check for, and that docs/continuous-integration.md
+    lists every workflow. Fails when shellcheck is
+    missing rather than skipping it, as arbitre alone would, and while the project's
+    settings are still at .github/jactionlint.yaml, which this would otherwise skip.
     """
     root = invocation(ctx).root
-    workflows = lint.workflow_files(root)
-    if not workflows:
-        say(f"No workflows to lint under {lint.WORKFLOWS_DIR}.")
+    files = lint.arbitre_files(root)
+    if not files:
+        say("No workflows, Dependabot config or actions to lint.")
         return
+    if (root / lint.LEGACY_PROJECT_CONFIG).is_file():
+        warn(
+            f"{lint.LEGACY_PROJECT_CONFIG} is jactionlint's; arbitre reads"
+            f" {lint.PROJECT_CONFIG}. Rename it:"
+            f" git mv {lint.LEGACY_PROJECT_CONFIG} {lint.PROJECT_CONFIG}",
+        )
+        raise typer.Exit(1)
     shellcheck = shutil.which("shellcheck")
     if shellcheck is None:
         warn('shellcheck not found. Pin it in mise.toml: shellcheck = "0.11.0".')
         raise typer.Exit(1)
-    say(f"Linting {len(workflows)} workflow(s) with jactionlint")
-    status = _run_jactionlint(root, workflows, shellcheck)
-    findings = _check_workflows_or_exit(root, workflows)
+    say(f"Linting {len(files)} file(s) with arbitre")
+    status = _run_arbitre(root, files, shellcheck)
+    workflows = [path for path in files if lint.is_workflow(path)]
+    findings = _check_workflows_or_exit(root, workflows) if workflows else []
     for finding in findings:
         say(format_finding(finding, root))
     match (status, findings):
@@ -397,10 +409,10 @@ def lint_cmd(ctx: typer.Context) -> None:
             raise typer.Exit(status)
 
 
-def _run_jactionlint(root: Path, workflows: Sequence[Path], shellcheck: str) -> int:
+def _run_arbitre(root: Path, files: Sequence[Path], shellcheck: str) -> int:
     project_config = root / lint.PROJECT_CONFIG
     with tempfile.TemporaryDirectory() as scratch:
-        config = Path(scratch, "jactionlint.yaml")
+        config = Path(scratch, "arbitre.yaml")
         config.write_text(
             lint.compose_config(
                 lint.SHARED_CONFIG,
@@ -410,11 +422,11 @@ def _run_jactionlint(root: Path, workflows: Sequence[Path], shellcheck: str) -> 
         )
         try:
             return lint.run_in(
-                lint.jactionlint_command(workflows, shellcheck, config),
+                lint.arbitre_command(files, shellcheck, config),
                 root,
             )
         except FileNotFoundError:
-            warn(_JACTIONLINT_MISSING)
+            warn(_ARBITRE_MISSING)
             raise typer.Exit(1) from None
 
 
@@ -425,7 +437,7 @@ def _check_workflows_or_exit(
     try:
         facts = workflowfacts.load_workflows(root, workflows)
     except FileNotFoundError:
-        warn(_JACTIONLINT_MISSING)
+        warn(_ARBITRE_MISSING)
         raise typer.Exit(1) from None
     except workflowfacts.WorkflowFactsError as error:
         warn(f"Could not read the workflows' facts: {error.stderr.strip()}")

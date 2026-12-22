@@ -16,7 +16,7 @@ and the callers `iglootools github-workflows generate` writes for them, are in
   - [Say what each workflow does in a comment under `name:`](#say-what-each-workflow-does-in-a-comment-under-name)
   - [List every workflow in `docs/continuous-integration.md`](#list-every-workflow-in-docscontinuous-integrationmd)
   - [Name each job after the task it runs, without `ci-`](#name-each-job-after-the-task-it-runs-without-ci-)
-  - [Lint every workflow with jactionlint and the iglootools rules](#lint-every-workflow-with-jactionlint-and-the-iglootools-rules)
+  - [Lint every workflow with arbitre and the iglootools rules](#lint-every-workflow-with-arbitre-and-the-iglootools-rules)
 - [Security](#security)
   - [Declare `permissions` on every job, at least privilege](#declare-permissions-on-every-job-at-least-privilege)
   - [Pin every action to a commit SHA, with the tag in a trailing comment](#pin-every-action-to-a-commit-sha-with-the-tag-in-a-trailing-comment)
@@ -160,47 +160,64 @@ reproduces it: `mise run preflight`.
   [repository.md › Protect the default branch and release tags](repository.md#protect-the-default-branch-and-release-tags)
   gives.
 
-### Lint every workflow with jactionlint and the iglootools rules
+### Lint every workflow with arbitre and the iglootools rules
 
-Pin [jactionlint](https://jactionlint.jdx.dev) and shellcheck in `[tools]`; the
+Pin [arbitre](https://arbitre.jdx.dev) and shellcheck in `[tools]`; the
 `lint-github-actions` check runs
 [`iglootools github-workflows lint`](../iglootools-usage.md) wherever there are
 workflows:
 
 ```toml
 [tools]
-jactionlint = "<version>"
+"github:jdx/arbitre" = { version = "<version>", version_prefix = "v" }
 shellcheck = "<version>"
 ```
 
 **Why:** a workflow is only parsed when GitHub runs it, so a misspelled
 expression, an unknown action input or an unquoted `$VAR` in a `run:` script
 otherwise surfaces as a failed run after the merge, or on the next release.
-jactionlint, a fork of [actionlint](https://github.com/rhysd/actionlint), runs
-all of actionlint's checks and adds the security audits of
+arbitre, a descendant of [actionlint](https://github.com/rhysd/actionlint)
+(it was jactionlint, a fork of it, until its 3.0.0 rewrite), runs all of
+actionlint's checks and adds the security audits of
 [zizmor](https://github.com/zizmorcore/zizmor): script injection, token
 permissions, dangerous triggers, cache poisoning, unpinned actions. Those are
 mistakes no run exposes, so nothing else catches them.
+
+- **Pin it through its GitHub releases**, as above: mise knows the bare name
+  `arbitre` only from 2026.12.11, newer than the version the workflows pin
+  ([Pin the mise version](#pin-the-mise-version-in-every-jdxmise-action-step-under-a--renovate-marker)).
+  `version_prefix` strips the `v` of its tags, for mise and for Renovate. Move
+  to `arbitre = "<version>"` once the workflows pin mise 2026.12.11 or later.
+
+- **The project's settings are `.github/arbitre.yaml`.** The command fails
+  while a `.github/jactionlint.yaml` is left, naming the `git mv` that renames
+  it, rather than lint without the `ignores:` it holds.
 
 - It lints every tracked `.yml` and `.yaml` file directly under
   `.github/workflows/`, and runs shellcheck on each `run:` script, at the
   severity
   [mise.md › Lint every shell script with shellcheck](mise.md#lint-every-shell-script-with-shellcheck)
-  sets. It fails when shellcheck is missing, where jactionlint alone would skip
+  sets. It fails when shellcheck is missing, where arbitre alone would skip
   those scripts with a note and pass.
 
-- Keep jactionlint's `default` profile: leave `profile:` out of the project's
-  `.github/jactionlint.yaml`. `correctness` drops the security rules, and
+- It also gives arbitre every other file arbitre checks:
+  `.github/dependabot.yml`, each tracked composite action (`action.yml` in any
+  directory), and the Actions lock file, `.github/workflows/actions.lock`. A
+  mistake in `dependabot.yml` otherwise shows only on Dependabot's next run, in
+  a log nobody reads. The rules below judge the workflows alone.
+
+- Keep arbitre's `default` profile: leave `profile:` out of the project's
+  `.github/arbitre.yaml`. `correctness` drops the security rules, and
   `pedantic` adds opinionated ones whose findings are mostly noise.
 
-- The command layers the project's `.github/jactionlint.yaml` over settings
+- The command layers the project's `.github/arbitre.yaml` over settings
   shipped with it, which raise to errors the `pedantic` rules this file asks
   for: `missing-version-comment`, `undocumented-permissions`,
   `unused-workflow-input` and `unused-workflow-secret`, and cap
   `timeout-minutes` with `timeout-too-long`. Its project file still wins, for
   an `ignores:` entry or a level.
 
-- Then it checks the rules jactionlint has no check for, each finding naming its
+- Then it checks the rules arbitre has no check for, each finding naming its
   rule:
 
   | Rule | Checks |
@@ -233,7 +250,7 @@ mistakes no run exposes, so nothing else catches them.
   name: deploy # iglootools: ignore=manual-dispatch a manual run deploys to production
   ```
 
-- Fix a finding, or silence one in `.github/jactionlint.yaml` under `ignores:`,
+- Fix a finding, or silence one in `.github/arbitre.yaml` under `ignores:`,
   scoped by `file:` (and `job:` or `step:` where that narrows it) to the place
   it concerns, with the reason in `reason:`. The entry matches the workflow's
   structure, not a line, so a Renovate bump does not drop it.
@@ -374,7 +391,7 @@ publishes a package or deploys, or that runs on a pushed tag:
 **Why:** the cache is shared with every other run on the branch, so a tool
 tampered with in an entry written by a less trusted job, such as one running a
 compromised dependency, would build the release. Installing from `mise.lock`
-instead checks every tool's checksum. jactionlint's `cache-poisoning` rule
+instead checks every tool's checksum. arbitre's `cache-poisoning` rule
 fails the job otherwise.
 
 - The cost is a fresh install in a job that runs once per release.
@@ -542,10 +559,10 @@ than per-step timeouts.
 returns, otherwise runs until GitHub's 6-hour default, wasting minutes and
 delaying feedback.
 
-- jactionlint's `missing-timeout` fails a job without one. A job that calls a
+- arbitre's `missing-timeout` fails a job without one. A job that calls a
   reusable workflow is exempt: GitHub does not allow the key there.
 - The shared settings cap it at 30 minutes (`timeout-too-long`). A job that
-  needs longer says why, with `# jactionlint ignore=timeout-too-long <reason>`
+  needs longer says why, with `# arbitre ignore=timeout-too-long <reason>`
   on the line above it.
 
 ### Allow manual dispatch, except where it reaches production

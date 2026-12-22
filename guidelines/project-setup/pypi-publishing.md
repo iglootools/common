@@ -160,10 +160,10 @@ run after an automated release, and nothing would report it.
 - `workflows:` matches the release workflow's `name:`, not its filename, which
   is one more reason to
   [name every workflow after its file](workflows.md#name-every-workflow-after-its-own-file).
-- jactionlint's `dangerous-triggers` rule fails on `workflow_run`, which runs
+- arbitre's `dangerous-triggers` rule fails on `workflow_run`, which runs
   with the default branch's privileges after a run a fork may have started.
-  Silence it for `publish.yml` in `.github/jactionlint.yaml`, as
-  [workflows.md › Lint every workflow](workflows.md#lint-every-workflow-with-jactionlint-and-the-iglootools-rules)
+  Silence it for `publish.yml` in `.github/arbitre.yaml`, as
+  [workflows.md › Lint every workflow](workflows.md#lint-every-workflow-with-arbitre-and-the-iglootools-rules)
   shows: the only workflow it names is the project's own `release`, which only
   someone with write access can start, by dispatch, and the job reads nothing
   from that run but its `head_sha`, which it builds only once a release tag is

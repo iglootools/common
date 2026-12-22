@@ -73,7 +73,7 @@ each. Fix them in common, release, and adopt.
 Each linter's configuration is a set of decisions made when it was set up. A
 year later, the code has changed, the tools have new rules, and some reasons for
 an exception no longer hold. For each linter (ruff, the type checker, rumdl,
-dprint, shellcheck, jactionlint, and eslint in alberta-hiking-resources):
+dprint, shellcheck, arbitre, and eslint in alberta-hiking-resources):
 
 1. List what is turned off, and how often each exception is used, in every
    project:

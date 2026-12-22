@@ -1,7 +1,7 @@
 """
 The facts about a project's workflows that the iglootools workflow rules check.
 
-jactionlint already parses every workflow to lint it, and `--export-facts` prints what
+arbitre already parses every workflow to lint it, and `--export-facts` prints what
 it found as versioned JSON, with a line for each part: triggers, jobs, steps, the inputs
 of each action and reusable workflow. Reading those rather than parsing the YAML again
 keeps one parser, and the one GitHub's own syntax is checked with. What the facts leave
@@ -191,7 +191,7 @@ class Workflow:
 
 
 class WorkflowFactsError(Exception):
-    """jactionlint could not export the facts of the workflows."""
+    """arbitre could not export the facts of the workflows."""
 
     def __init__(self, command: Sequence[str], status: int, stderr: str) -> None:
         """Build the error from the command, its exit status and what it printed."""
@@ -202,8 +202,8 @@ class WorkflowFactsError(Exception):
 
 
 def export_facts_command(workflows: Sequence[Path]) -> list[str]:
-    """Return the jactionlint command printing the facts of *workflows* as JSON."""
-    return ["jactionlint", "--export-facts", "--no-online", *map(str, workflows)]
+    """Return the arbitre command printing the facts of *workflows* as JSON."""
+    return ["arbitre", "--export-facts", "--no-online", *map(str, workflows)]
 
 
 type RunFn = Callable[[Sequence[str], Path], subprocess.CompletedProcess[str]]
@@ -229,8 +229,8 @@ def load_workflows(
     """
     Return the facts of *workflows*, relative to *root*, leaving out unparsable ones.
 
-    A workflow jactionlint cannot parse is left out: linting it reports why, and none of
-    the rules can judge it. Raises FileNotFoundError when jactionlint is not installed,
+    A workflow arbitre cannot parse is left out: linting it reports why, and none of
+    the rules can judge it. Raises FileNotFoundError when arbitre is not installed,
     and WorkflowFactsError when it fails.
     """
     command = export_facts_command(workflows)
@@ -243,7 +243,7 @@ def load_workflows(
 
 def parse_workflows(facts: str, texts: Mapping[Path, str]) -> list[Workflow]:
     """
-    Build the workflows from jactionlint's *facts* JSON and each file's text.
+    Build the workflows from arbitre's *facts* JSON and each file's text.
 
     *texts* maps each workflow's path, as the facts name it, to its content.
     """

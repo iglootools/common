@@ -1,11 +1,16 @@
 from pathlib import Path
 
 import pytest
+from typer.testing import CliRunner
 
+from iglootools.cli import app
 from iglootools.githubworkflows.cli import format_finding
 from iglootools.githubworkflows.workflowrules import WorkflowFinding, WorkflowRule
+from tests.conftest import track
 
 ROOT = Path("/repo")
+
+runner = CliRunner()
 
 
 @pytest.mark.parametrize("rule", list(WorkflowRule))
@@ -28,3 +33,13 @@ def test_finding_reads_as_path_line_message_rule() -> None:
         ".github/workflows/ci.yml:1: name: is 'checks'; name the workflow after its "
         "file: name: ci [workflow-name]"
     )
+
+
+def test_lint_fails_naming_the_rename_when_the_settings_are_still_jactionlint_s(
+    git_repo: Path,
+) -> None:
+    track(git_repo, ".github/workflows/preflight.yml", "name: preflight\n")
+    track(git_repo, ".github/jactionlint.yaml", "ignores: []\n")
+    result = runner.invoke(app, ["--root", str(git_repo), "github-workflows", "lint"])
+    assert result.exit_code == 1
+    assert "git mv .github/jactionlint.yaml .github/arbitre.yaml" in result.output

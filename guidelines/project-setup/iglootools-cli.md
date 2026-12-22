@@ -148,7 +148,7 @@ checks the code against one version and runs it on another.
 - The Python rules apply to a Python project only, one whose `pyproject.toml`
   has a `[build-system]`. The rules of workflow files are
   `github-workflows lint`'s
-  ([workflows.md](workflows.md#lint-every-workflow-with-jactionlint-and-the-iglootools-rules)).
+  ([workflows.md](workflows.md#lint-every-workflow-with-arbitre-and-the-iglootools-rules)).
 
 - Silence a finding in `mise.toml`, `pyproject.toml`, `.gitignore`,
   `.rumdl.toml`, a file task or a `conftest.py` with a `#` comment naming the

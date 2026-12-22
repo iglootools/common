@@ -50,6 +50,23 @@ def test_a_python_project_gets_the_python_checks() -> None:
     assert _names(_context(), Family.TEST) == ["pytest"]
 
 
+@pytest.mark.parametrize(
+    ("extra", "linted"),
+    [
+        (frozenset(), False),
+        (frozenset({".github/dependabot.yml"}), True),
+        (frozenset({".github/actions/setup/action.yml"}), True),
+        (frozenset({".github/workflows/preflight.yml"}), True),
+    ],
+)
+def test_github_actions_runs_wherever_arbitre_has_a_file(
+    extra: frozenset[str],
+    linted: bool,  # noqa: FBT001
+) -> None:
+    context = _context(tracked=TRACKED | extra)
+    assert ("github-actions" in _names(context, Family.LINT)) == linted
+
+
 def test_fmt_sorts_python_imports_before_formatting() -> None:
     fmt = _names(_context(), Family.FMT)
     assert fmt.index("ruff-imports") < fmt.index("ruff")
