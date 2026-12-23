@@ -58,6 +58,7 @@ from iglootools.github.repositories import OrganizationRepository, get_repositor
 from iglootools.preflight import requirements
 from iglootools.process import capture
 from iglootools.projectsetup import cli as setup_cli
+from iglootools.repo.cli import composed as composed
 from iglootools.repo.cli.app import app
 from iglootools.workspace import (
     clone,
@@ -72,18 +73,6 @@ from iglootools.workspace.cli import (
     status_cmd as workspace_status,
     sync_cmd as workspace_sync,
 )
-
-app.command("run", context_settings=build_cli.EXTRA_ARGS)(build_cli.build)
-
-
-app.command("preflight")(checks_cli.preflight)
-app.command("lint")(checks_cli.lint)
-app.command("fmt")(checks_cli.fmt)
-app.command("gen")(checks_cli.gen)
-app.command("lock")(checks_cli.lock)
-app.command("test")(checks_cli.run_tests)
-app.command("mise-tasks")(checks_cli.mise_tasks)
-app.command("checks")(checks_cli.checks_cmd)
 
 
 @app.command("preflight-quick")
