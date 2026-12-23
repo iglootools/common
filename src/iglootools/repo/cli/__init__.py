@@ -26,7 +26,6 @@ from iglootools.adoption import (
     output as adoption_output,
 )
 from iglootools.build import cli as build_cli, locks
-from iglootools.checks import cli as checks_cli
 from iglootools.claude import plugin, plugins
 from iglootools.cliwiring import (
     FILE_OPTION,
@@ -57,7 +56,10 @@ from iglootools.github.client import GitHub, GitHubError, Repository, origin_rep
 from iglootools.preflight import requirements
 from iglootools.process import capture
 from iglootools.projectsetup import cli as setup_cli
-from iglootools.repo.cli import composed as composed
+from iglootools.repo.cli import (
+    composed as composed,
+    preflight_quick_cmd as preflight_quick_cmd,
+)
 from iglootools.repo.cli.app import app
 from iglootools.repo.cli.repository import this_repository
 from iglootools.workspace import (
@@ -73,17 +75,6 @@ from iglootools.workspace.cli import (
     status_cmd as workspace_status,
     sync_cmd as workspace_sync,
 )
-
-
-@app.command("preflight-quick")
-def preflight_quick_cmd(
-    ctx: typer.Context,
-    *,
-    fix: Annotated[bool, build_cli.FIX_OPTION] = False,
-    dry_run: Annotated[bool, checks_cli.DRY_RUN_OPTION] = False,
-) -> None:
-    """Run every lint and the quick tests, each check once: `preflight --quick`."""
-    checks_cli.preflight(ctx, quick=True, fix=fix, dry_run=dry_run)
 
 
 @app.command("adopt-common")
