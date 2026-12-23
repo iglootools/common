@@ -58,6 +58,7 @@ from iglootools.github.repositories import OrganizationRepository, get_repositor
 from iglootools.preflight import requirements
 from iglootools.process import capture
 from iglootools.projectsetup import cli as setup_cli
+from iglootools.repo.cli.app import app
 from iglootools.workspace import (
     clone,
     run as workspace_run,
@@ -72,10 +73,6 @@ from iglootools.workspace.cli import (
     sync_cmd as workspace_sync,
 )
 
-app = typer.Typer(
-    help="Work on the repository at --root, as workspace does on every one.",
-    no_args_is_help=True,
-)
 app.command("run", context_settings=build_cli.EXTRA_ARGS)(build_cli.build)
 
 
