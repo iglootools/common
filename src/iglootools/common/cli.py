@@ -2,7 +2,8 @@
 
 import time
 from collections.abc import Sequence
-from pathlib import Path
+from dataclasses import dataclass
+from pathlib import Path, PurePosixPath
 from typing import Annotated
 
 import typer
@@ -358,34 +359,73 @@ def usage_table_cmd(
     One row per command, with its arguments and the first paragraph of its help, made
     from the command line itself, so the table cannot drift from `--help`.
     """
-    path = invocation(ctx).root / usage.USAGE_DOCUMENT
+    _regenerate_section(
+        invocation(ctx).root,
+        usage.USAGE_DOCUMENT,
+        usage.format_table(command_rows(ctx.find_root().command)),
+        _Section("command table", "usage-table", usage.BEGIN_MARKER, usage.END_MARKER),
+        check=check,
+    )
+
+
+@dataclass(frozen=True)
+class _Section:
+    """A generated section of a document in common: what it is, and its markers."""
+
+    name: str
+    task: str
+    """The mise task that regenerates it."""
+    begin_marker: str
+    end_marker: str
+
+
+def _regenerate_section(
+    root: Path,
+    document_path: PurePosixPath,
+    content: str,
+    section: _Section,
+    *,
+    check: bool,
+) -> None:
+    """
+    Write *content* over *section* of the document, or with *check* only compare.
+
+    Exits 2 when the document is missing, and 1 when it lacks the markers, or, with
+    *check*, when the section is out of date.
+    """
+    path = root / document_path
     if not path.exists():
         warn(f"{path} not found. Run it from iglootools/common, or pass --root.")
         raise typer.Exit(2)
     document = path.read_text(encoding="utf-8")
-    table = usage.format_table(command_rows(ctx.find_root().command))
     try:
-        wanted = usage.splice(document, table)
+        wanted = usage.splice(
+            document,
+            content,
+            begin_marker=section.begin_marker,
+            end_marker=section.end_marker,
+        )
     except usage.UsageTableError as error:
         match error.kind:
             case usage.UsageTableErrorKind.MARKERS_MISSING:
                 warn(
-                    f"{usage.USAGE_DOCUMENT} lacks the markers the table goes between: "
-                    f"add {usage.BEGIN_MARKER} and {usage.END_MARKER} where it goes.",
+                    f"{document_path} lacks the markers the {section.name} goes "
+                    f"between: add {section.begin_marker} and {section.end_marker} "
+                    "where it goes.",
                 )
         raise typer.Exit(1) from None
     match check, wanted == document:
         case _, True:
-            say(f"The command table in {usage.USAGE_DOCUMENT} is up to date.")
+            say(f"The {section.name} in {document_path} is up to date.")
         case True, False:
             warn(
-                f"The command table in {usage.USAGE_DOCUMENT} is out of date. "
-                "Run `mise run usage-table` to regenerate it.",
+                f"The {section.name} in {document_path} is out of date. "
+                f"Run `mise run {section.task}` to regenerate it.",
             )
             raise typer.Exit(1)
         case False, False:
             path.write_text(wanted, encoding="utf-8")
-            say(f"Updated the command table in {usage.USAGE_DOCUMENT}.")
+            say(f"Updated the {section.name} in {document_path}.")
 
 
 def command_rows(
