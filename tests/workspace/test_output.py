@@ -2,6 +2,7 @@ from pathlib import Path
 
 from iglootools.claude.plugin import PluginError, PluginFailureKind
 from iglootools.claude.plugins import PluginSyncProblem, PluginSyncProblemKind
+from iglootools.dependencies.updates import Update
 from iglootools.github import prune
 from iglootools.github.client import Repository
 from iglootools.workspace import output
@@ -18,7 +19,6 @@ from iglootools.workspace.sync import (
     SyncWarning,
     SyncWarningKind,
 )
-from iglootools.workspace.updates import Update
 
 
 def _merged(name: str) -> prune.Decision:
