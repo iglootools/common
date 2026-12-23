@@ -82,6 +82,16 @@ from iglootools.project import ProjectError, load_settings
 from iglootools.projectsetup import cli as setup_cli
 from iglootools.workspace import clone, output, run, status, sync, toolchain
 from iglootools.workspace.cli.app import app
+from iglootools.workspace.cli.options import (
+    CACHE_TTL_OPTION,
+    DRY_RUN_OPTION,
+    FETCH_OPTION,
+    FORCE_OPTION,
+    REFRESH_OPTION,
+    SKIP_INSTALL_OPTION,
+    SKIP_PLUGINS_OPTION,
+    VERBOSE_OPTION,
+)
 from iglootools.workspace.location import SENTINEL, cache_dir
 
 WORKSPACE_PROJECT = "(workspace)"
@@ -89,47 +99,6 @@ WORKSPACE_PROJECT = "(workspace)"
 The workspace's name among the projects whose plugins sync installs: no repository
 can have it, since GitHub allows no parenthesis in a name.
 """
-DRY_RUN_OPTION = typer.Option(
-    "--dry-run",
-    "-n",
-    help="Say what would be done, change nothing.",
-)
-
-
-SKIP_PLUGINS_OPTION = typer.Option(
-    "--skip-plugins",
-    help="Leave the Claude Code plugins the projects enable as they are.",
-)
-SKIP_INSTALL_OPTION = typer.Option(
-    "--skip-install",
-    help="Do not run mise install and mise deps install in each checkout.",
-)
-FORCE_OPTION = typer.Option(
-    "--force",
-    help="Stash a checkout's uncommitted changes, so it switches to the default branch "
-    "too.",
-)
-VERBOSE_OPTION = typer.Option(
-    "--verbose",
-    "-v",
-    help="Also list what was done: what was cloned, switched, fast-forwarded, pruned "
-    "and installed, the branches kept and the other worktrees.",
-)
-FETCH_OPTION = typer.Option(
-    "--fetch/--no-fetch",
-    help="Fetch each checkout first, so it is compared with origin as it is.",
-)
-
-
-CACHE_TTL_OPTION = typer.Option(
-    "--cache-ttl",
-    help="Reuse the cached repository listing while younger than this: 7d, 12h, "
-    "30m; 0 lists the repositories again.",
-)
-REFRESH_OPTION = typer.Option(
-    "--refresh",
-    help="List the organization's repositories again, ignoring the cache.",
-)
 
 
 @dataclass(frozen=True)

@@ -66,6 +66,7 @@ from iglootools.workspace import (
     sync,
     toolchain,
 )
+from iglootools.workspace.cli import options as workspace_options
 
 app = typer.Typer(
     help="Work on the repository at --root, as workspace does on every one.",
@@ -526,11 +527,11 @@ def _this_repository(ctx: typer.Context) -> tuple[GitHub, OrganizationRepository
 def sync_cmd(
     ctx: typer.Context,
     *,
-    skip_plugins: Annotated[bool, workspace_cli.SKIP_PLUGINS_OPTION] = False,
-    skip_install: Annotated[bool, workspace_cli.SKIP_INSTALL_OPTION] = False,
-    force: Annotated[bool, workspace_cli.FORCE_OPTION] = False,
-    verbose: Annotated[bool, workspace_cli.VERBOSE_OPTION] = False,
-    dry_run: Annotated[bool, workspace_cli.DRY_RUN_OPTION] = False,
+    skip_plugins: Annotated[bool, workspace_options.SKIP_PLUGINS_OPTION] = False,
+    skip_install: Annotated[bool, workspace_options.SKIP_INSTALL_OPTION] = False,
+    force: Annotated[bool, workspace_options.FORCE_OPTION] = False,
+    verbose: Annotated[bool, workspace_options.VERBOSE_OPTION] = False,
+    dry_run: Annotated[bool, workspace_options.DRY_RUN_OPTION] = False,
 ) -> None:
     """
     Bring this checkout in line with GitHub, as workspace sync does for every one.
@@ -598,7 +599,7 @@ def sync_cmd(
 def status_cmd(
     ctx: typer.Context,
     *,
-    fetch: Annotated[bool, workspace_cli.FETCH_OPTION] = True,
+    fetch: Annotated[bool, workspace_options.FETCH_OPTION] = True,
     output: OUTPUT_OPTION = OutputFormat.HUMAN,
     file: FILE_OPTION = None,
 ) -> None:
@@ -627,7 +628,7 @@ def renovate_cmd(
     ctx: typer.Context,
     *,
     merge_them: Annotated[bool, dependencies_cli.MERGE_OPTION] = False,
-    dry_run: Annotated[bool, workspace_cli.DRY_RUN_OPTION] = False,
+    dry_run: Annotated[bool, workspace_options.DRY_RUN_OPTION] = False,
     output: OUTPUT_OPTION = OutputFormat.HUMAN,
     file: FILE_OPTION = None,
 ) -> None:
@@ -672,7 +673,7 @@ def github_settings_cmd(
     ctx: typer.Context,
     repo: Annotated[str | None, REPO_OPTION] = None,
     *,
-    dry_run: Annotated[bool, workspace_cli.DRY_RUN_OPTION] = False,
+    dry_run: Annotated[bool, workspace_options.DRY_RUN_OPTION] = False,
     audit: Annotated[bool, github_cli.AUDIT_OPTION] = False,
     output: OUTPUT_OPTION = OutputFormat.HUMAN,
     file: FILE_OPTION = None,
@@ -711,8 +712,8 @@ def github_settings_cmd(
 def prune_branches_cmd(
     ctx: typer.Context,
     *,
-    verbose: Annotated[bool, workspace_cli.VERBOSE_OPTION] = False,
-    dry_run: Annotated[bool, workspace_cli.DRY_RUN_OPTION] = False,
+    verbose: Annotated[bool, workspace_options.VERBOSE_OPTION] = False,
+    dry_run: Annotated[bool, workspace_options.DRY_RUN_OPTION] = False,
 ) -> None:
     """
     Delete every merged branch of this repository, on GitHub and locally.
