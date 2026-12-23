@@ -273,13 +273,13 @@ The shared command lives in `src/iglootools/`, one package per domain
 (`adoption`, `build`, `checks`, `claude`, `common`, `demo`, `dependencies`,
 `docs`, `git`, `github`, `githubworkflows`, `mise`, `preflight`, `projectsetup`,
 `python`, `repo`, `shell`, `workspace`). A package prints only from its `cli`
-module, or its `cli` package of one module per command as `workspace` has,
-through the helpers in `cliwiring.py`. What several packages share and
-no domain owns is a top-level module: the project a command works on
-(`project.py`, `projectsettings.py`), the pins on common (`pins.py`), running
-work in parallel (`parallel.py`), running a command (`process.py`), and reading
-files (`jsonc.py`, `ignorecomments.py`). No package imports another that imports
-it back. The layout is flat, so the layers of
+module, or its `cli` package of one module per command as `repo` and `workspace`
+have, through the helpers in `cliwiring.py`. What several packages share and no
+domain owns is a top-level module: the project a command works on (`project.py`,
+`projectsettings.py`), the pins on common (`pins.py`), running work in parallel
+(`parallel.py`), running a command (`process.py`), and reading files
+(`jsonc.py`, `ignorecomments.py`). No package imports another that imports it
+back. The layout is flat, so the layers of
 [cli.md › Layers](../guidelines/coding/cli.md#layers) are modules, not packages:
 
 - **Presentation** is each package's `cli` module, the `output` module that
