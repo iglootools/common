@@ -24,9 +24,9 @@ from iglootools.adoption.adopt_all import (
 )
 from iglootools.adoption.callers import AdditionKind
 from iglootools.claude.plugin import PROJECT_PLUGINS, PluginError
+from iglootools.git.local import GitStepError
 from iglootools.github.client import GitHubError
 from iglootools.github.events import Branched, Opened, Pushed
-from iglootools.github.local import GitStepError
 from iglootools.github.merge import Waiting
 from iglootools.github.output import (
     format_event,

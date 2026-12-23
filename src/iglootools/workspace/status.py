@@ -9,9 +9,9 @@ pull requests, Renovate's counted apart.
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from iglootools.github import local
+from iglootools.git import local
+from iglootools.git.local import GitStepError
 from iglootools.github.client import GitHub, GitHubError
-from iglootools.github.local import GitStepError
 from iglootools.process import Run, capture
 from iglootools.workspace import clone
 from iglootools.workspace.renovate import RENOVATE

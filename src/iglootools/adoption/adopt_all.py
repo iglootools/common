@@ -23,7 +23,8 @@ from pathlib import Path
 
 from iglootools import parallel, pins
 from iglootools.adoption import adopt
-from iglootools.github import contents, local
+from iglootools.git import local
+from iglootools.github import contents
 from iglootools.github.client import GitHub, GitHubError, Repository
 from iglootools.process import Run, capture
 from iglootools.workspace import clone

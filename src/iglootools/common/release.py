@@ -21,7 +21,8 @@ from enum import StrEnum
 from http import HTTPStatus
 from pathlib import Path
 
-from iglootools.github import local, merge, pulls, worktree
+from iglootools.git import local
+from iglootools.github import merge, pulls, worktree
 from iglootools.github.client import GitHub, GitHubError, Repository
 from iglootools.github.events import Opened, Pushed
 from iglootools.github.merge import Outcome as MergeOutcome

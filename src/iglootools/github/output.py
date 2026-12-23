@@ -7,9 +7,9 @@ functions turn them into the unindented text a user reads.
 
 import tomllib
 
+from iglootools.git.local import GitStepError, GitStepFailureKind
 from iglootools.github.client import GitHubError
 from iglootools.github.events import Branched, Opened, Pushed
-from iglootools.github.local import GitStepError, GitStepFailureKind
 from iglootools.github.merge import (
     Action,
     Outcome,

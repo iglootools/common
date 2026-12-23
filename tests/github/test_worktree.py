@@ -2,7 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from iglootools.github import local, worktree
+from iglootools.git import local
+from iglootools.github import worktree
 from iglootools.github.worktree import FastForwardAction
 from tests.conftest import advance_origin, commit, git
 

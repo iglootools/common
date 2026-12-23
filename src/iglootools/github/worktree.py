@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
-from iglootools.github import local
+from iglootools.git import local
 from iglootools.process import Run, capture
 
 type MakeDirFn = Callable[[str], Path]

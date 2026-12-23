@@ -2,10 +2,10 @@ from pathlib import Path
 
 import pytest
 
+from iglootools.git.local import GitStepError, GitStepFailureKind
 from iglootools.github import prune
 from iglootools.github.client import GitHubError, GitHubErrorKind, Repository
 from iglootools.github.events import Opened
-from iglootools.github.local import GitStepError, GitStepFailureKind
 from iglootools.github.merge import (
     Action,
     Outcome,

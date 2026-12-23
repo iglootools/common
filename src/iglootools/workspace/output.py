@@ -16,9 +16,9 @@ from iglootools.claude.plugins import (
     PluginSyncProblem,
     PluginSyncProblemKind,
 )
+from iglootools.git.local import GitStepError
 from iglootools.github import prune
 from iglootools.github.client import GitHubError
-from iglootools.github.local import GitStepError
 from iglootools.github.output import (
     format_decision_reason,
     format_git_step_error,

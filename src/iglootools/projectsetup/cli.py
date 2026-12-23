@@ -7,7 +7,7 @@ through this one, so a finding reads the same at either scope.
 
 from pathlib import Path
 
-from iglootools.github.local import git
+from iglootools.git.local import git
 from iglootools.projectsetup import check, rules
 from iglootools.projectsetup.rules import SetupFinding, SetupRule
 

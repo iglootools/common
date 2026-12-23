@@ -22,7 +22,7 @@ from enum import StrEnum
 from pathlib import Path
 from urllib.parse import quote
 
-from iglootools.github import local
+from iglootools.git import local
 from iglootools.github.client import GitHub, GitHubError, Repository
 from iglootools.process import Run, capture
 

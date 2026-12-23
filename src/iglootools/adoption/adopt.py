@@ -8,7 +8,8 @@ from pathlib import Path
 
 from iglootools import pins
 from iglootools.adoption import callers, renames, typechecker
-from iglootools.github import local, merge, prune, pulls, worktree
+from iglootools.git import local
+from iglootools.github import merge, prune, pulls, worktree
 from iglootools.github.client import GitHub, GitHubError, Repository
 from iglootools.github.events import Branched, Opened, Pushed
 from iglootools.github.merge import Outcome as MergeOutcome
