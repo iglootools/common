@@ -440,6 +440,22 @@ class TestRuleChecked:
         )
         assert _rules(_docs(**{"docs/guidelines.md": guidelines})) == []
 
+    def test_an_exception_outside_the_entry_file_is_no_rule(self) -> None:
+        area = """\
+            # CLI
+
+            ## Commands
+
+            ### Exception: `sh` writes with `-o`
+
+            Overrides the output rule.
+
+            **Why:** its output is a script.
+
+            **Retires when:** the next major release.
+            """
+        assert _rules(_docs(**_directory(**{"docs/guidelines/cli.md": area}))) == []
+
     def test_a_section_without_its_why_is_left_to_rule_why(self) -> None:
         guidelines = GUIDELINES.replace("**Not checked:** judgement.", "")
         guidelines = guidelines.replace("**Why:** both are the same backup.", "")

@@ -778,7 +778,8 @@ def check_rule_checked(docs: Docs) -> list[DocFinding]:
     Check that each rule names its checks, or the kind of reason none enforces it.
 
     A section without its `**Why:**` is left to rule-why, which reports it or is told
-    it is no rule; an exception departs from a rule, and is no rule itself.
+    it is no rule. An exception departs from a rule, and is no rule itself: one under
+    the entry file's Exceptions, or one that says when it retires, wherever it is.
     """
     return [
         DocFinding(
@@ -791,6 +792,7 @@ def check_rule_checked(docs: Docs) -> list[DocFinding]:
         for rule in rule_sections(docs)
         if WHY in rule.body
         and rule.parent != EXCEPTIONS
+        and not any(marker in rule.body for marker in RETIRES)
         and not _says_whether_checked(rule.body)
     ]
 
