@@ -202,7 +202,7 @@ What each command does:
 | `init` | ✓ | | Sets a directory up as the workspace. |
 | `clone` | ✓ | | Clones the repositories the workspace lacks and fetches the rest; `sync` does this too. |
 | `lint-setup` | ✓ | ✓ | Fails when a project's own files break a rule of the project-setup guidelines: its tasks, how uv and mise install its environment, its Python, versioning and packaging settings, how ruff, import-linter, dprint, rumdl and the editor are configured, its file tasks, `.gitignore`, the files it must not keep, Renovate presets, plugins. |
-| `checks` | ✓ | ✓ | Lists each project's checks by family, with the tracked files each one reads and how many, then the tracked files no check reads, by type; `--files` names the files, and `-o json` gives it all to a script. A check with no fixed set of files, such as a test suite, says so. |
+| `checks` | ✓ | ✓ | Lists each project's checks by family, with the guideline sections each one enforces and the tracked files it reads and how many, then the tracked files no check reads, by type; `--files` names the files, and `-o json` gives it all to a script. A check with no fixed set of files, such as a test suite, says so. |
 | `lint-common-pins` | ✓ | ✓ | Fails when a project's pins on iglootools/common disagree; `workspace` also says which release each project pins. |
 | `merge-when-green <pr>` | | ✓ | Merges a pull request once every check has passed, deletes its branch, and leaves this checkout on an up-to-date default branch. |
 

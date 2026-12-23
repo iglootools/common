@@ -6,9 +6,9 @@ shipped as one command from this repository: `[tool.iglootools]`, the
 either, or when fixing a bug in one of its commands. What each command does,
 and the rules each applies, is
 [iglootools-usage.md](../iglootools-usage.md#use-the-shared-command-instead-of-a-copied-script);
-the rules its checks enforce are in
-[`lint-setup`'s table](#check-the-projects-setup-with-lint-setup), and its
-settings in
+`iglootools repo checks` lists a project's checks with the rules each
+enforces, and the rules within `lint-setup` are in
+[its table](#check-the-projects-setup-with-lint-setup); the settings are in
 [the settings table](#configure-it-in-tooliglootools-only-where-the-defaults-do-not-fit).
 
 <!-- toc -->
