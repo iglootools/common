@@ -273,7 +273,8 @@ The shared command lives in `src/iglootools/`, one package per domain
 (`adoption`, `build`, `checks`, `claude`, `common`, `demo`, `dependencies`,
 `docs`, `git`, `github`, `githubworkflows`, `mise`, `preflight`, `projectsetup`,
 `python`, `repo`, `shell`, `workspace`). A package prints only from its `cli`
-module, through the helpers in `cliwiring.py`. What several packages share and
+module, or its `cli` package of one module per command as `workspace` has,
+through the helpers in `cliwiring.py`. What several packages share and
 no domain owns is a top-level module: the project a command works on
 (`project.py`, `projectsettings.py`), the pins on common (`pins.py`), running
 work in parallel (`parallel.py`), running a command (`process.py`), and reading
