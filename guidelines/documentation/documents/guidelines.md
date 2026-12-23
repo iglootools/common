@@ -232,6 +232,9 @@ a reviewer's eye, and which are a check waiting to be written.
   them, keeping the `**Not checked:**` kind written by hand; `lint-checked-by`
   holds the lines. Add a rule a check enforces to the check's declaration, not
   to the line.
+- **A documented exception carries no line**: it departs from a rule, and is
+  no rule itself. `docs lint` knows one by its `**Retires when:**` or
+  `**Never retires:**`.
 - **In a project**, the rules in the guidelines files at the paths
   [layout.md](../layout.md#keep-the-projects-guidelines-at-conventional-paths)
   names carry the line too, written by hand, each check named by its mise task
