@@ -17,7 +17,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
-from iglootools.common.plugin import (
+from iglootools.claude.plugin import (
     PROJECT_PLUGINS,
     PluginError,
     PluginFailureKind,

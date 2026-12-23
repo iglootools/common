@@ -6,12 +6,13 @@ from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from pathlib import Path
 
-from iglootools.common import callers, pins, renames, typechecker
+from iglootools import pins
+from iglootools.common import callers, renames, typechecker
 from iglootools.github import local, merge, prune, pulls, worktree
 from iglootools.github.client import GitHub, GitHubError, Repository, Run, capture
 from iglootools.github.events import Branched, Opened, Pushed
 from iglootools.github.merge import Outcome as MergeOutcome
-from iglootools.workspace.parallel import CancelledError
+from iglootools.parallel import CancelledError
 
 
 @dataclass(frozen=True)

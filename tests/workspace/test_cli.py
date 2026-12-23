@@ -3,18 +3,18 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from iglootools.cli import app
-from iglootools.github.client import GitHubError, GitHubErrorKind
-from iglootools.workspace import cli as workspace_cli
-from iglootools.workspace.cli import WORKSPACE_PROJECT
-from iglootools.workspace.clone import CloneAction, CloneResult
-from iglootools.workspace.plugins import (
+from iglootools.claude.plugins import (
     PluginAction,
     PluginStep,
     PluginStepProblem,
     PluginStepProblemKind,
     PluginSync,
 )
+from iglootools.cli import app
+from iglootools.github.client import GitHubError, GitHubErrorKind
+from iglootools.workspace import cli as workspace_cli
+from iglootools.workspace.cli import WORKSPACE_PROJECT
+from iglootools.workspace.clone import CloneAction, CloneResult
 from iglootools.workspace.status import RepositoryStatus
 from iglootools.workspace.sync import (
     SyncPlan,

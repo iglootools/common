@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from iglootools.common import usage
+from iglootools.docs import usage
 from iglootools.docs.taskdocs import (
     BEGIN_MARKER,
     END_MARKER,

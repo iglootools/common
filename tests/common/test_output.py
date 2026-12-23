@@ -8,7 +8,7 @@ from iglootools.common.callers import AdditionKind
 from iglootools.github import merge
 from iglootools.github.client import GitHubError, GitHubErrorKind
 from iglootools.github.worktree import FastForward, FastForwardAction
-from iglootools.workspace.parallel import CancelledError
+from iglootools.parallel import CancelledError
 
 PULL = merge.PullRequest(
     number=9,

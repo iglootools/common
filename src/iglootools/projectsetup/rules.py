@@ -28,8 +28,8 @@ from enum import StrEnum
 from pathlib import Path
 from typing import cast
 
-from iglootools.common.plugin import PROJECT_PLUGINS, RETIRED_PLUGINS
-from iglootools.projectsetup import jsonc
+from iglootools import jsonc
+from iglootools.claude.plugin import PROJECT_PLUGINS, RETIRED_PLUGINS
 
 
 class SetupRule(StrEnum):

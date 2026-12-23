@@ -8,7 +8,14 @@ user reads for one of them, and the command indents and marks it.
 import shlex
 from collections.abc import Sequence
 
-from iglootools.common.plugin import PluginError, PluginFailureKind
+from iglootools.claude.plugin import PluginError, PluginFailureKind
+from iglootools.claude.plugins import (
+    PluginStep,
+    PluginStepProblem,
+    PluginStepProblemKind,
+    PluginSyncProblem,
+    PluginSyncProblemKind,
+)
 from iglootools.github import prune
 from iglootools.github.client import GitHubError
 from iglootools.github.local import GitStepError
@@ -22,13 +29,6 @@ from iglootools.github.output import (
     format_worktree_reason,
 )
 from iglootools.workspace.clone import CloneFailure, CloneFailureKind
-from iglootools.workspace.plugins import (
-    PluginStep,
-    PluginStepProblem,
-    PluginStepProblemKind,
-    PluginSyncProblem,
-    PluginSyncProblemKind,
-)
 from iglootools.workspace.run import RunReason, RunReasonKind
 from iglootools.workspace.status import StatusProblem
 from iglootools.workspace.sync import (

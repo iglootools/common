@@ -1,6 +1,6 @@
 import threading
 
-from iglootools.workspace import parallel
+from iglootools import parallel
 
 
 class TestEach:

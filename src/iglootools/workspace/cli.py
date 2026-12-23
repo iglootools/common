@@ -23,10 +23,13 @@ from rich.spinner import Spinner
 from rich.table import Table
 from rich.text import Text
 
+from iglootools import parallel, pins
 from iglootools.build import cli as build_cli, tasks
 from iglootools.checks import cli as checks_cli, registry
 from iglootools.checks.coverage import Coverage, ToolConfigError
 from iglootools.checks.output import coverage_json, format_coverage
+from iglootools.claude import plugin, plugins
+from iglootools.claude.plugin import PluginError
 from iglootools.cliwiring import (
     FILE_OPTION,
     OUTPUT_OPTION,
@@ -50,10 +53,7 @@ from iglootools.common import (
     adopt_all as everywhere,
     cli as common_cli,
     output as common_output,
-    pins,
-    plugin,
 )
-from iglootools.common.plugin import PluginError
 from iglootools.github import (
     cli as github_cli,
     events,
@@ -65,17 +65,7 @@ from iglootools.github.client import GitHub, GitHubError
 from iglootools.preflight import requirements
 from iglootools.project import ProjectError, load_settings
 from iglootools.projectsetup import cli as setup_cli
-from iglootools.workspace import (
-    clone,
-    output,
-    parallel,
-    plugins,
-    renovate,
-    run,
-    status,
-    sync,
-    toolchain,
-)
+from iglootools.workspace import clone, output, renovate, run, status, sync, toolchain
 from iglootools.workspace.location import SENTINEL, cache_dir
 from iglootools.workspace.repositories import (
     DEFAULT_MAX_AGE,

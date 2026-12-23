@@ -9,7 +9,8 @@ from typing import Annotated
 import typer
 from typer.core import TyperArgument, TyperCommand, TyperGroup
 
-from iglootools import projectsettings
+from iglootools import pins, projectsettings
+from iglootools.claude import plugin, plugins
 from iglootools.cliwiring import (
     ensure,
     github_session,
@@ -21,17 +22,14 @@ from iglootools.common import (
     hooks,
     indexes,
     output,
-    pins,
-    plugin,
     projectskills,
     release as releasing,
-    settingstable,
-    usage,
 )
+from iglootools.docs import settingstable, usage
 from iglootools.github.client import GitHub, GitHubError, Repository
 from iglootools.github.local import GitStepError
 from iglootools.preflight import requirements
-from iglootools.workspace import output as workspace_output, plugins
+from iglootools.workspace import output as workspace_output
 
 app = typer.Typer(
     help="Maintain a project's link to iglootools/common.",

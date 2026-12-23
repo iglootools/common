@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from iglootools.projectsetup import jsonc
+from iglootools import jsonc
 from iglootools.projectsetup.check import check_project
 from iglootools.projectsetup.editor import formatters, recommendations, with_extensions
 from iglootools.projectsetup.rules import SetupRule, read_project
