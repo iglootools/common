@@ -66,7 +66,10 @@ from iglootools.workspace import (
     sync,
     toolchain,
 )
-from iglootools.workspace.cli import options as workspace_options
+from iglootools.workspace.cli import (
+    options as workspace_options,
+    sync_cmd as workspace_sync,
+)
 
 app = typer.Typer(
     help="Work on the repository at --root, as workspace does on every one.",
@@ -578,13 +581,13 @@ def sync_cmd(
     plugin_sync = (
         plugins.PluginSync([], [])
         if skip_plugins
-        else workspace_cli.bring_plugins_up_to_date(
+        else workspace_sync.bring_plugins_up_to_date(
             [(repository.name, root)],
             root,
             dry_run=dry_run,
         )
     )
-    if not workspace_cli.print_sync(
+    if not workspace_sync.print_sync(
         toolchain.SetupResult(),
         cloned,
         synced,
@@ -731,7 +734,7 @@ def prune_branches_cmd(
     github, repository, root = _this_repository(ctx)
     with spinning(f"Pruning {repository.name}"):
         pruned = workspace_cli.prune_checkout(root, repository, github, dry_run=dry_run)
-    if not workspace_cli.print_sync(
+    if not workspace_sync.print_sync(
         toolchain.SetupResult(),
         [],
         [pruned],

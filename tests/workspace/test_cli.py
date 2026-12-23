@@ -13,7 +13,8 @@ from iglootools.claude.plugins import (
 from iglootools.cli import app
 from iglootools.github.client import GitHubError, GitHubErrorKind
 from iglootools.workspace import cli as workspace_cli
-from iglootools.workspace.cli import WORKSPACE_PROJECT
+from iglootools.workspace.cli import sync_cmd as workspace_sync
+from iglootools.workspace.cli.sync_cmd import WORKSPACE_PROJECT
 from iglootools.workspace.clone import CloneAction, CloneResult
 from iglootools.workspace.status import RepositoryStatus
 from iglootools.workspace.sync import (
@@ -82,7 +83,7 @@ class TestPrintSync:
             SyncResult("broken", problems=[DIVERGED]),
         ]
 
-        ok = workspace_cli.print_sync(
+        ok = workspace_sync.print_sync(
             SetupResult(),
             [],
             synced,
@@ -118,7 +119,7 @@ class TestPrintSync:
             SyncResult("broken", problems=[DIVERGED]),
         ]
 
-        ok = workspace_cli.print_sync(
+        ok = workspace_sync.print_sync(
             SetupResult(
                 done=[SetupStep(SetupStepKind.INSTALL, version="4.1.0")],
             ),
@@ -149,7 +150,7 @@ class TestPrintSync:
         self,
         capsys: pytest.CaptureFixture[str],
     ) -> None:
-        workspace_cli.print_sync(
+        workspace_sync.print_sync(
             SetupResult(),
             [],
             [SyncResult("quiet")],
@@ -167,7 +168,7 @@ class TestPrintSync:
         self,
         capsys: pytest.CaptureFixture[str],
     ) -> None:
-        workspace_cli.print_sync(
+        workspace_sync.print_sync(
             SetupResult(),
             [CloneResult("new", CloneAction.CLONED)],
             [],
@@ -200,7 +201,7 @@ class TestPrintSync:
             ),
         ]
 
-        ok = workspace_cli.print_sync(
+        ok = workspace_sync.print_sync(
             SetupResult(),
             [],
             [SyncResult("quiet")],
