@@ -68,6 +68,7 @@ from iglootools.workspace import (
 )
 from iglootools.workspace.cli import (
     options as workspace_options,
+    prune_branches_cmd as workspace_prune,
     sync_cmd as workspace_sync,
 )
 
@@ -733,7 +734,12 @@ def prune_branches_cmd(
     """
     github, repository, root = _this_repository(ctx)
     with spinning(f"Pruning {repository.name}"):
-        pruned = workspace_cli.prune_checkout(root, repository, github, dry_run=dry_run)
+        pruned = workspace_prune.prune_checkout(
+            root,
+            repository,
+            github,
+            dry_run=dry_run,
+        )
     if not workspace_sync.print_sync(
         toolchain.SetupResult(),
         [],
