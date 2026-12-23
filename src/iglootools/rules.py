@@ -154,3 +154,28 @@ COPIED_SKILLS = Rule(
     PurePosixPath("docs/internals.md"),
     "Why the skills are copied, and how",
 )
+
+# The sections only checks cite (iglootools.checks.registry); the commands that run
+# them cite the ones above.
+
+RUFF = Rule(_PYTHON_TOOLING, "Lint and format with ruff")
+TY = Rule(_PYTHON_TOOLING, "Type-check with ty, every rule an error, tests included")
+BOUNDARIES = Rule(
+    _PYTHON_TOOLING,
+    "Declare module boundaries as import-linter contracts",
+)
+DEAD_CODE = Rule(_PYTHON_TOOLING, "Find unused code with deadcode")
+UV_LOCK = Rule(
+    _PYTHON_TOOLING,
+    "Assert the lock in CI with `UV_LOCKED=1` and in `lint` with `uv lock --check`",
+)
+BUILD_BACKEND = Rule(_PYTHON_TOOLING, "Pin the build backend explicitly")
+PARALLEL_TESTS = Rule(_PYTHON_TOOLING, "Run test suites in parallel with pytest-xdist")
+ONE_TOOL_PER_FILE_TYPE = Rule(
+    _guideline("project-setup/formatting.md"),
+    "Use one tool per file type",
+)
+VALIDATE_RENOVATE = Rule(
+    _guideline("project-setup/dependency-automation.md"),
+    "Validate and preview the config with Renovate itself",
+)
