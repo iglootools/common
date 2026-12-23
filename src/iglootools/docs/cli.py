@@ -334,9 +334,9 @@ _DOC_MESSAGES: dict[doclint.DocRule, str] = {
         " then why, then the details)"
     ),
     doclint.DocRule.RULE_CHECKED: (
-        "rule {subject!r} has neither **Checked by:**, naming the checks that enforce"
-        " it, nor **Not checked:**, saying why none does (documents/guidelines.md ›"
-        " Say which check enforces the rule, or why none does)"
+        "rule {subject!r} needs **Checked by:** and the tasks that check it, or **Not"
+        " checked:** and one of {expected} (documents/guidelines.md › Say which check"
+        " enforces the rule, or why none does)"
     ),
     doclint.DocRule.BROKEN_LINK: "the link to {subject} leads nowhere",
     doclint.DocRule.SELF_LINK: (

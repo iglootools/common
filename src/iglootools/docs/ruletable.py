@@ -158,9 +158,9 @@ DOC_RULE_ROWS: tuple[CodeRow, ...] = (
             ),
         ),
         (
-            "each rule of a guidelines file has a `**Checked by:**` paragraph naming "
-            "the checks that enforce it, a `**Not checked:**` one saying why none "
-            "does, or both ([documents/guidelines.md]({0}))"
+            "each rule of a guidelines file names the tasks of the checks that "
+            "enforce it after `**Checked by:**`, the kind of reason none does after "
+            "`**Not checked:**`, or both ([documents/guidelines.md]({0}))"
         ),
     ),
     CodeRow(

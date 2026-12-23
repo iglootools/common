@@ -41,10 +41,7 @@ file, and leaks without anything failing. A secret store encrypts it, controls
 who reads it, and records and rotates access. See
 [Security as a default](../philosophy.md#security-as-a-default-not-a-phase).
 
-**Checked by:** `lint-github-actions`, `lint-ruff`.
-
-**Not checked:** where a tool stores a secret at run time takes judgement; the
-checks see only one written in the code or in `dependabot.yml`.
+**Checked by:** `lint-github-actions`, `lint-ruff`. **Not checked:** judgement.
 
 - Read a secret the user types at a hidden prompt, and store it at once. Never
   take one as a command-line argument: `ps` shows it to other users, and the
@@ -68,10 +65,7 @@ has leaked, and nothing fails when it does. See
 [Security as a default](../philosophy.md#security-as-a-default-not-a-phase).
 Never acceptable.
 
-**Checked by:** `lint-github-actions`.
-
-**Not checked:** what a log line, an error or a transcript may carry takes
-judgement; arbitre sees only a secret a workflow parses with `fromJSON()`.
+**Checked by:** `lint-github-actions`. **Not checked:** judgement.
 
 - **Hold a secret in a type that hides it**, such as pydantic's `SecretStr` in
   Python, whose `repr` and `str` print `**********`. Unwrap it only in the call
@@ -113,10 +107,7 @@ acceptable for what CI or a release runs.
 [Rationale](#pin-every-dependency-to-its-content-and-have-ci-assert-the-pin-1)
 
 **Checked by:** `lint-github-actions`, `lint-lock-build`, `lint-lock-mise`,
-`lint-lock-uv`, `lint-setup`.
-
-**Not checked:** a new kind of dependency, and an updater for every pin, take a
-reader: each check holds only the kind of pin it knows.
+`lint-lock-uv`, `lint-setup`. **Not checked:** judgement.
 
 - Each kind of dependency is pinned by the rule that implements this one:
 
@@ -165,10 +156,7 @@ publication, and a broken one fixed. Waiting lets the rest of the ecosystem find
 it first, at the cost of a fortnight's delay on features nobody urgently needs.
 [Rationale](#hold-every-update-until-its-release-is-14-days-old-1)
 
-**Checked by:** `lint-setup`.
-
-**Not checked:** it takes judgement whether an update fixes a published
-advisory, and so skips the hold.
+**Checked by:** `lint-setup`. **Not checked:** judgement.
 
 - Each update path holds by the rule that implements this one:
 

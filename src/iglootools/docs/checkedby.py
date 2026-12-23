@@ -1,19 +1,29 @@
 """
-Each rule's `**Checked by:**` paragraph, in common's guidelines, made from the checks.
+Each rule's check line, in common's guidelines, made from the checks.
 
-documents/guidelines.md › Say which check enforces the rule, or why none does: each
-rule names the checks that enforce it, or says why none does. In common the checks
-declare the sections they enforce (iglootools.checks.registry.CHECK_RULES, and each
-rule-level check's rows), so the paragraph is generated from them, after the rule's
-`**Why:**` (`mise run checked-by`); in a project it is written by hand.
+documents/guidelines.md › Say which check enforces the rule, or why none does: after
+its `**Why:**`, each rule has one line naming the checks that enforce it
+(`**Checked by:**`), the kind of reason none does (`**Not checked:**`), or both. In
+common the checks declare the sections they enforce
+(iglootools.checks.registry.CHECK_RULES, and each rule-level check's rows), so the
+`**Checked by:**` part is generated from them (`mise run checked-by`), and the
+`**Not checked:**` part, written by hand, is kept; in a project both are written by
+hand.
 """
 
 import textwrap
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
 from pathlib import PurePosixPath
 
-from iglootools.docs.doclint import CHECKED_BY, WHY, Docs, RuleSection, rule_sections
+from iglootools.docs.doclint import (
+    CHECKED_BY,
+    NOT_CHECKED,
+    WHY,
+    Docs,
+    RuleSection,
+    not_checked_kind,
+    rule_sections,
+)
 from iglootools.docs.toc import outside_fences
 from iglootools.rules import Rule
 
@@ -21,25 +31,18 @@ WIDTH = 80
 """rumdl's, which rewraps the prose to it."""
 
 
-@dataclass(frozen=True)
-class Enforcer:
-    """A check's task, and the codes of its findings for the rule, if it has codes."""
-
-    task: str
-    codes: tuple[str, ...] = ()
-
-    def label(self) -> str:
-        """Return how the paragraph names it: `` `lint-setup` (`bare-tool`) ``."""
-        if not self.codes:
-            return f"`{self.task}`"
-        return f"`{self.task}` ({', '.join(f'`{code}`' for code in self.codes)})"
-
-
-def paragraph(enforcers: Sequence[Enforcer]) -> list[str]:
-    """Return the `**Checked by:**` paragraph naming *enforcers*, wrapped."""
-    text = f"{CHECKED_BY} {', '.join(e.label() for e in enforcers)}."
+def check_line(tasks: Sequence[str], kind: str | None) -> list[str]:
+    """Return the line naming *tasks* and the *kind* of what they leave, wrapped."""
+    parts = [
+        *(
+            [f"{CHECKED_BY} {', '.join(f'`{task}`' for task in tasks)}."]
+            if tasks
+            else []
+        ),
+        *([f"{NOT_CHECKED} {kind}."] if kind is not None else []),
+    ]
     return textwrap.wrap(
-        text,
+        " ".join(parts),
         WIDTH,
         break_long_words=False,
         break_on_hyphens=False,
@@ -48,13 +51,14 @@ def paragraph(enforcers: Sequence[Enforcer]) -> list[str]:
 
 def regenerate(
     docs: Docs,
-    enforcers: Mapping[Rule, Sequence[Enforcer]],
+    enforcers: Mapping[Rule, Sequence[str]],
 ) -> dict[str, str]:
     """
-    Return each guidelines file of *docs*, each rule's paragraph as *enforcers* say.
+    Return each guidelines file of *docs*, each rule's check line as *enforcers* say.
 
-    A rule *enforcers* lacks loses its paragraph. The paragraph follows the rule's
-    `**Why:**` paragraph, or its heading when it has none.
+    The line follows the rule's `**Why:**` paragraph, or its heading when it has none,
+    and keeps the `**Not checked:**` kind the rule had. A rule *enforcers* lacks, with
+    no such kind, loses the line.
     """
     by_path: dict[str, list[RuleSection]] = {}
     for rule in rule_sections(docs):
@@ -68,47 +72,50 @@ def regenerate(
 def _rewritten(
     text: str,
     rules: Sequence[RuleSection],
-    enforcers: Mapping[Rule, Sequence[Enforcer]],
+    enforcers: Mapping[Rule, Sequence[str]],
 ) -> str:
     lines = text.split("\n")
     for rule in reversed(rules):
         start = rule.line
         end = start + len(rule.body.split("\n"))
         wanted = enforcers.get(Rule(PurePosixPath(rule.path), rule.heading), ())
-        lines[start:end] = _with_paragraph(lines[start:end], wanted)
+        lines[start:end] = _with_line(lines[start:end], wanted)
     return "\n".join(lines)
 
 
-def _with_paragraph(body: list[str], enforcers: Sequence[Enforcer]) -> list[str]:
+def _with_line(body: list[str], tasks: Sequence[str]) -> list[str]:
     """
-    Return *body* with *enforcers* in its `**Checked by:**` paragraph, or none.
+    Return *body* with its check line naming *tasks*, and the kind it had.
+
+    A rule that had `**Checked by:**` and `**Not checked:**` as two paragraphs gets
+    them as one line.
 
     Lines are looked for outside fenced code, so an example rule in a fence is left
     as written.
     """
-    kept = _without(body, CHECKED_BY)
-    if not enforcers:
+    kind: str | None = None
+    kept: list[str] = body
+    while (start := _opening(kept, (CHECKED_BY, NOT_CHECKED))) is not None:
+        end = _paragraph_end(kept, start)
+        kind = not_checked_kind(" ".join(kept[start:end])) or kind
+        if start > 0 and not kept[start - 1].strip():
+            start -= 1
+        kept = [*kept[:start], *kept[end:]]
+    line = check_line(tasks, kind)
+    if not line:
         return kept
-    why = _opening(kept, WHY)
+    why = _opening(kept, (WHY,))
     after = _paragraph_end(kept, why) if why is not None else 0
-    return [*kept[:after], "", *paragraph(enforcers), *kept[after:]]
+    return [*kept[:after], "", *line, *kept[after:]]
 
 
-def _opening(body: list[str], opening: str) -> int | None:
-    """Return the index of the first line outside a fence that opens with *opening*."""
+def _opening(body: list[str], openings: tuple[str, ...]) -> int | None:
+    """Return the index of the first line outside a fence opening with *openings*."""
     visible = outside_fences(body)
-    return next((i for i, line in enumerate(visible) if line.startswith(opening)), None)
-
-
-def _without(body: list[str], opening: str) -> list[str]:
-    """Return *body* less the paragraph opening with *opening*, and its blank line."""
-    start = _opening(body, opening)
-    if start is None:
-        return body
-    end = _paragraph_end(body, start)
-    if start > 0 and not body[start - 1].strip():
-        start -= 1
-    return [*body[:start], *body[end:]]
+    return next(
+        (i for i, line in enumerate(visible) if line.startswith(openings)),
+        None,
+    )
 
 
 def _paragraph_end(body: list[str], start: int) -> int:

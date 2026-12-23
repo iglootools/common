@@ -60,7 +60,7 @@ GUIDELINES = """\
 
     **Why:** both are the same backup.
 
-    **Not checked:** it takes judgement.
+    **Not checked:** judgement.
     """
 
 ADR = """\
@@ -223,7 +223,7 @@ TESTING = """\
 
     **Why:** the unit suite then runs anywhere.
 
-    **Not checked:** it takes judgement.
+    **Not checked:** judgement.
 
     ## Patches
 
@@ -378,7 +378,7 @@ class TestRuleWhy:
 
             **Why:** it reads as an instruction.
 
-            **Not checked:** it takes judgement.
+            **Not checked:** judgement.
 
             ## Rationale
 
@@ -412,20 +412,36 @@ class TestRuleWhy:
 
 class TestRuleChecked:
     def test_a_rule_saying_neither_is_reported(self) -> None:
-        guidelines = GUIDELINES.replace("**Not checked:** it takes judgement.", "")
+        guidelines = GUIDELINES.replace("**Not checked:** judgement.", "")
         assert _rules(_docs(**{"docs/guidelines.md": guidelines})) == [
             DocRule.RULE_CHECKED,
         ]
 
     def test_a_rule_naming_its_check_passes(self) -> None:
         guidelines = GUIDELINES.replace(
-            "**Not checked:** it takes judgement.",
+            "**Not checked:** judgement.",
             "**Checked by:** `test-sh`.",
         )
         assert _rules(_docs(**{"docs/guidelines.md": guidelines})) == []
 
+    def test_a_reason_that_is_not_one_of_the_kinds_is_reported(self) -> None:
+        guidelines = GUIDELINES.replace(
+            "**Not checked:** judgement.",
+            "**Not checked:** it takes judgement.",
+        )
+        assert _rules(_docs(**{"docs/guidelines.md": guidelines})) == [
+            DocRule.RULE_CHECKED,
+        ]
+
+    def test_a_partly_checked_rule_says_both_on_one_line(self) -> None:
+        guidelines = GUIDELINES.replace(
+            "**Not checked:** judgement.",
+            "**Checked by:** `test-sh`. **Not checked:** not written yet.",
+        )
+        assert _rules(_docs(**{"docs/guidelines.md": guidelines})) == []
+
     def test_a_section_without_its_why_is_left_to_rule_why(self) -> None:
-        guidelines = GUIDELINES.replace("**Not checked:** it takes judgement.", "")
+        guidelines = GUIDELINES.replace("**Not checked:** judgement.", "")
         guidelines = guidelines.replace("**Why:** both are the same backup.", "")
         assert _rules(_docs(**{"docs/guidelines.md": guidelines})) == [
             DocRule.RULE_WHY,

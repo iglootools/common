@@ -52,10 +52,7 @@ lists, never an accumulator (`errors = []; errors.append(...)`).
 
 **Why:** the result's shape is visible where it is defined.
 
-**Checked by:** `lint-ruff`.
-
-**Not checked:** ruff flags only a plain loop that appends; an accumulator
-filled across branches takes a reading of the code.
+**Checked by:** `lint-ruff`. **Not checked:** judgement.
 
 - A result computed from independent branches unpacks each branch's
   sub-expression.
@@ -72,8 +69,7 @@ and return a single expression where the logic allows
 
 **Why:** every case is visible at one level, with no implicit path.
 
-**Not checked:** it takes judgement: when a `match` or a single expression reads
-better than a chain is a reading of the code.
+**Not checked:** judgement.
 
 ### Freeze every data class, but write exceptions as plain classes
 
@@ -86,7 +82,7 @@ frozen too. An exception is a plain class that sets its attributes in
 through a `@contextmanager`, and a frozen dataclass replaces the real error with
 a `FrozenInstanceError`.
 
-**Checked by:** `lint-python` (`frozen-dataclass`).
+**Checked by:** `lint-python`.
 
 ## Style
 
@@ -98,8 +94,7 @@ such as `"key: value\n"` stays as it is.
 
 **Why:** the string reads as the text it produces.
 
-**Not checked:** it takes judgement: whether a string has enough structure to
-need `dedent` is a reading of the code.
+**Not checked:** judgement.
 
 ### Annotate every function, including its return type
 
@@ -122,10 +117,7 @@ to its module.
 
 **Why:** the code reads like any Python.
 
-**Checked by:** `lint-ruff`.
-
-**Not checked:** ruff checks the casing of names; the leading `_` on what is
-private to a module takes a reading of who uses it.
+**Checked by:** `lint-ruff`. **Not checked:** judgement.
 
 - A model read from or written to a file a user edits keeps snake_case fields
   and maps them to kebab keys through Pydantic's `alias_generator`, not an
@@ -149,8 +141,7 @@ A package takes the domain's own noun (`disks/`, `album/`). Layers inside it:
 
 **Why:** every package reads the same way.
 
-**Not checked:** it takes judgement: whether a package's name is the domain's
-noun, and which layer a module is, is a reading of the code.
+**Not checked:** judgement.
 
 - The packages that already name their handlers otherwise, such as photree's
   `cmd_handler/` or nbkp's `backup/pipeline.py`, keep their names.
@@ -181,10 +172,7 @@ noun, and which layer a module is, is a reading of the code.
 
 **Why:** the name tells the reader what kind of thing it is before they open it.
 
-**Checked by:** `lint-ruff`.
-
-**Not checked:** ruff checks the `Error` suffix, `StrEnum` and `type` aliases;
-the other role names take a reading of what each class is for.
+**Checked by:** `lint-ruff`. **Not checked:** judgement.
 
 ### Start a function's name with the verb that says what the caller gets
 
@@ -208,8 +196,7 @@ the other role names take a reading of what each class is for.
 
 **Why:** the name says whether it raises, prints or touches the disk.
 
-**Not checked:** it takes judgement: whether a name's verb matches what the
-function does is a reading of its body.
+**Not checked:** judgement.
 
 - **`show_` and `display_` are not prefixes.** A helper that returns text is
   `format_`, and one that prints is `print_`. `show` is a command verb
@@ -241,8 +228,7 @@ function parameter `<role>_fn`.
 
 **Why:** a concept keeps one name from the command line to the core.
 
-**Not checked:** it takes judgement: which word the option or role uses is a
-reading of the code.
+**Not checked:** judgement.
 
 ## Errors
 
@@ -262,10 +248,7 @@ end.
 the docstring tell the caller what can fail, and a kind it misses falls through
 to a generic message or a crash.
 
-**Checked by:** `lint-types`.
-
-**Not checked:** ty checks only the matches that end in `assert_never`; whether
-every failure raises, and every caller matches on `kind`, takes a reading.
+**Checked by:** `lint-types`. **Not checked:** judgement.
 
 - Name the exceptions a function raises in its docstring
   ([general.md](general.md#document-every-public-module-class-and-function)).
@@ -285,8 +268,7 @@ message users see.
 **Why:** existing `except` clauses keep catching it, and tests assert on the
 kind and fields, not the wording.
 
-**Not checked:** it takes judgement: which built-in the callers already handle,
-and which fields an error needs, is a reading of its callers.
+**Not checked:** judgement.
 
 ### Catch only the exceptions you handle, and chain the ones you translate
 
@@ -300,10 +282,7 @@ context as fields. Never raise `from None`.
 `from None` hides it, and an implicit chain reads as a second bug in the
 handler.
 
-**Checked by:** `lint-ruff`.
-
-**Not checked:** `B904` accepts `raise ... from None`, and where an error is
-best translated takes judgement.
+**Checked by:** `lint-ruff`. **Not checked:** judgement.
 
 - **Translate where the expected errors are known.** A helper that cannot tell
   which errors its callers expect, such as a context manager that cleans up,
@@ -341,10 +320,7 @@ to start, or a cycle), use a module-level `lazy import` / `lazy from ... import`
 import-linter and pydeps still see a lazy import as an edge, so the
 module-boundary contracts keep applying.
 
-**Checked by:** `lint-ruff`.
-
-**Not checked:** a check is not written yet: it would flag an `if
-TYPE_CHECKING:` block and a module-level `__getattr__`.
+**Checked by:** `lint-ruff`. **Not checked:** not written yet.
 
 - A lazy import that module-level code resolves straight away loses its
   deferral; ruff's `TID255` flags it.
@@ -369,10 +345,7 @@ it embeds is printed with markup on, not escaped again.
 **Why:** Rich silently drops square-bracket tags it does not recognize, so
 `Hiking [private]` prints as `Hiking `; escaping twice prints the backslashes.
 
-**Checked by:** `lint-ruff`.
-
-**Not checked:** ruff bans only the built-in `print`; whether text is escaped
-exactly once takes a reading of where it meets markup.
+**Checked by:** `lint-ruff`. **Not checked:** judgement.
 
 - Prefer `Text` when the same value also feeds a non-Rich output, such as JSON:
   the value stays unescaped, and only its styling is Rich's.
@@ -395,8 +368,7 @@ before any callback sees it, so a `~` the shell left alone (after `=`, or
 quoted) becomes `<cwd>/~/…`, or a missing path, as
 [cli.md › Expand `~`](cli.md#expand--in-every-path-a-user-writes) warns.
 
-**Not checked:** a check is not written yet: it would flag a Typer path option
-that passes `exists` or `resolve_path` to Typer.
+**Not checked:** not written yet.
 
 ## Module Boundaries
 
@@ -415,8 +387,7 @@ may own it. Never add an `ignore_imports` entry just to make a new edge pass.
 **Why:** the contracts are the source of truth for the layering; bent once,
 they stop saying anything.
 
-**Not checked:** it takes judgement: whether a new `ignore_imports` entry
-follows a change of the architecture is a reading of the change.
+**Not checked:** judgement.
 
 - When the architecture itself changes, change the contracts in the same commit
   as the restructuring, with the architecture doc that explains each rule. A

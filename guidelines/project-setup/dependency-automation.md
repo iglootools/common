@@ -45,7 +45,7 @@ working example.
 **Why:** the rules every project needs then live once, and a fix reaches every
 project by moving a pin.
 
-**Checked by:** `lint-setup` (`renovate-preset`).
+**Checked by:** `lint-setup`.
 
 - **Pin the tag**: an unpinned preset changes every project's dependency updates
   at once, with no diff in any of them. Move the pin with the other iglootools
@@ -68,7 +68,7 @@ protects against a broken or malicious release and is exactly wrong for a
 published advisory. Version updates from Dependabot would duplicate Renovate's
 PRs and ignore the hold.
 
-**Checked by:** `lint-setup` (`dependabot-uv`, `dependabot-version-updates`).
+**Checked by:** `lint-setup`.
 
 - Renovate takes the routine half because only it has managers for `mise.toml`
   and regex `customManagers`. Dependabot takes the security half because its
@@ -115,8 +115,7 @@ gh pr list --repo <owner>/<repo> --state all --author app/renovate --json number
 the repository, and nothing reports that it was not: the pins simply never
 move, which looks like having nothing to update.
 
-**Not checked:** it concerns whether the Renovate app runs on the repository,
-which shows on GitHub, not in a file.
+**Not checked:** outside the repository.
 
 - With `dependencyDashboard` enabled, Renovate opens the issue on its first run,
   so its absence means it has never run.
@@ -141,8 +140,7 @@ tracked; presets of the project's own are listed in
 
 **Why:** a mistake shows up before a push rather than on Renovate's next run.
 
-**Checked by:** `lint-renovate-config`, `lint-renovate-presets`, `lint-setup`
-(`renovate-tool`).
+**Checked by:** `lint-renovate-config`, `lint-renovate-presets`, `lint-setup`.
 
 - **`renovate-dry-run` is a file task**: copy `mise-tasks/renovate-dry-run`
   from iglootools/common. It needs `node` and `jq` in `[tools]`, a GitHub token
@@ -183,8 +181,7 @@ good `dependabot.yml` with none of it running, and nothing says so. Each link of
 the chain (graph, then alerts, then security updates) is a prerequisite for the
 next.
 
-**Not checked:** it concerns the repository's settings on GitHub, which no file
-holds; `iglootools repo github-settings -n` checks them, run by hand.
+**Not checked:** outside the repository.
 
 - A public repository has the graph on and unremovable, while alerts and
   security updates stay off until turned on. In a private one, turning alerts
@@ -207,8 +204,7 @@ date, so copies read through different managers become eligible on different
 days and drift apart in the PR meant to update them.
 [Rationale](#give-every-copy-of-a-pin-the-same-datasource-1)
 
-**Not checked:** a check is not written yet: it would find a version pinned in
-two files and compare the datasources Renovate reads them through.
+**Not checked:** not written yet.
 
 - Mark each extra copy with a `# renovate:` comment naming the primary copy's
   datasource and package (for a tool in `mise.toml`, the one Renovate's mise

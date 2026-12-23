@@ -89,7 +89,7 @@ Pin the ref to a full commit SHA, with the version in a trailing comment:
 once, with no diff anywhere to review. The trailing comment is what Renovate
 reads to raise the update pull request.
 
-**Checked by:** `lint-github-actions` (`shared-workflow-tag`).
+**Checked by:** `lint-github-actions`.
 
 - Resolve the SHA for a release with:
 
@@ -119,10 +119,7 @@ granted, never a grant of its own.
 the job fails at the step that needed it, for the link checker only on a run
 that found a broken link.
 
-**Checked by:** `lint-workflows`.
-
-**Not checked:** arbitre reads a called workflow only in the same repository, so
-a hand-written caller's grants go unchecked against the shared workflow's needs.
+**Checked by:** `lint-workflows`. **Not checked:** outside the repository.
 
 - Each working example linked below shows its block. The header of each
   `reusable-*.yml` says what each grant is for.
@@ -141,7 +138,7 @@ the caller's. A group defined in the called workflow depends on how GitHub
 resolves `github.workflow` across the call boundary, and getting that wrong
 groups unrelated workflows and cancels them silently.
 
-**Checked by:** `lint-github-actions` (`reusable-concurrency`).
+**Checked by:** `lint-github-actions`.
 
 - Pick the group by
   [workflows.md › Supersede runs that can be redone](workflows.md#supersede-runs-that-can-be-redone-but-never-a-push-to-main)
@@ -165,7 +162,7 @@ the pin only from a literal `version:` line under the marker
 ([workflows.md › Pin the mise version](workflows.md#pin-the-mise-version-in-every-jdxmise-action-step-under-a--renovate-marker)),
 so any other name, such as `mise-version`, silently freezes the pin.
 
-**Checked by:** `lint-github-actions` (`version-input`).
+**Checked by:** `lint-github-actions`.
 
 ## The shared workflows
 
@@ -177,7 +174,7 @@ The generator writes the caller, `check-links.yml`, from its
 **Why:** link checking is the same everywhere, so a fix to the lychee invocation
 or the report reaches every project through one version bump.
 
-**Checked by:** `lint-github-actions` (`shared-workflow-used`).
+**Checked by:** `lint-github-actions`.
 
 - It keeps one report open at a time: a run that finds broken links updates the
   open issue titled with the caller's `issue-title`, or files one, and a run
@@ -206,7 +203,7 @@ The generator writes the caller, `renovate-mise-lock.yml`, from its
 cannot regenerate `mise.lock`, and every tool bump stays red until someone runs
 it by hand.
 
-**Checked by:** `lint-github-actions` (`shared-workflow-used`).
+**Checked by:** `lint-github-actions`.
 
 - It regenerates `uv.lock` too, when the repository has one. Renovate does not
   re-lock a pin its regex custom manager bumps, such as
@@ -253,10 +250,8 @@ triggers until someone approves it. Pushed with `GITHUB_TOKEN`, the regenerated
 lock leaves the project's preflight in "action_required" on every Renovate pull
 request. A push with an app's token starts it as usual.
 
-**Checked by:** `lint-github-actions`, `lint-workflows`.
-
-**Not checked:** the app and its secrets are organization settings on GitHub,
-which `iglootools repo github-settings -n` checks, run by hand.
+**Checked by:** `lint-github-actions`, `lint-workflows`. **Not checked:**
+outside the repository.
 
 - `secrets: inherit` would hand the called workflow every secret the repository
   can read. Naming the two keeps it to what it uses.
@@ -331,8 +326,7 @@ which the generator writes from its
 graph is empty, and Dependabot alerts and security updates, which run from it,
 are silently off.
 
-**Checked by:** `lint-github-actions` (`shared-workflow-used`,
-`dependency-submission`).
+**Checked by:** `lint-github-actions`.
 
 - `package-ecosystem: "uv"` in `dependabot.yml` does not fix this. It configures
   Dependabot updates, which read the manifest directly. With
@@ -363,7 +357,7 @@ action's own sources between the two commits.
 **Why:** the bump swaps code that holds `contents: write` on every consuming
 repository, so it is not a routine dependency update.
 
-**Not checked:** it is a review of the action's source, which takes judgement.
+**Not checked:** judgement.
 
 - Treat a new network call, a file write, an added dependency, or a change in
   how the token is passed as a reason to stop.
@@ -428,5 +422,4 @@ near-identical across projects.
 publishing repository, and `pypa/gh-action-pypi-publish` does not support
 running inside a reusable workflow.
 
-**Not checked:** a check is not written yet: it would fail a `publish.yml` that
-calls a reusable workflow rather than `pypa/gh-action-pypi-publish` itself.
+**Not checked:** not written yet.

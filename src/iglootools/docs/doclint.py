@@ -122,6 +122,15 @@ ADR_FIELDS = ("**Date:**", "**Status:**")
 WHY = "**Why:**"
 CHECKED_BY = "**Checked by:**"
 NOT_CHECKED = "**Not checked:**"
+NOT_CHECKED_KINDS = (
+    "judgement",
+    "process",
+    "outside the repository",
+    "not written yet",
+)
+"""Why no check enforces a rule: it takes judgement, it is a step of a process no file
+records, it is about something outside the repository, or the check is not written."""
+_NOT_CHECKED_REASON = re.compile(re.escape(NOT_CHECKED) + r"\s+([^.]*)\.")
 RATIONALE = "Rationale"
 EXCEPTIONS = "Exceptions"
 ENTRY_RULES = frozenset({EXCEPTIONS, "Rules"})
@@ -766,21 +775,44 @@ def check_rule_why(docs: Docs) -> list[DocFinding]:
 
 def check_rule_checked(docs: Docs) -> list[DocFinding]:
     """
-    Check that each rule names its checks, or says why none enforces it.
+    Check that each rule names its checks, or the kind of reason none enforces it.
 
     A section without its `**Why:**` is left to rule-why, which reports it or is told
     it is no rule; an exception departs from a rule, and is no rule itself.
     """
     return [
-        DocFinding(Path(rule.path), rule.line, DocRule.RULE_CHECKED, rule.heading)
+        DocFinding(
+            Path(rule.path),
+            rule.line,
+            DocRule.RULE_CHECKED,
+            rule.heading,
+            expected=", ".join(NOT_CHECKED_KINDS),
+        )
         for rule in rule_sections(docs)
         if WHY in rule.body
         and rule.parent != EXCEPTIONS
-        and not any(
-            line.startswith((CHECKED_BY, NOT_CHECKED))
-            for line in rule.body.splitlines()
-        )
+        and not _says_whether_checked(rule.body)
     ]
+
+
+def _says_whether_checked(body: str) -> bool:
+    """Whether *body* names its checks, or why none, every reason one of the kinds."""
+    text = _CODE_SPAN.sub("", " ".join(body.split()))
+    reasons = _NOT_CHECKED_REASON.findall(text)
+    return (
+        (CHECKED_BY in text or bool(reasons))
+        and all(reason in NOT_CHECKED_KINDS for reason in reasons)
+        and text.count(NOT_CHECKED) == len(reasons)
+    )
+
+
+def not_checked_kind(text: str) -> str | None:
+    """Return the kind *text*'s `**Not checked:**` gives, None when it gives none."""
+    found = _NOT_CHECKED_REASON.search(" ".join(text.split()))
+    if found is None:
+        return None
+    kind = str(found[1])
+    return kind if kind in NOT_CHECKED_KINDS else None
 
 
 # layout.md › Link with relative paths; writing.md › Give each fact one home

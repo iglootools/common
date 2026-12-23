@@ -43,8 +43,7 @@ A cast is the terminal's output stream with timings, not pictures of it.
 copy a command out of it. It stays small, and it is the real output of the real
 commands, so it cannot show a screen the tool does not produce.
 
-**Not checked:** a check is not written yet: it would look for a GIF or a screen
-video under `demo/` or in the README.
+**Not checked:** not written yet.
 
 - A cast is tens to hundreds of KB, where the equivalent GIF is close to a
   megabyte.
@@ -74,8 +73,7 @@ pause 3
 state that session had, and nobody can re-record it the same way after the next
 release.
 
-**Not checked:** it takes judgement: whether the script runs the same on every
-machine and on every run.
+**Not checked:** judgement.
 
 Make the session deterministic, since anything that varies between runs shows up
 as noise in the recording and as a failure that only reproduces sometimes:
@@ -104,8 +102,7 @@ command, as
 [Shorten every feedback loop](../philosophy.md#shorten-every-feedback-loop)
 asks.
 
-**Not checked:** a check is not written yet: it would look for a `demo seed`
-call in `demo/demo.sh`, and for fixtures kept under `demo/`.
+**Not checked:** not written yet.
 
 - Being part of the CLI, it is in `docs/cli-reference.md` like any other
   command.
@@ -123,9 +120,7 @@ call in `demo/demo.sh`, and for fixtures kept under `demo/`.
 `--return` asciinema exits 0 whatever the recorded command did, so a cast of a
 stack trace passes every check that does not watch it.
 
-**Not checked:** a check is not written yet: it would look for `set -euo
-pipefail` at the top of `demo/demo.sh`; `iglootools demo record` always passes
-`--return`.
+**Not checked:** not written yet.
 
 ## Record through mise tasks, with the tools pinned
 
@@ -136,8 +131,7 @@ The demo is recorded by a mise task, named as
 [workflows.md](workflows.md#keep-workflows-thin-set-up-the-toolchain-then-run-one-ci--task)
 asks.
 
-**Not checked:** a check is not written yet: it would require the demo tasks,
-and the `asciinema` pin, where `demo/demo.sh` is tracked.
+**Not checked:** not written yet.
 
 | Task | Does |
 |---|---|
@@ -166,7 +160,7 @@ and the `asciinema` pin, where `demo/demo.sh` is tracked.
 a few hundred KB to the history at every refresh for no reader: the README
 embeds the copy on asciinema.org, and CI keeps the one it recorded.
 
-**Checked by:** `lint-setup` (`demo-cast`).
+**Checked by:** `lint-setup`.
 
 ## Record the demo in CI on every release
 
@@ -199,8 +193,7 @@ mise run demo-upload-latest -- --no-readme   # upload only
 failed an otherwise successful release after minutes of retries;
 `reusable-demo.yml`'s header has the details.
 
-**Not checked:** publishing is a manual step on a developer's machine, which no
-file records.
+**Not checked:** process.
 
 - `iglootools demo upload` downloads the `demo-recording` artifact from the
   newest successful run (preferring `main`, falling back to tag-triggered
@@ -224,8 +217,7 @@ before the first section, on one line in exactly this shape:
 finds the embed with a regular expression and rewrites it in place, failing
 loudly rather than appending a second when it cannot find one.
 
-**Not checked:** a check is not written yet: it would look for the asciinema
-embed line right under the README's first paragraph.
+**Not checked:** not written yet.
 
 - Refresh it on every major release, after adding the release's scenarios to
   `demo.sh`: run `mise run demo-upload-latest` once the release's demo workflow

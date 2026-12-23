@@ -45,8 +45,7 @@ moment to read it. The table of contents follows.
 change reads that paragraph first, after the index row that sent them there. A
 vague one sends them past a guideline they needed, or into one they did not.
 
-**Not checked:** it takes judgement: whether the first paragraph names the files
-and the moment to read it is a reading of it.
+**Not checked:** judgement.
 
 ### Head each rule with the rule itself
 
@@ -56,8 +55,7 @@ family", not "Task naming".
 **Why:** the table of contents becomes the full list of rules, readable without
 opening a section, and a link to the rule tells the reader what the rule says.
 
-**Not checked:** it takes judgement: whether a heading states the rule, in the
-imperative, is a reading of it.
+**Not checked:** judgement.
 
 ### Write one idea per sentence
 
@@ -66,8 +64,7 @@ Use bullets for parallel cases and tables for mappings.
 **Why:** a sentence carrying two ideas hides the second, and a list of cases in
 prose cannot be scanned.
 
-**Not checked:** it takes judgement: whether a sentence holds one idea is a
-reading of it.
+**Not checked:** judgement.
 
 ## Reasons
 
@@ -93,10 +90,7 @@ One who is weighing an exception reads the labelled line. Neither has to dig the
 other out of a paragraph. Why every rule carries a reason at all is in
 [A rule carries its reason](../../philosophy.md#a-rule-carries-its-reason).
 
-**Checked by:** `lint-docs` (`rule-why`).
-
-**Not checked:** it takes judgement whether the statement comes first and the
-details last; `rule-why` checks only that the `**Why:**` is there.
+**Checked by:** `lint-docs`. **Not checked:** judgement.
 
 ### Say how firmly a rule holds
 
@@ -113,8 +107,7 @@ reason they can see, as
 [A rule carries its reason](../../philosophy.md#a-rule-carries-its-reason)
 argues.
 
-**Not checked:** it takes judgement: how firm a reason reads, and whether a
-known exception is missing, is a reading of the rule.
+**Not checked:** judgement.
 
 ### Move a long why out of the rule
 
@@ -126,8 +119,7 @@ rule's **Why:** line. Reasoning that more than one guideline rests on goes in
 **Why:** the rules stay compact enough to scan, and the argument is still one
 click away for the reader who needs it.
 
-**Not checked:** a check is not written yet: it would count the sentences of
-each `**Why:**` and ask for a `## Rationale` link past two.
+**Not checked:** not written yet.
 
 ## Placement
 
@@ -151,8 +143,7 @@ from module to module and from project to project, and the copies drift. The
 level also decides who reads it: common's indexes reach every session, a
 module's file only the changes under it.
 
-**Not checked:** it takes judgement: how widely a rule holds is a reading of the
-code and the projects it governs.
+**Not checked:** judgement.
 
 - **Move a rule up when the levels below repeat it**: two modules with the same
   rule share it at the repository level, and two projects at common, as
@@ -179,8 +170,7 @@ copying the rule.
 **Why:** a summary is a copy, and copies drift without anything failing. The
 reader cannot tell which version wins.
 
-**Not checked:** it takes judgement: a restated rule is usually a paraphrase,
-which no text comparison recognizes.
+**Not checked:** judgement.
 
 ### Let a check hold what a check can enforce
 
@@ -211,33 +201,41 @@ argues.
 
 ### Say which check enforces the rule, or why none does
 
-After the rule's **Why:**, a `**Checked by:**` paragraph names the checks that
-enforce it, each by the task that runs it, with the codes of its findings where
-it has them. A rule no check enforces has a `**Not checked:**` paragraph
-instead, saying why in a sentence: it takes judgement, it is a step of a process
-no file records, it is about something outside the repository, or the check is
-not written yet. A rule a check enforces only in part has both, the second
-saying what the check leaves out. `docs lint` fails on a rule with neither
-(`rule-checked`).
+After the rule's **Why:**, one line says whether a check enforces it:
+`**Checked by:**` and the tasks of the checks that do, or `**Not checked:**`
+and the kind of reason none does. A rule a check enforces only in part has
+both, on the same line. `docs lint` fails on a rule with neither, or with a
+reason that is not one of the kinds (`rule-checked`):
+
+| Kind | When |
+|---|---|
+| `judgement` | telling whether the rule is followed takes a reading of the change |
+| `process` | the rule is a step of the work, which no file records |
+| `outside the repository` | the rule is about GitHub, a registry or a machine, not a tracked file |
+| `not written yet` | a check could hold the rule, and nobody has written it |
 
 **Why:** a reader cannot tell a rule a check holds from one only reviewers hold,
 so the second is broken unnoticed while the first is trusted to catch what it
 does not. Naming the check, or the reason there is none, shows which rules need
 a reviewer's eye, and which are a check waiting to be written.
 
-**Checked by:** `lint-checked-by`, `lint-docs` (`rule-checked`).
+**Checked by:** `lint-checked-by`, `lint-docs`.
 
-- In common, the checks are the source: each declares the sections it enforces
-  (`CHECK_RULES`, and the rows of each check with a code per rule), and
-  `mise run checked-by` writes the `**Checked by:**` paragraphs from them, which
-  `lint-checked-by` holds. Add a rule a check enforces to the check's
-  declaration, not to the paragraph.
-- In a project, the rules in the guidelines files at the paths
+- **The line names, and does not explain.** What a check enforces is one
+  command away: `iglootools repo checks` lists each check with the sections it
+  enforces, and a check with a code per rule lists its codes in the table of
+  the guideline that describes it. A partly checked rule reads
+  ``**Checked by:** `lint-ruff`. **Not checked:** judgement.``
+- **In common, the checks are the source**: each declares the sections it
+  enforces (`CHECK_RULES`, and the rows of each check with a code per rule),
+  and `mise run checked-by` writes the `**Checked by:**` part of each line from
+  them, keeping the `**Not checked:**` kind written by hand; `lint-checked-by`
+  holds the lines. Add a rule a check enforces to the check's declaration, not
+  to the line.
+- **In a project**, the rules in the guidelines files at the paths
   [layout.md](../layout.md#keep-the-projects-guidelines-at-conventional-paths)
-  names carry the paragraphs too, written by hand, each check named by its mise
-  task (`iglootools repo checks` lists them).
-- The reason a rule is not checked is one sentence, not a second statement of
-  the rule. "It takes judgement" is enough when that is the whole of it.
+  names carry the line too, written by hand, each check named by its mise task
+  (`iglootools repo checks` lists them).
 
 ### Register a new or renamed guideline in its directory's index
 
@@ -270,8 +268,7 @@ file.
 **Why:** a line in an always-on file is read in every session, by readers who do
 not need it.
 
-**Not checked:** it takes judgement: whether a line applies to every change in
-its scope is a reading of it.
+**Not checked:** judgement.
 
 ### Leave out what is not a rule
 
@@ -293,8 +290,7 @@ its scope is a reading of it.
 **Why:** length hides the rule. The always-on guidelines are paid for in every
 session, and the others each time they are read.
 
-**Not checked:** it takes judgement: history, hedging and arguments are told
-apart from rules only by reading them.
+**Not checked:** judgement.
 
 ## A project's entry file
 
@@ -314,7 +310,7 @@ describes, so it holds only what every change needs, as
 asks. The other guidelines files are read when a change reaches what they
 govern.
 
-**Checked by:** `lint-docs` (`template-sections`).
+**Checked by:** `lint-docs`.
 
 - **Its sections, in this order and each only when it has content**:
   `## Area conventions`, `## Out of scope`, `## Exceptions`, `## Rules` and
