@@ -18,7 +18,7 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import cast
 
-from iglootools.common.callers import Addition, AdditionKind
+from iglootools.adoption.callers import Addition, AdditionKind
 from iglootools.projectsetup.editor import (
     LANGUAGE_SERVER,
     NO_LANGUAGE_SERVER,

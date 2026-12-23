@@ -24,6 +24,12 @@ from rich.table import Table
 from rich.text import Text
 
 from iglootools import parallel, pins
+from iglootools.adoption import (
+    adopt as adoption,
+    adopt_all as everywhere,
+    cli as adoption_cli,
+    output as adoption_output,
+)
 from iglootools.build import cli as build_cli, tasks
 from iglootools.checks import cli as checks_cli, registry
 from iglootools.checks.coverage import Coverage, ToolConfigError
@@ -47,12 +53,6 @@ from iglootools.cliwiring import (
     styled,
     tally,
     warn,
-)
-from iglootools.common import (
-    adopt as adoption,
-    adopt_all as everywhere,
-    cli as common_cli,
-    output as common_output,
 )
 from iglootools.github import (
     cli as github_cli,
@@ -1524,17 +1524,17 @@ class _Board:
     def report(self, name: str, event: adoption.AdoptEvent) -> None:
         with self.lock:
             row = self.rows[name]
-            row.stage = common_output.format_adopt_event(event)
+            row.stage = adoption_output.format_adopt_event(event)
             row.pull = _event_pull(event) or row.pull
         if not self.live:
-            say(f"[{name}] {common_output.format_adopt_event(event)}")
+            say(f"[{name}] {adoption_output.format_adopt_event(event)}")
 
     def finish(self, name: str, outcome: adoption.Outcome) -> None:
         with self.lock:
             row = self.rows[name]
             row.stage = (
-                f"{common_output.format_adopt_result(outcome.result)}: "
-                f"{common_output.format_adopt_outcome(outcome)}"
+                f"{adoption_output.format_adopt_result(outcome.result)}: "
+                f"{adoption_output.format_adopt_outcome(outcome)}"
             )
             row.pull = outcome.pull_number or row.pull
             row.finished = time.monotonic()
@@ -1596,7 +1596,7 @@ def _adopt_mark(outcome: adoption.Outcome) -> Mark:
 @app.command("adopt-common")
 def adopt_common_cmd(
     ctx: typer.Context,
-    version: Annotated[str | None, common_cli.ADOPTED_VERSION_ARGUMENT] = None,
+    version: Annotated[str | None, adoption_cli.ADOPTED_VERSION_ARGUMENT] = None,
     only: Annotated[
         list[str] | None,
         typer.Option("--only", help="Adopt only this project; repeat."),
@@ -1616,10 +1616,10 @@ def adopt_common_cmd(
         bool,
         typer.Option("--dry-run", "-n", help="Check and plan, change nothing."),
     ] = False,
-    skip_plugin: Annotated[bool, common_cli.SKIP_PLUGIN_OPTION] = False,
-    latest: Annotated[bool, common_cli.LATEST_OPTION] = False,
-    keep_worktree: Annotated[bool, common_cli.KEEP_WORKTREE_OPTION] = False,
-    skip_fast_forward: Annotated[bool, common_cli.SKIP_FAST_FORWARD_OPTION] = False,
+    skip_plugin: Annotated[bool, adoption_cli.SKIP_PLUGIN_OPTION] = False,
+    latest: Annotated[bool, adoption_cli.LATEST_OPTION] = False,
+    keep_worktree: Annotated[bool, adoption_cli.KEEP_WORKTREE_OPTION] = False,
+    skip_fast_forward: Annotated[bool, adoption_cli.SKIP_FAST_FORWARD_OPTION] = False,
 ) -> None:
     """
     Move every project of the workspace to a release of iglootools/common, at once.
@@ -1642,7 +1642,7 @@ def adopt_common_cmd(
     ensure(ctx, requirements.COMMON)
     session = _session(ctx, cache_ttl=cache_ttl, refresh=refresh)
     github, workspace = session.github, session.workspace
-    version = common_cli.adopted_version_or_exit(github, version, latest=latest)
+    version = adoption_cli.adopted_version_or_exit(github, version, latest=latest)
     try:
         with spinning("Finding the projects that pin iglootools/common"):
             sha = pins.tag_commit(github, version)
@@ -1657,7 +1657,7 @@ def adopt_common_cmd(
                 [r for r in found.not_checked_out if r.name not in (exclude or [])],
             )
     except everywhere.SelectionError as error:
-        warn(f"{common_output.format_selection_error(error)}.")
+        warn(f"{adoption_output.format_selection_error(error)}.")
         raise typer.Exit(2) from None
     except GitHubError as error:
         warn(f"{error.detail}")
@@ -1736,14 +1736,14 @@ def _report_skips(
         say(
             marked(
                 Mark.SKIPPED,
-                f"Skipping {item.name}: {common_output.format_skipped(item)}.",
+                f"Skipping {item.name}: {adoption_output.format_skipped(item)}.",
             ),
         )
     for item in remote:
         warn(
             marked(
                 Mark.WARNING,
-                f"Skipping {item.name}: {common_output.format_skipped(item)}.",
+                f"Skipping {item.name}: {adoption_output.format_skipped(item)}.",
             ),
         )
 
@@ -1774,7 +1774,7 @@ def _blockers(
             for name in missing
         ),
         *(
-            f"{p.name}: {common_output.format_project_problem(issue)}"
+            f"{p.name}: {adoption_output.format_project_problem(issue)}"
             for p in selected
             for issue in everywhere.problems(p)
         ),
@@ -1798,7 +1798,7 @@ def _preview_all(
         except plugin.PluginError as error:
             warn(f"[{p.name}] {output.format_plugin_error(error)}")
             update_plugin = False
-        for line in common_output.format_adopt_preview(
+        for line in adoption_output.format_adopt_preview(
             adoption.preview(
                 p.root,
                 github,
@@ -1822,8 +1822,8 @@ def _summarise(
         where = f" #{outcome.pull_number}" if outcome.pull_number is not None else ""
         line = marked(
             _adopt_mark(outcome),
-            f"{p.name}{where}: {common_output.format_adopt_result(outcome.result)}, "
-            f"{common_output.format_adopt_outcome(outcome)}",
+            f"{p.name}{where}: {adoption_output.format_adopt_result(outcome.result)}, "
+            f"{adoption_output.format_adopt_outcome(outcome)}",
         )
         (say if outcome.succeeded else warn)(line)
 
@@ -1883,7 +1883,7 @@ def _report_all(
     """
     _summarise(selected, outcomes)
     on_release = [(p.name, p.root) for p in selected if outcomes[p.name].on_release]
-    plugins_ok = skip_plugin or common_cli.update_plugins(on_release, version)
+    plugins_ok = skip_plugin or adoption_cli.update_plugins(on_release, version)
     return plugins_ok and all(outcome.succeeded for outcome in outcomes.values())
 
 

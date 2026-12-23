@@ -3,8 +3,8 @@ import subprocess
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
+from iglootools.adoption import adopt, callers
 from iglootools.claude import plugin
-from iglootools.common import adopt, callers
 from iglootools.docs import taskdocs
 from iglootools.githubworkflows import generate
 

@@ -2,8 +2,8 @@ import tomllib
 from pathlib import Path
 from textwrap import dedent
 
-from iglootools.common import typechecker
-from iglootools.common.callers import AdditionKind
+from iglootools.adoption import typechecker
+from iglootools.adoption.callers import AdditionKind
 
 PYRIGHT_PROJECT = dedent(
     """\

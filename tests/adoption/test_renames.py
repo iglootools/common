@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from iglootools.common import renames
+from iglootools.adoption import renames
 from tests.conftest import track
 
 

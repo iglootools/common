@@ -22,7 +22,7 @@ from enum import StrEnum
 from pathlib import Path
 
 from iglootools import parallel, pins
-from iglootools.common import adopt
+from iglootools.adoption import adopt
 from iglootools.github import contents, local
 from iglootools.github.client import (
     GitHub,
