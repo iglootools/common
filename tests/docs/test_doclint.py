@@ -59,6 +59,8 @@ GUIDELINES = """\
     A change to `run` is mirrored in `sh`.
 
     **Why:** both are the same backup.
+
+    **Not checked:** it takes judgement.
     """
 
 ADR = """\
@@ -221,6 +223,8 @@ TESTING = """\
 
     **Why:** the unit suite then runs anywhere.
 
+    **Not checked:** it takes judgement.
+
     ## Patches
 
     | File | What it replaces | Category | Why | Retires when |
@@ -374,6 +378,8 @@ class TestRuleWhy:
 
             **Why:** it reads as an instruction.
 
+            **Not checked:** it takes judgement.
+
             ## Rationale
 
             ### Name a command by its verb
@@ -402,6 +408,28 @@ class TestRuleWhy:
         ) == sorted(
             [DocRule.RULE_WHY, DocRule.INVALID_IGNORE],
         )
+
+
+class TestRuleChecked:
+    def test_a_rule_saying_neither_is_reported(self) -> None:
+        guidelines = GUIDELINES.replace("**Not checked:** it takes judgement.", "")
+        assert _rules(_docs(**{"docs/guidelines.md": guidelines})) == [
+            DocRule.RULE_CHECKED,
+        ]
+
+    def test_a_rule_naming_its_check_passes(self) -> None:
+        guidelines = GUIDELINES.replace(
+            "**Not checked:** it takes judgement.",
+            "**Checked by:** `test-sh`.",
+        )
+        assert _rules(_docs(**{"docs/guidelines.md": guidelines})) == []
+
+    def test_a_section_without_its_why_is_left_to_rule_why(self) -> None:
+        guidelines = GUIDELINES.replace("**Not checked:** it takes judgement.", "")
+        guidelines = guidelines.replace("**Why:** both are the same backup.", "")
+        assert _rules(_docs(**{"docs/guidelines.md": guidelines})) == [
+            DocRule.RULE_WHY,
+        ]
 
 
 class TestLinks:

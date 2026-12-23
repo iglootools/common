@@ -150,6 +150,20 @@ DOC_RULE_ROWS: tuple[CodeRow, ...] = (
         ),
     ),
     CodeRow(
+        (DocRule.RULE_CHECKED,),
+        (
+            section(
+                "guidelines/documentation/documents/guidelines.md",
+                "Say which check enforces the rule, or why none does",
+            ),
+        ),
+        (
+            "each rule of a guidelines file has a `**Checked by:**` paragraph naming "
+            "the checks that enforce it, a `**Not checked:**` one saying why none "
+            "does, or both ([documents/guidelines.md]({0}))"
+        ),
+    ),
+    CodeRow(
         (
             DocRule.BROKEN_LINK,
             DocRule.SELF_LINK,

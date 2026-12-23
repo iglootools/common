@@ -24,6 +24,7 @@ the [kinds of document](../writing.md), so the rules for
   - [Place each rule at the level of modularity it applies to](#place-each-rule-at-the-level-of-modularity-it-applies-to)
   - [State each rule once, and cite it everywhere else](#state-each-rule-once-and-cite-it-everywhere-else)
   - [Let a check hold what a check can enforce](#let-a-check-hold-what-a-check-can-enforce)
+  - [Say which check enforces the rule, or why none does](#say-which-check-enforces-the-rule-or-why-none-does)
   - [Register a new or renamed guideline in its directory's index](#register-a-new-or-renamed-guideline-in-its-directorys-index)
   - [Keep the always-on files to what every change needs](#keep-the-always-on-files-to-what-every-change-needs)
   - [Leave out what is not a rule](#leave-out-what-is-not-a-rule)
@@ -44,6 +45,9 @@ moment to read it. The table of contents follows.
 change reads that paragraph first, after the index row that sent them there. A
 vague one sends them past a guideline they needed, or into one they did not.
 
+**Not checked:** it takes judgement: whether the first paragraph names the files
+and the moment to read it is a reading of it.
+
 ### Head each rule with the rule itself
 
 Each `###` heading is the rule, stated in the imperative: "Name tasks by
@@ -52,12 +56,18 @@ family", not "Task naming".
 **Why:** the table of contents becomes the full list of rules, readable without
 opening a section, and a link to the rule tells the reader what the rule says.
 
+**Not checked:** it takes judgement: whether a heading states the rule, in the
+imperative, is a reading of it.
+
 ### Write one idea per sentence
 
 Use bullets for parallel cases and tables for mappings.
 
 **Why:** a sentence carrying two ideas hides the second, and a list of cases in
 prose cannot be scanned.
+
+**Not checked:** it takes judgement: whether a sentence holds one idea is a
+reading of it.
 
 ## Reasons
 
@@ -73,6 +83,8 @@ One to three sentences stating the rule precisely enough to follow it.
 **Why:** what breaks, or what is lost, when it is not followed, in one or two
 sentences. [Rationale](#pin-every-action-to-a-commit-sha-1) when it needs more.
 
+**Checked by:** `lint-github-actions`.
+
 - The specifics: the cases, the commands, the exceptions already known.
 ```
 
@@ -80,6 +92,11 @@ sentences. [Rationale](#pin-every-action-to-a-commit-sha-1) when it needs more.
 One who is weighing an exception reads the labelled line. Neither has to dig the
 other out of a paragraph. Why every rule carries a reason at all is in
 [A rule carries its reason](../../philosophy.md#a-rule-carries-its-reason).
+
+**Checked by:** `lint-docs` (`rule-why`).
+
+**Not checked:** it takes judgement whether the statement comes first and the
+details last; `rule-why` checks only that the `**Why:**` is there.
 
 ### Say how firmly a rule holds
 
@@ -96,6 +113,9 @@ reason they can see, as
 [A rule carries its reason](../../philosophy.md#a-rule-carries-its-reason)
 argues.
 
+**Not checked:** it takes judgement: how firm a reason reads, and whether a
+known exception is missing, is a reading of the rule.
+
 ### Move a long why out of the rule
 
 When the reason needs more than two sentences, give it a `###` of the same name
@@ -105,6 +125,9 @@ rule's **Why:** line. Reasoning that more than one guideline rests on goes in
 
 **Why:** the rules stay compact enough to scan, and the argument is still one
 click away for the reader who needs it.
+
+**Not checked:** a check is not written yet: it would count the sentences of
+each `**Why:**` and ask for a `## Rationale` link past two.
 
 ## Placement
 
@@ -127,6 +150,9 @@ gets departed from until it means nothing. A rule placed too narrow is copied
 from module to module and from project to project, and the copies drift. The
 level also decides who reads it: common's indexes reach every session, a
 module's file only the changes under it.
+
+**Not checked:** it takes judgement: how widely a rule holds is a reading of the
+code and the projects it governs.
 
 - **Move a rule up when the levels below repeat it**: two modules with the same
   rule share it at the repository level, and two projects at common, as
@@ -153,6 +179,9 @@ copying the rule.
 **Why:** a summary is a copy, and copies drift without anything failing. The
 reader cannot tell which version wins.
 
+**Not checked:** it takes judgement: a restated rule is usually a paraphrase,
+which no text comparison recognizes.
+
 ### Let a check hold what a check can enforce
 
 When a tool, a test or a `lint-*` task enforces a rule, the guideline states the
@@ -170,6 +199,8 @@ corrects every contributor on every change, as
 [Invest in the harness](../../philosophy.md#invest-in-the-harness-not-in-the-instructions)
 argues.
 
+**Checked by:** `lint-rule-tables`.
+
 - When a check is out of reach (it would need judgement, or cost more than the
   mistakes it catches), keep the rule in prose.
 - An `iglootools` check with a code per rule (`lint-setup`, `lint-commits`,
@@ -177,6 +208,36 @@ argues.
   codes, the sections each code enforces. The table of its rules in the
   guideline is generated from them by `mise run rule-tables`, and
   `lint-rule-tables` fails until it is regenerated.
+
+### Say which check enforces the rule, or why none does
+
+After the rule's **Why:**, a `**Checked by:**` paragraph names the checks that
+enforce it, each by the task that runs it, with the codes of its findings where
+it has them. A rule no check enforces has a `**Not checked:**` paragraph
+instead, saying why in a sentence: it takes judgement, it is a step of a process
+no file records, it is about something outside the repository, or the check is
+not written yet. A rule a check enforces only in part has both, the second
+saying what the check leaves out. `docs lint` fails on a rule with neither
+(`rule-checked`).
+
+**Why:** a reader cannot tell a rule a check holds from one only reviewers hold,
+so the second is broken unnoticed while the first is trusted to catch what it
+does not. Naming the check, or the reason there is none, shows which rules need
+a reviewer's eye, and which are a check waiting to be written.
+
+**Checked by:** `lint-checked-by`, `lint-docs` (`rule-checked`).
+
+- In common, the checks are the source: each declares the sections it enforces
+  (`CHECK_RULES`, and the rows of each check with a code per rule), and
+  `mise run checked-by` writes the `**Checked by:**` paragraphs from them, which
+  `lint-checked-by` holds. Add a rule a check enforces to the check's
+  declaration, not to the paragraph.
+- In a project, the rules in the guidelines files at the paths
+  [layout.md](../layout.md#keep-the-projects-guidelines-at-conventional-paths)
+  names carry the paragraphs too, written by hand, each check named by its mise
+  task (`iglootools repo checks` lists them).
+- The reason a rule is not checked is one sentence, not a second statement of
+  the rule. "It takes judgement" is enough when that is the whole of it.
 
 ### Register a new or renamed guideline in its directory's index
 
@@ -194,6 +255,8 @@ through them, and the plugin puts them, and nothing else of the shared
 guidelines, in every agent session. A file left out exists without ever being
 read, and a vague trigger is one nobody recognizes.
 
+**Checked by:** `lint-guideline-indexes`.
+
 ### Keep the always-on files to what every change needs
 
 The shared indexes (`guidelines/README.md` and every directory's `README.md`)
@@ -206,6 +269,9 @@ file.
 
 **Why:** a line in an always-on file is read in every session, by readers who do
 not need it.
+
+**Not checked:** it takes judgement: whether a line applies to every change in
+its scope is a reading of it.
 
 ### Leave out what is not a rule
 
@@ -227,6 +293,9 @@ not need it.
 **Why:** length hides the rule. The always-on guidelines are paid for in every
 session, and the others each time they are read.
 
+**Not checked:** it takes judgement: history, hedging and arguments are told
+apart from rules only by reading them.
+
 ## A project's entry file
 
 ### Hold the entry file to rules and links, in the template's order
@@ -244,6 +313,8 @@ describes, so it holds only what every change needs, as
 [Keep the always-on files to what every change needs](#keep-the-always-on-files-to-what-every-change-needs)
 asks. The other guidelines files are read when a change reaches what they
 govern.
+
+**Checked by:** `lint-docs` (`template-sections`).
 
 - **Its sections, in this order and each only when it has content**:
   `## Area conventions`, `## Out of scope`, `## Exceptions`, `## Rules` and

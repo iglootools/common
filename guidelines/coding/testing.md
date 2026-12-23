@@ -32,6 +32,9 @@ Put it in the suite the project's testing strategy,
 **Why:** a behaviour no test covers can break in any later change without
 anything failing.
 
+**Not checked:** it takes judgement: whether a change adds behaviour, and which
+suite it belongs in, is a reading of the change.
+
 ### Control what a test needs with a decider, a fake or a cheap real resource
 
 Use the first that fits:
@@ -50,6 +53,9 @@ Use the first that fits:
 **Why:** a patched test is tied to where the code looks a name up: it passes
 against code that no longer calls it, and breaks on a refactor of the lookup.
 
+**Not checked:** it takes judgement: which of the three fits a test is a reading
+of the code under test.
+
 ### Patch only in the three documented cases, and list each one
 
 (a) a third-party boundary the project wraps, when a real instance needs
@@ -58,6 +64,11 @@ where the test needs it; (c) process-global state to isolate from the
 developer's machine, such as a home directory.
 
 **Why:** an enforced list keeps each patch an exception, not a precedent.
+
+**Checked by:** `lint-ruff`, `lint-setup`.
+
+**Not checked:** a check is not written yet: it would compare each `noqa:
+TID251` with the rows of the Patches table.
 
 - The project lists each patch in `docs/guidelines/testing.md` › Patches, as
   [documents/testing.md](../documentation/documents/testing.md#list-every-patch-in-the-patches-table)
@@ -88,6 +99,9 @@ classes, and each name is `test_<subject>_<outcome>[_when_<condition>]`
 
 **Why:** a failing test's name says which behaviour broke.
 
+**Not checked:** it takes judgement: whether a name says the behaviour and its
+outcome is a reading of the test.
+
 ### Build serialized test data from the models
 
 Write a test's YAML or JSON input by dumping the model (`model_dump`, then the
@@ -96,6 +110,9 @@ serializer), not as a hand-written string.
 **Why:** a hand-written string keeps passing after the model's fields change,
 testing a format the code no longer reads.
 
+**Not checked:** it takes judgement: which strings are serialized models is a
+reading of the test.
+
 ### Make a seam a keyword parameter whose default is the real function
 
 Run the whole suite after introducing one, not only the tests you converted.
@@ -103,6 +120,9 @@ Run the whole suite after introducing one, not only the tests you converted.
 **Why:** the default is bound when the function is defined, so a test that still
 patches the module attribute no longer reaches the code, and keeps passing
 without testing anything.
+
+**Not checked:** it is a step of the work, running the whole suite after adding
+a seam, which no file records.
 
 - Patching means `unittest.mock` and pytest's `monkeypatch` fixture. Changing
   directory is not (use `contextlib.chdir`), nor is choosing a backend through a

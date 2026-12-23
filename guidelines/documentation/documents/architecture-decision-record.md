@@ -27,6 +27,8 @@ bottom, each numbered and titled with the decision itself:
 **Why:** without the reasoning on record, the next person to question the choice
 reargues it from scratch, or reverses it without knowing what it was protecting.
 
+**Checked by:** `lint-docs` (`adr-shape`, `adr-append-only`).
+
 - **Write it as a [record](../writing.md#record)**: append, supersede rather
   than edit, and name what would retire the decision.
 - **The bar is a choice worth arguing.** Where the project simply does what its

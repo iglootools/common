@@ -19,6 +19,9 @@ a link to `CONTRIBUTING.md`, and the license.
 from it. Anything longer than a section belongs in a document they can choose to
 open.
 
+**Not checked:** it takes judgement: what a prospective user needs before
+deciding is a reading of the README.
+
 - **Installation, usage and the feature list get one sentence and a link.**
   There is no "Development" section: that is `CONTRIBUTING.md`.
 - **State non-goals and known limitations.** A prospective user needs them

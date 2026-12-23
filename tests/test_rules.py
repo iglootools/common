@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 
 from iglootools import rules
+from iglootools.checks.registry import CHECK_RULES
 from iglootools.rules import Rule
 
 _ROOT = Path(__file__).parent.parent
@@ -17,3 +18,12 @@ def test_every_cited_heading_is_in_its_document(rule: Rule) -> None:
         if line.startswith("#")
     }
     assert rule.heading in headings
+
+
+@pytest.mark.parametrize(
+    "rule",
+    sorted({rule for cited in CHECK_RULES.values() for rule in cited}, key=str),
+    ids=lambda rule: rule.heading,
+)
+def test_every_section_a_check_enforces_is_in_its_document(rule: Rule) -> None:
+    test_every_cited_heading_is_in_its_document(rule)

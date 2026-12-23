@@ -51,6 +51,9 @@ one it now follows.
 Naming the workflow up front settles what may be published without asking,
 instead of leaving it to be guessed change by change.
 
+**Not checked:** it is a step of the conversation with the person, which no file
+records.
+
 - **In every workflow, [git.md](git.md) still applies**: the history that
   reaches review is clean, and nothing bypasses a check, a ruleset or a
   permission prompt.
@@ -72,6 +75,9 @@ pull request made too early is one more thing to rewrite. In the main checkout,
 the person reads, runs and edits each change as it is made, in the editor and
 terminal they already have open.
 
+**Not checked:** it is a step of the work with the person, which no file
+records.
+
 ### PR-driven: the person reviews each pull request before it merges
 
 Work in worktrees of your own. Shape the commits, open the pull requests the
@@ -81,6 +87,8 @@ person, who reviews each one and merges it, or approves the merge.
 **Why:** the change is clear enough to finish without discussion, but it still
 deserves a person reading it before it lands. A pull request whose checks fail
 is not ready for that reading.
+
+**Not checked:** it is a step of the review on GitHub, which no file records.
 
 - **A change can take several pull requests**: one per project it reaches, or
   a stack per project when its steps are easier to review apart, as
@@ -100,6 +108,9 @@ links, so the person can review it after the merge.
 **Why:** reviewing a mechanical change before it merges costs the person's time
 and catches little that the checks do not. The list keeps that review possible
 after the merge.
+
+**Not checked:** it is a step of the work, which no file records;
+`merge-when-green` only refuses a pull request whose check failed.
 
 - **`merge-when-green` refuses a pull request whose check failed.** Fix the
   failure as
@@ -123,6 +134,9 @@ git worktree add -b <branch> <path> origin/main
 or a file changed under it disrupts that work, and its uncommitted changes would
 leak into a pull request they do not belong to.
 
+**Not checked:** it concerns the checkouts on a person's machine, outside the
+repository.
+
 - **One worktree per pull request.** A command that acts on the checkout, such
   as `merge-when-green` deleting the merged branch, then cannot touch another
   pull request's work.
@@ -143,6 +157,8 @@ describes.
 the person to find costs them a round trip, and in autonomous work it stops
 everything queued behind it.
 
+**Not checked:** it is a step after each push, which no file records.
+
 - **A failure the branch did not cause**, such as a flaky test or an outage,
   is rerun once (`gh run rerun <run> --failed`). When it fails again, it is
   reported to the person, not worked around.
@@ -161,6 +177,9 @@ left over, and `workspace prune-branches` does so in every checkout.
 
 **Why:** a merged branch left behind looks like work in progress, and a stale
 worktree keeps its branch from being deleted.
+
+**Not checked:** it concerns branches and worktrees outside the tree;
+`iglootools repo prune-branches` cleans up, but nothing fails when one is left.
 
 - **The session that starts an agent in a worktree of its own removes that
   worktree, and deletes the agent's branches**, once the agent's work has landed
@@ -189,6 +208,8 @@ fresh and cheap to fold. A commit that fails its checks also stops
 [git.md › Keep refactoring apart from behaviour changes](git.md#keep-refactoring-apart-from-behaviour-changes)
 explains.
 
+**Not checked:** it is a step before each commit, which no file records.
+
 - **In a linked worktree, `git rebase --exec` runs with `GIT_DIR` set**, so a
   suite that runs git must clear it first
   ([testing.md](testing.md#patch-only-in-the-three-documented-cases-and-list-each-one)),
@@ -214,6 +235,9 @@ commits are mechanical or caught by `preflight-quick`, and squashing and
 reordering change what it checked anyway, so one run at the end covers them.
 An earlier run pays only when a break would otherwise be built on: found at the
 end, it means reworking every commit made on top of it.
+
+**Not checked:** it is a step before review, which no file records; CI runs the
+same checks after the push.
 
 - **A change made in several projects at once is checked in all of them with one
   command**, from anywhere in the workspace:
@@ -241,6 +265,9 @@ iglootools' releases for 14 days
 ([dependency-automation.md](../project-setup/dependency-automation.md#extend-the-shared-renovate-presets)),
 so it is only the fallback for a project the adoption missed.
 
+**Not checked:** it is a step of the release, across the other repositories,
+which no file in this one records.
+
 - **The adoption merges each pull request once its checks pass**, as the
   [autonomous workflow](#autonomous-merge-when-green-and-report-afterwards)
   does for mechanical changes. A project whose checks fail is fixed, then the
@@ -258,6 +285,9 @@ everywhere, and only then remove each project's copy.
 
 **Why:** every project has it at every moment. Removed first, a project goes
 without it until the adoption reaches it, and nothing fails to say so.
+
+**Not checked:** it is an order of steps across several repositories, which no
+file records.
 
 - This is how a `PROMOTE` finding of the
   [consistency audit](../../docs/usage.md#check-the-projects-against-common)

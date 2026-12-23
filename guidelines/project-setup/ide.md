@@ -40,6 +40,8 @@ and a shell with another project's venv active would send ty to the wrong
 dependencies. The pin wins over `VIRTUAL_ENV`, so every consumer checks against
 the project's own `.venv`.
 
+**Checked by:** `lint-setup` (`ty-config`).
+
 - It is for a Python project, as [python-tooling.md](python-tooling.md)'s
   opening defines it.
 
@@ -70,6 +72,8 @@ Recommend every extension a committed setting depends on, as common's
 **Why:** a setting whose extension is absent is not an error but a silent
 no-op, and a fresh clone is prompted for the extensions only if they are
 listed.
+
+**Checked by:** `lint-setup` (`formatter-recommended`, `extension-recommended`).
 
 | Extension | Needed for | Consequence if missing |
 |---|---|---|
@@ -107,6 +111,8 @@ flag what CI passes and miss what CI fails. ty's extension sets
 picks Pylance wins over a default, and two servers would answer every hover and
 report every error twice. The committed value wins over the user's.
 
+**Checked by:** `lint-setup` (`ty-extension`).
+
 - `ms-python.python` stays: it runs the tests, the debugger and the
   interpreter selection, none of which needs a language server.
 - ty's extension runs the `ty` installed in the selected interpreter's
@@ -140,6 +146,9 @@ and rumdl. The container opens the workspace, so `.vscode/settings.json`
 applies inside it already; settings repeated in `devcontainer.json` could only
 drift from it.
 
+**Checked by:** `lint-setup` (`devcontainer-extensions`,
+`devcontainer-settings`).
+
 - `iglootools repo adopt-common` rewrites the list in the adopt pull request
   where it differs, in place: it adds each missing recommendation after the last
   entry, removes what nobody recommends, and keeps the file's comments.
@@ -157,6 +166,8 @@ runs, and turn on `formatOnSave`:
 TOML, and VSCode has built-in JSON and Markdown formatters), so a file saved in
 the editor passes `lint-fmt` only if the editor uses the task's formatter.
 Without `formatOnSave` they run only on **Format Document**.
+
+**Checked by:** `lint-setup` (`format-on-save`).
 
 - tombi stays for validation, which dprint does not do.
 
@@ -198,6 +209,9 @@ the debugger, the environment new terminals activate), instead of each developer
 running **Python: Select Interpreter**. A committed `ms-python.python:system`
 would point everyone who clones at the system interpreter.
 
+**Not checked:** a check is not written yet: it would read the interpreter and
+`envManager` from `.vscode/settings.json` where there is a `uv.lock`.
+
 - **Both Python extensions find `.venv` on their own**; the pin makes the
   choice explicit and wins over an interpreter a developer set in their user
   settings. Each also accepts the environment directory and looks for
@@ -236,6 +250,8 @@ it, differently on each machine, and some of those keys are absolute paths into
 one person's home directory.
 [Rationale](#never-let-hverlinmise-vscode-write-vscodesettingsjson-1)
 
+**Checked by:** `lint-setup` (`gitignore-entry`, `mise-writes-settings`).
+
 - **The explicit `false`** also overrides a developer who turned automatic
   configuration on in their user settings.
 - **With automatic configuration off and the symlinks on**, the extension still
@@ -260,6 +276,9 @@ interpreter.
 **Why:** a running server keeps serving diagnostics from the configuration it
 started with.
 
+**Not checked:** it concerns a running editor on a person's machine, which no
+file records.
+
 ### Keep projects apart in a multi-root workspace with per-project settings
 
 Rely on the per-project mechanisms below to keep projects apart, never commit
@@ -277,6 +296,9 @@ in a multi-root window, and the extension, when configuring automatically,
 writes one folder's tools into the workspace file, where they apply to every
 folder.
 [Rationale](#keep-projects-apart-in-a-multi-root-workspace-with-per-project-settings-1)
+
+**Not checked:** it concerns the `.code-workspace` file, which lives outside the
+repository.
 
 - The workspace file is a view onto projects, not a place for any one project's
   toolchain.

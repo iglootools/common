@@ -10,3 +10,8 @@ platform's default, and store and compare times in UTC.
 
 **Why:** a default encoding differs between machines, and local times are
 ambiguous.
+
+**Checked by:** `lint-ruff`.
+
+**Not checked:** ruff sees only Python's file and datetime calls; that other
+tools write UTF-8, and that a time is in UTC, take a reader.

@@ -18,6 +18,8 @@ serves. This setting holds both, as
 [security.md › Hold every update](../cross-cutting-concerns/security.md#hold-every-update-until-its-release-is-14-days-old)
 asks.
 
+**Checked by:** `lint-setup` (`release-age`).
+
 - It goes in `pnpm-workspace.yaml`, which pnpm reads its settings from, not
   `.npmrc`.
 - **pnpm checks the lock against it too**, at every install: a package locked

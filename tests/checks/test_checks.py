@@ -398,7 +398,13 @@ class TestRules:
         common: bool,  # noqa: FBT001
     ) -> None:
         checks = self._every_check(tmp_path, common=common)
-        assert [check.task for check in checks if not check.rules] == []
+        unnamed = [
+            check.task
+            for check in checks
+            if not check.rules
+            and registry.CHECK_RULES.get((check.family, check.name)) != ()
+        ]
+        assert unnamed == []
 
     def test_every_entry_of_the_table_is_a_check(self, tmp_path: Path) -> None:
         names = {

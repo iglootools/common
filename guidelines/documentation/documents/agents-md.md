@@ -15,6 +15,9 @@ faster than any model's training data.
 **Why:** it is read in every session, so every line costs, and a rule kept only
 there is invisible to the people who review the agent's work.
 
+**Checked by:** `lint-docs` (`template-sections`, `agents-md-size`,
+`agents-md-import`).
+
 Start from [templates/AGENTS.md.template](../templates/AGENTS.md.template),
 written for nbkp.
 

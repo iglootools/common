@@ -27,6 +27,8 @@ personal `core.excludesfile`.
 nobody else. hatchling reads only `.gitignore` when selecting files to package,
 so a `.DS_Store` ignored only locally gets published inside the wheel.
 
+**Checked by:** `lint-setup` (`gitignore-entry`).
+
 - List `.iglootools/` too. It is the one directory iglootools tools and the
   plugin write generated output to, such as the audit reports under
   `.iglootools/audits/` ([audit.md](../review/audit.md#the-report)). Ignored as
@@ -51,6 +53,9 @@ copied into each project's docs are run once and then drift unnoticed:
 alberta-hiking-resources recorded a read-only workflow token that the
 repository did not have. Defined once in `iglootools`, the settings are the
 same everywhere, and a check says when one has drifted.
+
+**Not checked:** it concerns the repository's settings on GitHub, which no file
+holds; `iglootools repo github-settings -n` checks them, run by hand.
 
 - **What it sets**, each explained in the rule that sets it: the
   [two rulesets](#protect-the-default-branch-and-release-tags),
@@ -95,6 +100,9 @@ The default-branch ruleset allows only merge commits
 **Why:** set on the ruleset, the choice is made once per repository rather than
 by whoever merges each pull request.
 
+**Not checked:** it concerns the repository's settings on GitHub, which no file
+holds; `iglootools repo github-settings -n` checks them, run by hand.
+
 - A project with a real reason to differ, such as a branch whose commits are
   throwaway by design, documents it in its `docs/guidelines.md` and adds the
   method to its ruleset.
@@ -109,6 +117,9 @@ published version keeps pointing at the commit it was published from: the plugin
 installs by tag, consumers pin shared workflows by the commit a `v*` tag names,
 and package versions are derived from tags. Rulesets cover tags as well as
 branches and are readable through the API.
+
+**Not checked:** it concerns the repository's settings on GitHub, which no file
+holds; `iglootools repo github-settings -n` checks them, run by hand.
 
 **The default branch**: no deletion, no force-push, changes only through a pull
 request merged with a merge commit, and the `preflight` job green first, with
@@ -202,6 +213,9 @@ that forgets to: older repositories default to read-write, so the omission goes
 unnoticed there. A workflow that can approve pull requests can approve its own,
 which no review then stands between.
 
+**Not checked:** it concerns the repository's settings on GitHub, which no file
+holds; `iglootools repo github-settings -n` checks them, run by hand.
+
 - An organization policy overrides both. When `-n` still reports the token
   after a run, check `gh api orgs/<owner>/actions/permissions/workflow`, which
   needs an organization owner.
@@ -215,6 +229,8 @@ either into a project; link to them from its `CONTRIBUTING.md`.
 
 **Why:** a copy overrides the organization's file for that repository, so a
 later change to the shared one silently stops reaching it.
+
+**Checked by:** `lint-setup` (`community-file`).
 
 - `CODE_OF_CONDUCT.md` is the
   [Contributor Covenant](https://www.contributor-covenant.org/) 3.0, with the

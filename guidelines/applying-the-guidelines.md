@@ -38,6 +38,9 @@ is decided as
 [documents/guidelines.md](documentation/documents/guidelines.md#place-each-rule-at-the-level-of-modularity-it-applies-to)
 describes.
 
+**Not checked:** it takes judgement: which written rule governs a change, and
+whether a divergence was ever written down, is read when the change is made.
+
 - **Check before departing:** the project's guidelines entry file; any
   guidelines file that governs what you are editing; and any comment at the
   point of departure in the file itself.
@@ -55,6 +58,8 @@ check changed.
 **Why:** a rule applied from memory is the one that slips, and most of these
 rules guard against failures nothing reports, so a reviewer is the next chance
 to catch it.
+
+**Not checked:** it is a step of finishing a change, which no file records.
 
 1. The checklists in the project's guidelines that cover this kind of change,
    including any its entry file links to.
@@ -77,6 +82,8 @@ it overrides: "we ignore this rule because X, and do Y instead".
 
 **Why:** a documented divergence is a decision; an undocumented one is drift.
 
+**Checked by:** `lint-docs` (`exception-shape`).
+
 - **Project-wide**: in the project's `docs/guidelines.md`, against the rule it
   overrides, extending any entry already there on the same subject.
 - **Local or config-level**: a comment at the point of departure, such as a
@@ -97,3 +104,5 @@ next to the setting it overrides, naming the dependency that forces it and the
 event that retires it.
 
 **Why:** without one it becomes permanent once nobody remembers why.
+
+**Checked by:** `lint-docs` (`exception-shape`).
