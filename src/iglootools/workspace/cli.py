@@ -1239,11 +1239,12 @@ def renovate_cmd(
     List the open Renovate and Dependabot pull requests, and merge them.
 
     Across the organization: Renovate's routine updates and Dependabot's security
-    updates. Each comes with what merge-when-green would do next: merge, wait for
-    its checks, or refuse, and why. With --merge, merges every one it would not
-    refuse, once its checks pass, deleting its branch: the repositories at once, the
-    pull requests of one repository one after the other. Fails if one could not be
-    read, or was not merged.
+    updates. Each comes with the dependencies it updates, as its description lists
+    them (the first few; JSON gives them all), and what merge-when-green would do
+    next: merge, wait for its checks, or refuse, and why. With --merge, merges every
+    one it would not refuse, once its checks pass, deleting its branch: the
+    repositories at once, the pull requests of one repository one after the other.
+    Fails if one could not be read, or was not merged.
     """
     session = _session(
         ctx,
@@ -1318,14 +1319,32 @@ def pull_json(pull: renovate.RenovatePull) -> dict[str, object]:
         "repository": pull.repository.name,
         "number": pull.number,
         "title": pull.title,
+        "updates": [dataclasses.asdict(update) for update in pull.updates],
         "action": str(pull.verdict.action) if pull.verdict else None,
         "reason": github_output.format_verdict(pull.verdict) if pull.verdict else None,
         "problem": pull.error.detail if pull.error else "",
     }
 
 
+UPDATES_SHOWN = 5
+"""The most lines of updates a pull request takes in the table; JSON lists them all."""
+
+
+def _pull_text(pull: renovate.RenovatePull) -> Text:
+    """Return a pull request's title, with what it updates on the lines under it."""
+    return Text("\n").join(
+        [
+            Text(pull.title),
+            *(
+                Text(line, style="dim")
+                for line in output.format_updates(pull.updates, limit=UPDATES_SHOWN)
+            ),
+        ],
+    )
+
+
 def print_pulls(pulls: Sequence[renovate.RenovatePull], file: Path | None) -> None:
-    """Print the pull requests and their verdicts, to *file* or the terminal."""
+    """Print the pull requests, what they update and their verdicts."""
     if not pulls:
         emit("No open Renovate or Dependabot pull request.", file)
         return
@@ -1334,7 +1353,7 @@ def print_pulls(pulls: Sequence[renovate.RenovatePull], file: Path | None) -> No
     table.add_column("title")
     table.add_column("next")
     for pull in pulls:
-        table.add_row(Text(_pull_name(pull)), Text(pull.title), _verdict_text(pull))
+        table.add_row(Text(_pull_name(pull)), _pull_text(pull), _verdict_text(pull))
     if file is None:
         Console(highlight=False).print(table)
     else:

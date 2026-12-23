@@ -5,6 +5,7 @@ from iglootools.github import merge
 from iglootools.github.client import GitHub
 from iglootools.workspace import renovate
 from iglootools.workspace.repositories import OrganizationRepository
+from iglootools.workspace.updates import Update
 from tests.conftest import UnexpectedCallError
 
 NBKP = OrganizationRepository(
@@ -14,6 +15,12 @@ NBKP = OrganizationRepository(
     ssh_url="",
     https_url="",
 )
+
+UV_UPDATE = """\
+| Package | Update | Change |
+|---|---|---|
+| uv | patch | `0.9.1` → `0.9.2` |
+"""
 
 
 def _pull(number: int, *, mergeable_state: str = "clean") -> dict[str, object]:
@@ -48,12 +55,28 @@ class FakeGitHub:
         path = url.removeprefix("https://api.github.com/repos/iglootools/nbkp")
         if path.startswith("/pulls?state=open"):
             listed = [
-                {"number": 1, "title": "update uv", "user": {"login": "renovate[bot]"}},
-                {"number": 2, "title": "a feature", "user": {"login": "someone"}},
-                {"number": 3, "title": "conflicts", "user": {"login": "renovate[bot]"}},
+                {
+                    "number": 1,
+                    "title": "update uv",
+                    "body": UV_UPDATE,
+                    "user": {"login": "renovate[bot]"},
+                },
+                {
+                    "number": 2,
+                    "title": "a feature",
+                    "body": None,
+                    "user": {"login": "someone"},
+                },
+                {
+                    "number": 3,
+                    "title": "conflicts",
+                    "body": None,
+                    "user": {"login": "renovate[bot]"},
+                },
                 {
                     "number": 4,
                     "title": "bump tar",
+                    "body": "Bumps tar from 7.5.23 to 7.5.24.",
                     "user": {"login": "dependabot[bot]"},
                 },
             ]
@@ -108,3 +131,12 @@ def test_a_pull_request_that_cannot_be_assessed_carries_its_problem() -> None:
     assert found[1].error is not None
     assert found[1].error.status == 502
     assert not found[1].mergeable
+
+
+def test_each_pull_request_carries_what_its_body_says_it_updates() -> None:
+    found = renovate.find_pulls(GitHub("t", transport=FakeGitHub()), NBKP)
+    assert [(pull.number, pull.updates) for pull in found] == [
+        (1, (Update("uv", "0.9.1", "0.9.2", "patch"),)),
+        (3, ()),
+        (4, (Update("tar", "7.5.23", "7.5.24"),)),
+    ]
