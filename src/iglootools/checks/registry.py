@@ -311,6 +311,12 @@ def _generators(context: Context) -> list[tuple[str, str, tuple[str, ...], Files
                     Files(("guidelines/iglootools-usage.md",)),
                 ),
                 (
+                    "settings-table",
+                    "the settings table in guidelines/project-setup/iglootools-cli.md",
+                    ("common", "settings-table"),
+                    Files(("guidelines/project-setup/iglootools-cli.md",)),
+                ),
+                (
                     "project-hooks",
                     "the hooks in .claude/settings.json",
                     ("common", "project-hooks"),

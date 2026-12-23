@@ -159,6 +159,10 @@ run = "uv run --no-sync iglootools repo lint workflows"
 description = "Check that regenerating the command table in guidelines/iglootools-usage.md changes nothing (fix with `mise run usage-table`)"
 run = "uv run --no-sync iglootools repo lint usage-table"
 
+[tasks.lint-settings-table]
+description = "Check that regenerating the settings table in guidelines/project-setup/iglootools-cli.md changes nothing (fix with `mise run settings-table`)"
+run = "uv run --no-sync iglootools repo lint settings-table"
+
 [tasks.lint-project-hooks]
 description = "Check that regenerating the hooks in .claude/settings.json changes nothing (fix with `mise run project-hooks`)"
 run = "uv run --no-sync iglootools repo lint project-hooks"
@@ -234,6 +238,10 @@ run = "uv run --no-sync iglootools repo gen workflows"
 [tasks.usage-table]
 description = "Regenerate the command table in guidelines/iglootools-usage.md"
 run = "uv run --no-sync iglootools repo gen usage-table"
+
+[tasks.settings-table]
+description = "Regenerate the settings table in guidelines/project-setup/iglootools-cli.md"
+run = "uv run --no-sync iglootools repo gen settings-table"
 
 [tasks.project-hooks]
 description = "Regenerate the hooks in .claude/settings.json"

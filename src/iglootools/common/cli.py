@@ -9,6 +9,7 @@ from typing import Annotated
 import typer
 from typer.core import TyperArgument, TyperCommand, TyperGroup
 
+from iglootools import projectsettings
 from iglootools.cliwiring import (
     ensure,
     github_session,
@@ -24,6 +25,7 @@ from iglootools.common import (
     plugin,
     projectskills,
     release as releasing,
+    settingstable,
     usage,
 )
 from iglootools.github.client import GitHub, GitHubError, Repository
@@ -364,6 +366,38 @@ def usage_table_cmd(
         usage.USAGE_DOCUMENT,
         usage.format_table(command_rows(ctx.find_root().command)),
         _Section("command table", "usage-table", usage.BEGIN_MARKER, usage.END_MARKER),
+        check=check,
+    )
+
+
+@app.command("settings-table")
+def settings_table_cmd(
+    ctx: typer.Context,
+    *,
+    check: Annotated[
+        bool,
+        typer.Option(
+            "--check",
+            help="Exit 1 when the table is out of date; change nothing.",
+        ),
+    ] = False,
+) -> None:
+    """
+    Regenerate the settings table in iglootools-cli.md (in common only).
+
+    One row per [tool.iglootools] key, from the list the commands refuse any other key
+    against, so the table names every setting a project can write.
+    """
+    _regenerate_section(
+        invocation(ctx).root,
+        settingstable.SETTINGS_DOCUMENT,
+        settingstable.format_table(projectsettings.SETTINGS),
+        _Section(
+            "settings table",
+            "settings-table",
+            settingstable.BEGIN_MARKER,
+            settingstable.END_MARKER,
+        ),
         check=check,
     )
 

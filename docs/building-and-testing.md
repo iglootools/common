@@ -87,6 +87,7 @@ Every task, with its description from `mise.toml`. Regenerate the table with
 | `mise run lint-renovate-config` | Validate renovate.json with Renovate's validator, strictly |
 | `mise run lint-renovate-presets` | Validate the Renovate presets with Renovate's validator, strictly |
 | `mise run lint-ruff` | Lint the Python with ruff |
+| `mise run lint-settings-table` | Check that regenerating the settings table in guidelines/project-setup/iglootools-cli.md changes nothing (fix with `mise run settings-table`) |
 | `mise run lint-setup` | Check the project's files against the project-setup guidelines |
 | `mise run lint-shell` | Lint the tracked shell scripts with shellcheck |
 | `mise run lint-taskdocs` | Check that regenerating the task reference in docs/building-and-testing.md changes nothing (fix with `mise run taskdocs`) |
@@ -105,6 +106,7 @@ Every task, with its description from `mise.toml`. Regenerate the table with
 | `mise run project-skills` | Regenerate the copies of the plugin's skills and agents under .claude/ |
 | `mise run reinstall` | Delete .venv and reinstall dependencies from scratch |
 | `mise run renovate-dry-run` | List the updates Renovate would propose, from this checkout, without writing anything |
+| `mise run settings-table` | Regenerate the settings table in guidelines/project-setup/iglootools-cli.md |
 | `mise run taskdocs` | Regenerate the task reference in docs/building-and-testing.md |
 | `mise run test` | Run every test |
 | `mise run test-pytest` | Run the pytest tests: every test |

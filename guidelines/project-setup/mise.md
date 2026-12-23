@@ -62,7 +62,8 @@ check runs once, and what the checks need is checked once, before the first.
 
 - **What a check would take as a flag is a setting** under `[tool.iglootools]`
   in pyproject.toml, which the command reads itself, so `iglootools docs toc`
-  run by hand skips the same files as the task:
+  run by hand skips the same files as the task. Every setting is listed in
+  [iglootools-cli.md](iglootools-cli.md#configure-it-in-tooliglootools-only-where-the-defaults-do-not-fit):
 
   ```toml
   [tool.iglootools.docs]
