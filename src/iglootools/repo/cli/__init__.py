@@ -54,12 +54,12 @@ from iglootools.github import (
     settings,
 )
 from iglootools.github.client import GitHub, GitHubError, Repository, origin_repository
-from iglootools.github.repositories import OrganizationRepository, get_repository
 from iglootools.preflight import requirements
 from iglootools.process import capture
 from iglootools.projectsetup import cli as setup_cli
 from iglootools.repo.cli import composed as composed
 from iglootools.repo.cli.app import app
+from iglootools.repo.cli.repository import this_repository
 from iglootools.workspace import (
     clone,
     run as workspace_run,
@@ -494,23 +494,6 @@ def lock_pnpm_cmd(ctx: typer.Context) -> None:
     alone and leaves node_modules as it is. Arguments after the command go to pnpm.
     """
     _regenerate(ctx, locks.Lock.PNPM)
-
-
-def this_repository(ctx: typer.Context) -> tuple[GitHub, OrganizationRepository, Path]:
-    """
-    Return a GitHub client, the repository checked out at --root, and its checkout.
-
-    The repository is the checkout's origin; exits 2 when that is no GitHub
-    repository, and 1 when GitHub cannot describe it.
-    """
-    ensure(ctx, requirements.GITHUB)
-    root = invocation(ctx).root
-    repository, github = github_session(ctx, None)
-    try:
-        return github, get_repository(github, repository), root
-    except GitHubError as error:
-        warn(f"{repository.slug}: {error.detail}")
-        raise typer.Exit(1) from None
 
 
 @app.command("sync")
