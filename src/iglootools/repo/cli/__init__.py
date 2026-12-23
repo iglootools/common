@@ -510,7 +510,7 @@ def lock_pnpm_cmd(ctx: typer.Context) -> None:
     _regenerate(ctx, locks.Lock.PNPM)
 
 
-def _this_repository(ctx: typer.Context) -> tuple[GitHub, OrganizationRepository, Path]:
+def this_repository(ctx: typer.Context) -> tuple[GitHub, OrganizationRepository, Path]:
     """
     Return a GitHub client, the repository checked out at --root, and its checkout.
 
@@ -552,7 +552,7 @@ def sync_cmd(
     done, the branches kept and the other worktrees. Fails if there was any problem.
     """
     ensure(ctx, requirements.WORKSPACE_MISE)
-    github, repository, root = _this_repository(ctx)
+    github, repository, root = this_repository(ctx)
     with spinning(f"Syncing {repository.name}"):
         fetched = None if dry_run else clone.fetch_origin(root)
         synced = (
@@ -615,7 +615,7 @@ def status_cmd(
     its open pull requests, Renovate's among them. Changes nothing but fetched refs.
     Fails if the status could not be read.
     """
-    github, repository, root = _this_repository(ctx)
+    github, repository, root = this_repository(ctx)
     with spinning(f"Reading the status of {repository.name}"):
         found = status.read_status(root, repository, github, fetch=fetch)
     match output:
@@ -644,7 +644,7 @@ def renovate_cmd(
     merges every one it would not refuse, once its checks pass, one after the other.
     Fails if one could not be read, or was not merged.
     """
-    github, repository, _ = _this_repository(ctx)
+    github, repository, _ = this_repository(ctx)
     with spinning(
         f"Reading the Renovate and Dependabot pull requests of {repository.name}",
     ):
@@ -732,7 +732,7 @@ def prune_branches_cmd(
     with its warnings and problems; with --verbose, also what was deleted and the
     branches kept. Fails if there was any problem.
     """
-    github, repository, root = _this_repository(ctx)
+    github, repository, root = this_repository(ctx)
     with spinning(f"Pruning {repository.name}"):
         pruned = workspace_prune.prune_checkout(
             root,
