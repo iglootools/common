@@ -26,5 +26,7 @@ asks.
 - **Take one release early** by listing it in `minimumReleaseAgeExclude`, as
   `<name>@<version>`, with a comment naming the reason and the date it turns
   14 days old, then remove it on that date.
+- **A security update from Dependabot** for a release younger than 14 days
+  fails to lock: add the exception on its branch, as above.
 - `iglootools repo lint-setup` checks the setting where `pnpm-lock.yaml` is
   tracked (`release-age`).
