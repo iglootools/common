@@ -64,6 +64,7 @@ from iglootools.workspace import clone
 from iglootools.workspace.cli import (
     clone_cmd as clone_cmd,
     init_cmd as init_cmd,
+    lint_common_pins_cmd as lint_common_pins_cmd,
     prune_branches_cmd as prune_branches_cmd,
     run_cmd as run_cmd,
     status_cmd as status_cmd,
@@ -77,58 +78,6 @@ from iglootools.workspace.cli.options import (
 )
 from iglootools.workspace.cli.session import start_session
 from iglootools.workspace.cli.setup import print_setup, set_up_workspace
-
-
-@app.command("lint-common-pins")
-def lint_common_pins_cmd(
-    ctx: typer.Context,
-    *,
-    cache_ttl: Annotated[str, CACHE_TTL_OPTION] = DEFAULT_MAX_AGE,
-    refresh: Annotated[bool, REFRESH_OPTION] = False,
-) -> None:
-    """
-    Fail when any project's pins on iglootools/common disagree or adopt would miss one.
-
-    `repo lint-common-pins` in every checkout the workspace has, which says the release
-    each project pins, then whether they all pin the same one: `adopt-common` moves
-    them to one. A repository that is not cloned is skipped, and so is common, which
-    pins nothing of itself. Fails if any project's pins have a problem.
-    """
-    session = start_session(ctx, cache_ttl=cache_ttl, refresh=refresh)
-    releases: dict[str, list[str]] = {}
-    failed = False
-    for repository in session.repositories:
-        path = clone.checkout_path(session.workspace, repository)
-        if repository.repository == pins.COMMON:
-            # Its pins are the examples its tests and docs give, not pins of its own.
-            continue
-        if not clone.is_checkout(path):
-            say(marked(Mark.SKIPPED, f"{repository.name}: not cloned"))
-            continue
-        linted = pins.lint(path)
-        if linted.issues:
-            failed = True
-            say(marked(Mark.FAILED, f"{repository.name}:"))
-            for issue in linted.issues:
-                warn(marked(Mark.FAILED, issue, indent=1))
-        elif linted.count:
-            releases.setdefault(linted.release, []).append(repository.name)
-            say(marked(Mark.OK, f"{repository.name}: v{linted.release}"))
-        else:
-            say(
-                marked(
-                    Mark.SKIPPED,
-                    f"{repository.name}: no pins on iglootools/common",
-                ),
-            )
-    if len(releases) > 1:
-        on = "; ".join(
-            f"v{release}: {', '.join(names)}"
-            for release, names in sorted(releases.items())
-        )
-        say(marked(Mark.WARNING, f"The projects pin different releases ({on})."))
-    if failed:
-        raise typer.Exit(1)
 
 
 @app.command("lint-setup")
