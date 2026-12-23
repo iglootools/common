@@ -15,10 +15,12 @@ from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from pathlib import Path
 
-from iglootools.github import local, prune, worktree
-from iglootools.github.client import GitHub, GitHubError, Run, capture
-from iglootools.github.local import GitStepError
-from iglootools.github.worktree import FastForwardAction
+from iglootools.git import local, worktree
+from iglootools.git.local import GitStepError
+from iglootools.git.worktree import FastForwardAction
+from iglootools.github import prune
+from iglootools.github.client import GitHub, GitHubError
+from iglootools.process import Run, capture
 from iglootools.workspace.clone import CloneFailure
 from iglootools.workspace.repositories import OrganizationRepository
 

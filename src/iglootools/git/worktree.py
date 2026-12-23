@@ -14,8 +14,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
-from iglootools.github import local
-from iglootools.github.client import Run, capture
+from iglootools.git import local
+from iglootools.process import Run, capture
 
 type MakeDirFn = Callable[[str], Path]
 """Creates a new, empty directory whose name starts with the given prefix."""

@@ -23,9 +23,10 @@ from iglootools.docs import (
     toc as tocs,
     usage,
 )
-from iglootools.github.client import GitHubError, capture, origin_repository
-from iglootools.github.local import GitStepError, git
+from iglootools.git.local import GitStepError, git
+from iglootools.github.client import GitHubError, origin_repository
 from iglootools.preflight import requirements
+from iglootools.process import capture
 from iglootools.project import Project
 
 app = typer.Typer(

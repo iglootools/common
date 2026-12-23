@@ -17,9 +17,9 @@ from iglootools.common.release import (
     VersionFieldError,
     WrongRepositoryError,
 )
+from iglootools.git.local import GitStepError
 from iglootools.github.client import GitHubError
 from iglootools.github.events import Opened, Pushed
-from iglootools.github.local import GitStepError
 from iglootools.github.merge import Waiting
 from iglootools.github.output import (
     format_event,

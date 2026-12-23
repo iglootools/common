@@ -1,5 +1,5 @@
 from iglootools.common import output, release
-from iglootools.github.worktree import FastForward, FastForwardAction
+from iglootools.git.worktree import FastForward, FastForwardAction
 
 
 def test_a_tag_mismatch_names_both_tags() -> None:

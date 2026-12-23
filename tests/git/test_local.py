@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from iglootools.github import local
+from iglootools.git import local
 from tests.conftest import commit, git
 
 

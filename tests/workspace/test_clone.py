@@ -4,7 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from iglootools.github.client import Repository, Run, capture
+from iglootools.github.client import Repository
+from iglootools.process import Run, capture
 from iglootools.workspace import clone
 from iglootools.workspace.clone import (
     CloneAction,

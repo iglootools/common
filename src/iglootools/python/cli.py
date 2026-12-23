@@ -8,7 +8,7 @@ from typing import Annotated
 import typer
 
 from iglootools.cliwiring import invocation, project, relative_path, say, warn
-from iglootools.github.local import git
+from iglootools.git.local import git
 from iglootools.python import codelint, devversion, environment, verifyversion
 
 app = typer.Typer(

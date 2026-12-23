@@ -11,7 +11,7 @@ import re
 from datetime import datetime
 from pathlib import Path
 
-from iglootools.github.client import Run, capture
+from iglootools.process import Run, capture
 
 NO_RELEASE = "0.0.0"
 """The base version of a project that has no release tag yet."""

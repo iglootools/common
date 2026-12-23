@@ -8,10 +8,10 @@ import pytest
 from iglootools.adoption import adopt
 from iglootools.adoption.adopt import OutcomeKind, Result, Start
 from iglootools.adoption.callers import AdditionKind
+from iglootools.git.local import GitStepError, GitStepFailureKind
+from iglootools.git.worktree import FastForward, FastForwardAction
 from iglootools.github.client import GitHub, Repository
 from iglootools.github.events import Branched, Opened, Pushed
-from iglootools.github.local import GitStepError, GitStepFailureKind
-from iglootools.github.worktree import FastForward, FastForwardAction
 from tests.conftest import UnexpectedCallError, commit, git
 
 REPO = Repository("iglootools", "nbkp")

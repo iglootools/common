@@ -22,8 +22,9 @@ from enum import StrEnum
 from pathlib import Path
 from urllib.parse import quote
 
-from iglootools.github import local
-from iglootools.github.client import GitHub, GitHubError, Repository, Run, capture
+from iglootools.git import local
+from iglootools.github.client import GitHub, GitHubError, Repository
+from iglootools.process import Run, capture
 
 CLAUDE_WORKTREES = Path(".claude", "worktrees")
 """Where Claude Code puts the worktrees it creates, under the main checkout."""

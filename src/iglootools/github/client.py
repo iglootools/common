@@ -9,17 +9,17 @@ what `gh auth token` prints. Reading it is the only time this module runs `gh`.
 """
 
 import json
-import os
 import re
-import subprocess
 import urllib.error
 import urllib.request
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 from http import HTTPStatus
 from pathlib import Path
 from typing import Any
+
+from iglootools.process import Run, capture
 
 API = "https://api.github.com"
 API_VERSION = "2022-11-28"
@@ -34,7 +34,6 @@ type Transport = Callable[
 ]
 """Sends (method, url, headers, body) and returns (status, body), for any status."""
 
-type Run = Callable[[Sequence[str], Path], subprocess.CompletedProcess[str]]
 """Runs a command in a directory, capturing its output."""
 
 
@@ -88,37 +87,6 @@ def urllib_transport(
             return int(response.status), bytes(response.read())
     except urllib.error.HTTPError as error:
         return error.code, error.read()
-
-
-NONINTERACTIVE = {
-    "GIT_TERMINAL_PROMPT": "0",
-    "SSH_ASKPASS_REQUIRE": "never",
-    "GCM_INTERACTIVE": "never",
-}
-"""Make git and ssh fail rather than prompt: several projects run at once, and a prompt
-for one key's passphrase would wait on a terminal nobody is watching."""
-
-
-def noninteractive(environ: Mapping[str, str]) -> dict[str, str]:
-    """*environ* with git's and ssh's prompts turned into failures."""
-    ssh = environ.get("GIT_SSH_COMMAND", "ssh")
-    batch = ssh if "BatchMode" in ssh else f"{ssh} -o BatchMode=yes"
-    return {**environ, **NONINTERACTIVE, "GIT_SSH_COMMAND": batch}
-
-
-def capture(
-    command: Sequence[str],
-    directory: Path,
-) -> subprocess.CompletedProcess[str]:
-    """Run *command* in *directory*, capturing its text output, prompts turned off."""
-    return subprocess.run(
-        command,
-        cwd=directory,
-        capture_output=True,
-        text=True,
-        check=False,
-        env=noninteractive(os.environ),
-    )
 
 
 @dataclass(frozen=True)

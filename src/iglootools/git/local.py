@@ -6,7 +6,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import override
 
-from iglootools.github.client import Run, capture
+from iglootools.process import Run, capture
 
 
 class LeaveAction(StrEnum):

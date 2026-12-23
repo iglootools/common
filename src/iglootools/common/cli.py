@@ -24,8 +24,8 @@ from iglootools.common import (
     release as releasing,
 )
 from iglootools.docs import settingstable, usage
+from iglootools.git.local import GitStepError
 from iglootools.github.client import GitHub, GitHubError, Repository
-from iglootools.github.local import GitStepError
 from iglootools.preflight import requirements
 
 app = typer.Typer(

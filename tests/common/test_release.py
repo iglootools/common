@@ -6,7 +6,7 @@ import pytest
 
 from iglootools.common import release
 from iglootools.common.release import FULL, Plan, PlanKind, Stage as ReleaseStage
-from iglootools.github import worktree
+from iglootools.git import worktree
 from iglootools.github.client import GitHub, Repository
 from tests.conftest import git
 

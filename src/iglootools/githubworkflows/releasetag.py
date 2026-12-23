@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
-from iglootools.github.client import Run, capture
+from iglootools.process import Run, capture
 
 WORKFLOW_RUN = "workflow_run"
 """The event a job started by the release run's completion sees."""

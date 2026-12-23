@@ -44,25 +44,19 @@ from iglootools.cliwiring import (
     tool_settings,
     warn,
 )
+from iglootools.git import commitlint, local, worktree
+from iglootools.git.local import GitStepError
 from iglootools.github import (
     cli as github_cli,
-    local,
     merge,
     output as github_output,
     settings,
-    worktree,
 )
-from iglootools.github.client import (
-    GitHub,
-    GitHubError,
-    Repository,
-    capture,
-    origin_repository,
-)
-from iglootools.github.local import GitStepError
+from iglootools.github.client import GitHub, GitHubError, Repository, origin_repository
 from iglootools.preflight import requirements
+from iglootools.process import capture
 from iglootools.projectsetup import cli as setup_cli
-from iglootools.repo import commitlint, locks
+from iglootools.repo import locks
 from iglootools.workspace import (
     cli as workspace_cli,
     clone,

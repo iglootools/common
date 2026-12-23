@@ -4,7 +4,7 @@ import pytest
 from typer.testing import CliRunner
 
 from iglootools.cli import app
-from iglootools.repo.commitlint import (
+from iglootools.git.commitlint import (
     LOG_FORMAT,
     Commit,
     CommitRule,

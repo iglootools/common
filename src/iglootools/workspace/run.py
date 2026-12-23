@@ -19,7 +19,7 @@ from enum import StrEnum
 from pathlib import Path
 
 from iglootools.build import tasks
-from iglootools.github.client import Run
+from iglootools.process import Run
 from iglootools.workspace import clone
 from iglootools.workspace.repositories import OrganizationRepository
 

@@ -24,7 +24,7 @@ from iglootools.claude.plugin import (
     declared_marketplaces,
     enabled_plugins,
 )
-from iglootools.github.client import Run, capture
+from iglootools.process import Run, capture
 
 
 class PluginAction(StrEnum):
