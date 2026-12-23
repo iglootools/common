@@ -6,8 +6,7 @@ report events as values; these functions turn them into the unindented text a us
 reads.
 """
 
-from iglootools.claude.plugin import PROJECT_PLUGINS, PluginError
-from iglootools.common.adopt import (
+from iglootools.adoption.adopt import (
     AdoptEvent,
     FastForwarded,
     FileAdded,
@@ -21,6 +20,7 @@ from iglootools.common.adopt import (
     Result,
     Start,
 )
+from iglootools.claude.plugin import PROJECT_PLUGINS, PluginError
 from iglootools.common.adopt_all import (
     RENOVATE_CONFIG,
     ProblemKind,

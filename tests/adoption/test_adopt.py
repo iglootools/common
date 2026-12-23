@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from iglootools.common import adopt
-from iglootools.common.adopt import OutcomeKind, Result, Start
+from iglootools.adoption import adopt
+from iglootools.adoption.adopt import OutcomeKind, Result, Start
 from iglootools.common.callers import AdditionKind
 from iglootools.github.client import GitHub, Repository
 from iglootools.github.events import Branched, Opened, Pushed

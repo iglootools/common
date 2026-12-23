@@ -20,6 +20,7 @@ from typing import Annotated
 import typer
 
 from iglootools import pins
+from iglootools.adoption import adopt as adoption
 from iglootools.build import cli as build_cli
 from iglootools.checks import cli as checks_cli
 from iglootools.claude import plugin, plugins
@@ -39,11 +40,7 @@ from iglootools.cliwiring import (
     tool_settings,
     warn,
 )
-from iglootools.common import (
-    adopt as adoption,
-    cli as common_cli,
-    output as common_output,
-)
+from iglootools.common import cli as common_cli, output as common_output
 from iglootools.github import (
     cli as github_cli,
     local,

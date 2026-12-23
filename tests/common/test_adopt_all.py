@@ -8,7 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from iglootools.common import adopt, adopt_all
+from iglootools.adoption import adopt
+from iglootools.common import adopt_all
 from iglootools.common.adopt_all import (
     ProblemKind,
     Project,

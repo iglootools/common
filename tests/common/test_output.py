@@ -1,8 +1,9 @@
 from dataclasses import replace
 from pathlib import Path
 
-from iglootools.common import adopt, output, release
-from iglootools.common.adopt import Outcome, OutcomeKind, Result
+from iglootools.adoption import adopt
+from iglootools.adoption.adopt import Outcome, OutcomeKind, Result
+from iglootools.common import output, release
 from iglootools.common.adopt_all import ProblemKind, ProjectProblem, SkipKind, Skipped
 from iglootools.common.callers import AdditionKind
 from iglootools.github import merge
