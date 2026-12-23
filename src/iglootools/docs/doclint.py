@@ -707,10 +707,26 @@ def guideline_files(docs: Docs) -> list[str]:
     ]
 
 
-def check_rule_why(docs: Docs) -> list[DocFinding]:
-    """Check that each rule in a guidelines file says why, under `**Why:**`."""
+@dataclass(frozen=True)
+class RuleSection:
+    """A rule of a guidelines file: its heading, and its text up to the next one."""
+
+    path: str
+    heading: str
+    line: int
+    body: str
+
+
+def rule_sections(docs: Docs) -> list[RuleSection]:
+    """
+    Return every rule of the guidelines files, in order.
+
+    A rule is a heading with no heading under it, outside a Rationale section. In the
+    entry file and the testing strategy, only the `###` headings of their Exceptions
+    and Rules sections are.
+    """
     entry = entry_file(docs)
-    findings: list[DocFinding] = []
+    found: list[RuleSection] = []
     for path in guideline_files(docs):
         rationale: int | None = None
         for section, body in _bodies(docs.files[path]):
@@ -721,14 +737,19 @@ def check_rule_why(docs: Docs) -> list[DocFinding]:
                 continue
             rationale = None
             ruled = section.level == SUBSECTION and section.parent in ENTRY_RULES
-            if path in {entry, TESTING} and not ruled:
+            if (path in {entry, TESTING} and not ruled) or section.has_children:
                 continue
-            if section.has_children or WHY in body:
-                continue
-            findings.append(
-                DocFinding(Path(path), section.line, DocRule.RULE_WHY, section.text),
-            )
-    return findings
+            found.append(RuleSection(path, section.text, section.line, body))
+    return found
+
+
+def check_rule_why(docs: Docs) -> list[DocFinding]:
+    """Check that each rule in a guidelines file says why, under `**Why:**`."""
+    return [
+        DocFinding(Path(rule.path), rule.line, DocRule.RULE_WHY, rule.heading)
+        for rule in rule_sections(docs)
+        if WHY not in rule.body
+    ]
 
 
 # layout.md › Link with relative paths; writing.md › Give each fact one home
