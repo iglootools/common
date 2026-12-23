@@ -4,8 +4,8 @@ from pathlib import Path
 from iglootools.adoption import adopt
 from iglootools.adoption.adopt import Outcome, OutcomeKind, Result
 from iglootools.adoption.adopt_all import ProblemKind, ProjectProblem, SkipKind, Skipped
+from iglootools.adoption.callers import AdditionKind
 from iglootools.common import output, release
-from iglootools.common.callers import AdditionKind
 from iglootools.github import merge
 from iglootools.github.client import GitHubError, GitHubErrorKind
 from iglootools.github.worktree import FastForward, FastForwardAction

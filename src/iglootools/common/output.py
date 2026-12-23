@@ -28,8 +28,8 @@ from iglootools.adoption.adopt_all import (
     SkipKind,
     Skipped,
 )
+from iglootools.adoption.callers import AdditionKind
 from iglootools.claude.plugin import PROJECT_PLUGINS, PluginError
-from iglootools.common.callers import AdditionKind
 from iglootools.common.release import (
     PLUGIN_JSON,
     Outcome as ReleaseOutcome,

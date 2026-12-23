@@ -7,7 +7,8 @@ from enum import StrEnum
 from pathlib import Path
 
 from iglootools import pins
-from iglootools.common import callers, renames, typechecker
+from iglootools.adoption import callers
+from iglootools.common import renames, typechecker
 from iglootools.github import local, merge, prune, pulls, worktree
 from iglootools.github.client import GitHub, GitHubError, Repository, Run, capture
 from iglootools.github.events import Branched, Opened, Pushed
