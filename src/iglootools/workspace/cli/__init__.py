@@ -137,7 +137,7 @@ REFRESH_OPTION = typer.Option(
 
 
 @dataclass(frozen=True)
-class _Session:
+class Session:
     """The workspace, a GitHub client, and the repositories to work on."""
 
     workspace: Path
@@ -145,13 +145,13 @@ class _Session:
     repositories: list[OrganizationRepository]
 
 
-def _session(
+def start_session(
     ctx: typer.Context,
     *,
     cache_ttl: str,
     refresh: bool,
     announce: Callable[[str], None] = say,
-) -> _Session:
+) -> Session:
     """
     Find the workspace and list the organization's repositories, or exit.
 
@@ -192,7 +192,7 @@ def _session(
     archived = [repository.name for repository in found if repository.archived]
     if archived:
         announce(f"Skipping archived: {', '.join(archived)}.")
-    return _Session(
+    return Session(
         workspace,
         github,
         [repository for repository in found if not repository.archived],
@@ -256,8 +256,8 @@ def init_cmd(
             run=run.captured(run.child_environment(os.environ)),
         ).done
     )
-    setup = _set_up_workspace(root, github_client(ctx), version=None, dry_run=dry_run)
-    _print_setup(
+    setup = set_up_workspace(root, github_client(ctx), version=None, dry_run=dry_run)
+    print_setup(
         toolchain.SetupResult([*created, *setup.done], setup.problems),
         dry_run=dry_run,
     )
@@ -289,7 +289,7 @@ def clone_cmd(
     whose origin is another repository, and leaves it alone. Archived repositories are
     skipped.
     """
-    session = _session(ctx, cache_ttl=cache_ttl, refresh=refresh)
+    session = start_session(ctx, cache_ttl=cache_ttl, refresh=refresh)
     results = clone_all(
         session.workspace,
         session.repositories,
@@ -329,14 +329,14 @@ def sync_cmd(
     worktrees. Fails if there was any problem.
     """
     ensure(ctx, requirements.WORKSPACE_MISE)
-    session = _session(ctx, cache_ttl=cache_ttl, refresh=refresh)
+    session = start_session(ctx, cache_ttl=cache_ttl, refresh=refresh)
     if not (session.workspace / SENTINEL).is_dir():
         warn(
             f"{session.workspace} is not set up as a workspace: run `iglootools "
             "workspace init` there first.",
         )
         raise typer.Exit(2)
-    setup = _set_up_workspace(
+    setup = set_up_workspace(
         session.workspace,
         session.github,
         version=None,
@@ -412,7 +412,7 @@ def prune_branches_cmd(
     repository, with its warnings and problems; with --verbose, also what was deleted
     and the branches kept. Fails if there was any problem.
     """
-    session = _session(ctx, cache_ttl=cache_ttl, refresh=refresh)
+    session = start_session(ctx, cache_ttl=cache_ttl, refresh=refresh)
     present = [
         repository
         for repository in session.repositories
@@ -455,7 +455,7 @@ def prune_checkout(
     return sync.prune_one(path, repository, github, dry_run=dry_run)
 
 
-def _set_up_workspace(
+def set_up_workspace(
     workspace: Path,
     github: GitHub,
     *,
@@ -482,7 +482,7 @@ def _set_up_workspace(
         )
 
 
-def _print_setup(
+def print_setup(
     setup: toolchain.SetupResult,
     *,
     dry_run: bool,
@@ -551,7 +551,7 @@ def print_sync(
     *verbose*; otherwise the summary says that --verbose lists them.
     """
     label = "[dry-run] " if dry_run else ""
-    _print_setup(setup, dry_run=dry_run, verbose=verbose)
+    print_setup(setup, dry_run=dry_run, verbose=verbose)
     clone_problems = [
         f"{r.name}: {output.format_clone_failure(r.failure)}"
         for r in cloned
@@ -743,7 +743,7 @@ def status_cmd(
     repository the workspace lacks shows as not cloned. Fails if a status could not
     be read.
     """
-    session = _session(
+    session = start_session(
         ctx,
         cache_ttl=cache_ttl,
         refresh=refresh,
@@ -884,7 +884,7 @@ def run_cmd(
     runs in the project's own environment, not common's. Fails if it failed anywhere.
     """
     ensure(ctx, requirements.WORKSPACE_MISE)
-    session = _session(ctx, cache_ttl=cache_ttl, refresh=refresh)
+    session = start_session(ctx, cache_ttl=cache_ttl, refresh=refresh)
     if dry_run:
         _preview_run(session, task, ctx.args)
         return
@@ -1035,7 +1035,7 @@ def lint_common_pins_cmd(
     them to one. A repository that is not cloned is skipped, and so is common, which
     pins nothing of itself. Fails if any project's pins have a problem.
     """
-    session = _session(ctx, cache_ttl=cache_ttl, refresh=refresh)
+    session = start_session(ctx, cache_ttl=cache_ttl, refresh=refresh)
     releases: dict[str, list[str]] = {}
     failed = False
     for repository in session.repositories:
@@ -1086,7 +1086,7 @@ def lint_setup_cmd(
     cloned, or has no mise.toml, so is no project, is skipped. Fails if any project
     breaks a rule.
     """
-    session = _session(ctx, cache_ttl=cache_ttl, refresh=refresh)
+    session = start_session(ctx, cache_ttl=cache_ttl, refresh=refresh)
     failed = False
     for repository in session.repositories:
         path = clone.checkout_path(session.workspace, repository)
@@ -1120,7 +1120,7 @@ def checks_cmd(
     project, is skipped. Fails if a project's settings or tool configuration cannot be
     read.
     """
-    session = _session(ctx, cache_ttl=cache_ttl, refresh=refresh, announce=warn)
+    session = start_session(ctx, cache_ttl=cache_ttl, refresh=refresh, announce=warn)
     found: dict[str, Coverage] = {}
     failed = False
     for repository in session.repositories:
@@ -1170,7 +1170,7 @@ def checks_cmd(
         raise typer.Exit(1)
 
 
-def _preview_run(session: _Session, task: str, args: Sequence[str]) -> None:
+def _preview_run(session: Session, task: str, args: Sequence[str]) -> None:
     command = shlex.join(tasks.mise_command(task, args))
     for repository in session.repositories:
         path = clone.checkout_path(session.workspace, repository)
@@ -1242,7 +1242,7 @@ def renovate_cmd(
     repositories at once, the pull requests of one repository one after the other.
     Fails if one could not be read, or was not merged.
     """
-    session = _session(
+    session = start_session(
         ctx,
         cache_ttl=cache_ttl,
         refresh=refresh,
@@ -1479,7 +1479,7 @@ def adopt_common_cmd(
         skip_fast_forward=skip_fast_forward,
     )
     ensure(ctx, requirements.COMMON)
-    session = _session(ctx, cache_ttl=cache_ttl, refresh=refresh)
+    session = start_session(ctx, cache_ttl=cache_ttl, refresh=refresh)
     github, workspace = session.github, session.workspace
     version = adoption_cli.adopted_version_or_exit(github, version, latest=latest)
     try:
@@ -1513,13 +1513,13 @@ def adopt_common_cmd(
         workplace=workplace,
         dry_run=dry_run,
     )
-    setup = _set_up_workspace(
+    setup = set_up_workspace(
         session.workspace,
         session.github,
         version=version,
         dry_run=dry_run,
     )
-    _print_setup(setup, dry_run=dry_run)
+    print_setup(setup, dry_run=dry_run)
     if not projects_ok or setup.problems:
         raise typer.Exit(1)
 
@@ -1746,7 +1746,7 @@ def github_settings_cmd(
     --dry-run, changes nothing and fails if any setting differs anywhere; --audit also
     prints the gh commands that would apply the fixes.
     """
-    session = _session(
+    session = start_session(
         ctx,
         cache_ttl=cache_ttl,
         refresh=refresh,
