@@ -14,10 +14,10 @@ deleted after.
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
+from iglootools.dependencies.updates import Update, parse_updates
 from iglootools.github import merge
 from iglootools.github.client import GitHub, GitHubError
-from iglootools.workspace.repositories import OrganizationRepository
-from iglootools.workspace.updates import Update, parse_updates
+from iglootools.github.repositories import OrganizationRepository
 
 RENOVATE = "renovate[bot]"
 """The login Renovate's pull requests are opened by."""

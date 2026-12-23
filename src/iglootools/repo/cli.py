@@ -25,7 +25,7 @@ from iglootools.adoption import (
     cli as adoption_cli,
     output as adoption_output,
 )
-from iglootools.build import cli as build_cli
+from iglootools.build import cli as build_cli, locks
 from iglootools.checks import cli as checks_cli
 from iglootools.claude import plugin, plugins
 from iglootools.cliwiring import (
@@ -53,10 +53,10 @@ from iglootools.github import (
     settings,
 )
 from iglootools.github.client import GitHub, GitHubError, Repository, origin_repository
+from iglootools.github.repositories import OrganizationRepository, get_repository
 from iglootools.preflight import requirements
 from iglootools.process import capture
 from iglootools.projectsetup import cli as setup_cli
-from iglootools.repo import locks
 from iglootools.workspace import (
     cli as workspace_cli,
     clone,
@@ -65,7 +65,6 @@ from iglootools.workspace import (
     sync,
     toolchain,
 )
-from iglootools.workspace.repositories import OrganizationRepository, get_repository
 
 app = typer.Typer(
     help="Work on the repository at --root, as workspace does on every one.",

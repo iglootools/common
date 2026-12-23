@@ -16,6 +16,7 @@ from iglootools.claude.plugins import (
     PluginSyncProblem,
     PluginSyncProblemKind,
 )
+from iglootools.dependencies.updates import Update
 from iglootools.git.local import GitStepError
 from iglootools.github import prune
 from iglootools.github.client import GitHubError
@@ -50,7 +51,6 @@ from iglootools.workspace.toolchain import (
     ToolchainError,
     ToolchainErrorKind,
 )
-from iglootools.workspace.updates import Update
 
 DETACHED = "a detached HEAD"
 

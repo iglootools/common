@@ -12,8 +12,8 @@ from enum import StrEnum
 from pathlib import Path
 
 from iglootools.github.client import GitHubError, Repository, origin_repository
+from iglootools.github.repositories import OrganizationRepository
 from iglootools.process import Run, capture
-from iglootools.workspace.repositories import OrganizationRepository
 
 
 class CloneProtocol(StrEnum):

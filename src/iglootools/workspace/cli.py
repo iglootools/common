@@ -54,6 +54,7 @@ from iglootools.cliwiring import (
     tally,
     warn,
 )
+from iglootools.dependencies import renovate
 from iglootools.github import (
     cli as github_cli,
     events,
@@ -62,12 +63,7 @@ from iglootools.github import (
     settings,
 )
 from iglootools.github.client import GitHub, GitHubError
-from iglootools.preflight import requirements
-from iglootools.project import ProjectError, load_settings
-from iglootools.projectsetup import cli as setup_cli
-from iglootools.workspace import clone, output, renovate, run, status, sync, toolchain
-from iglootools.workspace.location import SENTINEL, cache_dir
-from iglootools.workspace.repositories import (
+from iglootools.github.repositories import (
     DEFAULT_MAX_AGE,
     ORGANIZATION,
     ListingCacheError,
@@ -75,6 +71,11 @@ from iglootools.workspace.repositories import (
     listing,
     parse_max_age,
 )
+from iglootools.preflight import requirements
+from iglootools.project import ProjectError, load_settings
+from iglootools.projectsetup import cli as setup_cli
+from iglootools.workspace import clone, output, run, status, sync, toolchain
+from iglootools.workspace.location import SENTINEL, cache_dir
 
 app = typer.Typer(
     help="Work on every repository of the organization, checked out in the workspace.",

@@ -3,8 +3,8 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from iglootools.build import tasks
+from iglootools.github.repositories import OrganizationRepository
 from iglootools.workspace import run
-from iglootools.workspace.repositories import OrganizationRepository
 from iglootools.workspace.run import RunOutcome, RunReason, RunReasonKind, TaskRun
 
 NBKP = OrganizationRepository(
