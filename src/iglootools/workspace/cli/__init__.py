@@ -81,12 +81,8 @@ from iglootools.preflight import requirements
 from iglootools.project import ProjectError, load_settings
 from iglootools.projectsetup import cli as setup_cli
 from iglootools.workspace import clone, output, run, status, sync, toolchain
+from iglootools.workspace.cli.app import app
 from iglootools.workspace.location import SENTINEL, cache_dir
-
-app = typer.Typer(
-    help="Work on every repository of the organization, checked out in the workspace.",
-    no_args_is_help=True,
-)
 
 WORKSPACE_PROJECT = "(workspace)"
 """
