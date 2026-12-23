@@ -20,7 +20,11 @@ from typing import Annotated
 import typer
 
 from iglootools import pins
-from iglootools.adoption import adopt as adoption, output as adoption_output
+from iglootools.adoption import (
+    adopt as adoption,
+    cli as adoption_cli,
+    output as adoption_output,
+)
 from iglootools.build import cli as build_cli
 from iglootools.checks import cli as checks_cli
 from iglootools.claude import plugin, plugins
@@ -40,7 +44,6 @@ from iglootools.cliwiring import (
     tool_settings,
     warn,
 )
-from iglootools.common import cli as common_cli
 from iglootools.github import (
     cli as github_cli,
     local,
@@ -101,7 +104,7 @@ def preflight_quick_cmd(
 @app.command("adopt-common")
 def adopt_common_cmd(
     ctx: typer.Context,
-    version: Annotated[str | None, common_cli.ADOPTED_VERSION_ARGUMENT] = None,
+    version: Annotated[str | None, adoption_cli.ADOPTED_VERSION_ARGUMENT] = None,
     repo: Annotated[str | None, REPO_OPTION] = None,
     *,
     no_merge: Annotated[
@@ -112,10 +115,10 @@ def adopt_common_cmd(
         bool,
         typer.Option("--dry-run", "-n", help="Show the pins that would move."),
     ] = False,
-    skip_plugin: Annotated[bool, common_cli.SKIP_PLUGIN_OPTION] = False,
-    latest: Annotated[bool, common_cli.LATEST_OPTION] = False,
-    keep_worktree: Annotated[bool, common_cli.KEEP_WORKTREE_OPTION] = False,
-    skip_fast_forward: Annotated[bool, common_cli.SKIP_FAST_FORWARD_OPTION] = False,
+    skip_plugin: Annotated[bool, adoption_cli.SKIP_PLUGIN_OPTION] = False,
+    latest: Annotated[bool, adoption_cli.LATEST_OPTION] = False,
+    keep_worktree: Annotated[bool, adoption_cli.KEEP_WORKTREE_OPTION] = False,
+    skip_fast_forward: Annotated[bool, adoption_cli.SKIP_FAST_FORWARD_OPTION] = False,
 ) -> None:
     """
     Move every pin on iglootools/common to a release, through a pull request.
@@ -140,7 +143,7 @@ def adopt_common_cmd(
     )
     root = invocation(ctx).root
     repository, github = github_session(ctx, repo)
-    version = common_cli.adopted_version_or_exit(github, version, latest=latest)
+    version = adoption_cli.adopted_version_or_exit(github, version, latest=latest)
     try:
         sha = pins.tag_commit(github, version)
         if dry_run:
@@ -192,7 +195,7 @@ def adopt_common_cmd(
     said = adoption_output.format_adopt_outcome(outcome)
     say(marked(Mark.OK, f"{repository.slug}{where}: {said}."))
     on_release = [(repository.name, root)] if outcome.on_release else []
-    if not skip_plugin and not common_cli.update_plugins(on_release, version):
+    if not skip_plugin and not adoption_cli.update_plugins(on_release, version):
         raise typer.Exit(1)
 
 

@@ -1,7 +1,6 @@
 """The `iglootools common` commands, for common itself, and what adopting it shares."""
 
 import time
-from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Annotated
@@ -10,7 +9,6 @@ import typer
 from typer.core import TyperArgument, TyperCommand, TyperGroup
 
 from iglootools import pins, projectsettings
-from iglootools.claude import plugin, plugins
 from iglootools.cliwiring import (
     ensure,
     github_session,
@@ -29,7 +27,6 @@ from iglootools.docs import settingstable, usage
 from iglootools.github.client import GitHub, GitHubError, Repository
 from iglootools.github.local import GitStepError
 from iglootools.preflight import requirements
-from iglootools.workspace import output as workspace_output
 
 app = typer.Typer(
     help="Maintain a project's link to iglootools/common.",
@@ -37,62 +34,6 @@ app = typer.Typer(
 )
 
 VERSION_ARGUMENT = typer.Argument(help="The release, as X.Y.Z.")
-ADOPTED_VERSION_ARGUMENT = typer.Argument(
-    help="The release to adopt, as X.Y.Z; or pass --latest.",
-)
-LATEST_OPTION = typer.Option(
-    "--latest",
-    help="Adopt the newest release of common, rather than one named.",
-)
-SKIP_PLUGIN_OPTION = typer.Option(
-    "--skip-plugin",
-    help="Leave the Claude Code plugin installed for the project as it is.",
-)
-KEEP_WORKTREE_OPTION = typer.Option(
-    "--keep-worktree",
-    help="Keep the temporary worktree when a step in it fails, to inspect.",
-)
-SKIP_FAST_FORWARD_OPTION = typer.Option(
-    "--skip-fast-forward",
-    help="Leave the checkout's default branch as it is once the pull request merges.",
-)
-
-
-def adopted_version_or_exit(
-    github: GitHub,
-    version: str | None,
-    *,
-    latest: bool,
-) -> str:
-    """
-    Return the release to adopt: *version*, or common's newest with --latest.
-
-    Exits 2 unless exactly one of them is given, and 1 when common has no release.
-    """
-    match version, latest:
-        case None, True:
-            try:
-                newest = pins.latest_release(github)
-            except GitHubError as error:
-                warn(error.detail)
-                raise typer.Exit(1) from None
-            if newest is None:
-                warn(f"{pins.COMMON.slug} has no release to adopt.")
-                raise typer.Exit(1)
-            say(f"Adopting the newest release of {pins.COMMON.slug}: {newest}.")
-            return newest
-        case str() as named, False:
-            return _version(named)
-        case _:
-            warn("Give the release to adopt as X.Y.Z, or pass --latest; not both.")
-            raise typer.Exit(2)
-
-
-def _version(version: str) -> str:
-    if not pins.VERSION.match(version):
-        warn(f"Give the version as X.Y.Z, not {version!r}.")
-        raise typer.Exit(2)
-    return version
 
 
 @app.command("release")
@@ -493,61 +434,3 @@ def command_rows(
         case _:
             message = f"not a Typer command: {command!r}"
             raise TypeError(message)
-
-
-def update_plugins(projects: Sequence[tuple[str, Path]], version: str) -> bool:
-    """
-    Bring the plugins each project enables up to date; tell whether nothing failed.
-
-    As workspace sync does: each marketplace refreshed once, then every enabled plugin
-    updated, or installed where it is missing, one project at a time. The iglootools
-    plugin is then checked against the adopted *version*.
-    """
-    if not projects:
-        return True
-    try:
-        synced = plugins.sync_plugins(projects, projects[0][1], dry_run=False)
-    except plugin.PluginError as error:
-        detail = workspace_output.format_plugin_error(error)
-        warn(f"Claude Code plugins not updated anywhere: {detail}")
-        return False
-    for name in synced.added:
-        say(f"Added the Claude Code marketplace {name}.")
-    for problem in map(workspace_output.format_plugin_sync_problem, synced.problems):
-        warn(f"Claude Code plugins: {problem}")
-    for user_scoped in synced.user_scoped:
-        warn(f"Claude Code plugins: {workspace_output.format_user_scoped(user_scoped)}")
-    reported = [_report_plugin_step(step, version) for step in synced.steps]
-    return not synced.problems and all(reported)
-
-
-def _report_plugin_step(step: plugins.PluginStep, version: str) -> bool:
-    """Say where one project's plugin ended up; tell whether that is fine."""
-    name = step.project
-    if step.problem is not None:
-        problem = workspace_output.format_plugin_step_problem(step, step.problem)
-        warn(f"{name}: {step.plugin} not updated: {problem}")
-        return False
-    if step.plugin != plugin.PLUGIN:
-        say(f"{name}: {step.plugin} at {step.version}.")
-        return True
-    result = plugin.classify_sync(step.version, version)
-    match result.sync:
-        case plugin.Sync.CURRENT:
-            say(
-                f"{name}: Claude Code plugin at {result.installed}; restart Claude Code"
-                " there, or run /reload-plugins, to load it.",
-            )
-            return True
-        case plugin.Sync.OTHER_VERSION:
-            warn(
-                f"{name}: Claude Code plugin at {result.installed}, not {version}: the"
-                " marketplace serves the newest release on common's default branch.",
-            )
-            return True
-        case plugin.Sync.NOT_INSTALLED:
-            warn(
-                f"{name}: the Claude Code plugin was {step.action}d, but Claude Code"
-                " does not list it for the project afterwards.",
-            )
-            return False
