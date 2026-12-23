@@ -149,5 +149,13 @@ def cell(text: str) -> str:
 
 def format_rule_link(rule: Rule, document: PurePosixPath) -> str:
     """Return a Markdown link to *rule*'s section, relative to *document*."""
-    target = posixpath.relpath(rule.document, document.parent)
-    return f"[{cell(rule.heading)}]({target}#{slug(rule.heading)})"
+    return f"[{cell(rule.heading)}]({rule_target(rule, document)})"
+
+
+def rule_target(rule: Rule, document: PurePosixPath) -> str:
+    """Return the link target of *rule*'s section from *document*: `#anchor` in it."""
+    anchor = f"#{slug(rule.heading)}"
+    if rule.document == document:
+        return anchor
+    else:
+        return posixpath.relpath(rule.document, document.parent) + anchor

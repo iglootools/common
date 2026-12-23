@@ -7,6 +7,7 @@ longer finds its heading, so a renamed heading is caught where it is cited.
 """
 
 from dataclasses import dataclass
+from enum import StrEnum
 from pathlib import PurePosixPath
 
 
@@ -16,6 +17,26 @@ class Rule:
 
     document: PurePosixPath
     heading: str
+
+
+def section(document: str, heading: str) -> Rule:
+    """Return the rule at *heading* of *document*, a path from common's root."""
+    return Rule(PurePosixPath(document), heading)
+
+
+@dataclass(frozen=True)
+class CodeRow:
+    """
+    A row of a rule-level check's table: its rule codes, and the sections they enforce.
+
+    *note* is the row's cell in Markdown, whose links point at `({0})`, `({1})` and so
+    on, the rules in their order, so the table keeps its wording and the code knows
+    which section each code enforces.
+    """
+
+    codes: tuple[StrEnum, ...]
+    rules: tuple[Rule, ...]
+    note: str
 
 
 def _guideline(path: str) -> PurePosixPath:
@@ -123,6 +144,10 @@ TABLE_OF_CONTENTS = Rule(
     "Give every document longer than two screens a generated table of contents",
 )
 DOCS_LINT = Rule(_LAYOUT, "Check the documents with `docs lint`")
+CHECK_HOLDS_THE_RULE = Rule(
+    _guideline("documentation/documents/guidelines.md"),
+    "Let a check hold what a check can enforce",
+)
 GUIDELINE_INDEX = Rule(
     _guideline("documentation/documents/guidelines.md"),
     "Register a new or renamed guideline in its directory's index",

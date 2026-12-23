@@ -25,10 +25,16 @@ from iglootools.common import (
     projectskills,
     release as releasing,
 )
-from iglootools.docs import settingstable, usage
+from iglootools.docs import ruletables, settingstable, usage
+from iglootools.docs.ruletable import DOC_RULE_ROWS
 from iglootools.git.local import GitStepError
+from iglootools.git.ruletable import COMMIT_RULE_ROWS
 from iglootools.github.client import GitHub, GitHubError, Repository
+from iglootools.githubworkflows.ruletable import WORKFLOW_RULE_ROWS
 from iglootools.preflight import requirements
+from iglootools.projectsetup.ruletable import SETUP_RULE_ROWS
+from iglootools.python.ruletable import CODE_RULE_ROWS
+from iglootools.rules import CodeRow
 
 app = typer.Typer(
     help="Maintain a project's link to iglootools/common.",
@@ -349,6 +355,57 @@ def settings_table_cmd(
         ),
         check=check,
     )
+
+
+_RULE_TABLES: tuple[tuple[PurePosixPath, tuple[CodeRow, ...]], ...] = (
+    (PurePosixPath("guidelines/project-setup/iglootools-cli.md"), SETUP_RULE_ROWS),
+    (PurePosixPath("guidelines/coding/git.md"), COMMIT_RULE_ROWS),
+    (PurePosixPath("guidelines/documentation/layout.md"), DOC_RULE_ROWS),
+    (PurePosixPath("guidelines/project-setup/workflows.md"), WORKFLOW_RULE_ROWS),
+    (PurePosixPath("guidelines/project-setup/python-tooling.md"), CODE_RULE_ROWS),
+)
+"""Each rule-level check's table: the guideline it is in, and its rows."""
+
+
+@app.command("rule-tables", epilog=rules_epilog(rules.CHECK_HOLDS_THE_RULE))
+def rule_tables_cmd(
+    ctx: typer.Context,
+    *,
+    check: Annotated[
+        bool,
+        typer.Option(
+            "--check",
+            help="Exit 1 when a table is out of date; change nothing.",
+        ),
+    ] = False,
+) -> None:
+    """
+    Regenerate the rule tables of the rule-level checks (in common only).
+
+    The tables of lint-setup, lint-commits, docs lint, github-workflows lint and python
+    lint, one row per rule code, from the rows each check declares beside its rules,
+    so the code names the section each rule enforces.
+    """
+    root = invocation(ctx).root
+    for document, rows in _RULE_TABLES:
+        path = root / document
+        indent = (
+            ruletables.indent_of(path.read_text(encoding="utf-8"))
+            if path.is_file()
+            else ""
+        )
+        _regenerate_section(
+            root,
+            document,
+            ruletables.format_rule_table(rows, document, indent),
+            _Section(
+                "rule table",
+                "rule-tables",
+                ruletables.BEGIN_MARKER,
+                ruletables.END_MARKER,
+            ),
+            check=check,
+        )
 
 
 @dataclass(frozen=True)
