@@ -1,0 +1,35 @@
+"""The `iglootools repo lint-setup` command."""
+
+import typer
+
+from iglootools.cliwiring import (
+    Mark,
+    ensure,
+    invocation,
+    marked,
+    say,
+)
+from iglootools.preflight import requirements
+from iglootools.projectsetup import cli as setup_cli
+from iglootools.repo.cli.app import app
+
+
+@app.command("lint-setup")
+def lint_setup_cmd(ctx: typer.Context) -> None:
+    """
+    Fail when the project's own files break a rule of the project-setup guidelines.
+
+    Reads mise.toml and its file tasks, pyproject.toml, .gitignore, renovate.json and
+    .claude/settings.json: the task families, one-command tasks, tools run through
+    uv, the Python version settings, ty and ruff, the build pins, the ignored
+    files, the shared Renovate presets and the plugins. Silence a finding with a
+    comment giving the reason: `# iglootools: ignore=<rule> <reason>`. Runs offline,
+    as the `lint-setup` task it is named after does in `lint`.
+    """
+    ensure(ctx, (requirements.GIT,))
+    findings = setup_cli.lint_project(invocation(ctx).root)
+    for finding in findings:
+        say(setup_cli.format_finding(finding))
+    if findings:
+        raise typer.Exit(1)
+    say(marked(Mark.OK, "The project follows the project-setup guidelines."))
