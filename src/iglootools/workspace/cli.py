@@ -34,7 +34,7 @@ from iglootools.build import cli as build_cli, tasks
 from iglootools.checks import cli as checks_cli, registry
 from iglootools.checks.coverage import Coverage, ToolConfigError
 from iglootools.checks.output import coverage_json, format_coverage
-from iglootools.claude import plugin, plugins
+from iglootools.claude import output as claude_output, plugin, plugins
 from iglootools.claude.plugin import PluginError
 from iglootools.cliwiring import (
     FILE_OPTION,
@@ -557,17 +557,19 @@ def print_sync(
     ]
     plugin_problems = [
         *(
-            output.format_plugin_sync_problem(problem)
+            claude_output.format_plugin_sync_problem(problem)
             for problem in plugin_sync.problems
         ),
         *(
             f"workspace: {step.plugin}: "
-            f"{output.format_plugin_step_problem(step, step.problem)}"
+            f"{claude_output.format_plugin_step_problem(step, step.problem)}"
             for step in _workspace_steps(plugin_sync)
             if step.problem is not None
         ),
     ]
-    plugin_warnings = [output.format_user_scoped(p) for p in plugin_sync.user_scoped]
+    plugin_warnings = [
+        claude_output.format_user_scoped(p) for p in plugin_sync.user_scoped
+    ]
     done = _workspace_done(cloned, plugin_sync, dry_run=dry_run)
     for line in done if verbose else []:
         say(Text.assemble(label, marked(Mark.OK, line)))
@@ -647,7 +649,7 @@ def _workspace_done(
         ),
         *(f"{added} the marketplace {name}" for name in plugin_sync.added),
         *(
-            f"workspace: {output.format_plugin_step(step, dry_run=dry_run)}"
+            f"workspace: {claude_output.format_plugin_step(step, dry_run=dry_run)}"
             for step in _workspace_steps(plugin_sync)
             if step.problem is None
         ),
@@ -678,7 +680,7 @@ def _sync_block(
         *(output.format_kept_branch(decision) for decision in result.kept),
         *(output.format_other_worktree(found) for found in result.worktrees),
         *(
-            output.format_plugin_step(step, dry_run=dry_run)
+            claude_output.format_plugin_step(step, dry_run=dry_run)
             for step in steps
             if step.problem is None
         ),
@@ -686,7 +688,8 @@ def _sync_block(
     problems = [
         *output.format_sync_problems(result),
         *(
-            f"{step.plugin}: {output.format_plugin_step_problem(step, step.problem)}"
+            f"{step.plugin}: "
+            f"{claude_output.format_plugin_step_problem(step, step.problem)}"
             for step in steps
             if step.problem is not None
         ),
@@ -1797,7 +1800,7 @@ def _preview_all(
         try:
             update_plugin = not skip_plugin and plugin.is_enabled(p.root)
         except plugin.PluginError as error:
-            warn(f"[{p.name}] {output.format_plugin_error(error)}")
+            warn(f"[{p.name}] {claude_output.format_plugin_error(error)}")
             update_plugin = False
         for line in adoption_output.format_adopt_preview(
             adoption.preview(

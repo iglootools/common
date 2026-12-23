@@ -6,13 +6,12 @@ from pathlib import Path
 import typer
 
 from iglootools import pins
-from iglootools.claude import plugin, plugins
+from iglootools.claude import output as claude_output, plugin, plugins
 from iglootools.cliwiring import (
     say,
     warn,
 )
 from iglootools.github.client import GitHub, GitHubError
-from iglootools.workspace import output as workspace_output
 
 ADOPTED_VERSION_ARGUMENT = typer.Argument(
     help="The release to adopt, as X.Y.Z; or pass --latest.",
@@ -89,15 +88,15 @@ def update_plugins(projects: Sequence[tuple[str, Path]], version: str) -> bool:
     try:
         synced = plugins.sync_plugins(projects, projects[0][1], dry_run=False)
     except plugin.PluginError as error:
-        detail = workspace_output.format_plugin_error(error)
+        detail = claude_output.format_plugin_error(error)
         warn(f"Claude Code plugins not updated anywhere: {detail}")
         return False
     for name in synced.added:
         say(f"Added the Claude Code marketplace {name}.")
-    for problem in map(workspace_output.format_plugin_sync_problem, synced.problems):
+    for problem in map(claude_output.format_plugin_sync_problem, synced.problems):
         warn(f"Claude Code plugins: {problem}")
     for user_scoped in synced.user_scoped:
-        warn(f"Claude Code plugins: {workspace_output.format_user_scoped(user_scoped)}")
+        warn(f"Claude Code plugins: {claude_output.format_user_scoped(user_scoped)}")
     reported = [_report_plugin_step(step, version) for step in synced.steps]
     return not synced.problems and all(reported)
 
@@ -106,7 +105,7 @@ def _report_plugin_step(step: plugins.PluginStep, version: str) -> bool:
     """Say where one project's plugin ended up; tell whether that is fine."""
     name = step.project
     if step.problem is not None:
-        problem = workspace_output.format_plugin_step_problem(step, step.problem)
+        problem = claude_output.format_plugin_step_problem(step, step.problem)
         warn(f"{name}: {step.plugin} not updated: {problem}")
         return False
     if step.plugin != plugin.PLUGIN:
