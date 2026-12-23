@@ -325,6 +325,12 @@ def _describe_project_error(error: ProjectError, root: Path) -> str:
             )
         case ProjectErrorKind.INVALID_SETTING:
             return f"{where}: {error.setting} in [tool.iglootools] has the wrong type."
+        case ProjectErrorKind.UNKNOWN_SETTING:
+            return (
+                f"{where}: [tool.iglootools] has no setting {error.setting}. Every "
+                "setting is listed in iglootools/common's "
+                "guidelines/project-setup/iglootools-cli.md."
+            )
 
 
 def ensure(ctx: typer.Context, needed: Sequence[requirements.Requirement]) -> None:
