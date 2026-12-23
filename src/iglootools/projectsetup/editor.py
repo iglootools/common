@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from pathlib import PurePosixPath
 from typing import cast
 
-from iglootools.projectsetup import jsonc
+from iglootools import jsonc
 from iglootools.projectsetup.rules import (
     DEVCONTAINER,
     DPRINT,
