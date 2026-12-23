@@ -1,0 +1,207 @@
+"""What repo renovate and workspace renovate share: listing, printing and merging."""
+
+import dataclasses
+import threading
+import time
+from collections.abc import Sequence
+from pathlib import Path
+
+import typer
+from rich.console import Console
+from rich.table import Table
+from rich.text import Text
+
+from iglootools import parallel
+from iglootools.cliwiring import (
+    Mark,
+    emit,
+    marked,
+    say,
+    styled,
+    warn,
+)
+from iglootools.dependencies import output as dependencies_output, renovate
+from iglootools.github import (
+    merge,
+    output as github_output,
+)
+from iglootools.github.client import GitHub, GitHubError
+from iglootools.github.repositories import (
+    OrganizationRepository,
+)
+
+MERGE_OPTION = typer.Option(
+    "--merge",
+    help="Merge each one once its checks pass, as merge-when-green does.",
+)
+
+
+def renovate_pulls(
+    github: GitHub,
+    repository: OrganizationRepository,
+) -> tuple[list[renovate.RenovatePull], str]:
+    """
+    Return *repository*'s open Renovate and Dependabot pull requests.
+
+    Or why they are unreadable, in place of them.
+    """
+    try:
+        return renovate.find_pulls(github, repository), ""
+    except GitHubError as error:
+        return [], f"{repository.name}: {error.detail}"
+
+
+def pull_name(pull: renovate.RenovatePull) -> str:
+    """Name a pull request as `<repository>#<number>`."""
+    return f"{pull.repository.name}#{pull.number}"
+
+
+def _verdict_text(pull: renovate.RenovatePull) -> Text:
+    """Return what merge-when-green would do next, coloured by how well it goes."""
+    if pull.verdict is None:
+        return styled("not assessed", Mark.FAILED)
+    mark = {
+        merge.Action.MERGE: Mark.OK,
+        merge.Action.WAIT: Mark.WARNING,
+        merge.Action.REFUSE: Mark.FAILED,
+        merge.Action.DONE: Mark.SKIPPED,
+    }[pull.verdict.action]
+    reason = github_output.format_verdict(pull.verdict)
+    return styled(f"{pull.verdict.action}: {reason}", mark)
+
+
+def pull_json(pull: renovate.RenovatePull) -> dict[str, object]:
+    """Return a dependency update pull request as the JSON output names its fields."""
+    return {
+        "repository": pull.repository.name,
+        "number": pull.number,
+        "title": pull.title,
+        "updates": [dataclasses.asdict(update) for update in pull.updates],
+        "action": str(pull.verdict.action) if pull.verdict else None,
+        "reason": github_output.format_verdict(pull.verdict) if pull.verdict else None,
+        "problem": pull.error.detail if pull.error else "",
+    }
+
+
+UPDATES_SHOWN = 5
+"""The most lines of updates a pull request takes in the table; JSON lists them all."""
+
+
+def _pull_text(pull: renovate.RenovatePull) -> Text:
+    """Return a pull request's title, with what it updates on the lines under it."""
+    return Text("\n").join(
+        [
+            Text(pull.title),
+            *(
+                Text(line, style="dim")
+                for line in dependencies_output.format_updates(
+                    pull.updates,
+                    limit=UPDATES_SHOWN,
+                )
+            ),
+        ],
+    )
+
+
+def print_pulls(pulls: Sequence[renovate.RenovatePull], file: Path | None) -> None:
+    """Print the pull requests, what they update and their verdicts."""
+    if not pulls:
+        emit("No open Renovate or Dependabot pull request.", file)
+        return
+    table = Table()
+    table.add_column("pull request", no_wrap=True)
+    table.add_column("title")
+    table.add_column("next")
+    for pull in pulls:
+        table.add_row(Text(pull_name(pull)), _pull_text(pull), _verdict_text(pull))
+    if file is None:
+        Console(highlight=False).print(table)
+    else:
+        with file.open("w", encoding="utf-8") as handle:
+            Console(file=handle, highlight=False, width=200).print(table)
+
+
+def merge_pulls(
+    github: GitHub,
+    pulls: Sequence[renovate.RenovatePull],
+    *,
+    dry_run: bool,
+) -> bool:
+    """Merge each pull request not refused, by repository; tell whether all merged."""
+    chosen = [pull for pull in pulls if pull.mergeable]
+    for pull in pulls:
+        if not pull.mergeable and pull.verdict is not None:
+            say(
+                marked(
+                    Mark.SKIPPED,
+                    f"Leaving {pull_name(pull)}: "
+                    f"{github_output.format_verdict(pull.verdict)}.",
+                ),
+            )
+    if dry_run:
+        for pull in chosen:
+            say(f"[dry-run] Would merge {pull_name(pull)} once its checks pass.")
+        return True
+    groups = [
+        [pull for pull in chosen if pull.repository.name == name]
+        for name in dict.fromkeys(pull.repository.name for pull in chosen)
+    ]
+
+    def merge_group(
+        group: list[renovate.RenovatePull],
+        sleep: parallel.Sleep,
+    ) -> Sequence[
+        tuple[
+            renovate.RenovatePull,
+            merge.Outcome | GitHubError | parallel.CancelledError,
+        ]
+    ]:
+        try:
+            return renovate.merge_all(
+                github,
+                group,
+                sleep=sleep,
+                now=time.monotonic,
+                report=lambda pull: (
+                    lambda event: say(
+                        f"[{pull_name(pull)}] {github_output.format_event(event)}",
+                    )
+                ),
+            )
+        except parallel.CancelledError as error:
+            return [(pull, error) for pull in group]
+
+    results = [
+        result
+        for group in parallel.each_interruptible(
+            groups,
+            merge_group,
+            stop=threading.Event(),
+        )
+        for result in group
+    ]
+    for pull, outcome in results:
+        match outcome:
+            case merge.Outcome(merged=True):
+                say(marked(Mark.OK, f"{pull_name(pull)}: merged."))
+            case merge.Outcome():
+                reason = github_output.format_merge_outcome(outcome)
+                warn(marked(Mark.FAILED, f"{pull_name(pull)}: not merged, {reason}."))
+            case GitHubError():
+                warn(
+                    marked(
+                        Mark.FAILED,
+                        f"{pull_name(pull)}: not merged, {outcome.detail}.",
+                    ),
+                )
+            case parallel.CancelledError():
+                warn(
+                    marked(
+                        Mark.FAILED,
+                        f"{pull_name(pull)}: not merged, "
+                        "interrupted; run again to resume.",
+                    ),
+                )
+    return all(
+        isinstance(outcome, merge.Outcome) and outcome.merged for _, outcome in results
+    )

@@ -44,6 +44,7 @@ from iglootools.cliwiring import (
     tool_settings,
     warn,
 )
+from iglootools.dependencies import cli as dependencies_cli
 from iglootools.git import commitlint, local, worktree
 from iglootools.git.local import GitStepError
 from iglootools.github import (
@@ -625,7 +626,7 @@ def status_cmd(
 def renovate_cmd(
     ctx: typer.Context,
     *,
-    merge_them: Annotated[bool, workspace_cli.MERGE_OPTION] = False,
+    merge_them: Annotated[bool, dependencies_cli.MERGE_OPTION] = False,
     dry_run: Annotated[bool, workspace_cli.DRY_RUN_OPTION] = False,
     output: OUTPUT_OPTION = OutputFormat.HUMAN,
     file: FILE_OPTION = None,
@@ -642,15 +643,15 @@ def renovate_cmd(
     with spinning(
         f"Reading the Renovate and Dependabot pull requests of {repository.name}",
     ):
-        pulls, problem = workspace_cli.renovate_pulls(github, repository)
+        pulls, problem = dependencies_cli.renovate_pulls(github, repository)
     match output:
         case OutputFormat.JSON:
             emit(
-                json.dumps([workspace_cli.pull_json(p) for p in pulls], indent=2),
+                json.dumps([dependencies_cli.pull_json(p) for p in pulls], indent=2),
                 file,
             )
         case OutputFormat.HUMAN:
-            workspace_cli.print_pulls(pulls, file)
+            dependencies_cli.print_pulls(pulls, file)
     for line in [
         problem,
         *(f"#{p.number}: {p.error.detail}" for p in pulls if p.error),
@@ -658,7 +659,7 @@ def renovate_cmd(
         if line:
             warn(marked(Mark.FAILED, line))
     merged = (
-        workspace_cli.merge_pulls(github, pulls, dry_run=dry_run)
+        dependencies_cli.merge_pulls(github, pulls, dry_run=dry_run)
         if merge_them
         else True
     )
