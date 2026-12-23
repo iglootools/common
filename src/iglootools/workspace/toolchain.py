@@ -31,7 +31,8 @@ from typing import cast
 from iglootools import pins
 from iglootools.claude.plugin import MARKETPLACE, PLUGIN, PROJECT_PLUGINS, SETTINGS
 from iglootools.github import contents
-from iglootools.github.client import GitHub, GitHubError, Run
+from iglootools.github.client import GitHub, GitHubError
+from iglootools.process import Run
 
 MISE_CONFIG = "mise.toml"
 PYPROJECT = "pyproject.toml"

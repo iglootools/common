@@ -16,9 +16,10 @@ from enum import StrEnum
 from pathlib import Path
 
 from iglootools.github import local, prune, worktree
-from iglootools.github.client import GitHub, GitHubError, Run, capture
+from iglootools.github.client import GitHub, GitHubError
 from iglootools.github.local import GitStepError
 from iglootools.github.worktree import FastForwardAction
+from iglootools.process import Run, capture
 from iglootools.workspace.clone import CloneFailure
 from iglootools.workspace.repositories import OrganizationRepository
 

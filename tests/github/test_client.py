@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from iglootools import process
 from iglootools.github import client
 from iglootools.github.client import GitHub, GitHubError, GitHubErrorKind, Repository
 
@@ -33,7 +34,7 @@ def test_slugs(slug: str, expected: Repository | None) -> None:
     assert client.parse_slug(slug) == expected
 
 
-def _gh(stdout: str, returncode: int = 0) -> client.Run:
+def _gh(stdout: str, returncode: int = 0) -> process.Run:
     def run(
         command: Sequence[str],
         _directory: Path,

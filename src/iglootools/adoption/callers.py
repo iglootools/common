@@ -18,8 +18,8 @@ from typing import cast
 from iglootools.checks import misetasks, registry
 from iglootools.claude import plugin
 from iglootools.docs import taskdocs, usage
-from iglootools.github.client import Run, capture
 from iglootools.githubworkflows import generate, lint
+from iglootools.process import Run, capture
 from iglootools.project import ProjectError, load_settings
 from iglootools.projectsetup import editor
 from iglootools.projectsetup.rules import DEVCONTAINER, VSCODE_EXTENSIONS

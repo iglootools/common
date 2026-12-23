@@ -22,10 +22,11 @@ from http import HTTPStatus
 from pathlib import Path
 
 from iglootools.github import local, merge, pulls, worktree
-from iglootools.github.client import GitHub, GitHubError, Repository, Run, capture
+from iglootools.github.client import GitHub, GitHubError, Repository
 from iglootools.github.events import Opened, Pushed
 from iglootools.github.merge import Outcome as MergeOutcome
 from iglootools.pins import COMMON, VERSION
+from iglootools.process import Run, capture
 
 PLUGIN_JSON = Path(".claude-plugin") / "plugin.json"
 _VERSION_FIELD = re.compile(r'("version"\s*:\s*")[^"]*(")')

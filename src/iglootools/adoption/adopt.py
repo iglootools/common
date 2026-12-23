@@ -9,10 +9,11 @@ from pathlib import Path
 from iglootools import pins
 from iglootools.adoption import callers, renames, typechecker
 from iglootools.github import local, merge, prune, pulls, worktree
-from iglootools.github.client import GitHub, GitHubError, Repository, Run, capture
+from iglootools.github.client import GitHub, GitHubError, Repository
 from iglootools.github.events import Branched, Opened, Pushed
 from iglootools.github.merge import Outcome as MergeOutcome
 from iglootools.parallel import CancelledError
+from iglootools.process import Run, capture
 
 
 @dataclass(frozen=True)
