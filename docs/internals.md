@@ -279,8 +279,10 @@ domain owns is a top-level module: the project a command works on (`project.py`,
 `projectsettings.py`), the pins on common (`pins.py`), running work in parallel
 (`parallel.py`), running a command (`process.py`), and reading files
 (`jsonc.py`, `ignorecomments.py`). No package imports another that imports it
-back. The layout is flat, so the layers of
-[cli.md › Layers](../guidelines/coding/cli.md#layers) are modules, not packages:
+back, nor a module a sibling that imports it back, outside the CLI: the
+`acyclic_siblings` contract fails on a cycle. The layout is flat, so the layers
+of [cli.md › Layers](../guidelines/coding/cli.md#layers) are modules, not
+packages:
 
 - **Presentation** is each package's `cli` module, the `output` module that
   words its results, `cliwiring.py` with the helpers every command shares (the
