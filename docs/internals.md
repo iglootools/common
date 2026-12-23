@@ -370,7 +370,7 @@ A project calls `iglootools` commands by name, in its mise tasks above all
 release it pins. When a release renames a command, a project adopting it would
 fail its own checks on the old name, and the adopt pull request would never
 merge. So adopt rewrites each renamed command in the project's tracked files,
-from the table in `iglootools.common.renames`, in the commit that moves the
+from the table in `iglootools.adoption.renames`, in the commit that moves the
 pins. Old names are dropped outright rather than kept as aliases, which would
 need removing later; `iglootools build` is the one exception, kept hidden for
 one release because people and agents type it. A rename stays in the table while
