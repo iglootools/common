@@ -24,7 +24,7 @@ from rich.table import Table
 from rich.text import Text
 
 from iglootools import parallel, pins
-from iglootools.adoption import adopt as adoption
+from iglootools.adoption import adopt as adoption, adopt_all as everywhere
 from iglootools.build import cli as build_cli, tasks
 from iglootools.checks import cli as checks_cli, registry
 from iglootools.checks.coverage import Coverage, ToolConfigError
@@ -49,11 +49,7 @@ from iglootools.cliwiring import (
     tally,
     warn,
 )
-from iglootools.common import (
-    adopt_all as everywhere,
-    cli as common_cli,
-    output as common_output,
-)
+from iglootools.common import cli as common_cli, output as common_output
 from iglootools.github import (
     cli as github_cli,
     events,

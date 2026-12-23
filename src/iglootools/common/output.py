@@ -20,8 +20,7 @@ from iglootools.adoption.adopt import (
     Result,
     Start,
 )
-from iglootools.claude.plugin import PROJECT_PLUGINS, PluginError
-from iglootools.common.adopt_all import (
+from iglootools.adoption.adopt_all import (
     RENOVATE_CONFIG,
     ProblemKind,
     ProjectProblem,
@@ -29,6 +28,7 @@ from iglootools.common.adopt_all import (
     SkipKind,
     Skipped,
 )
+from iglootools.claude.plugin import PROJECT_PLUGINS, PluginError
 from iglootools.common.callers import AdditionKind
 from iglootools.common.release import (
     PLUGIN_JSON,
