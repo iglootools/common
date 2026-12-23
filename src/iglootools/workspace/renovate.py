@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from iglootools.github import merge
 from iglootools.github.client import GitHub, GitHubError
 from iglootools.workspace.repositories import OrganizationRepository
+from iglootools.workspace.updates import Update, parse_updates
 
 RENOVATE = "renovate[bot]"
 """The login Renovate's pull requests are opened by."""
@@ -33,12 +34,15 @@ class RenovatePull:
     """
     An open Renovate or Dependabot pull request, and what merge-when-green does next.
 
-    *verdict* is None when it could not be assessed, and *error* then says why.
+    *updates* are the dependencies its body says it updates, none when the body is
+    in neither bot's form. *verdict* is None when it could not be assessed, and
+    *error* then says why.
     """
 
     repository: OrganizationRepository
     number: int
     title: str
+    updates: tuple[Update, ...] = ()
     verdict: merge.Verdict | None = None
     error: GitHubError | None = None
 
@@ -63,7 +67,13 @@ def find_pulls(
     """
     pulls = github.get_all(f"/repos/{repository.repository.slug}/pulls?state=open")
     return [
-        _assessed(github, repository, pull["number"], pull["title"])
+        _assessed(
+            github,
+            repository,
+            pull["number"],
+            pull["title"],
+            parse_updates(pull["body"] or ""),
+        )
         for pull in pulls
         if pull["user"]["login"] in DEPENDENCY_BOTS
     ]
@@ -74,12 +84,13 @@ def _assessed(
     repository: OrganizationRepository,
     number: int,
     title: str,
+    updates: tuple[Update, ...],
 ) -> RenovatePull:
     try:
         verdict = merge.preview(github, repository.repository, number).verdict
     except GitHubError as error:
-        return RenovatePull(repository, number, title, error=error)
-    return RenovatePull(repository, number, title, verdict)
+        return RenovatePull(repository, number, title, updates, error=error)
+    return RenovatePull(repository, number, title, updates, verdict)
 
 
 def merge_all(
