@@ -9,176 +9,25 @@ has no workspace form: it merges one pull request, then tidies this checkout; no
 `lint-commits`, which checks the branch checked out.
 """
 
-import time
-from pathlib import Path
-from typing import Annotated
-
-import typer
-
-from iglootools.cliwiring import (
-    REPO_OPTION,
-    ensure,
-    github_session,
-    invocation,
-    say,
-    warn,
-)
-from iglootools.git import local, worktree
-from iglootools.github import merge, output as github_output
-from iglootools.github.client import GitHub, GitHubError, Repository, origin_repository
-from iglootools.preflight import requirements
+# isort: skip_file
+# Imported for their side effect: each module registers its commands on `app`, and
+# `--help` lists them in the order they register, so this order is the one users see.
+# The redundant `x as x` alias tells ruff and ty the import is intentional.
 from iglootools.repo.cli import (
-    adopt_common_cmd as adopt_common_cmd,
     composed as composed,
-    github_settings_cmd as github_settings_cmd,
-    lint_commits_cmd as lint_commits_cmd,
+    preflight_quick_cmd as preflight_quick_cmd,
+    adopt_common_cmd as adopt_common_cmd,
     lint_common_pins_cmd as lint_common_pins_cmd,
     lint_setup_cmd as lint_setup_cmd,
+    lint_commits_cmd as lint_commits_cmd,
     lock_cmd as lock_cmd,
-    preflight_quick_cmd as preflight_quick_cmd,
-    prune_branches_cmd as prune_branches_cmd,
-    renovate_cmd as renovate_cmd,
-    status_cmd as status_cmd,
     sync_cmd as sync_cmd,
+    status_cmd as status_cmd,
+    renovate_cmd as renovate_cmd,
+    github_settings_cmd as github_settings_cmd,
+    prune_branches_cmd as prune_branches_cmd,
+    merge_when_green_cmd as merge_when_green_cmd,
 )
 from iglootools.repo.cli.app import app
 
-
-@app.command("merge-when-green")
-def merge_when_green(
-    ctx: typer.Context,
-    pr: Annotated[int, typer.Argument(help="Number of the pull request.", min=1)],
-    repo: Annotated[str | None, REPO_OPTION] = None,
-    timeout: Annotated[
-        int,
-        typer.Option(help="Give up after this many seconds.", min=1),
-    ] = 1800,
-    *,
-    keep_branch: Annotated[
-        bool,
-        typer.Option("--keep-branch", help="Do not delete the branch."),
-    ] = False,
-    dry_run: Annotated[
-        bool,
-        typer.Option("--dry-run", "-n", help="Say what it would do, and stop."),
-    ] = False,
-) -> None:
-    """
-    Merge a pull request once every check has passed, then delete its branch.
-
-    Waits until every check on the head commit has reported, including the ones a
-    ruleset requires that have not started yet. Run from a clone, it first waits for
-    GitHub to report the commit last pushed from it, so a run right after a force-push
-    never judges the previous head. Refuses when a check fails or GitHub blocks the
-    merge for another reason. Merges with a merge commit, deletes the branch
-    on GitHub, and, when the checkout has it, locally too. Run from a linked worktree
-    whose base another checkout has, it detaches the worktree, fast-forwards the base
-    there if safe, and prints the command that removes the worktree.
-    """
-    ensure(ctx, requirements.GITHUB)
-    repository, github = github_session(ctx, repo)
-    if dry_run:
-        _preview_merge(github, repository, pr, delete_branch=not keep_branch)
-        return
-    try:
-        outcome = merge.merge_when_green(
-            github,
-            repository,
-            pr,
-            sleep=time.sleep,
-            now=time.monotonic,
-            report=lambda event: say(
-                f"{repository.slug}#{pr}: {github_output.format_event(event)}",
-            ),
-            timeout=timeout,
-            delete_branch=not keep_branch,
-            expected_head=_pushed_head(ctx, github, repository, pr),
-        )
-    except GitHubError as error:
-        warn(f"{repository.slug}#{pr}: {error.detail}")
-        raise typer.Exit(1) from None
-    if not outcome.merged:
-        said = github_output.format_merge_outcome(outcome)
-        warn(f"{repository.slug}#{pr}: not merged, {said}.")
-        raise typer.Exit(1)
-    say(f"{repository.slug}#{pr}: {github_output.format_merge_outcome(outcome)}.")
-    if outcome.branch_deleted:
-        say(f"Deleted {outcome.pull.head_ref} on GitHub.")
-    if outcome.branch_deleted and _is_origin(ctx, repository):
-        tidy_checkout(
-            invocation(ctx).root,
-            outcome.pull.head_ref,
-            outcome.pull.base_ref,
-        )
-
-
-def _preview_merge(
-    github: GitHub,
-    repository: Repository,
-    pr: int,
-    *,
-    delete_branch: bool,
-) -> None:
-    try:
-        found = merge.preview(github, repository, pr, delete_branch=delete_branch)
-    except GitHubError as error:
-        warn(f"{repository.slug}#{pr}: {error.detail}")
-        raise typer.Exit(1) from None
-    for line in github_output.format_merge_preview(found):
-        say(f"[dry-run] {repository.slug}#{pr}: {line}")
-    if found.verdict.action == merge.Action.REFUSE:
-        raise typer.Exit(1)
-
-
-def _is_origin(ctx: typer.Context, repository: Repository) -> bool:
-    """Whether the checkout under --root is a clone of *repository*."""
-    try:
-        return origin_repository(invocation(ctx).root) == repository
-    except GitHubError:
-        return False
-
-
-def tidy_checkout(root: Path, branch: str, base: str) -> None:
-    """
-    Leave and delete the merged *branch* in the checkout at *root*, saying so.
-
-    In a linked worktree whose *base* another checkout has, the worktree is detached
-    instead, *base* is fast-forwarded where that checkout has it, if safe, and the
-    command that removes the worktree is printed: it has nothing left to work on.
-    """
-    cleanup = local.clean_local(root, branch, base)
-    match cleanup.left:
-        case local.LeaveAction.SWITCHED:
-            say(f"Switched to an up-to-date {base}.")
-        case local.LeaveAction.DETACHED:
-            say(
-                f"Detached this worktree at origin/{base}:"
-                f" {cleanup.base_checkout} has {base} checked out.",
-            )
-        case local.LeaveAction.NOT_ON_BRANCH | local.LeaveAction.FAILED:
-            pass
-    if cleanup.deleted:
-        say(f"Deleted the local {branch}.")
-    if cleanup.stderr:
-        warn(f"Local cleanup stopped: {cleanup.stderr}")
-    if cleanup.left is local.LeaveAction.DETACHED:
-        said = github_output.format_fast_forward(
-            base,
-            worktree.fast_forward_where_safe(root, base),
-        )
-        say(f"In {cleanup.base_checkout}: {said}.")
-        top = local.git(root, "rev-parse", "--show-toplevel").strip()
-        say(f"Remove this worktree with: git worktree remove {top}")
-
-
-def _pushed_head(
-    ctx: typer.Context,
-    github: GitHub,
-    repository: Repository,
-    pr: int,
-) -> str | None:
-    """Return the commit this clone last pushed to *pr*'s branch; None from another."""
-    if not _is_origin(ctx, repository):
-        return None
-    branch = merge.fetch_pull(github, repository, pr).head_ref
-    return local.resolve_pushed_head(invocation(ctx).root, branch)
+__all__ = ["app"]
