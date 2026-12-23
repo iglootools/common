@@ -252,6 +252,21 @@ type = "protected"
 protected_modules = ["iglootools.*.cli"]
 allowed_importers = ["iglootools.cli", "iglootools.repo.cli", "iglootools.workspace.cli"]
 
+# Each package, and each module within one, may depend on its siblings in one direction
+# only: a cycle means two of them are one concern split in the wrong place.
+[[tool.importlinter.contracts]]
+name = "Packages do not import each other in a cycle"
+type = "acyclic_siblings"
+ancestors = ["iglootools"]
+ignore_imports = [
+  # The CLI: the root app and the composed repo and workspace apps import every group's
+  # commands, and cliwiring the workspace's location.
+  "iglootools.cli -> **",
+  "iglootools.*.cli -> **",
+  "iglootools.*.cli.** -> **",
+  "iglootools.cliwiring -> **",
+]
+
 # Unused code, enforced by `mise run lint-dead-code` (part of `lint`). Each entry is code
 # that runs without being named in the project, so the scan cannot see it used.
 [tool.deadcode]
