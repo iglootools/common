@@ -1,9 +1,11 @@
 """
 The command table in guidelines/iglootools-usage.md, made from the command line itself.
 
-Each row is a command and the first paragraph of its help, so the table says what
-`iglootools <group> <command> --help` says, and cannot drift from it: a command added,
-renamed or redescribed changes the table, which `--check` then fails until regenerated.
+Each row is a command, the first paragraph of its help and the rules its help ends
+with, so the table says what `iglootools <group> <command> --help` says, and cannot
+drift from it: a command added, renamed or redescribed changes the table, which
+`--check` then fails until regenerated. A command whose help names no rule fails it
+too, so every command leads to the guideline it applies.
 """
 
 import posixpath
@@ -30,11 +32,13 @@ class CommandRow:
 
     *words* is the command's path under `iglootools` (`repo merge-when-green`), then
     its arguments, `<name>` when required and `[<name>]` when not; *summary* the first
-    paragraph of its help.
+    paragraph of its help; *rules* the sections of common's documents it applies, as
+    its help names them.
     """
 
     words: tuple[str, ...]
     summary: str
+    rules: tuple[Rule, ...]
 
 
 class UsageTableErrorKind(StrEnum):
@@ -52,6 +56,15 @@ class UsageTableError(ValueError):
         self.kind = kind
 
 
+class RulesMissingError(ValueError):
+    """Commands whose help names no rule, so their rows would have no Rules cell."""
+
+    def __init__(self, commands: tuple[str, ...]) -> None:
+        """Build the error from the commands, as `iglootools <group> <command>`."""
+        super().__init__(", ".join(commands))
+        self.commands = commands
+
+
 def summary_of(help_text: str) -> str:
     """Return the first paragraph of *help_text*, its lines joined with spaces."""
     paragraph = help_text.strip().split("\n\n", 1)[0]
@@ -59,22 +72,39 @@ def summary_of(help_text: str) -> str:
 
 
 def format_table(rows: Iterable[CommandRow]) -> str:
-    """Return the Markdown table of *rows*, between the markers, sorted by command."""
-    lines = [
-        f"| `{' '.join(('iglootools', *row.words))}` | {cell(row.summary)} |"
-        for row in sorted(rows, key=lambda row: row.words)
-    ]
-    return "\n".join(
-        [
-            BEGIN_MARKER,
-            "",
-            "| Command | What it does |",
-            "|---|---|",
-            *lines,
-            "",
-            END_MARKER,
-        ],
-    )
+    """
+    Return the Markdown table of *rows*, between the markers, sorted by command.
+
+    Raises RulesMissingError, naming each command, when a row has no rule.
+    """
+    ordered = sorted(rows, key=lambda row: row.words)
+    missing = tuple(_command(row) for row in ordered if not row.rules)
+    if missing:
+        raise RulesMissingError(missing)
+    else:
+        return "\n".join(
+            [
+                BEGIN_MARKER,
+                "",
+                "| Command | What it does | Rules |",
+                "|---|---|---|",
+                *(
+                    f"| `{_command(row)}` | {cell(row.summary)} "
+                    f"| {_rule_links(row.rules)} |"
+                    for row in ordered
+                ),
+                "",
+                END_MARKER,
+            ],
+        )
+
+
+def _command(row: CommandRow) -> str:
+    return " ".join(("iglootools", *row.words))
+
+
+def _rule_links(rules: tuple[Rule, ...]) -> str:
+    return ", ".join(format_rule_link(rule, USAGE_DOCUMENT) for rule in rules)
 
 
 def splice(

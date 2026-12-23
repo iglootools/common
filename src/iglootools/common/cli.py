@@ -13,6 +13,7 @@ from iglootools.cliwiring import (
     ensure,
     github_session,
     invocation,
+    parse_rules_epilog,
     rules_epilog,
     say,
     warn,
@@ -301,10 +302,18 @@ def usage_table_cmd(
     One row per command, with its arguments and the first paragraph of its help, made
     from the command line itself, so the table cannot drift from `--help`.
     """
+    try:
+        table = usage.format_table(command_rows(ctx.find_root().command))
+    except usage.RulesMissingError as error:
+        warn(
+            "Each command's help must name the rules it applies, with "
+            f"epilog=rules_epilog(...); these name none: {', '.join(error.commands)}.",
+        )
+        raise typer.Exit(1) from None
     _regenerate_section(
         invocation(ctx).root,
         usage.USAGE_DOCUMENT,
-        usage.format_table(command_rows(ctx.find_root().command)),
+        table,
         _Section("command table", "usage-table", usage.BEGIN_MARKER, usage.END_MARKER),
         check=check,
     )
@@ -430,6 +439,7 @@ def command_rows(
                 usage.CommandRow(
                     (*words, *arguments),
                     usage.summary_of(command.help or ""),
+                    parse_rules_epilog(command.epilog or ""),
                 ),
             ]
         case _:
