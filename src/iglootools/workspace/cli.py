@@ -54,7 +54,7 @@ from iglootools.cliwiring import (
     tally,
     warn,
 )
-from iglootools.dependencies import renovate
+from iglootools.dependencies import output as dependencies_output, renovate
 from iglootools.github import (
     cli as github_cli,
     events,
@@ -1331,7 +1331,10 @@ def _pull_text(pull: renovate.RenovatePull) -> Text:
             Text(pull.title),
             *(
                 Text(line, style="dim")
-                for line in output.format_updates(pull.updates, limit=UPDATES_SHOWN)
+                for line in dependencies_output.format_updates(
+                    pull.updates,
+                    limit=UPDATES_SHOWN,
+                )
             ),
         ],
     )
