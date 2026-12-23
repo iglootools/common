@@ -7,7 +7,15 @@ from typing import Annotated
 
 import typer
 
-from iglootools.cliwiring import invocation, project, relative_path, say, warn
+from iglootools import rules
+from iglootools.cliwiring import (
+    invocation,
+    project,
+    relative_path,
+    rules_epilog,
+    say,
+    warn,
+)
 from iglootools.git.local import git
 from iglootools.python import codelint, devversion, environment, verifyversion
 
@@ -26,7 +34,7 @@ def _describe_error(error: verifyversion.VerifyVersionError, root: Path) -> str:
             return f"{wheel}: its METADATA has no Version field."
 
 
-@app.command("verify-version")
+@app.command("verify-version", epilog=rules_epilog(rules.GUARD_ZERO_RELEASE))
 def verify_version(
     ctx: typer.Context,
     dist_dir: Annotated[
@@ -86,7 +94,7 @@ def _failed(error: environment.EnvironmentCommandError) -> typer.Exit:
     return typer.Exit(1)
 
 
-@app.command()
+@app.command(epilog=rules_epilog(rules.BUILD_AND_VERIFY))
 def build(ctx: typer.Context) -> None:
     """
     Build the sdist and wheel into an emptied dist/.
@@ -102,7 +110,7 @@ def build(ctx: typer.Context) -> None:
         say(f"Built {relative_path(path, proj.root)}")
 
 
-@app.command()
+@app.command(epilog=rules_epilog(rules.BUILD_AND_VERIFY))
 def clean(ctx: typer.Context) -> None:
     """Delete build/, dist/, *.egg-info and Python bytecode outside .venv."""
     root = project(ctx).root
@@ -111,7 +119,7 @@ def clean(ctx: typer.Context) -> None:
     say(f"Removed {len(artifacts)} build artifact(s).")
 
 
-@app.command()
+@app.command(epilog=rules_epilog(rules.INSTALL_TASKS))
 def reinstall(ctx: typer.Context) -> None:
     """
     Delete .venv and reinstall the locked dependencies from scratch.
@@ -127,7 +135,7 @@ def reinstall(ctx: typer.Context) -> None:
     say("Reinstalled .venv from uv.lock.")
 
 
-@app.command("dev-version")
+@app.command("dev-version", epilog=rules_epilog(rules.REHEARSE_ON_TEST_PYPI))
 def dev_version_cmd(ctx: typer.Context) -> None:
     """
     Print a throwaway version for a Test PyPI rehearsal: <last release>.dev<UTC time>.
@@ -177,7 +185,7 @@ def format_code_finding(finding: codelint.CodeFinding) -> str:
     return f"{finding.path.as_posix()}:{finding.line}: {message} [{finding.rule}]"
 
 
-@app.command("lint")
+@app.command("lint", epilog=rules_epilog(rules.PYTHON_LINT))
 def lint_code(ctx: typer.Context) -> None:
     """
     Check the tracked Python files for what the coding guidelines ask and ruff cannot.

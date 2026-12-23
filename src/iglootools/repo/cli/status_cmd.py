@@ -6,11 +6,13 @@ from typing import Annotated
 
 import typer
 
+from iglootools import rules
 from iglootools.cliwiring import (
     FILE_OPTION,
     OUTPUT_OPTION,
     OutputFormat,
     emit,
+    rules_epilog,
     spinning,
 )
 from iglootools.repo.cli.app import app
@@ -22,7 +24,7 @@ from iglootools.workspace.cli import (
 )
 
 
-@app.command("status")
+@app.command("status", epilog=rules_epilog(rules.WORK_ACROSS_PROJECTS))
 def status_cmd(
     ctx: typer.Context,
     *,

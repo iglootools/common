@@ -15,12 +15,14 @@ from typing import Annotated
 
 import typer
 
+from iglootools import rules
 from iglootools.checks import registry
 from iglootools.cliwiring import (
     ensure,
     github_session,
     invocation,
     relative_path,
+    rules_epilog,
     say,
     tool_settings,
     warn,
@@ -63,7 +65,10 @@ def _outputs(path: Path | None, values: dict[str, str]) -> None:
         append_outputs(path, values)
 
 
-@app.command("checkout-release")
+@app.command(
+    "checkout-release",
+    epilog=rules_epilog(rules.CHECK_OUT_RELEASE, rules.BUILD_FROM_TAG),
+)
 def checkout_release_cmd(
     ctx: typer.Context,
     tag: Annotated[
@@ -167,7 +172,7 @@ def _read_report(path: Path, root: Path) -> str | None:
         raise typer.Exit(1) from None
 
 
-@app.command("link-report")
+@app.command("link-report", epilog=rules_epilog(rules.LINK_CHECKER))
 def link_report_cmd(
     ctx: typer.Context,
     *,
@@ -267,7 +272,7 @@ def _act_on_report(
 _ARBITRE_MISSING = 'arbitre not found. Pin it in mise.toml: arbitre = "3.1.0".'
 
 
-@app.command("generate")
+@app.command("generate", epilog=rules_epilog(rules.GENERATE_CALLERS))
 def generate_cmd(
     ctx: typer.Context,
     *,
@@ -361,7 +366,7 @@ def _describe_generate_error(error: generate.GenerateError) -> str:
             )
 
 
-@app.command("lint")
+@app.command("lint", epilog=rules_epilog(rules.LINT_WORKFLOWS))
 def lint_cmd(ctx: typer.Context) -> None:
     """
     Lint workflows, Dependabot config and actions, then the iglootools rules.

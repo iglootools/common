@@ -5,10 +5,12 @@ from typing import Annotated
 
 import typer
 
+from iglootools import rules
 from iglootools.cliwiring import (
     ensure,
     github_client,
     invocation,
+    rules_epilog,
     say,
     warn,
 )
@@ -22,7 +24,7 @@ from iglootools.workspace.cli.setup import print_setup, set_up_workspace
 from iglootools.workspace.location import SENTINEL
 
 
-@app.command("init")
+@app.command("init", epilog=rules_epilog(rules.THE_WORKSPACE))
 def init_cmd(
     ctx: typer.Context,
     *,

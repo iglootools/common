@@ -2,12 +2,13 @@
 
 import typer
 
-from iglootools import pins
+from iglootools import pins, rules
 from iglootools.cliwiring import (
     Mark,
     ensure,
     invocation,
     marked,
+    rules_epilog,
     say,
     warn,
 )
@@ -15,7 +16,7 @@ from iglootools.preflight import requirements
 from iglootools.repo.cli.app import app
 
 
-@app.command("lint-common-pins")
+@app.command("lint-common-pins", epilog=rules_epilog(rules.COMMON_PINS))
 def lint_common_pins_cmd(ctx: typer.Context) -> None:
     """
     Fail when the project's pins on iglootools/common disagree or adopt would miss one.

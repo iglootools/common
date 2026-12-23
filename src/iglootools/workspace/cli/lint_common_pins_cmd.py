@@ -4,10 +4,11 @@ from typing import Annotated
 
 import typer
 
-from iglootools import pins
+from iglootools import pins, rules
 from iglootools.cliwiring import (
     Mark,
     marked,
+    rules_epilog,
     say,
     warn,
 )
@@ -21,7 +22,7 @@ from iglootools.workspace.cli.options import (
 from iglootools.workspace.cli.session import start_session
 
 
-@app.command("lint-common-pins")
+@app.command("lint-common-pins", epilog=rules_epilog(rules.COMMON_PINS))
 def lint_common_pins_cmd(
     ctx: typer.Context,
     *,

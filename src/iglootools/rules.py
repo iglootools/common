@@ -16,3 +16,141 @@ class Rule:
 
     document: PurePosixPath
     heading: str
+
+
+def _guideline(path: str) -> PurePosixPath:
+    return PurePosixPath("guidelines") / path
+
+
+_USAGE = _guideline("iglootools-usage.md")
+_IGLOOTOOLS_CLI = _guideline("project-setup/iglootools-cli.md")
+_MISE = _guideline("project-setup/mise.md")
+_PYTHON_TOOLING = _guideline("project-setup/python-tooling.md")
+_PYPI = _guideline("project-setup/pypi-publishing.md")
+_CLI_DEMO = _guideline("project-setup/cli-demo.md")
+_SHARED_WORKFLOWS = _guideline("project-setup/shared-workflows.md")
+_WORKFLOWS = _guideline("project-setup/workflows.md")
+_LAYOUT = _guideline("documentation/layout.md")
+_WORKFLOW = _guideline("coding/workflow.md")
+
+# The sections the commands cite, one constant per section, shared by every command
+# that applies it. Each command's --help ends with its own; tests/test_rules.py checks
+# every heading is in its document.
+
+RUN_THE_CHECKS = Rule(_MISE, "Run the checks through iglootools")
+REGENERATE_LOCKS = Rule(_MISE, "Regenerate every lock with the `lock` tasks")
+TASK_REFERENCE = Rule(_MISE, "Generate the task reference from the task descriptions")
+MISE_LOCK_CHECK = Rule(_MISE, "Check `mise.lock` in a scratch copy")
+SHELLCHECK = Rule(_MISE, "Lint every shell script with shellcheck")
+GATE_FORMATTING = Rule(
+    _guideline("project-setup/formatting.md"),
+    "Gate formatting with `lint-fmt` and `lint-markdown`",
+)
+
+CHECK_EACH_COMMIT = Rule(_WORKFLOW, "Check each commit with `mise run preflight-quick`")
+PREFLIGHT_BEFORE_REVIEW = Rule(
+    _WORKFLOW,
+    "Run `mise run preflight` before review, and after a change it might break",
+)
+MERGE_WHEN_GREEN = Rule(
+    _WORKFLOW,
+    "Autonomous: merge when green, and report afterwards",
+)
+CLEAN_UP_BRANCHES = Rule(
+    _WORKFLOW,
+    "Clean up the branches and worktrees once the work has landed",
+)
+ADOPT_COMMON = Rule(
+    _WORKFLOW,
+    "Adopt each release of common in every project as soon as it is cut",
+)
+MERGE_COMMIT = Rule(
+    _guideline("coding/git.md"),
+    "Merge with a merge commit, not a squash merge or a rebase merge",
+)
+LINT_COMMITS = Rule(
+    _guideline("coding/git.md"),
+    "Check the messages with `lint-commits`",
+)
+
+COMMON_PINS = Rule(_IGLOOTOOLS_CLI, "Check that every pin on common agrees")
+LINT_SETUP = Rule(_IGLOOTOOLS_CLI, "Check the project's setup with `lint-setup`")
+SETTINGS = Rule(
+    _IGLOOTOOLS_CLI,
+    "Configure it in `[tool.iglootools]`, only where the defaults do not fit",
+)
+SHARED_COMMAND = Rule(_USAGE, "Use the shared command instead of a copied script")
+
+GITHUB_SETTINGS = Rule(
+    _guideline("project-setup/repository.md"),
+    "Apply the shared GitHub settings with iglootools",
+)
+DEPENDENCY_AUTOMATION = Rule(
+    _guideline("project-setup/dependency-automation.md"),
+    "Split Renovate and Dependabot by job, not by ecosystem",
+)
+
+GENERATE_CALLERS = Rule(
+    _SHARED_WORKFLOWS,
+    "Generate the callers, and never edit one by hand",
+)
+LINK_CHECKER = Rule(
+    _SHARED_WORKFLOWS,
+    "Call the shared link checker instead of copying it",
+)
+LINT_WORKFLOWS = Rule(
+    _WORKFLOWS,
+    "Lint every workflow with arbitre and the iglootools rules",
+)
+BUILD_FROM_TAG = Rule(_WORKFLOWS, "Build what a release triggers from its tag")
+
+CHECK_OUT_RELEASE = Rule(
+    _PYPI,
+    "Check out the released commit, with its history and tags",
+)
+BUILD_AND_VERIFY = Rule(_PYPI, "Build in CI, and verify before uploading")
+REHEARSE_ON_TEST_PYPI = Rule(_PYPI, "Rehearse on Test PyPI with a throwaway version")
+GUARD_ZERO_RELEASE = Rule(_PYTHON_TOOLING, "Guard against a `0.0.0` release")
+INSTALL_TASKS = Rule(
+    _PYTHON_TOOLING,
+    "Keep `install` and `reinstall` as tasks over `mise deps`",
+)
+PYTHON_LINT = Rule(_PYTHON_TOOLING, "Check what ruff cannot with `python lint`")
+
+GENERATE_REFERENCES = Rule(_LAYOUT, "Generate references from the code, and check them")
+TABLE_OF_CONTENTS = Rule(
+    _LAYOUT,
+    "Give every document longer than two screens a generated table of contents",
+)
+DOCS_LINT = Rule(_LAYOUT, "Check the documents with `docs lint`")
+GUIDELINE_INDEX = Rule(
+    _guideline("documentation/documents/guidelines.md"),
+    "Register a new or renamed guideline in its directory's index",
+)
+
+RECORD_DEMO = Rule(_CLI_DEMO, "Record through mise tasks, with the tools pinned")
+SCRIPT_DEMO = Rule(_CLI_DEMO, "Script the session; do not record it by hand")
+PUBLISH_DEMO = Rule(_CLI_DEMO, "Publish from a machine that can reach asciinema.org")
+EMBED_DEMO = Rule(_CLI_DEMO, "Embed the cast at the top of the README")
+
+WORK_ACROSS_PROJECTS = Rule(
+    PurePosixPath("docs/usage.md"),
+    "Work across the projects with `workspace` and `repo`",
+)
+THE_WORKSPACE = Rule(
+    PurePosixPath("docs/setup-development-environment.md"),
+    "The iglootools workspace",
+)
+MACHINE_REQUIREMENTS = Rule(
+    PurePosixPath("docs/usage.md"),
+    "Check that your machine has what the commands need",
+)
+RELEASING_COMMON = Rule(PurePosixPath("docs/releasing-and-publishing.md"), "Releasing")
+COMMON_OWN_GUIDELINES = Rule(
+    PurePosixPath("docs/internals.md"),
+    "How common applies its own guidelines",
+)
+COPIED_SKILLS = Rule(
+    PurePosixPath("docs/internals.md"),
+    "Why the skills are copied, and how",
+)

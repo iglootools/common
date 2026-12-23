@@ -1,17 +1,32 @@
 """The commands repo takes from other groups: running a task, and the checks."""
 
+from iglootools import rules
 from iglootools.build import cli as build_cli
 from iglootools.checks import cli as checks_cli
+from iglootools.cliwiring import rules_epilog
 from iglootools.repo.cli.app import app
 
-app.command("run", context_settings=build_cli.EXTRA_ARGS)(build_cli.build)
+app.command(
+    "run",
+    context_settings=build_cli.EXTRA_ARGS,
+    epilog=rules_epilog(rules.WORK_ACROSS_PROJECTS),
+)(build_cli.build)
 
 
-app.command("preflight")(checks_cli.preflight)
-app.command("lint")(checks_cli.lint)
-app.command("fmt")(checks_cli.fmt)
-app.command("gen")(checks_cli.gen)
-app.command("lock")(checks_cli.lock)
-app.command("test")(checks_cli.run_tests)
-app.command("mise-tasks")(checks_cli.mise_tasks)
-app.command("checks")(checks_cli.checks_cmd)
+app.command(
+    "preflight",
+    epilog=rules_epilog(rules.RUN_THE_CHECKS, rules.PREFLIGHT_BEFORE_REVIEW),
+)(checks_cli.preflight)
+app.command("lint", epilog=rules_epilog(rules.RUN_THE_CHECKS))(checks_cli.lint)
+app.command("fmt", epilog=rules_epilog(rules.RUN_THE_CHECKS, rules.GATE_FORMATTING))(
+    checks_cli.fmt,
+)
+app.command("gen", epilog=rules_epilog(rules.RUN_THE_CHECKS))(checks_cli.gen)
+app.command("lock", epilog=rules_epilog(rules.RUN_THE_CHECKS, rules.REGENERATE_LOCKS))(
+    checks_cli.lock,
+)
+app.command("test", epilog=rules_epilog(rules.RUN_THE_CHECKS))(checks_cli.run_tests)
+app.command("mise-tasks", epilog=rules_epilog(rules.RUN_THE_CHECKS))(
+    checks_cli.mise_tasks,
+)
+app.command("checks", epilog=rules_epilog(rules.RUN_THE_CHECKS))(checks_cli.checks_cmd)

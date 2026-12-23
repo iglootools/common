@@ -4,12 +4,17 @@ from typing import Annotated
 
 import typer
 
+from iglootools import rules
 from iglootools.build import cli as build_cli
 from iglootools.checks import cli as checks_cli
+from iglootools.cliwiring import rules_epilog
 from iglootools.repo.cli.app import app
 
 
-@app.command("preflight-quick")
+@app.command(
+    "preflight-quick",
+    epilog=rules_epilog(rules.RUN_THE_CHECKS, rules.CHECK_EACH_COMMIT),
+)
 def preflight_quick_cmd(
     ctx: typer.Context,
     *,

@@ -4,8 +4,10 @@ from typing import Annotated
 
 import typer
 
+from iglootools import rules
 from iglootools.claude import plugins
 from iglootools.cliwiring import (
+    rules_epilog,
     spinning,
 )
 from iglootools.repo.cli.app import app
@@ -18,7 +20,7 @@ from iglootools.workspace.cli import (
 )
 
 
-@app.command("prune-branches")
+@app.command("prune-branches", epilog=rules_epilog(rules.CLEAN_UP_BRANCHES))
 def prune_branches_cmd(
     ctx: typer.Context,
     *,

@@ -5,11 +5,13 @@ from typing import Annotated
 
 import typer
 
+from iglootools import rules
 from iglootools.cliwiring import (
     Mark,
     ensure,
     invocation,
     marked,
+    rules_epilog,
     say,
     tool_settings,
 )
@@ -67,7 +69,7 @@ def _base(root: Path, base: str | None) -> str | None:
         return None
 
 
-@app.command("lint-commits")
+@app.command("lint-commits", epilog=rules_epilog(rules.LINT_COMMITS))
 def lint_commits_cmd(
     ctx: typer.Context,
     *,

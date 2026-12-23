@@ -5,7 +5,7 @@ from typing import Annotated
 
 import typer
 
-from iglootools import pins
+from iglootools import pins, rules
 from iglootools.adoption import (
     adopt as adoption,
     cli as adoption_cli,
@@ -19,6 +19,7 @@ from iglootools.cliwiring import (
     github_session,
     invocation,
     marked,
+    rules_epilog,
     say,
     warn,
 )
@@ -28,7 +29,7 @@ from iglootools.preflight import requirements
 from iglootools.repo.cli.app import app
 
 
-@app.command("adopt-common")
+@app.command("adopt-common", epilog=rules_epilog(rules.ADOPT_COMMON))
 def adopt_common_cmd(
     ctx: typer.Context,
     version: Annotated[str | None, adoption_cli.ADOPTED_VERSION_ARGUMENT] = None,
