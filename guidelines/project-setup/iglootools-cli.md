@@ -4,7 +4,12 @@ The build, documentation and check tools every iglootools project shares,
 shipped as one command from this repository: `[tool.iglootools]`, the
 `iglootools` pin, and the tasks that call it. Read it before adding or changing
 either, or when fixing a bug in one of its commands. What each command does,
-and how to find one, is [iglootools-usage.md](../iglootools-usage.md).
+and the rules each applies, is
+[iglootools-usage.md](../iglootools-usage.md#use-the-shared-command-instead-of-a-copied-script);
+the rules its checks enforce are in
+[`lint-setup`'s table](#check-the-projects-setup-with-lint-setup), and its
+settings in
+[the settings table](#configure-it-in-tooliglootools-only-where-the-defaults-do-not-fit).
 
 <!-- toc -->
 **On this page**

@@ -5,6 +5,7 @@ from typing import Annotated
 
 import typer
 
+from iglootools import rules
 from iglootools.checks import cli as checks_cli, registry
 from iglootools.checks.coverage import Coverage, ToolConfigError
 from iglootools.checks.output import coverage_json, format_coverage
@@ -15,6 +16,7 @@ from iglootools.cliwiring import (
     OutputFormat,
     emit,
     marked,
+    rules_epilog,
     warn,
 )
 from iglootools.github.repositories import DEFAULT_MAX_AGE
@@ -28,7 +30,7 @@ from iglootools.workspace.cli.options import (
 from iglootools.workspace.cli.session import start_session
 
 
-@app.command("checks")
+@app.command("checks", epilog=rules_epilog(rules.RUN_THE_CHECKS))
 def checks_cmd(
     ctx: typer.Context,
     *,

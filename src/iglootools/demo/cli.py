@@ -7,7 +7,8 @@ from typing import Annotated
 
 import typer
 
-from iglootools.cliwiring import project, relative_path, say, warn
+from iglootools import rules
+from iglootools.cliwiring import project, relative_path, rules_epilog, say, warn
 from iglootools.demo import record as recording, upload as uploads
 from iglootools.project import DemoSettings
 
@@ -42,7 +43,7 @@ def _describe(error: uploads.DemoError, settings: DemoSettings) -> str:
             )
 
 
-@app.command("upload")
+@app.command("upload", epilog=rules_epilog(rules.PUBLISH_DEMO, rules.EMBED_DEMO))
 def upload_command(
     ctx: typer.Context,
     run_id: Annotated[
@@ -174,7 +175,7 @@ def _repoint_readme(readme: Path, shown: Path, url: str) -> None:
     say(f"Updated {shown}")
 
 
-@app.command("record")
+@app.command("record", epilog=rules_epilog(rules.RECORD_DEMO, rules.SCRIPT_DEMO))
 def record_command(
     ctx: typer.Context,
     title: Annotated[

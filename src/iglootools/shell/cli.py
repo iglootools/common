@@ -2,13 +2,14 @@
 
 import typer
 
-from iglootools.cliwiring import invocation, say, warn
+from iglootools import rules
+from iglootools.cliwiring import invocation, rules_epilog, say, warn
 from iglootools.shell import lint
 
 app = typer.Typer(help="Check the project's shell scripts.", no_args_is_help=True)
 
 
-@app.command("lint")
+@app.command("lint", epilog=rules_epilog(rules.SHELLCHECK))
 def lint_command(ctx: typer.Context) -> None:
     """
     Run shellcheck on every tracked shell script.

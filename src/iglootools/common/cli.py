@@ -8,11 +8,13 @@ from typing import Annotated
 import typer
 from typer.core import TyperArgument, TyperCommand, TyperGroup
 
-from iglootools import pins, projectsettings
+from iglootools import pins, projectsettings, rules
 from iglootools.cliwiring import (
     ensure,
     github_session,
     invocation,
+    parse_rules_epilog,
+    rules_epilog,
     say,
     warn,
 )
@@ -36,7 +38,7 @@ app = typer.Typer(
 VERSION_ARGUMENT = typer.Argument(help="The release, as X.Y.Z.")
 
 
-@app.command("release")
+@app.command("release", epilog=rules_epilog(rules.RELEASING_COMMON, rules.ADOPT_COMMON))
 def release(
     ctx: typer.Context,
     version: Annotated[str, VERSION_ARGUMENT],
@@ -123,7 +125,7 @@ def _release_plan_or_exit(
     return found
 
 
-@app.command("check-indexes")
+@app.command("check-indexes", epilog=rules_epilog(rules.GUIDELINE_INDEX))
 def check_indexes(ctx: typer.Context) -> None:
     """
     Fail when a shared guideline is missing from its directory's index (in common only).
@@ -155,7 +157,7 @@ def check_indexes(ctx: typer.Context) -> None:
     say("Every guideline is listed in its directory's index.")
 
 
-@app.command("project-hooks")
+@app.command("project-hooks", epilog=rules_epilog(rules.COMMON_OWN_GUIDELINES))
 def project_hooks_cmd(
     ctx: typer.Context,
     *,
@@ -218,7 +220,7 @@ def _describe_hooks_error(error: hooks.HooksError) -> str:
             )
 
 
-@app.command("project-skills")
+@app.command("project-skills", epilog=rules_epilog(rules.COPIED_SKILLS))
 def project_skills_cmd(
     ctx: typer.Context,
     *,
@@ -282,7 +284,7 @@ def _describe_skills_error(error: projectskills.SkillsError) -> str:
             )
 
 
-@app.command("usage-table")
+@app.command("usage-table", epilog=rules_epilog(rules.SHARED_COMMAND))
 def usage_table_cmd(
     ctx: typer.Context,
     *,
@@ -300,16 +302,24 @@ def usage_table_cmd(
     One row per command, with its arguments and the first paragraph of its help, made
     from the command line itself, so the table cannot drift from `--help`.
     """
+    try:
+        table = usage.format_table(command_rows(ctx.find_root().command))
+    except usage.RulesMissingError as error:
+        warn(
+            "Each command's help must name the rules it applies, with "
+            f"epilog=rules_epilog(...); these name none: {', '.join(error.commands)}.",
+        )
+        raise typer.Exit(1) from None
     _regenerate_section(
         invocation(ctx).root,
         usage.USAGE_DOCUMENT,
-        usage.format_table(command_rows(ctx.find_root().command)),
+        table,
         _Section("command table", "usage-table", usage.BEGIN_MARKER, usage.END_MARKER),
         check=check,
     )
 
 
-@app.command("settings-table")
+@app.command("settings-table", epilog=rules_epilog(rules.SETTINGS))
 def settings_table_cmd(
     ctx: typer.Context,
     *,
@@ -429,6 +439,7 @@ def command_rows(
                 usage.CommandRow(
                     (*words, *arguments),
                     usage.summary_of(command.help or ""),
+                    parse_rules_epilog(command.epilog or ""),
                 ),
             ]
         case _:

@@ -2,11 +2,13 @@
 
 import typer
 
+from iglootools import rules
 from iglootools.cliwiring import (
     Mark,
     ensure,
     invocation,
     marked,
+    rules_epilog,
     say,
 )
 from iglootools.preflight import requirements
@@ -14,7 +16,7 @@ from iglootools.projectsetup import cli as setup_cli
 from iglootools.repo.cli.app import app
 
 
-@app.command("lint-setup")
+@app.command("lint-setup", epilog=rules_epilog(rules.LINT_SETUP))
 def lint_setup_cmd(ctx: typer.Context) -> None:
     """
     Fail when the project's own files break a rule of the project-setup guidelines.

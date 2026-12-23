@@ -8,11 +8,12 @@ from typing import Annotated
 import typer
 from rich.text import Text
 
-from iglootools import parallel
+from iglootools import parallel, rules
 from iglootools.cliwiring import (
     Mark,
     marked,
     progress,
+    rules_epilog,
     say,
     tally,
     warn,
@@ -31,7 +32,10 @@ from iglootools.workspace.cli.options import (
 from iglootools.workspace.cli.session import start_session
 
 
-@app.command("clone")
+@app.command(
+    "clone",
+    epilog=rules_epilog(rules.WORK_ACROSS_PROJECTS, rules.THE_WORKSPACE),
+)
 def clone_cmd(
     ctx: typer.Context,
     *,

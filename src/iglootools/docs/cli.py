@@ -6,11 +6,13 @@ from typing import Annotated
 
 import typer
 
+from iglootools import rules
 from iglootools.cliwiring import (
     ensure,
     invocation,
     project,
     relative_path,
+    rules_epilog,
     say,
     tool_settings,
     warn,
@@ -50,7 +52,7 @@ def _describe_toc_error(error: tocs.TocError, root: Path) -> str:
             return f"{where}: no ## or ### heading to put a table of contents before."
 
 
-@app.command()
+@app.command(epilog=rules_epilog(rules.TABLE_OF_CONTENTS))
 def toc(
     ctx: typer.Context,
     *,
@@ -178,7 +180,7 @@ def _describe_depgraph_error(error: depgraphs.DepgraphError, document: Path) -> 
             )
 
 
-@app.command()
+@app.command(epilog=rules_epilog(rules.GENERATE_REFERENCES))
 def depgraph(
     ctx: typer.Context,
     *,
@@ -247,7 +249,7 @@ def _module_graph(proj: Project) -> str:
     )
 
 
-@app.command("cli")
+@app.command("cli", epilog=rules_epilog(rules.GENERATE_REFERENCES))
 def cli_reference(
     ctx: typer.Context,
     *,
@@ -367,7 +369,7 @@ def _default_branch_adr(root: Path) -> str | None:
         return None
 
 
-@app.command("tasks")
+@app.command("tasks", epilog=rules_epilog(rules.TASK_REFERENCE))
 def task_reference(
     ctx: typer.Context,
     *,
@@ -433,7 +435,7 @@ def task_reference(
             say(f"Updated the task reference in {taskdocs.TASK_DOCUMENT}.")
 
 
-@app.command("lint")
+@app.command("lint", epilog=rules_epilog(rules.DOCS_LINT))
 def lint_docs(
     ctx: typer.Context,
     *,

@@ -5,6 +5,7 @@ from typing import Annotated
 
 import typer
 
+from iglootools import rules
 from iglootools.cliwiring import (
     FILE_OPTION,
     OUTPUT_OPTION,
@@ -12,6 +13,7 @@ from iglootools.cliwiring import (
     OutputFormat,
     emit,
     marked,
+    rules_epilog,
     spinning,
     warn,
 )
@@ -23,7 +25,10 @@ from iglootools.workspace.cli import (
 )
 
 
-@app.command("renovate")
+@app.command(
+    "renovate",
+    epilog=rules_epilog(rules.DEPENDENCY_AUTOMATION, rules.WORK_ACROSS_PROJECTS),
+)
 def renovate_cmd(
     ctx: typer.Context,
     *,

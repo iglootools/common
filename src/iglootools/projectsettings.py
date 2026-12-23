@@ -13,6 +13,8 @@ from enum import StrEnum
 from pathlib import PurePosixPath
 from typing import Any, cast
 
+from iglootools.rules import Rule
+
 TASK_FAMILIES = ("lint", "fmt", "gen", "lock", "test", "test-quick", "preflight")
 """
 The keys of `[tool.iglootools.tasks]`: the families a project's own mise tasks extend.
@@ -31,14 +33,6 @@ class SettingType(StrEnum):
     STRING = "string"
     STRINGS = "list of strings"
     BOOLEAN = "boolean"
-
-
-@dataclass(frozen=True)
-class Rule:
-    """The guideline section a setting serves: a document under the root, a heading."""
-
-    document: PurePosixPath
-    heading: str
 
 
 @dataclass(frozen=True)

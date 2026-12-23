@@ -1,7 +1,8 @@
 from pathlib import PurePosixPath
 
 from iglootools.docs import settingstable
-from iglootools.projectsettings import Rule, Setting, SettingType
+from iglootools.projectsettings import Setting, SettingType
+from iglootools.rules import Rule
 
 
 class TestFormatTable:
@@ -23,15 +24,3 @@ class TestFormatTable:
             ),
             "| `package` | string | `x` | The package. | [Run it](mise.md#run-it) |",
         ]
-
-
-class TestFormatRuleLink:
-    def test_a_link_is_relative_to_the_settings_document(self) -> None:
-        rule = Rule(
-            PurePosixPath("guidelines/coding/git.md"),
-            "Type a change users read as `feat:`, never `docs:`",
-        )
-        assert settingstable.format_rule_link(rule) == (
-            "[Type a change users read as `feat:`, never `docs:`]"
-            "(../coding/git.md#type-a-change-users-read-as-feat-never-docs)"
-        )

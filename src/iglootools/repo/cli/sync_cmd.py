@@ -5,9 +5,11 @@ from typing import Annotated
 
 import typer
 
+from iglootools import rules
 from iglootools.claude import plugins
 from iglootools.cliwiring import (
     ensure,
+    rules_epilog,
     spinning,
 )
 from iglootools.preflight import requirements
@@ -25,7 +27,7 @@ from iglootools.workspace.cli import (
 )
 
 
-@app.command("sync")
+@app.command("sync", epilog=rules_epilog(rules.WORK_ACROSS_PROJECTS))
 def sync_cmd(
     ctx: typer.Context,
     *,

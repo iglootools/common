@@ -2,13 +2,14 @@
 
 import typer
 
-from iglootools.cliwiring import invocation, say, warn
+from iglootools import rules
+from iglootools.cliwiring import invocation, rules_epilog, say, warn
 from iglootools.mise import lockcheck
 
 app = typer.Typer(help="Check a project's mise configuration.", no_args_is_help=True)
 
 
-@app.command("lock-check")
+@app.command("lock-check", epilog=rules_epilog(rules.MISE_LOCK_CHECK))
 def lock_check(ctx: typer.Context) -> None:
     """
     Fail if the staged mise.lock is not what `mise lock` makes of the staged mise.toml.

@@ -9,7 +9,7 @@ from typing import Annotated
 import typer
 from rich.text import Text
 
-from iglootools import parallel
+from iglootools import parallel, rules
 from iglootools.claude import output as claude_output, plugins
 from iglootools.claude.plugin import PluginError
 from iglootools.cliwiring import (
@@ -17,6 +17,7 @@ from iglootools.cliwiring import (
     ensure,
     marked,
     progress,
+    rules_epilog,
     say,
     spinning,
     tally,
@@ -49,7 +50,10 @@ can have it, since GitHub allows no parenthesis in a name.
 """
 
 
-@app.command("sync")
+@app.command(
+    "sync",
+    epilog=rules_epilog(rules.WORK_ACROSS_PROJECTS, rules.THE_WORKSPACE),
+)
 def sync_cmd(
     ctx: typer.Context,
     *,

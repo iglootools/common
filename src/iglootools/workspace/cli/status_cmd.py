@@ -11,7 +11,7 @@ from rich.console import Console
 from rich.table import Table
 from rich.text import Text
 
-from iglootools import parallel
+from iglootools import parallel, rules
 from iglootools.cliwiring import (
     FILE_OPTION,
     OUTPUT_OPTION,
@@ -20,6 +20,7 @@ from iglootools.cliwiring import (
     emit,
     marked,
     progress,
+    rules_epilog,
     say,
     styled,
     warn,
@@ -37,7 +38,7 @@ from iglootools.workspace.cli.options import (
 from iglootools.workspace.cli.session import start_session
 
 
-@app.command("status")
+@app.command("status", epilog=rules_epilog(rules.WORK_ACROSS_PROJECTS))
 def status_cmd(
     ctx: typer.Context,
     *,

@@ -6,7 +6,8 @@ from typing import Annotated
 
 import typer
 
-from iglootools.cliwiring import Invocation, say
+from iglootools import rules
+from iglootools.cliwiring import Invocation, rules_epilog, say
 from iglootools.common import cli as common_cli
 from iglootools.demo import cli as demo_cli
 from iglootools.docs import cli as docs_cli
@@ -33,7 +34,9 @@ app.add_typer(githubworkflows_cli.app, name="github-workflows")
 app.add_typer(common_cli.app, name="common")
 app.add_typer(workspace_cli.app, name="workspace")
 app.add_typer(repo_cli.app, name="repo")
-app.command("preflight")(preflight_cli.preflight)
+app.command("preflight", epilog=rules_epilog(rules.MACHINE_REQUIREMENTS))(
+    preflight_cli.preflight,
+)
 
 
 def _print_version(*, requested: bool) -> None:

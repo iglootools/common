@@ -15,7 +15,7 @@ from rich.spinner import Spinner
 from rich.table import Table
 from rich.text import Text
 
-from iglootools import pins
+from iglootools import pins, rules
 from iglootools.adoption import (
     adopt as adoption,
     adopt_all as everywhere,
@@ -27,6 +27,7 @@ from iglootools.cliwiring import (
     Mark,
     ensure,
     marked,
+    rules_epilog,
     say,
     spinning,
     styled,
@@ -146,7 +147,7 @@ def _adopt_mark(outcome: adoption.Outcome) -> Mark:
             return Mark.OK
 
 
-@app.command("adopt-common")
+@app.command("adopt-common", epilog=rules_epilog(rules.ADOPT_COMMON))
 def adopt_common_cmd(
     ctx: typer.Context,
     version: Annotated[str | None, adoption_cli.ADOPTED_VERSION_ARGUMENT] = None,

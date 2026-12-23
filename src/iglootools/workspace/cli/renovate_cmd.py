@@ -5,7 +5,7 @@ from typing import Annotated
 
 import typer
 
-from iglootools import parallel
+from iglootools import parallel, rules
 from iglootools.cliwiring import (
     FILE_OPTION,
     OUTPUT_OPTION,
@@ -14,6 +14,7 @@ from iglootools.cliwiring import (
     emit,
     marked,
     progress,
+    rules_epilog,
     say,
     warn,
 )
@@ -35,7 +36,10 @@ from iglootools.workspace.cli.options import (
 from iglootools.workspace.cli.session import start_session
 
 
-@app.command("renovate")
+@app.command(
+    "renovate",
+    epilog=rules_epilog(rules.DEPENDENCY_AUTOMATION, rules.WORK_ACROSS_PROJECTS),
+)
 def renovate_cmd(
     ctx: typer.Context,
     *,

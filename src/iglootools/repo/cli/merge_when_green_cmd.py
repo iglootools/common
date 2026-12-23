@@ -6,11 +6,13 @@ from typing import Annotated
 
 import typer
 
+from iglootools import rules
 from iglootools.cliwiring import (
     REPO_OPTION,
     ensure,
     github_session,
     invocation,
+    rules_epilog,
     say,
     warn,
 )
@@ -21,7 +23,10 @@ from iglootools.preflight import requirements
 from iglootools.repo.cli.app import app
 
 
-@app.command("merge-when-green")
+@app.command(
+    "merge-when-green",
+    epilog=rules_epilog(rules.MERGE_WHEN_GREEN, rules.MERGE_COMMIT),
+)
 def merge_when_green(
     ctx: typer.Context,
     pr: Annotated[int, typer.Argument(help="Number of the pull request.", min=1)],

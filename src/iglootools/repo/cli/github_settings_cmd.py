@@ -4,6 +4,7 @@ from typing import Annotated
 
 import typer
 
+from iglootools import rules
 from iglootools.cliwiring import (
     FILE_OPTION,
     OUTPUT_OPTION,
@@ -11,6 +12,7 @@ from iglootools.cliwiring import (
     OutputFormat,
     ensure,
     github_session,
+    rules_epilog,
     spinning,
 )
 from iglootools.github import (
@@ -24,7 +26,7 @@ from iglootools.workspace.cli import (
 )
 
 
-@app.command("github-settings")
+@app.command("github-settings", epilog=rules_epilog(rules.GITHUB_SETTINGS))
 def github_settings_cmd(
     ctx: typer.Context,
     repo: Annotated[str | None, REPO_OPTION] = None,

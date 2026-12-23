@@ -5,10 +5,11 @@ from typing import Annotated
 
 import typer
 
-from iglootools import parallel
+from iglootools import parallel, rules
 from iglootools.claude import plugins
 from iglootools.cliwiring import (
     progress,
+    rules_epilog,
 )
 from iglootools.github.client import GitHub
 from iglootools.github.repositories import (
@@ -27,7 +28,7 @@ from iglootools.workspace.cli.session import start_session
 from iglootools.workspace.cli.sync_cmd import print_sync
 
 
-@app.command("prune-branches")
+@app.command("prune-branches", epilog=rules_epilog(rules.CLEAN_UP_BRANCHES))
 def prune_branches_cmd(
     ctx: typer.Context,
     *,
