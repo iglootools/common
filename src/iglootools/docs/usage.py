@@ -6,10 +6,14 @@ Each row is a command and the first paragraph of its help, so the table says wha
 renamed or redescribed changes the table, which `--check` then fails until regenerated.
 """
 
+import posixpath
 from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import PurePosixPath
+
+from iglootools.docs.toc import slug
+from iglootools.rules import Rule
 
 USAGE_DOCUMENT = PurePosixPath("guidelines/iglootools-usage.md")
 
@@ -111,3 +115,9 @@ def cell(text: str) -> str:
         else "".join(f"\\{c}" if c in _MARKDOWN_SPECIALS else c for c in part)
         for index, part in enumerate(text.split("`"))
     )
+
+
+def format_rule_link(rule: Rule, document: PurePosixPath) -> str:
+    """Return a Markdown link to *rule*'s section, relative to *document*."""
+    target = posixpath.relpath(rule.document, document.parent)
+    return f"[{cell(rule.heading)}]({target}#{slug(rule.heading)})"

@@ -1,3 +1,4 @@
+from pathlib import PurePosixPath
 from typing import Annotated
 
 import pytest
@@ -5,6 +6,7 @@ import typer
 
 from iglootools.common.cli import command_rows
 from iglootools.docs import usage
+from iglootools.rules import Rule
 
 
 def _app() -> typer.Typer:
@@ -102,3 +104,18 @@ def test_the_summary_is_the_first_paragraph_on_one_line() -> None:
     assert usage.summary_of("  First line\n  continued.\n\n  More.\n") == (
         "First line continued."
     )
+
+
+class TestFormatRuleLink:
+    def test_a_link_is_relative_to_the_document_it_sits_in(self) -> None:
+        rule = Rule(
+            PurePosixPath("guidelines/coding/git.md"),
+            "Type a change users read as `feat:`, never `docs:`",
+        )
+        assert usage.format_rule_link(
+            rule,
+            PurePosixPath("guidelines/project-setup/iglootools-cli.md"),
+        ) == (
+            "[Type a change users read as `feat:`, never `docs:`]"
+            "(../coding/git.md#type-a-change-users-read-as-feat-never-docs)"
+        )

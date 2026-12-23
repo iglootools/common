@@ -8,13 +8,11 @@ regenerated; and since a key SETTINGS lacks is refused when read, the table name
 every key the commands read.
 """
 
-import posixpath
 from collections.abc import Iterable
 from pathlib import PurePosixPath
 
-from iglootools.docs.toc import slug
-from iglootools.docs.usage import cell
-from iglootools.projectsettings import Rule, Setting
+from iglootools.docs.usage import format_rule_link
+from iglootools.projectsettings import Setting
 
 SETTINGS_DOCUMENT = PurePosixPath("guidelines/project-setup/iglootools-cli.md")
 
@@ -43,11 +41,5 @@ def format_table(settings: Iterable[Setting]) -> str:
 def _row(setting: Setting) -> str:
     return (
         f"| `{setting.key}` | {setting.type} | {setting.default} | {setting.effect} "
-        f"| {format_rule_link(setting.rule)} |"
+        f"| {format_rule_link(setting.rule, SETTINGS_DOCUMENT)} |"
     )
-
-
-def format_rule_link(rule: Rule) -> str:
-    """Return a link to *rule*'s section, relative to the settings document."""
-    target = posixpath.relpath(rule.document, SETTINGS_DOCUMENT.parent)
-    return f"[{cell(rule.heading)}]({target}#{slug(rule.heading)})"
