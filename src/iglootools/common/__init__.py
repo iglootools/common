@@ -1,1 +1,1 @@
-"""Keep a project linked to iglootools/common: adopt a release, cut one, check pins."""
+"""Maintain iglootools/common itself: cut a release, generate its own files."""

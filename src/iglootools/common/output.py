@@ -1,9 +1,8 @@
 """
-The wording of the common group's results and progress, for the CLI modules to print.
+The wording of releasing common, for the CLI modules to print.
 
-Only CLI code imports this module: adopt and release return kinds and fields, and
-report events as values; these functions turn them into the unindented text a user
-reads.
+Only CLI code imports this module: release returns kinds and fields, and reports
+events as values; these functions turn them into the unindented text a user reads.
 """
 
 from iglootools.common.release import (

@@ -269,15 +269,15 @@ loading the plugin is
 
 ## The `iglootools` command
 
-The shared command lives in `src/iglootools/`, one package per domain (`build`,
-`claude`, `common`, `demo`, `docs`, `github`, `githubworkflows`, `mise`,
-`preflight`, `projectsetup`, `python`, `repo`, `shell`, `workspace`). A package
-prints only from its `cli` module, through the helpers in `cliwiring.py`. What
-several packages share and no domain owns is a top-level module: the project a
-command works on (`project.py`, `projectsettings.py`), the pins on common
-(`pins.py`), running work in parallel (`parallel.py`), and reading files
-(`jsonc.py`, `ignorecomments.py`). No package imports another that imports it
-back. The layout is flat, so the layers of
+The shared command lives in `src/iglootools/`, one package per domain
+(`adoption`, `build`, `checks`, `claude`, `common`, `demo`, `docs`, `github`,
+`githubworkflows`, `mise`, `preflight`, `projectsetup`, `python`, `repo`,
+`shell`, `workspace`). A package prints only from its `cli` module, through the
+helpers in `cliwiring.py`. What several packages share and no domain owns is a
+top-level module: the project a command works on (`project.py`,
+`projectsettings.py`), the pins on common (`pins.py`), running work in parallel
+(`parallel.py`), and reading files (`jsonc.py`, `ignorecomments.py`). No package
+imports another that imports it back. The layout is flat, so the layers of
 [cli.md › Layers](../guidelines/coding/cli.md#layers) are modules, not packages:
 
 - **Presentation** is each package's `cli` module, the `output` module that
@@ -286,8 +286,8 @@ back. The layout is flat, so the layers of
   presentation imports Rich, Typer or an `output` module.
 - **`repo` and `workspace` are composed** from other packages' commands and
   options (`repo lint` is `checks`'), so they are the only `cli` modules that
-  import another package's; `build`, `checks`, `github` and `projectsetup` have
-  no Typer app of their own.
+  import another package's; `adoption`, `build`, `checks`, `github` and
+  `projectsetup` have no Typer app of their own.
 - **Everything else is core**: it returns kinds and fields, reports progress as
   values, and never imports presentation.
 

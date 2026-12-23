@@ -1,4 +1,4 @@
-"""The `iglootools common` commands, for common itself, and what adopting it shares."""
+"""The `iglootools common` commands, which maintain iglootools/common itself."""
 
 import time
 from dataclasses import dataclass
