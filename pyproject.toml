@@ -214,6 +214,7 @@ ignore_imports = [
   # The presentation layers themselves.
   "iglootools.cli -> **",
   "iglootools.*.cli -> **",
+  "iglootools.*.cli.** -> **",
   "iglootools.cliwiring -> **",
 ]
 

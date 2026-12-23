@@ -59,12 +59,17 @@ from iglootools.preflight import requirements
 from iglootools.process import capture
 from iglootools.projectsetup import cli as setup_cli
 from iglootools.workspace import (
-    cli as workspace_cli,
     clone,
     run as workspace_run,
     status,
     sync,
     toolchain,
+)
+from iglootools.workspace.cli import (
+    options as workspace_options,
+    prune_branches_cmd as workspace_prune,
+    status_cmd as workspace_status,
+    sync_cmd as workspace_sync,
 )
 
 app = typer.Typer(
@@ -526,11 +531,11 @@ def _this_repository(ctx: typer.Context) -> tuple[GitHub, OrganizationRepository
 def sync_cmd(
     ctx: typer.Context,
     *,
-    skip_plugins: Annotated[bool, workspace_cli.SKIP_PLUGINS_OPTION] = False,
-    skip_install: Annotated[bool, workspace_cli.SKIP_INSTALL_OPTION] = False,
-    force: Annotated[bool, workspace_cli.FORCE_OPTION] = False,
-    verbose: Annotated[bool, workspace_cli.VERBOSE_OPTION] = False,
-    dry_run: Annotated[bool, workspace_cli.DRY_RUN_OPTION] = False,
+    skip_plugins: Annotated[bool, workspace_options.SKIP_PLUGINS_OPTION] = False,
+    skip_install: Annotated[bool, workspace_options.SKIP_INSTALL_OPTION] = False,
+    force: Annotated[bool, workspace_options.FORCE_OPTION] = False,
+    verbose: Annotated[bool, workspace_options.VERBOSE_OPTION] = False,
+    dry_run: Annotated[bool, workspace_options.DRY_RUN_OPTION] = False,
 ) -> None:
     """
     Bring this checkout in line with GitHub, as workspace sync does for every one.
@@ -577,13 +582,13 @@ def sync_cmd(
     plugin_sync = (
         plugins.PluginSync([], [])
         if skip_plugins
-        else workspace_cli.bring_plugins_up_to_date(
+        else workspace_sync.bring_plugins_up_to_date(
             [(repository.name, root)],
             root,
             dry_run=dry_run,
         )
     )
-    if not workspace_cli.print_sync(
+    if not workspace_sync.print_sync(
         toolchain.SetupResult(),
         cloned,
         synced,
@@ -598,7 +603,7 @@ def sync_cmd(
 def status_cmd(
     ctx: typer.Context,
     *,
-    fetch: Annotated[bool, workspace_cli.FETCH_OPTION] = True,
+    fetch: Annotated[bool, workspace_options.FETCH_OPTION] = True,
     output: OUTPUT_OPTION = OutputFormat.HUMAN,
     file: FILE_OPTION = None,
 ) -> None:
@@ -617,7 +622,7 @@ def status_cmd(
         case OutputFormat.JSON:
             emit(json.dumps(dataclasses.asdict(found), indent=2), file)
         case OutputFormat.HUMAN:
-            workspace_cli.print_status([found], file)
+            workspace_status.print_status([found], file)
     if found.problem:
         raise typer.Exit(1)
 
@@ -627,7 +632,7 @@ def renovate_cmd(
     ctx: typer.Context,
     *,
     merge_them: Annotated[bool, dependencies_cli.MERGE_OPTION] = False,
-    dry_run: Annotated[bool, workspace_cli.DRY_RUN_OPTION] = False,
+    dry_run: Annotated[bool, workspace_options.DRY_RUN_OPTION] = False,
     output: OUTPUT_OPTION = OutputFormat.HUMAN,
     file: FILE_OPTION = None,
 ) -> None:
@@ -672,7 +677,7 @@ def github_settings_cmd(
     ctx: typer.Context,
     repo: Annotated[str | None, REPO_OPTION] = None,
     *,
-    dry_run: Annotated[bool, workspace_cli.DRY_RUN_OPTION] = False,
+    dry_run: Annotated[bool, workspace_options.DRY_RUN_OPTION] = False,
     audit: Annotated[bool, github_cli.AUDIT_OPTION] = False,
     output: OUTPUT_OPTION = OutputFormat.HUMAN,
     file: FILE_OPTION = None,
@@ -711,8 +716,8 @@ def github_settings_cmd(
 def prune_branches_cmd(
     ctx: typer.Context,
     *,
-    verbose: Annotated[bool, workspace_cli.VERBOSE_OPTION] = False,
-    dry_run: Annotated[bool, workspace_cli.DRY_RUN_OPTION] = False,
+    verbose: Annotated[bool, workspace_options.VERBOSE_OPTION] = False,
+    dry_run: Annotated[bool, workspace_options.DRY_RUN_OPTION] = False,
 ) -> None:
     """
     Delete every merged branch of this repository, on GitHub and locally.
@@ -729,8 +734,13 @@ def prune_branches_cmd(
     """
     github, repository, root = _this_repository(ctx)
     with spinning(f"Pruning {repository.name}"):
-        pruned = workspace_cli.prune_checkout(root, repository, github, dry_run=dry_run)
-    if not workspace_cli.print_sync(
+        pruned = workspace_prune.prune_checkout(
+            root,
+            repository,
+            github,
+            dry_run=dry_run,
+        )
+    if not workspace_sync.print_sync(
         toolchain.SetupResult(),
         [],
         [pruned],

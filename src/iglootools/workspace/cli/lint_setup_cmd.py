@@ -1,0 +1,50 @@
+"""The `iglootools workspace lint-setup` command."""
+
+from typing import Annotated
+
+import typer
+
+from iglootools.cliwiring import (
+    Mark,
+    marked,
+    say,
+)
+from iglootools.github.repositories import DEFAULT_MAX_AGE
+from iglootools.projectsetup import cli as setup_cli
+from iglootools.workspace import clone
+from iglootools.workspace.cli.app import app
+from iglootools.workspace.cli.options import (
+    CACHE_TTL_OPTION,
+    REFRESH_OPTION,
+)
+from iglootools.workspace.cli.session import start_session
+
+
+@app.command("lint-setup")
+def lint_setup_cmd(
+    ctx: typer.Context,
+    *,
+    cache_ttl: Annotated[str, CACHE_TTL_OPTION] = DEFAULT_MAX_AGE,
+    refresh: Annotated[bool, REFRESH_OPTION] = False,
+) -> None:
+    """
+    Fail when any project's own files break a rule of the project-setup guidelines.
+
+    `repo lint-setup` in every checkout the workspace has. A repository that is not
+    cloned, or has no mise.toml, so is no project, is skipped. Fails if any project
+    breaks a rule.
+    """
+    session = start_session(ctx, cache_ttl=cache_ttl, refresh=refresh)
+    failed = False
+    for repository in session.repositories:
+        path = clone.checkout_path(session.workspace, repository)
+        if not clone.is_checkout(path) or not (path / "mise.toml").is_file():
+            say(marked(Mark.SKIPPED, f"{repository.name}: no project here"))
+            continue
+        findings = setup_cli.lint_project(path)
+        failed = failed or bool(findings)
+        say(marked(Mark.FAILED if findings else Mark.OK, repository.name))
+        for finding in findings:
+            say(f"  {setup_cli.format_finding(finding)}")
+    if failed:
+        raise typer.Exit(1)
