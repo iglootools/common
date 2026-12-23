@@ -1,11 +1,11 @@
 from pathlib import Path
 
 from iglootools.claude.plugin import PluginError, PluginFailureKind
+from iglootools.claude.plugins import PluginSyncProblem, PluginSyncProblemKind
 from iglootools.github import prune
 from iglootools.github.client import Repository
 from iglootools.workspace import output
 from iglootools.workspace.clone import CloneFailure, CloneFailureKind
-from iglootools.workspace.plugins import PluginSyncProblem, PluginSyncProblemKind
 from iglootools.workspace.run import RunReason, RunReasonKind
 from iglootools.workspace.sync import (
     MISE_STEPS,

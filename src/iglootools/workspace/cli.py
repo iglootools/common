@@ -28,7 +28,7 @@ from iglootools.build import cli as build_cli, tasks
 from iglootools.checks import cli as checks_cli, registry
 from iglootools.checks.coverage import Coverage, ToolConfigError
 from iglootools.checks.output import coverage_json, format_coverage
-from iglootools.claude import plugin
+from iglootools.claude import plugin, plugins
 from iglootools.claude.plugin import PluginError
 from iglootools.cliwiring import (
     FILE_OPTION,
@@ -69,7 +69,6 @@ from iglootools.workspace import (
     clone,
     output,
     parallel,
-    plugins,
     renovate,
     run,
     status,

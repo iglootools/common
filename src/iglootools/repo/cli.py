@@ -22,7 +22,7 @@ import typer
 from iglootools import pins
 from iglootools.build import cli as build_cli
 from iglootools.checks import cli as checks_cli
-from iglootools.claude import plugin
+from iglootools.claude import plugin, plugins
 from iglootools.cliwiring import (
     FILE_OPTION,
     OUTPUT_OPTION,
@@ -66,7 +66,6 @@ from iglootools.repo import commitlint, locks
 from iglootools.workspace import (
     cli as workspace_cli,
     clone,
-    plugins,
     run as workspace_run,
     status,
     sync,

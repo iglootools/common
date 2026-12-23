@@ -2,7 +2,7 @@
 Read the Claude Code plugins a project enables, and judge an install against a release.
 
 A project commits which plugins it enables in `.claude/settings.json`, but which version
-it loads is recorded on each machine; iglootools.workspace.plugins installs and updates
+it loads is recorded on each machine; iglootools.claude.plugins installs and updates
 them. After an adopt, the iglootools plugin is classified against the adopted release.
 """
 
