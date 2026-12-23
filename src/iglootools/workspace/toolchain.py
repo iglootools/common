@@ -29,7 +29,7 @@ from textwrap import dedent
 from typing import cast
 
 from iglootools import pins
-from iglootools.common.plugin import MARKETPLACE, PLUGIN, PROJECT_PLUGINS, SETTINGS
+from iglootools.claude.plugin import MARKETPLACE, PLUGIN, PROJECT_PLUGINS, SETTINGS
 from iglootools.github import contents
 from iglootools.github.client import GitHub, GitHubError, Run
 

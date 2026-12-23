@@ -3,9 +3,9 @@ from pathlib import Path
 
 import pytest
 
-from iglootools.common import plugin
+from iglootools.claude import plugin
+from iglootools.claude.plugin import PluginError, PluginFailureKind, Sync
 from iglootools.common.adopt import Outcome, OutcomeKind, Result
-from iglootools.common.plugin import PluginError, PluginFailureKind, Sync
 
 
 def _settings(root: Path, settings: object) -> Path:

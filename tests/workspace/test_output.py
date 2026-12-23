@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from iglootools.common.plugin import PluginError, PluginFailureKind
+from iglootools.claude.plugin import PluginError, PluginFailureKind
 from iglootools.github import prune
 from iglootools.github.client import Repository
 from iglootools.workspace import output

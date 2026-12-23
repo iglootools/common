@@ -10,6 +10,7 @@ import typer
 from typer.core import TyperArgument, TyperCommand, TyperGroup
 
 from iglootools import pins, projectsettings
+from iglootools.claude import plugin
 from iglootools.cliwiring import (
     ensure,
     github_session,
@@ -21,7 +22,6 @@ from iglootools.common import (
     hooks,
     indexes,
     output,
-    plugin,
     projectskills,
     release as releasing,
 )

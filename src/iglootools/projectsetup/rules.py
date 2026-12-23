@@ -28,7 +28,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import cast
 
-from iglootools.common.plugin import PROJECT_PLUGINS, RETIRED_PLUGINS
+from iglootools.claude.plugin import PROJECT_PLUGINS, RETIRED_PLUGINS
 from iglootools.projectsetup import jsonc
 
 

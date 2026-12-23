@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from iglootools.common.plugin import PROJECT_PLUGINS, PluginError, PluginFailureKind
+from iglootools.claude.plugin import PROJECT_PLUGINS, PluginError, PluginFailureKind
 from iglootools.workspace import plugins
 from iglootools.workspace.plugins import (
     PluginAction,

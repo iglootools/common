@@ -22,6 +22,7 @@ import typer
 from iglootools import pins
 from iglootools.build import cli as build_cli
 from iglootools.checks import cli as checks_cli
+from iglootools.claude import plugin
 from iglootools.cliwiring import (
     FILE_OPTION,
     OUTPUT_OPTION,
@@ -42,7 +43,6 @@ from iglootools.common import (
     adopt as adoption,
     cli as common_cli,
     output as common_output,
-    plugin,
 )
 from iglootools.github import (
     cli as github_cli,

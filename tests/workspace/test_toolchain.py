@@ -8,7 +8,7 @@ from textwrap import dedent
 
 import pytest
 
-from iglootools.common import plugin
+from iglootools.claude import plugin
 from iglootools.github.client import GitHub
 from iglootools.workspace import toolchain
 from iglootools.workspace.toolchain import (

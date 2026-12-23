@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import cast
 
 from iglootools.checks import misetasks, registry
-from iglootools.common import plugin
+from iglootools.claude import plugin
 from iglootools.docs import taskdocs, usage
 from iglootools.github.client import Run, capture
 from iglootools.githubworkflows import generate, lint
