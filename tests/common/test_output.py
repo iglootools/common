@@ -1,7 +1,7 @@
 from dataclasses import replace
 from pathlib import Path
 
-from iglootools.adoption import adopt
+from iglootools.adoption import adopt, output as adoption_output
 from iglootools.adoption.adopt import Outcome, OutcomeKind, Result
 from iglootools.adoption.adopt_all import ProblemKind, ProjectProblem, SkipKind, Skipped
 from iglootools.adoption.callers import AdditionKind
@@ -30,7 +30,7 @@ def test_a_failure_in_a_kept_worktree_says_where_it_is() -> None:
         Path("/work/w"),
         GitHubError(GitHubErrorKind.REQUEST_FAILED, "push failed"),
     )
-    assert output.format_adopt_failure(error) == (
+    assert adoption_output.format_adopt_failure(error) == (
         "push failed The worktree is kept at /work/w."
     )
 
@@ -44,7 +44,10 @@ def test_a_tag_mismatch_names_both_tags() -> None:
 
 def test_an_interruption_says_to_run_again() -> None:
     outcome = Outcome(Result.REFUSED, OutcomeKind.INTERRUPTED, error=CancelledError())
-    assert output.format_adopt_outcome(outcome) == "interrupted; run again to resume"
+    assert (
+        adoption_output.format_adopt_outcome(outcome)
+        == "interrupted; run again to resume"
+    )
 
 
 def test_a_merged_adopt_says_what_became_of_the_default_branch() -> None:
@@ -56,7 +59,10 @@ def test_a_merged_adopt_says_what_became_of_the_default_branch() -> None:
         base="main",
         fast_forward=FastForward(FastForwardAction.UP_TO_DATE),
     )
-    assert output.format_adopt_outcome(outcome) == "merged; main already up to date"
+    assert (
+        adoption_output.format_adopt_outcome(outcome)
+        == "merged; main already up to date"
+    )
 
 
 def test_a_closed_pull_request_says_how_to_go_on() -> None:
@@ -66,21 +72,21 @@ def test_a_closed_pull_request_says_how_to_go_on() -> None:
         9,
         branch="chore/iglootools-1.33.1",
     )
-    assert output.format_adopt_outcome(outcome) == (
+    assert adoption_output.format_adopt_outcome(outcome) == (
         "#9 was closed without merging; reopen it or delete chore/iglootools-1.33.1"
     )
 
 
 def test_a_moved_file_counts_its_pins_and_renamed_commands() -> None:
     event = adopt.FileChanged(Path("mise.toml"), 1, 2)
-    assert output.format_adopt_event(event) == (
+    assert adoption_output.format_adopt_event(event) == (
         "Changed 1 pin(s) and 2 renamed command(s) in mise.toml"
     )
 
 
 def test_a_fast_forward_event_reads_as_a_sentence() -> None:
     event = adopt.FastForwarded("main", FastForward(FastForwardAction.MERGE))
-    assert output.format_adopt_event(event) == "Fast-forwarded main"
+    assert adoption_output.format_adopt_event(event) == "Fast-forwarded main"
 
 
 def test_a_completed_release_says_what_became_of_the_default_branch() -> None:
@@ -133,7 +139,7 @@ def _change(workplace: adopt.Workplace) -> adopt.Preview:
 
 
 def test_the_adopt_dry_run_says_each_step_in_order() -> None:
-    assert output.format_adopt_preview(_change(adopt.IN_WORKTREE)) == [
+    assert adoption_output.format_adopt_preview(_change(adopt.IN_WORKTREE)) == [
         (
             "Would create chore/iglootools-1.33.1 from the default branch, up to "
             "date, in a temporary worktree."
@@ -150,7 +156,7 @@ def test_the_adopt_dry_run_says_each_step_in_order() -> None:
 
 def test_the_adopt_dry_run_says_where_the_work_is_kept_and_left() -> None:
     workplace = adopt.Workplace(keep_worktree=True, skip_fast_forward=True)
-    lines = output.format_adopt_preview(_change(workplace))
+    lines = adoption_output.format_adopt_preview(_change(workplace))
     assert "Would remove the worktree, or keep it if a step fails." in lines
     assert not [line for line in lines if "fast-forward" in line]
 
@@ -162,7 +168,7 @@ def test_the_adopt_dry_run_of_a_merged_release_offers_only_the_plugin() -> None:
         pull_number=9,
         update_plugin=True,
     )
-    assert output.format_adopt_preview(found) == [
+    assert adoption_output.format_adopt_preview(found) == [
         "Already merged in #9: nothing to do.",
         "Would update the Claude Code plugin installed for the project.",
     ]
@@ -173,7 +179,7 @@ def test_an_unreachable_origin_says_how_to_reach_it_without_a_prompt() -> None:
         ProblemKind.ORIGIN_UNREACHABLE,
         "Permission denied (publickey).\nfatal: Could not read from remote.",
     )
-    assert output.format_project_problem(problem) == (
+    assert adoption_output.format_project_problem(problem) == (
         "cannot reach origin without a prompt (Permission denied (publickey).); "
         "load your key with `ssh-add`, or log in to git over HTTPS"
     )
@@ -181,4 +187,4 @@ def test_an_unreachable_origin_says_how_to_reach_it_without_a_prompt() -> None:
 
 def test_a_project_left_out_by_only_names_the_option() -> None:
     skipped = Skipped("photree", SkipKind.NOT_SELECTED)
-    assert output.format_skipped(skipped) == "not in --only"
+    assert adoption_output.format_skipped(skipped) == "not in --only"

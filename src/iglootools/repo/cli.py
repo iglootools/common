@@ -20,7 +20,7 @@ from typing import Annotated
 import typer
 
 from iglootools import pins
-from iglootools.adoption import adopt as adoption
+from iglootools.adoption import adopt as adoption, output as adoption_output
 from iglootools.build import cli as build_cli
 from iglootools.checks import cli as checks_cli
 from iglootools.claude import plugin, plugins
@@ -40,7 +40,7 @@ from iglootools.cliwiring import (
     tool_settings,
     warn,
 )
-from iglootools.common import cli as common_cli, output as common_output
+from iglootools.common import cli as common_cli
 from iglootools.github import (
     cli as github_cli,
     local,
@@ -145,7 +145,7 @@ def adopt_common_cmd(
         sha = pins.tag_commit(github, version)
         if dry_run:
             found = adoption.plan(root, version, sha)
-            for line in common_output.format_adopt_preview(
+            for line in adoption_output.format_adopt_preview(
                 adoption.preview(
                     root,
                     github,
@@ -165,7 +165,7 @@ def adopt_common_cmd(
             version,
             sha,
             merge_it=not no_merge,
-            report=lambda event: say(common_output.format_adopt_event(event)),
+            report=lambda event: say(adoption_output.format_adopt_event(event)),
             sleep=time.sleep,
             now=time.monotonic,
             workplace=workplace,
@@ -176,7 +176,7 @@ def adopt_common_cmd(
         plugin.PluginError,
         adoption.KeptWorktreeError,
     ) as error:
-        detail = common_output.format_adopt_failure(error)
+        detail = adoption_output.format_adopt_failure(error)
         warn(marked(Mark.FAILED, f"{repository.slug}: {detail}"))
         raise typer.Exit(1) from None
     where = f"#{outcome.pull_number}" if outcome.pull_number is not None else ""
@@ -185,11 +185,11 @@ def adopt_common_cmd(
             marked(
                 Mark.FAILED,
                 f"{repository.slug}{where}: not merged, "
-                f"{common_output.format_adopt_outcome(outcome)}.",
+                f"{adoption_output.format_adopt_outcome(outcome)}.",
             ),
         )
         raise typer.Exit(1)
-    said = common_output.format_adopt_outcome(outcome)
+    said = adoption_output.format_adopt_outcome(outcome)
     say(marked(Mark.OK, f"{repository.slug}{where}: {said}."))
     on_release = [(repository.name, root)] if outcome.on_release else []
     if not skip_plugin and not common_cli.update_plugins(on_release, version):
