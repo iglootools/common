@@ -201,6 +201,12 @@ days and drift apart in the PR meant to update them.
 - Turn the original manager off for those copies only: a `packageRules` entry
   with `matchManagers` (`["dockerfile"]`), `matchDepNames` listing the copies as
   that manager names them (`ghcr.io/astral-sh/uv`), and `"enabled": false`.
+- **A datasource that dates the same release counts as the same.** A tool a
+  Dockerfile adds as a GitHub release asset, by checksum
+  ([containers.md](containers.md#take-a-tool-from-its-github-release-by-checksum-when-its-registry-does-not-date-tags)),
+  is read through `github-release-attachments`, which dates the release
+  `github-releases` does: no `# renovate:` comment and no `packageRules` entry
+  are needed.
 - Leave a pin that exists once, such as a Debian base image, with its own
   manager.
 - Check for duplicated pins whenever a version appears in a second file.
