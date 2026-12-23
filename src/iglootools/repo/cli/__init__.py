@@ -9,7 +9,6 @@ has no workspace form: it merges one pull request, then tidies this checkout; no
 `lint-commits`, which checks the branch checked out.
 """
 
-import json
 import time
 from pathlib import Path
 from typing import Annotated
@@ -21,18 +20,14 @@ from iglootools.cliwiring import (
     FILE_OPTION,
     OUTPUT_OPTION,
     REPO_OPTION,
-    Mark,
     OutputFormat,
-    emit,
     ensure,
     github_session,
     invocation,
-    marked,
     say,
     spinning,
     warn,
 )
-from iglootools.dependencies import cli as dependencies_cli
 from iglootools.git import local, worktree
 from iglootools.github import (
     cli as github_cli,
@@ -50,6 +45,7 @@ from iglootools.repo.cli import (
     lint_setup_cmd as lint_setup_cmd,
     lock_cmd as lock_cmd,
     preflight_quick_cmd as preflight_quick_cmd,
+    renovate_cmd as renovate_cmd,
     status_cmd as status_cmd,
     sync_cmd as sync_cmd,
 )
@@ -61,51 +57,6 @@ from iglootools.workspace.cli import (
     prune_branches_cmd as workspace_prune,
     sync_cmd as workspace_sync,
 )
-
-
-@app.command("renovate")
-def renovate_cmd(
-    ctx: typer.Context,
-    *,
-    merge_them: Annotated[bool, dependencies_cli.MERGE_OPTION] = False,
-    dry_run: Annotated[bool, workspace_options.DRY_RUN_OPTION] = False,
-    output: OUTPUT_OPTION = OutputFormat.HUMAN,
-    file: FILE_OPTION = None,
-) -> None:
-    """
-    List this repository's open Renovate and Dependabot pull requests, and merge them.
-
-    As workspace renovate does for every repository: each comes with the
-    dependencies it updates and what merge-when-green would do next, and --merge
-    merges every one it would not refuse, once its checks pass, one after the other.
-    Fails if one could not be read, or was not merged.
-    """
-    github, repository, _ = this_repository(ctx)
-    with spinning(
-        f"Reading the Renovate and Dependabot pull requests of {repository.name}",
-    ):
-        pulls, problem = dependencies_cli.renovate_pulls(github, repository)
-    match output:
-        case OutputFormat.JSON:
-            emit(
-                json.dumps([dependencies_cli.pull_json(p) for p in pulls], indent=2),
-                file,
-            )
-        case OutputFormat.HUMAN:
-            dependencies_cli.print_pulls(pulls, file)
-    for line in [
-        problem,
-        *(f"#{p.number}: {p.error.detail}" for p in pulls if p.error),
-    ]:
-        if line:
-            warn(marked(Mark.FAILED, line))
-    merged = (
-        dependencies_cli.merge_pulls(github, pulls, dry_run=dry_run)
-        if merge_them
-        else True
-    )
-    if problem or any(p.error for p in pulls) or not merged:
-        raise typer.Exit(1)
 
 
 @app.command("github-settings")
