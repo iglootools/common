@@ -44,14 +44,13 @@ from iglootools.cliwiring import (
     tool_settings,
     warn,
 )
-from iglootools.git import local
+from iglootools.git import local, worktree
 from iglootools.git.local import GitStepError
 from iglootools.github import (
     cli as github_cli,
     merge,
     output as github_output,
     settings,
-    worktree,
 )
 from iglootools.github.client import GitHub, GitHubError, Repository, origin_repository
 from iglootools.preflight import requirements

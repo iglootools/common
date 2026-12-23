@@ -5,9 +5,9 @@ from iglootools.adoption import adopt, output as adoption_output
 from iglootools.adoption.adopt import Outcome, OutcomeKind, Result
 from iglootools.adoption.adopt_all import ProblemKind, ProjectProblem, SkipKind, Skipped
 from iglootools.adoption.callers import AdditionKind
+from iglootools.git.worktree import FastForward, FastForwardAction
 from iglootools.github import merge
 from iglootools.github.client import GitHubError, GitHubErrorKind
-from iglootools.github.worktree import FastForward, FastForwardAction
 from iglootools.parallel import CancelledError
 
 PULL = merge.PullRequest(

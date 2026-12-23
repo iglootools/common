@@ -4,6 +4,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path
 
+from iglootools.git.worktree import BaseState, FastForwardAction
 from iglootools.github.client import GitHub
 from iglootools.github.prune import (
     Branch,
@@ -13,7 +14,6 @@ from iglootools.github.prune import (
     WorktreeReason,
     plan,
 )
-from iglootools.github.worktree import BaseState, FastForwardAction
 from iglootools.workspace import sync
 from iglootools.workspace.repositories import OrganizationRepository
 from iglootools.workspace.sync import (

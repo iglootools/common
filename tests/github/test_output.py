@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 
 from iglootools.git.local import GitStepError, GitStepFailureKind
+from iglootools.git.worktree import FastForward, FastForwardAction
 from iglootools.github import prune
 from iglootools.github.client import GitHubError, GitHubErrorKind, Repository
 from iglootools.github.events import Opened
@@ -28,7 +29,6 @@ from iglootools.github.output import (
     format_worktree_prune_done,
     format_worktree_prune_problems,
 )
-from iglootools.github.worktree import FastForward, FastForwardAction
 from iglootools.project import ProjectError, ProjectErrorKind
 
 

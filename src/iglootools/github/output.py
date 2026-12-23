@@ -8,6 +8,7 @@ functions turn them into the unindented text a user reads.
 import tomllib
 
 from iglootools.git.local import GitStepError, GitStepFailureKind
+from iglootools.git.worktree import FastForward, FastForwardAction
 from iglootools.github.client import GitHubError
 from iglootools.github.events import Branched, Opened, Pushed
 from iglootools.github.merge import (
@@ -30,7 +31,6 @@ from iglootools.github.prune import (
     WorktreeReason,
 )
 from iglootools.github.settings import ReadError
-from iglootools.github.worktree import FastForward, FastForwardAction
 from iglootools.project import ProjectError, ProjectErrorKind
 
 
