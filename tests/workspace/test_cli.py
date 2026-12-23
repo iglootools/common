@@ -12,8 +12,10 @@ from iglootools.claude.plugins import (
 )
 from iglootools.cli import app
 from iglootools.github.client import GitHubError, GitHubErrorKind
-from iglootools.workspace import cli as workspace_cli
-from iglootools.workspace.cli import sync_cmd as workspace_sync
+from iglootools.workspace.cli import (
+    status_cmd as workspace_status,
+    sync_cmd as workspace_sync,
+)
 from iglootools.workspace.cli.sync_cmd import WORKSPACE_PROJECT
 from iglootools.workspace.clone import CloneAction, CloneResult
 from iglootools.workspace.status import RepositoryStatus
@@ -58,7 +60,7 @@ class TestPrintStatus:
             ),
         ]
 
-        workspace_cli.print_status(rows, table)
+        workspace_status.print_status(rows, table)
 
         text = table.read_text(encoding="utf-8")
         for line in ("✓ clean", "⚠ dirty", "⚠ detached", "\N{EN DASH} absent"):

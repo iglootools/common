@@ -59,7 +59,6 @@ from iglootools.preflight import requirements
 from iglootools.process import capture
 from iglootools.projectsetup import cli as setup_cli
 from iglootools.workspace import (
-    cli as workspace_cli,
     clone,
     run as workspace_run,
     status,
@@ -69,6 +68,7 @@ from iglootools.workspace import (
 from iglootools.workspace.cli import (
     options as workspace_options,
     prune_branches_cmd as workspace_prune,
+    status_cmd as workspace_status,
     sync_cmd as workspace_sync,
 )
 
@@ -622,7 +622,7 @@ def status_cmd(
         case OutputFormat.JSON:
             emit(json.dumps(dataclasses.asdict(found), indent=2), file)
         case OutputFormat.HUMAN:
-            workspace_cli.print_status([found], file)
+            workspace_status.print_status([found], file)
     if found.problem:
         raise typer.Exit(1)
 
