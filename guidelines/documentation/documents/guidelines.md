@@ -172,6 +172,11 @@ argues.
 
 - When a check is out of reach (it would need judgement, or cost more than the
   mistakes it catches), keep the rule in prose.
+- An `iglootools` check with a code per rule (`lint-setup`, `lint-commits`,
+  `docs lint`, `github-workflows lint`, `python lint`) declares, beside its
+  codes, the sections each code enforces. The table of its rules in the
+  guideline is generated from them by `mise run rule-tables`, and
+  `lint-rule-tables` fails until it is regenerated.
 
 ### Register a new or renamed guideline in its directory's index
 

@@ -321,6 +321,20 @@ def _generators(context: Context) -> list[tuple[str, str, tuple[str, ...], Files
                     Files(("guidelines/project-setup/iglootools-cli.md",)),
                 ),
                 (
+                    "rule-tables",
+                    "the rule tables of the rule-level checks",
+                    ("common", "rule-tables"),
+                    Files(
+                        (
+                            "guidelines/project-setup/iglootools-cli.md",
+                            "guidelines/coding/git.md",
+                            "guidelines/documentation/layout.md",
+                            "guidelines/project-setup/workflows.md",
+                            "guidelines/project-setup/python-tooling.md",
+                        ),
+                    ),
+                ),
+                (
                     "project-hooks",
                     "the hooks in .claude/settings.json",
                     ("common", "project-hooks"),
@@ -881,6 +895,7 @@ CHECK_RULES: dict[tuple[Family, str], tuple[Rule, ...]] = {
     (Family.GEN, "depgraph"): (rules.GENERATE_REFERENCES,),
     (Family.GEN, "usage-table"): (rules.SHARED_COMMAND,),
     (Family.GEN, "settings-table"): (rules.SETTINGS,),
+    (Family.GEN, "rule-tables"): (rules.CHECK_HOLDS_THE_RULE,),
     (Family.GEN, "project-hooks"): (rules.COMMON_OWN_GUIDELINES,),
     (Family.GEN, "project-skills"): (rules.COPIED_SKILLS,),
     (Family.GEN, "taskdocs"): (rules.TASK_REFERENCE,),
