@@ -18,8 +18,8 @@ from iglootools.common.adopt_all import (
 )
 from iglootools.github.client import GitHub, GitHubError, GitHubErrorKind, Repository
 from iglootools.github.events import Opened
+from iglootools.parallel import CancelledError
 from iglootools.workspace.clone import CloneFailure, CloneFailureKind
-from iglootools.workspace.parallel import CancelledError
 from iglootools.workspace.repositories import OrganizationRepository
 from tests.conftest import UnexpectedCallError
 

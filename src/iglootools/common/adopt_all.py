@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
-from iglootools import pins
+from iglootools import parallel, pins
 from iglootools.common import adopt
 from iglootools.github import contents, local
 from iglootools.github.client import (
@@ -31,7 +31,7 @@ from iglootools.github.client import (
     Run,
     capture,
 )
-from iglootools.workspace import clone, parallel
+from iglootools.workspace import clone
 from iglootools.workspace.repositories import ORGANIZATION, OrganizationRepository
 
 

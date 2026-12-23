@@ -52,9 +52,9 @@ from iglootools.github.output import (
     format_git_step_error,
     format_merge_outcome,
 )
+from iglootools.parallel import CancelledError
 from iglootools.pins import COMMON
 from iglootools.workspace.output import format_clone_failure, format_plugin_error
-from iglootools.workspace.parallel import CancelledError
 
 
 def format_counts(pins: int, renamed: int) -> str:
