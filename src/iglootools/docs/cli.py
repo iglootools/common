@@ -15,13 +15,13 @@ from iglootools.cliwiring import (
     tool_settings,
     warn,
 )
-from iglootools.common import usage
 from iglootools.docs import (
     clidocs,
     depgraph as depgraphs,
     doclint,
     taskdocs,
     toc as tocs,
+    usage,
 )
 from iglootools.github.client import GitHubError, capture, origin_repository
 from iglootools.github.local import GitStepError, git

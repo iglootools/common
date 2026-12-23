@@ -26,8 +26,8 @@ from iglootools.common import (
     projectskills,
     release as releasing,
     settingstable,
-    usage,
 )
+from iglootools.docs import usage
 from iglootools.github.client import GitHub, GitHubError, Repository
 from iglootools.github.local import GitStepError
 from iglootools.preflight import requirements

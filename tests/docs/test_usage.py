@@ -3,8 +3,8 @@ from typing import Annotated
 import pytest
 import typer
 
-from iglootools.common import usage
 from iglootools.common.cli import command_rows
+from iglootools.docs import usage
 
 
 def _app() -> typer.Typer:

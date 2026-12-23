@@ -12,8 +12,8 @@ import posixpath
 from collections.abc import Iterable
 from pathlib import PurePosixPath
 
-from iglootools.common.usage import cell
 from iglootools.docs.toc import slug
+from iglootools.docs.usage import cell
 from iglootools.projectsettings import Rule, Setting
 
 SETTINGS_DOCUMENT = PurePosixPath("guidelines/project-setup/iglootools-cli.md")
