@@ -1,67 +1,11 @@
 """
-The project a command works on, read from its pyproject.toml.
+The project a command works on, and what the checks run, read from its pyproject.toml.
 
-Every setting has a default that fits nbkp and photree, so a project only writes the
-`[tool.iglootools]` keys it needs to change:
-
-    [tool.iglootools]
-    package = "nbkp"                            # default: [project] name, importable
-
-    [tool.iglootools.docs]
-    cli-module = "nbkp.cli"                     # default: <package>.cli
-    cli-name = "nbkp"                           # default: [project] name
-    cli-reference = "docs/cli-reference.md"
-    architecture = "docs/architecture.md"
-    depgraph-exclude = ["nbkp.templates"]       # default: none
-
-    [tool.iglootools.github]
-    release-tag-prefixes = ["v"]                # what the release tag ruleset covers
-
-    [tool.iglootools.demo]
-    script = "demo/demo.sh"                     # what `demo record` runs
-    recording = "demo/demo.cast"                # where it writes the cast
-    window-size = "160x45"
-    workflow = "demo.yml"
-    artifact = "demo-recording"
-    cast = "demo.cast"
-    readme = "README.md"
-
-What the checks run (guidelines/project-setup/checks.md) is read by load_settings,
-which needs no [project] table, so a project that builds no package has it too:
-
-    [tool.iglootools.docs]
-    toc-exclude = ["marketing/**"]              # what `docs toc` leaves alone
-    lint-exclude = ["content/**"]               # what `docs lint` leaves alone
-
-    [tool.iglootools.git]
-    published = ["content/**"]                  # `lint-commits --published`
-
-    [tool.iglootools.python]
-    dead-code-paths = ["nbkp", "tests"]         # default: package, tests, build-scripts
-
-    [tool.iglootools.renovate]
-    presets = ["renovate/base.json"]            # validated beside renovate.json
-
-    [tool.iglootools.test.suites.unit]          # a table per suite; default: `pytest`
-    paths = ["tests/"]
-    ignore = ["tests/integration_docker/"]
-    workers = "auto"                            # pytest -n; "0" runs in one process
-    quick = true                                # run by preflight-quick
-    needs = ["docker"]                          # requirements checked before it runs
-
-    [tool.iglootools.tasks]                     # own mise tasks, per family
-    lint = ["lint-configdocs"]
-    gen = ["configdocs"]
-    preflight = ["build"]                       # full preflight only
-
-    [tool.iglootools.workflows]                 # `github-workflows generate`
-    hand-written = ["check-links.yml"]          # generated workflows written by hand
-
-    [tool.iglootools.demo]
-    apt-packages = ["pv", "tree"]               # default: the shared demo workflow's
-
-    [tool.iglootools.links]
-    paths = ["./docs/**/*.md", "./README.md"]   # default: every Markdown file
+Every `[tool.iglootools]` key is listed in iglootools.projectsettings, which the
+settings table in guidelines/project-setup/iglootools-cli.md is generated from; a key it
+does not list is refused. Every default fits nbkp and photree, so a project writes only
+the keys it needs to change. load_project reads what needs a [project] table, and
+load_settings what the checks run, which a project that builds no package has too.
 """
 
 import re
@@ -71,6 +15,12 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any, TypeIs, cast
 
+from iglootools.projectsettings import (
+    TASK_FAMILIES,
+    KeyProblemKind,
+    find_key_problems,
+)
+
 
 class ProjectErrorKind(StrEnum):
     """Why the tools cannot work from a pyproject.toml."""
@@ -78,6 +28,7 @@ class ProjectErrorKind(StrEnum):
     NO_PYPROJECT = "no-pyproject"
     NO_PROJECT_NAME = "no-project-name"
     INVALID_SETTING = "invalid-setting"
+    UNKNOWN_SETTING = "unknown-setting"
 
 
 class ProjectError(ValueError):
@@ -152,7 +103,12 @@ class Project:
 
 
 def load_project(root: Path) -> Project:
-    """Read *root*/pyproject.toml. Paths in the result are absolute, under *root*."""
+    """
+    Read *root*/pyproject.toml. Paths in the result are absolute, under *root*.
+
+    Raises ProjectError: NO_PYPROJECT, NO_PROJECT_NAME, INVALID_SETTING for a key of
+    the wrong shape, or UNKNOWN_SETTING for a key no setting has.
+    """
     path = root / "pyproject.toml"
     try:
         pyproject = tomllib.loads(path.read_text(encoding="utf-8"))
@@ -160,7 +116,7 @@ def load_project(root: Path) -> Project:
         raise ProjectError(ProjectErrorKind.NO_PYPROJECT, path) from None
     project_table: dict[str, Any] = pyproject.get("project", {})
     tool: dict[str, Any] = pyproject.get("tool", {})
-    settings: dict[str, Any] = tool.get("iglootools", {})
+    settings = _iglootools_table(tool, path)
     name = _project_name(project_table, path)
     package = (
         _string(settings, "package", path, None) or re.sub(r"[-.]+", "_", name).lower()
@@ -189,11 +145,12 @@ def parse_github_settings(text: str, path: Path) -> GitHubSettings:
     Read `[tool.iglootools.github]` from the text of a pyproject.toml, read from *path*.
 
     Defaults for every key when the table, or the file's whole `[tool]`, is missing.
-    Raises ProjectError(INVALID_SETTING) for a key of the wrong shape, and
+    Raises ProjectError(INVALID_SETTING) for a key of the wrong shape,
+    ProjectError(UNKNOWN_SETTING) for a key no setting has, and
     tomllib.TOMLDecodeError for text that is not TOML.
     """
     tool: dict[str, Any] = tomllib.loads(text).get("tool", {})
-    return _github_settings(tool.get("iglootools", {}).get("github", {}), path)
+    return _github_settings(_iglootools_table(tool, path).get("github", {}), path)
 
 
 def _github_settings(table: dict[str, Any], path: Path) -> GitHubSettings:
@@ -220,15 +177,6 @@ class Suite:
     """Whether preflight-quick runs it, not only preflight."""
     needs: tuple[str, ...]
     """What it needs beyond the toolchain, such as `docker`, checked before it runs."""
-
-
-TASK_FAMILIES = ("lint", "fmt", "gen", "lock", "test", "test-quick", "preflight")
-"""
-The keys of `[tool.iglootools.tasks]`: the families a project's own mise tasks extend.
-
-`test-quick` tasks run with the quick tests, so in both preflights; `preflight` tasks
-in the full preflight only.
-"""
 
 
 @dataclass(frozen=True)
@@ -259,7 +207,8 @@ def load_settings(root: Path) -> Settings:
     """
     Read what the checks run from *root*/pyproject.toml; defaults without one.
 
-    Raises ProjectError(INVALID_SETTING) for a key of the wrong shape.
+    Raises ProjectError(INVALID_SETTING) for a key of the wrong shape, and
+    ProjectError(UNKNOWN_SETTING) for a key no setting has.
     """
     path = root / "pyproject.toml"
     try:
@@ -267,17 +216,13 @@ def load_settings(root: Path) -> Settings:
     except FileNotFoundError:
         return Settings()
     tool: dict[str, Any] = pyproject.get("tool", {})
-    table: dict[str, Any] = tool.get("iglootools", {})
+    table = _iglootools_table(tool, path)
     docs: dict[str, Any] = table.get("docs", {})
     python: dict[str, Any] = table.get("python", {})
     suites: dict[str, Any] = table.get("test", {}).get("suites", {})
     tasks: dict[str, Any] = table.get("tasks", {})
     demo: dict[str, Any] = table.get("demo", {})
     links: dict[str, Any] = table.get("links", {})
-    unknown = sorted(set(tasks) - set(TASK_FAMILIES))
-    if unknown:
-        setting = f"tasks.{unknown[0]}"
-        raise ProjectError(ProjectErrorKind.INVALID_SETTING, path, setting)
     return Settings(
         toc_exclude=_strings(docs, "toc-exclude", path),
         docs_lint_exclude=_strings(docs, "lint-exclude", path),
@@ -302,6 +247,30 @@ def load_settings(root: Path) -> Settings:
         ),
         link_paths=_globs(links, "paths", path) if "paths" in links else None,
     )
+
+
+def _iglootools_table(tool: dict[str, Any], path: Path) -> dict[str, Any]:
+    """
+    Return `[tool.iglootools]`, empty when the file has none.
+
+    Raises ProjectError(UNKNOWN_SETTING) for a key no setting has, which would
+    otherwise be ignored without a word, and ProjectError(INVALID_SETTING) for a value
+    where settings need a table.
+    """
+    table: dict[str, Any] = tool.get("iglootools", {})
+    problems = find_key_problems(table)
+    if not problems:
+        return table
+    else:
+        raise ProjectError(_error_kind(problems[0].kind), path, problems[0].key)
+
+
+def _error_kind(kind: KeyProblemKind) -> ProjectErrorKind:
+    match kind:
+        case KeyProblemKind.UNKNOWN:
+            return ProjectErrorKind.UNKNOWN_SETTING
+        case KeyProblemKind.NOT_A_TABLE:
+            return ProjectErrorKind.INVALID_SETTING
 
 
 def _suite(name: str, table: object, path: Path) -> Suite:

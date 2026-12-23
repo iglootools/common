@@ -55,6 +55,8 @@ def _format_project_error(error: ProjectError) -> str:
             return (
                 f"{error.path}: {error.setting} in [tool.iglootools] has the wrong type"
             )
+        case ProjectErrorKind.UNKNOWN_SETTING:
+            return f"{error.path}: [tool.iglootools] has no setting {error.setting}"
 
 
 def format_git_step_error(error: GitStepError) -> str:
