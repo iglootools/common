@@ -19,7 +19,6 @@ from typing import Annotated
 
 import typer
 
-from iglootools import pins
 from iglootools.build import cli as build_cli, locks
 from iglootools.claude import plugins
 from iglootools.cliwiring import (
@@ -54,6 +53,7 @@ from iglootools.projectsetup import cli as setup_cli
 from iglootools.repo.cli import (
     adopt_common_cmd as adopt_common_cmd,
     composed as composed,
+    lint_common_pins_cmd as lint_common_pins_cmd,
     preflight_quick_cmd as preflight_quick_cmd,
 )
 from iglootools.repo.cli.app import app
@@ -71,35 +71,6 @@ from iglootools.workspace.cli import (
     status_cmd as workspace_status,
     sync_cmd as workspace_sync,
 )
-
-
-@app.command("lint-common-pins")
-def lint_common_pins_cmd(ctx: typer.Context) -> None:
-    """
-    Fail when the project's pins on iglootools/common disagree or adopt would miss one.
-
-    Finds every pin on common in the files git tracks, spelled any way, and fails when
-    `repo adopt-common` would not move one, when two name different releases, when a SHA
-    pin lacks its `# vX.Y.Z` comment, or when they disagree with what uv.lock resolved.
-    Runs offline, as the `lint-common-pins` task it is named after does in `lint`.
-    """
-    ensure(ctx, (requirements.GIT,))
-    linted = pins.lint(invocation(ctx).root)
-    for issue in linted.issues:
-        warn(marked(Mark.FAILED, issue))
-    if linted.issues:
-        raise typer.Exit(1)
-    if not linted.count:
-        say("No pins on iglootools/common.")
-        return
-    checked = " and uv.lock" if linted.locked else ""
-    say(
-        marked(
-            Mark.OK,
-            f"{linted.count} pins on iglootools/common, all at v{linted.release}"
-            f"{checked}.",
-        ),
-    )
 
 
 @app.command("lint-setup")
