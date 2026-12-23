@@ -34,7 +34,7 @@ from iglootools.build import cli as build_cli, tasks
 from iglootools.checks import cli as checks_cli, registry
 from iglootools.checks.coverage import Coverage, ToolConfigError
 from iglootools.checks.output import coverage_json, format_coverage
-from iglootools.claude import plugin, plugins
+from iglootools.claude import output as claude_output, plugin, plugins
 from iglootools.claude.plugin import PluginError
 from iglootools.cliwiring import (
     FILE_OPTION,
@@ -54,12 +54,18 @@ from iglootools.cliwiring import (
     tally,
     warn,
 )
-from iglootools.dependencies import renovate
+from iglootools.dependencies.cli import (
+    MERGE_OPTION,
+    merge_pulls,
+    print_pulls,
+    pull_json,
+    pull_name,
+    renovate_pulls,
+)
 from iglootools.github import (
     cli as github_cli,
     events,
     merge,
-    output as github_output,
     settings,
 )
 from iglootools.github.client import GitHub, GitHubError
@@ -116,10 +122,6 @@ VERBOSE_OPTION = typer.Option(
 FETCH_OPTION = typer.Option(
     "--fetch/--no-fetch",
     help="Fetch each checkout first, so it is compared with origin as it is.",
-)
-MERGE_OPTION = typer.Option(
-    "--merge",
-    help="Merge each one once its checks pass, as merge-when-green does.",
 )
 
 
@@ -557,17 +559,19 @@ def print_sync(
     ]
     plugin_problems = [
         *(
-            output.format_plugin_sync_problem(problem)
+            claude_output.format_plugin_sync_problem(problem)
             for problem in plugin_sync.problems
         ),
         *(
             f"workspace: {step.plugin}: "
-            f"{output.format_plugin_step_problem(step, step.problem)}"
+            f"{claude_output.format_plugin_step_problem(step, step.problem)}"
             for step in _workspace_steps(plugin_sync)
             if step.problem is not None
         ),
     ]
-    plugin_warnings = [output.format_user_scoped(p) for p in plugin_sync.user_scoped]
+    plugin_warnings = [
+        claude_output.format_user_scoped(p) for p in plugin_sync.user_scoped
+    ]
     done = _workspace_done(cloned, plugin_sync, dry_run=dry_run)
     for line in done if verbose else []:
         say(Text.assemble(label, marked(Mark.OK, line)))
@@ -647,7 +651,7 @@ def _workspace_done(
         ),
         *(f"{added} the marketplace {name}" for name in plugin_sync.added),
         *(
-            f"workspace: {output.format_plugin_step(step, dry_run=dry_run)}"
+            f"workspace: {claude_output.format_plugin_step(step, dry_run=dry_run)}"
             for step in _workspace_steps(plugin_sync)
             if step.problem is None
         ),
@@ -678,7 +682,7 @@ def _sync_block(
         *(output.format_kept_branch(decision) for decision in result.kept),
         *(output.format_other_worktree(found) for found in result.worktrees),
         *(
-            output.format_plugin_step(step, dry_run=dry_run)
+            claude_output.format_plugin_step(step, dry_run=dry_run)
             for step in steps
             if step.problem is None
         ),
@@ -686,7 +690,8 @@ def _sync_block(
     problems = [
         *output.format_sync_problems(result),
         *(
-            f"{step.plugin}: {output.format_plugin_step_problem(step, step.problem)}"
+            f"{step.plugin}: "
+            f"{claude_output.format_plugin_step_problem(step, step.problem)}"
             for step in steps
             if step.problem is not None
         ),
@@ -1261,7 +1266,7 @@ def renovate_cmd(
             print_pulls(pulls, file)
     for problem in [
         *problems,
-        *(f"{_pull_name(p)}: {p.error.detail}" for p in pulls if p.error),
+        *(f"{pull_name(p)}: {p.error.detail}" for p in pulls if p.error),
     ]:
         warn(marked(Mark.FAILED, problem))
     merged_ok = (
@@ -1269,173 +1274,6 @@ def renovate_cmd(
     )
     if problems or any(pull.error for pull in pulls) or not merged_ok:
         raise typer.Exit(1)
-
-
-def renovate_pulls(
-    github: GitHub,
-    repository: OrganizationRepository,
-) -> tuple[list[renovate.RenovatePull], str]:
-    """
-    Return *repository*'s open Renovate and Dependabot pull requests.
-
-    Or why they are unreadable, in place of them.
-    """
-    try:
-        return renovate.find_pulls(github, repository), ""
-    except GitHubError as error:
-        return [], f"{repository.name}: {error.detail}"
-
-
-def _pull_name(pull: renovate.RenovatePull) -> str:
-    return f"{pull.repository.name}#{pull.number}"
-
-
-def _verdict_text(pull: renovate.RenovatePull) -> Text:
-    """Return what merge-when-green would do next, coloured by how well it goes."""
-    if pull.verdict is None:
-        return styled("not assessed", Mark.FAILED)
-    mark = {
-        merge.Action.MERGE: Mark.OK,
-        merge.Action.WAIT: Mark.WARNING,
-        merge.Action.REFUSE: Mark.FAILED,
-        merge.Action.DONE: Mark.SKIPPED,
-    }[pull.verdict.action]
-    reason = github_output.format_verdict(pull.verdict)
-    return styled(f"{pull.verdict.action}: {reason}", mark)
-
-
-def pull_json(pull: renovate.RenovatePull) -> dict[str, object]:
-    """Return a dependency update pull request as the JSON output names its fields."""
-    return {
-        "repository": pull.repository.name,
-        "number": pull.number,
-        "title": pull.title,
-        "updates": [dataclasses.asdict(update) for update in pull.updates],
-        "action": str(pull.verdict.action) if pull.verdict else None,
-        "reason": github_output.format_verdict(pull.verdict) if pull.verdict else None,
-        "problem": pull.error.detail if pull.error else "",
-    }
-
-
-UPDATES_SHOWN = 5
-"""The most lines of updates a pull request takes in the table; JSON lists them all."""
-
-
-def _pull_text(pull: renovate.RenovatePull) -> Text:
-    """Return a pull request's title, with what it updates on the lines under it."""
-    return Text("\n").join(
-        [
-            Text(pull.title),
-            *(
-                Text(line, style="dim")
-                for line in output.format_updates(pull.updates, limit=UPDATES_SHOWN)
-            ),
-        ],
-    )
-
-
-def print_pulls(pulls: Sequence[renovate.RenovatePull], file: Path | None) -> None:
-    """Print the pull requests, what they update and their verdicts."""
-    if not pulls:
-        emit("No open Renovate or Dependabot pull request.", file)
-        return
-    table = Table()
-    table.add_column("pull request", no_wrap=True)
-    table.add_column("title")
-    table.add_column("next")
-    for pull in pulls:
-        table.add_row(Text(_pull_name(pull)), _pull_text(pull), _verdict_text(pull))
-    if file is None:
-        Console(highlight=False).print(table)
-    else:
-        with file.open("w", encoding="utf-8") as handle:
-            Console(file=handle, highlight=False, width=200).print(table)
-
-
-def merge_pulls(
-    github: GitHub,
-    pulls: Sequence[renovate.RenovatePull],
-    *,
-    dry_run: bool,
-) -> bool:
-    """Merge each pull request not refused, by repository; tell whether all merged."""
-    chosen = [pull for pull in pulls if pull.mergeable]
-    for pull in pulls:
-        if not pull.mergeable and pull.verdict is not None:
-            say(
-                marked(
-                    Mark.SKIPPED,
-                    f"Leaving {_pull_name(pull)}: "
-                    f"{github_output.format_verdict(pull.verdict)}.",
-                ),
-            )
-    if dry_run:
-        for pull in chosen:
-            say(f"[dry-run] Would merge {_pull_name(pull)} once its checks pass.")
-        return True
-    groups = [
-        [pull for pull in chosen if pull.repository.name == name]
-        for name in dict.fromkeys(pull.repository.name for pull in chosen)
-    ]
-
-    def merge_group(
-        group: list[renovate.RenovatePull],
-        sleep: parallel.Sleep,
-    ) -> Sequence[
-        tuple[
-            renovate.RenovatePull,
-            merge.Outcome | GitHubError | parallel.CancelledError,
-        ]
-    ]:
-        try:
-            return renovate.merge_all(
-                github,
-                group,
-                sleep=sleep,
-                now=time.monotonic,
-                report=lambda pull: (
-                    lambda event: say(
-                        f"[{_pull_name(pull)}] {github_output.format_event(event)}",
-                    )
-                ),
-            )
-        except parallel.CancelledError as error:
-            return [(pull, error) for pull in group]
-
-    results = [
-        result
-        for group in parallel.each_interruptible(
-            groups,
-            merge_group,
-            stop=threading.Event(),
-        )
-        for result in group
-    ]
-    for pull, outcome in results:
-        match outcome:
-            case merge.Outcome(merged=True):
-                say(marked(Mark.OK, f"{_pull_name(pull)}: merged."))
-            case merge.Outcome():
-                reason = github_output.format_merge_outcome(outcome)
-                warn(marked(Mark.FAILED, f"{_pull_name(pull)}: not merged, {reason}."))
-            case GitHubError():
-                warn(
-                    marked(
-                        Mark.FAILED,
-                        f"{_pull_name(pull)}: not merged, {outcome.detail}.",
-                    ),
-                )
-            case parallel.CancelledError():
-                warn(
-                    marked(
-                        Mark.FAILED,
-                        f"{_pull_name(pull)}: not merged, "
-                        "interrupted; run again to resume.",
-                    ),
-                )
-    return all(
-        isinstance(outcome, merge.Outcome) and outcome.merged for _, outcome in results
-    )
 
 
 def clone_all(
@@ -1797,7 +1635,7 @@ def _preview_all(
         try:
             update_plugin = not skip_plugin and plugin.is_enabled(p.root)
         except plugin.PluginError as error:
-            warn(f"[{p.name}] {output.format_plugin_error(error)}")
+            warn(f"[{p.name}] {claude_output.format_plugin_error(error)}")
             update_plugin = False
         for line in adoption_output.format_adopt_preview(
             adoption.preview(

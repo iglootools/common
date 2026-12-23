@@ -1,8 +1,5 @@
 from pathlib import Path
 
-from iglootools.claude.plugin import PluginError, PluginFailureKind
-from iglootools.claude.plugins import PluginSyncProblem, PluginSyncProblemKind
-from iglootools.dependencies.updates import Update
 from iglootools.github import prune
 from iglootools.github.client import Repository
 from iglootools.workspace import output
@@ -153,51 +150,3 @@ def test_an_origin_elsewhere_names_both_repositories() -> None:
 def test_a_missing_task_is_named() -> None:
     reason = RunReason(RunReasonKind.NO_SUCH_TASK, task="lint")
     assert output.format_run_reason(reason) == "has no task 'lint'"
-
-
-def test_a_marketplace_that_failed_without_output_says_so() -> None:
-    problem = PluginSyncProblem(PluginSyncProblemKind.MARKETPLACE_NOT_ADDED, "x")
-    assert output.format_plugin_sync_problem(problem) == (
-        "marketplace x not added: no reason given"
-    )
-
-
-def test_a_failed_claude_command_names_it_and_what_it_said() -> None:
-    error = PluginError(
-        PluginFailureKind.COMMAND_FAILED,
-        command=["claude", "plugin", "list", "--json"],
-        output="not logged in",
-    )
-    assert output.format_plugin_error(error) == (
-        "claude plugin list --json failed: not logged in"
-    )
-
-
-def test_settings_that_are_not_an_object_name_the_file() -> None:
-    error = PluginError(
-        PluginFailureKind.INVALID_SETTINGS,
-        path=Path(".claude/settings.json"),
-    )
-    assert output.format_plugin_error(error) == (
-        ".claude/settings.json: not a JSON object"
-    )
-
-
-class TestFormatUpdates:
-    UPDATES = tuple(Update(f"package{n}", "1.0", "2.0", "minor") for n in range(6))
-
-    def test_updates_within_the_limit_take_a_line_each(self) -> None:
-        assert output.format_updates(self.UPDATES[:5], limit=5) == [
-            f"package{n} 1.0 → 2.0 (minor)" for n in range(5)
-        ]
-
-    def test_updates_past_the_limit_end_with_how_many_are_left_out(self) -> None:
-        assert output.format_updates(self.UPDATES, limit=5) == [
-            *(f"package{n} 1.0 → 2.0 (minor)" for n in range(4)),
-            "… and 2 more",
-        ]
-
-    def test_an_update_without_a_size_leaves_it_out(self) -> None:
-        assert output.format_update(Update("tar", "7.5.23", "7.5.24")) == (
-            "tar 7.5.23 → 7.5.24"
-        )

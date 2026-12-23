@@ -23,6 +23,7 @@ from iglootools.adoption.adopt_all import (
     Skipped,
 )
 from iglootools.adoption.callers import AdditionKind
+from iglootools.claude.output import format_plugin_error
 from iglootools.claude.plugin import PROJECT_PLUGINS, PluginError
 from iglootools.git.local import GitStepError
 from iglootools.github.client import GitHubError
@@ -36,7 +37,7 @@ from iglootools.github.output import (
 )
 from iglootools.parallel import CancelledError
 from iglootools.pins import COMMON
-from iglootools.workspace.output import format_clone_failure, format_plugin_error
+from iglootools.workspace.output import format_clone_failure
 
 
 def format_counts(pins: int, renamed: int) -> str:
