@@ -33,8 +33,7 @@ step towards it.
 **Why:** a pull request with two intents cannot be approved for one of them.
 See [Small, reviewable changes](../philosophy.md#small-reviewable-changes).
 
-**Not checked:** it takes judgement: what counts as one intent or one step is a
-reading of the change.
+**Not checked:** judgement.
 
 - **A commit on the branch** for whatever the pull request needs to be correct
   and complete: the preparatory refactoring, tests, docs, a fix for a problem
@@ -64,8 +63,7 @@ A commit either changes behaviour or restructures code, never both.
 unchanged tests confirm; a behaviour change is read line by line, and mixed in,
 it hides among a hundred renamed lines.
 
-**Not checked:** it takes judgement: whether a commit changes behaviour is a
-reading of its diff.
+**Not checked:** judgement.
 
 - Mechanical changes (renames, moves, reformatting code the branch does not
   otherwise touch, regenerated files, lock updates) get their own commits, with
@@ -104,8 +102,7 @@ result, rather than reading every changed line. `main` never keeps a one-off
 script, but its history does, because a pull request merges with a merge commit
 ([below](#merge-with-a-merge-commit-not-a-squash-merge-or-a-rebase-merge)).
 
-**Not checked:** a check is not written yet: it would fail a branch whose last
-commit still holds `tmp-refactoring/`; the commands in messages take a reviewer.
+**Not checked:** not written yet.
 
 - **The same directory in every project**, so a script left behind is easy to
   spot: `git ls-files tmp-refactoring` on the pull request's last commit
@@ -134,11 +131,7 @@ history is a draft.
 
 **Why:** the reviewer never reads code a later commit deletes.
 
-**Checked by:** `lint-commits`.
-
-**Not checked:** it takes judgement: which commit a fix belongs in, and a `fix
-lint` commit, are a reading of the history; the check sees only `fixup!`
-subjects.
+**Checked by:** `lint-commits`. **Not checked:** judgement.
 
 - Fold feedback the same way, from a linter, type checker, test, CI or reviewer:
   no `fix lint`, `fix tests` or `address review` commits for problems the branch
@@ -174,9 +167,7 @@ reach `main`. A rebase merge copies each commit onto `main` with a new SHA, even
 when the branch is already up to date. See
 [Event-driven, append-only, replayable](../philosophy.md#event-driven-append-only-replayable).
 
-**Not checked:** it concerns a GitHub setting outside the repository: the
-ruleset holds it, and `iglootools repo github-settings` compares and applies
-that ruleset.
+**Not checked:** outside the repository.
 
 - **History.** A merge keeps every reviewed commit for `blame` and `bisect`, and
   `git log --first-parent` still reads as one entry per pull request.
@@ -205,7 +196,7 @@ change in behaviour), and the release workflow reads it to choose the version
 bump
 ([pypi-publishing.md](../project-setup/pypi-publishing.md#let-the-release-workflow-pick-the-bump-from-conventional-commits)).
 
-**Checked by:** `lint-commits` (`conventional-commit`).
+**Checked by:** `lint-commits`.
 
 - The message describes the commit as it finally is: when a fold changes what a
   commit does, update the message too.
@@ -223,7 +214,7 @@ characters, and is written in short, plain sentences, as
 release notes show, and GitHub cuts it after 72 characters. A message is read
 years later by someone who has only it and the diff.
 
-**Checked by:** `lint-commits` (`subject-length`, `subject-period`).
+**Checked by:** `lint-commits`.
 
 - **Say what the reader cannot see in the diff**: why the change was needed,
   what it replaces, what was tried and rejected, and what is left for later.
@@ -253,8 +244,7 @@ read closely. What is left out, and why. "Stacked on #<n>." when it is.>
 decides how they read the rest. It stays on the pull request after the merge,
 where `git blame` leads whoever asks why the code is as it is.
 
-**Not checked:** it concerns the pull request on GitHub, which no file in the
-repository holds, and its description takes judgement.
+**Not checked:** outside the repository.
 
 - **Do not restate the diff or the commit messages.** Summarize them, and link
   to what explains more: an issue, an audit finding, an ADR.
@@ -278,8 +268,7 @@ answer to a review.
 nothing fails when it drifts. A rewritten history makes drift likely, since the
 commits the description summarized may no longer exist.
 
-**Not checked:** it is a step after each push, which no file records; the
-plugin's hook only reminds of it.
+**Not checked:** process.
 
 - The plugin's hook reminds Claude Code of this after every `git push` to a
   branch that has an open pull request.
@@ -301,7 +290,7 @@ none for a `docs:`. Typed `docs:`, a corrected date or a new page stays
 unpublished until some later commit happens to release it, and the release notes
 leave it out.
 
-**Checked by:** `lint-commits` (`docs-published`).
+**Checked by:** `lint-commits`.
 
 - Such a project names the files users read with `--published` on its
   [`lint-commits` task](#check-the-messages-with-lint-commits), which then fails
@@ -323,7 +312,7 @@ interface to change at any time, so a break there needs no major. The release
 workflows cannot tell 0.x apart: they turn the first `!` into 1.0.0, declaring
 stable an interface nobody decided was.
 
-**Checked by:** `lint-commits` (`breaking-before-1`).
+**Checked by:** `lint-commits`.
 
 - **The body is the changelog's only notice of the break.** Without a `!`, the
   release notes list the commit among the others, so its subject and body have
@@ -379,7 +368,7 @@ sequence described above.
 **Why:** the reviewer reads the branch one commit at a time, and every commit
 reaches `main`.
 
-**Checked by:** `lint-commits` (`unfolded-fixup`).
+**Checked by:** `lint-commits`.
 
 - Rebase onto the current `main` (`git fetch && git rebase origin/main`), so the
   change is reviewed against what it merges into and its author resolves the

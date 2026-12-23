@@ -52,8 +52,7 @@ every project; a fix or a new check reaches every project with the release it
 adopts. And however a run starts, `preflight`, `lint` or one `lint-*`, each
 check runs once, and what the checks need is checked once, before the first.
 
-**Checked by:** `lint-mise-tasks`, `lint-setup` (`task-missing`,
-`task-unreached`, `task-name`).
+**Checked by:** `lint-mise-tasks`, `lint-setup`.
 
 - **Which checks apply follows from the project's files**: the Python checks
   where pyproject.toml has a `[build-system]`, `boundaries` where it configures
@@ -153,7 +152,7 @@ Name every task by its family, so the name says whether it writes:
 **Why:** the same command then does the same thing in every project, and one
 family name can run the whole family.
 
-**Checked by:** `lint-setup` (`task-missing`, `task-unreached`, `task-name`).
+**Checked by:** `lint-setup`.
 
 - **Anything that fails without writing is a lint**: a linter, the type checker,
   import contracts, unused code, a formatter run as a check (`lint-fmt-ruff`),
@@ -243,10 +242,7 @@ tasks and adds no logic of its own: `ci-preflight` (`install`, `preflight`),
 **Why:** a workflow job is then a single `mise run`, and CI runs exactly what a
 developer can run.
 
-**Checked by:** `lint-github-actions`, `lint-setup`.
-
-**Not checked:** it takes judgement whether a `ci-*` task adds logic of its own,
-and no check asks a package for its `build` job.
+**Checked by:** `lint-github-actions`, `lint-setup`. **Not checked:** judgement.
 
 - **`ci-preflight` does not build**: the build and `build-verify`, which reads
   what it wrote, are `ci-build`'s. A project that builds a package also runs
@@ -279,7 +275,7 @@ lychee --offline 'dist/**/*.html'
 and runs under POSIX `sh`, where a syntax error does not reliably fail the
 task. [Rationale](#put-a-multi-line-task-body-in-a-file-task-under-mise-tasks-1)
 
-**Checked by:** `lint-setup` (`multi-line-task`, `file-task`).
+**Checked by:** `lint-setup`.
 
 - **Name the file after the task.** A subdirectory namespaces it:
   `mise-tasks/ci/preflight` is the task `ci:preflight`. It runs from the project
@@ -373,7 +369,7 @@ and compares, in a scratch copy, never in place. Each of its guards was earned
 by a failure, and none is guessable.
 [Rationale](#check-miselock-in-a-scratch-copy-1)
 
-**Checked by:** `lint-lock-mise`, `lint-setup` (`mise-lockfile`).
+**Checked by:** `lint-lock-mise`, `lint-setup`.
 
 - **Set `lockfile = true` in `[settings]`** in every project that commits
   `mise.lock`, so mise records per-platform checksums and URLs for every tool,
@@ -395,7 +391,7 @@ published a minute ago, which Renovate's hold would have kept out, as
 [security.md › Hold every update](../cross-cutting-concerns/security.md#hold-every-update-until-its-release-is-14-days-old)
 asks.
 
-**Checked by:** `lint-setup` (`release-age`).
+**Checked by:** `lint-setup`.
 
 - It holds what mise resolves: `latest`, a prefix such as `node@26`, and the
   transitive dependencies of an `npm:` or `pypi:` tool. An exact pin and

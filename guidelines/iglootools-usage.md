@@ -115,7 +115,7 @@ with the rules the command applies.
 **Why:** the help is made from the code, so it describes the version the
 project pins, where a document can lag behind it.
 
-**Not checked:** it is a habit of looking a command up, which no file records.
+**Not checked:** process.
 
 - The `repo` commands work on the repository at `--root`; each `workspace`
   command does the same on every repository of the organization at once.

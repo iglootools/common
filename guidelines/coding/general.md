@@ -38,10 +38,7 @@ concerns (scanning, processing and persisting), so it reads as an outline.
 
 **Why:** a long procedure makes the reader rebuild the outline.
 
-**Checked by:** `lint-ruff`.
-
-**Not checked:** ruff counts statements only; whether a function stays at one
-level of abstraction takes judgement.
+**Checked by:** `lint-ruff`. **Not checked:** judgement.
 
 ### Keep cohesion high and coupling low, at every level
 
@@ -51,10 +48,7 @@ together, behind a narrow interface.
 **Why:** a typical change lands in one place instead of fanning out. See
 [High cohesion, low coupling](../philosophy.md#high-cohesion-low-coupling--at-every-boundary).
 
-**Checked by:** `lint-boundaries`.
-
-**Not checked:** it takes judgement: what changes together, and where a boundary
-belongs, is a reading of the code; the contracts catch only import cycles.
+**Checked by:** `lint-boundaries`. **Not checked:** judgement.
 
 - Group by domain first, technical layer second: `album/cli/`, not
   `cli/album.py`. A layer-first tree spreads every feature across every package.
@@ -73,8 +67,7 @@ operations behind an explicit opt-in.
 is permanent. See
 [Practices that help agents](../philosophy.md#practices-that-are-good-on-their-own-and-help-agents).
 
-**Not checked:** it takes judgement: how risky a change is, and where to draw
-the line, is a reading of the design.
+**Not checked:** judgement.
 
 ### Enforce with a tool what a tool can check
 
@@ -82,8 +75,7 @@ A compiler, type checker, linter, import contract or test, rather than prose.
 
 **Why:** a tool rejects the mistake when it is made; prose works only if read.
 
-**Not checked:** it takes judgement: whether a tool could hold a rule is a
-reading of the rule.
+**Not checked:** judgement.
 
 ## The Core and Its Edges
 
@@ -101,10 +93,7 @@ Mutate only where it genuinely simplifies the logic.
 **Why:** side effects stay at the edges.
 See [Functional style preferred](../philosophy.md#functional-style-preferred).
 
-**Checked by:** `lint-python`.
-
-**Not checked:** it takes judgement: when a mutation simplifies the logic is a
-reading of the code; `python lint` checks only that data classes are frozen.
+**Checked by:** `lint-python`. **Not checked:** judgement.
 
 ### Pass the clock, the environment and configuration in
 
@@ -116,8 +105,7 @@ and pass the values in; tests pass their own.
 machine and at each moment, and cannot be tested for a given one without
 patching.
 
-**Not checked:** it takes judgement: which code is the core and which the entry
-point that may read ambient state is a reading of the code.
+**Not checked:** judgement.
 
 - Configuration is read and validated once, at the entry point, into a value
   the core takes as a parameter.
@@ -134,10 +122,7 @@ indentation and escaping are chosen where the data is presented.
 not break when a message is reworded.
 See [Presentation at the edges](../philosophy.md#presentation-at-the-edges).
 
-**Checked by:** `lint-boundaries`.
-
-**Not checked:** it takes judgement: whether a field holds a sentence, or code
-branches on text, is a reading of the code; the contracts see only imports.
+**Checked by:** `lint-boundaries`. **Not checked:** judgement.
 
 - **No field holds a sentence.** A `reason`, `detail` or `problem` is a kind
   with its fields, and never names a command-line option: the edge words it,
@@ -171,8 +156,7 @@ the same plan, and the decision is tested with plain values. A `dry_run` flag
 passed down to every step leaves each one to decide for itself, and a step that
 forgets the flag changes data on a dry run.
 
-**Not checked:** it takes judgement: which operations need a plan, and where
-`dry_run` stops, is a reading of the code.
+**Not checked:** judgement.
 
 - **`dry_run` stops where the plan is made**, and never reaches the code that
   carries out a step. The CLI, the output modules and the handler know it, the
@@ -219,10 +203,7 @@ parameterized query; a plain-text print.
 **Why:** unescaped text fails silently, losing characters or changing meaning
 for the inputs nobody tested.
 
-**Checked by:** `lint-ruff`.
-
-**Not checked:** ruff sees shell, SQL and HTML template strings only; Rich
-markup, Markdown and CSV take a reading of where each string lands.
+**Checked by:** `lint-ruff`. **Not checked:** judgement.
 
 ## Code Comments
 
@@ -236,10 +217,7 @@ its rejected alternative, an unchecked invariant, what retires a workaround.
 them drifts without failing anything. See
 [Document the why, not the what](../philosophy.md#document-the-why-not-the-what).
 
-**Checked by:** `lint-ruff`.
-
-**Not checked:** it takes judgement: whether a comment explains why is a reading
-of the code; ruff flags only commented-out code.
+**Checked by:** `lint-ruff`. **Not checked:** judgement.
 
 - Keep usage hints: how to run the code
   (`gh workflow run check-links.yml --ref <branch>` atop a workflow).
@@ -265,8 +243,7 @@ same explanation is needed in several places, it gets copied and the copies
 drift. A document is found from the index, read in one place, and kept up to
 date by the change that changes the mechanism.
 
-**Not checked:** it takes judgement: a check on a comment's length would also
-flag the usage examples this rule allows.
+**Not checked:** judgement.
 
 - **Never repeat an explanation in several comments.** Explain it once in a
   document, and link to it from each place that needs it.
@@ -289,10 +266,7 @@ says what it checks.
 documentation and CLI help are made of, and what a caller reads instead of the
 body. Unlike a comment inside the code, saying what is their job.
 
-**Checked by:** `lint-ruff`.
-
-**Not checked:** ruff checks that a docstring exists and its first line; whether
-it says what the signature does not takes judgement.
+**Checked by:** `lint-ruff`. **Not checked:** judgement.
 
 - Lead with a one-line summary in the imperative ("Return the status table…"),
   then a blank line and any detail.
@@ -310,8 +284,7 @@ The Python layer is in [python.md](python.md#naming).
 **Why:** a name the reader already knows needs no lookup.
 See [Name things precisely](../philosophy.md#name-things-precisely).
 
-**Not checked:** it takes judgement: whether a name is the domain's word is a
-reading of the domain.
+**Not checked:** judgement.
 
 - **kebab-case on every surface a user types**: commands, sub-commands, long
   options, configuration keys, user-defined slugs, mise tasks, files in `docs/`.

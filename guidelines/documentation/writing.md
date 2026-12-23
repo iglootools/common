@@ -56,8 +56,7 @@ rather than this file.
 both badly. The full argument is in
 [Write for one reader with one intent](../philosophy.md#write-for-one-reader-with-one-intent).
 
-**Not checked:** it takes judgement: a document's kind is set by what its reader
-came to do, which only a reading tells.
+**Not checked:** judgement.
 
 ## Every kind
 
@@ -70,8 +69,7 @@ grows, move it into a document of its own and link to it.
 readers and serves neither. nbkp's `usage.md` grew an installation section,
 which then duplicated `installation.md`.
 
-**Not checked:** it takes judgement: when a section of another kind has grown
-too long is a reading of the document.
+**Not checked:** judgement.
 
 ### Open with who it is for and what it answers
 
@@ -81,8 +79,7 @@ neighbouring documents for what this one leaves out.
 **Why:** the reader learns in two lines whether they are in the right place,
 rather than three screens in.
 
-**Not checked:** it takes judgement: whether the first sentence names the reader
-and the question is a reading of it.
+**Not checked:** judgement.
 
 ### Give each fact one home, and link to it
 
@@ -93,8 +90,7 @@ links there instead of restating it.
 **Why:** a copy drifts, and nothing fails when it does. See
 [State each fact once](../philosophy.md#state-each-fact-once).
 
-**Not checked:** it takes judgement: a restated fact is usually a paraphrase,
-which no text comparison recognizes.
+**Not checked:** judgement.
 
 - **Commands a reader follows are the exception**: setup and how-to steps, and
   an `AGENTS.md` command list, give them where the reader runs them, so a reader
@@ -114,7 +110,7 @@ words that sound important and say nothing.
 the reader translate it, hides the one fact that matters among words that do
 not, and reads as text nobody checked.
 
-**Checked by:** `lint-docs` (`plain-words`).
+**Checked by:** `lint-docs`.
 
 - **Prefer the short, common word**: `use`, not `utilize` or `leverage`; `to`,
   not `in order to`; the reason it matters, not `crucial`, `pivotal` or
@@ -147,8 +143,7 @@ and wrong in a way someone will notice later. A live file is checked and kept
 current by the project that uses it, while a long copy in prose is checked by
 nothing and costs every reader its length whether they need it or not.
 
-**Not checked:** it takes judgement: whether an example came from a working
-setup, with its real output, is not in the text.
+**Not checked:** judgement.
 
 ## Index
 
@@ -164,8 +159,7 @@ has is set by [layout.md](layout.md).
 **Why:** everyone reads an index first, so every line in it costs every reader,
 and any content it holds is a second copy of something else.
 
-**Not checked:** it takes judgement: whether a line says when to go there, not
-what is inside, is a reading of it.
+**Not checked:** judgement.
 
 ### Start each link's description with its kind's verb
 
@@ -185,8 +179,7 @@ another index. The
 the kinds' names, and the verb matches the document's own
 [opening sentence](#open-with-who-it-is-for-and-what-it-answers).
 
-**Not checked:** it takes judgement: the verb depends on the destination's kind,
-which only a reading of that document tells.
+**Not checked:** judgement.
 
 ## Tutorial
 
@@ -203,8 +196,7 @@ which only a reading of that document tells.
 **Why:** a learner cannot choose between alternatives yet, and a tutorial that
 breaks at step seven loses them for good.
 
-**Not checked:** it takes judgement, and rerunning the tutorial when its
-commands change is a step no file records.
+**Not checked:** judgement.
 
 ## How-to guide
 
@@ -223,8 +215,7 @@ commands change is a step no file records.
 **Why:** the reader is mid-task and copying commands, so an ambiguous step costs
 a mistake, not just time.
 
-**Not checked:** it takes judgement: which steps write or destroy, and what a
-reader needs first, is a reading of the task.
+**Not checked:** judgement.
 
 ## Reference
 
@@ -240,8 +231,7 @@ reader needs first, is a reading of the task.
 **Why:** a reader trusts a reference only while it is complete. One missing
 option sends them to the code, and then for every option after that.
 
-**Not checked:** it takes judgement: whether a hand-written reference is
-complete, and only describes, is a reading of it against the code.
+**Not checked:** judgement.
 
 ## Explanation
 
@@ -264,8 +254,7 @@ Every explanation:
 design. Without it, every contributor re-derives the design from the code, and
 some derive a different one.
 
-**Not checked:** it takes judgement: which question a section answers, and where
-a diagram helps, is a reading of it.
+**Not checked:** judgement.
 
 <!-- iglootools: ignore=rule-why it describes the kind of document, not a rule -->
 ## Rules
@@ -289,7 +278,4 @@ as [documents/guidelines.md](documents/guidelines.md) describes.
 **Why:** a record is worth keeping for what was believed when the decision was
 made. An edited record turns into an explanation that has lost its history.
 
-**Checked by:** `lint-docs`.
-
-**Not checked:** the checks cover only `docs/architecture-decision-record.md`;
-other records, and whether a log lists what was done, take a reading.
+**Checked by:** `lint-docs`. **Not checked:** judgement.

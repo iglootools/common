@@ -48,7 +48,7 @@ argues. A `guidelines.md` beside a `guidelines/` directory splits one set of
 guidelines across two places, and leaves the reader to guess which one is the
 entry.
 
-**Checked by:** `lint-docs` (`guidelines-form`).
+**Checked by:** `lint-docs`.
 
 - **A second file turns the single file into a directory**: `guidelines.md`
   moves to `guidelines/README.md`, its links move with it, and the new file goes
@@ -97,7 +97,7 @@ entry.
 both answers neither: a prospective user does not need the build instructions,
 and a contributor needs more than the pitch.
 
-**Checked by:** `lint-docs` (`broken-link`, `self-link`).
+**Checked by:** `lint-docs`.
 
 - **Every project has a `CONTRIBUTING.md`**, even one with no `docs/`, where it
   indexes whatever plays those roles and says why its shape differs. GitHub
@@ -125,7 +125,7 @@ title (`# Building and Testing` lives in `building-and-testing.md`).
 **Why:** a contributor moving between projects finds the same document under the
 same name, and an empty placeholder is a promise nobody keeps.
 
-**Checked by:** `lint-docs` (`required-doc`).
+**Checked by:** `lint-docs`.
 
 **For contributors:**
 
@@ -267,7 +267,7 @@ it at once, in files nobody opened.
   | `doc-trio` | `domain.md`, `architecture.md` and `internals.md` link each other from their opening, and `domain.md` ends with its glossary ([Link the other two from the opening](documents/domain-architecture-internals.md#link-the-other-two-from-the-opening), [End with a glossary every other document draws on](documents/domain-architecture-internals.md#end-with-a-glossary-every-other-document-draws-on)) |
   | `adr-shape`, `adr-append-only` | each decision numbered in order, with its date, status, Context, Decision and Consequences, and none on the default branch edited but for its status and its links' targets ([documents/architecture-decision-record.md](documents/architecture-decision-record.md#record-architectural-decisions-in-an-append-only-log)) |
   | `rule-why` | each rule of a guidelines file gives its `**Why:**`, a heading with headings under it being a group; in the entry file and the testing strategy, only the `###` headings under `## Exceptions` and `## Rules` are rules ([documents/guidelines.md](documents/guidelines.md#state-the-rule-then-why-then-the-details)) |
-  | `rule-checked` | each rule of a guidelines file has a `**Checked by:**` paragraph naming the checks that enforce it, a `**Not checked:**` one saying why none does, or both ([documents/guidelines.md](documents/guidelines.md#say-which-check-enforces-the-rule-or-why-none-does)) |
+  | `rule-checked` | each rule of a guidelines file names the tasks of the checks that enforce it after `**Checked by:**`, the kind of reason none does after `**Not checked:**`, or both ([documents/guidelines.md](documents/guidelines.md#say-which-check-enforces-the-rule-or-why-none-does)) |
   | `broken-link`, `self-link` | every relative link leads to a tracked file and, with an anchor, to one of its headings; and no document but the README links to its own repository by URL ([Split `README.md`, `CONTRIBUTING.md` and `docs/` by reader](#split-readmemd-contributingmd-and-docs-by-reader)) |
   | `plain-words` | no inflated word or phrase from the list in [writing.md › Write plainly](writing.md#write-plainly-in-short-sentences-and-common-words), outside code, comments and link targets |
 
@@ -291,5 +291,4 @@ layering rules in `architecture.md`.
 **Why:** a change that does not say which documents it reaches leaves them to be
 noticed later, by a reader who finds them wrong.
 
-**Not checked:** it takes judgement: which documents a kind of change reaches is
-a reading of the project.
+**Not checked:** judgement.

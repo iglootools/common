@@ -41,7 +41,7 @@ for finding by finding ([Fixing findings](#fixing-findings)).
 
 **Why:** each fix is then a change someone chose, not a side effect of looking.
 
-**Not checked:** it is a step of the audit, which no file records.
+**Not checked:** process.
 
 ## Run `audit-pr` before review
 
@@ -51,8 +51,7 @@ branch has changed much. It is a judgment call, not a gate.
 **Why:** problems found before review cost a fold; found after merge, a new
 pull request.
 
-**Not checked:** it is a judgement call made before review, and no file records
-that an audit ran.
+**Not checked:** judgement.
 
 ## Categories
 
@@ -64,8 +63,7 @@ order in a report, functional first.
 **Why:** a finding counted under two categories inflates the report and is
 fixed twice.
 
-**Not checked:** it takes judgement: which category a finding belongs to is a
-reading of the finding.
+**Not checked:** judgement.
 
 | ID | Category | Looks for |
 |---|---|---|
@@ -92,7 +90,7 @@ Either skill takes `only:` or `skip:` to narrow the set. `audit-full` refuses
 merge. On `main` it is append-only, so a full audit would pay to read every
 commit for findings nobody can act on.
 
-**Not checked:** it is a step of the audit, which no file records.
+**Not checked:** process.
 
 ### Record a broken guideline on the finding, not as `GUIDE`
 
@@ -102,8 +100,7 @@ An overlong function is `MAINT`, and its rule cites
 
 **Why:** filing it under `GUIDE` as well would count it twice.
 
-**Not checked:** it takes judgement: whether a divergence is about a rule
-itself, or a finding of another category, is a reading of it.
+**Not checked:** judgement.
 
 ### Check whether each documented exception's retirement condition holds
 
@@ -114,8 +111,7 @@ was upgraded.
 
 **Why:** nothing else checks.
 
-**Not checked:** it takes judgement, and most conditions concern things outside
-the repository, such as a dependency's wheels or a plan.
+**Not checked:** judgement.
 
 ## Rating a finding
 
@@ -130,8 +126,7 @@ the repository, such as a dependency's wheels or a plan.
 
 **Why:** the reader fixes in order of impact, not of discovery.
 
-**Not checked:** it takes judgement: the impact of leaving a finding alone is an
-assessment, not a fact in a file.
+**Not checked:** judgement.
 
 ### Mark confidence, and have a second auditor try to disprove `critical` and `high`
 
@@ -144,8 +139,7 @@ one that survives unproven stays `plausible`.
 **Why:** the most severe findings are the ones acted on first, so a false one
 costs the most.
 
-**Not checked:** it is a step of the audit, and whether a finding was traced end
-to end takes judgement.
+**Not checked:** process.
 
 ### Give an `audit-pr` finding its origin
 
@@ -156,8 +150,7 @@ is already present at the base.
 [git.md](../coding/git.md#fold-rework-into-the-commit-it-corrects), and it
 decides how the finding is fixed.
 
-**Not checked:** it takes judgement: which commit introduced a problem is a
-reading of the branch's history.
+**Not checked:** judgement.
 
 ## The report
 
@@ -173,8 +166,7 @@ documents rather than project history they stay out of Git: `.iglootools/` is
 in the committed `.gitignore`
 ([repository.md](../project-setup/repository.md#ignore-os-and-editor-cruft-and-generated-iglootools-output-in-the-committed-gitignore)).
 
-**Not checked:** the report stays out of Git, under the ignored `.iglootools/`,
-so no check of the repository sees it.
+**Not checked:** outside the repository.
 
 ### Lay the report out for navigating
 
@@ -185,8 +177,7 @@ shows for a branch with one finding.
 **Why:** a reader jumps from the summary to a finding to the line of code and
 back, and cites a finding by a link that does not break.
 
-**Not checked:** the report stays out of Git, under the ignored `.iglootools/`,
-so no check of the repository reads it.
+**Not checked:** outside the repository.
 
 - **IDs** are the category prefix and a number, numbered by severity within the
   category, so `SEC-1` is the most severe security finding. They are assigned
@@ -206,8 +197,7 @@ auditor that failed or ran out of turns.
 
 **Why:** a gap must never read as a clean result.
 
-**Not checked:** the report stays out of Git, and whether a gap reads as a clean
-result takes judgement.
+**Not checked:** outside the repository.
 
 ### Report what an auditor notices beyond its brief
 
@@ -220,8 +210,7 @@ result takes judgement.
 **Why:** a problem dropped because it was off-brief is lost; one given a
 severity nobody audited is overstated.
 
-**Not checked:** it takes judgement: what an auditor notices off its brief, and
-where it belongs, is a reading of it.
+**Not checked:** judgement.
 
 ### Post an `audit-pr` report's findings on its pull request, as a checklist
 
@@ -236,7 +225,7 @@ request gets no comment, and `audit-full` never posts one.
 machine that ran the audit. The checklist shows them what was found and what is
 left, without asking.
 
-**Not checked:** the comment lives on GitHub, outside the repository.
+**Not checked:** outside the repository.
 
 - **One comment per report.** A later audit of the same pull request posts its
   own, and leaves the earlier one as it is.
@@ -258,7 +247,7 @@ reads the report first and follows [git.md](../coding/git.md).
 
 **Why:** each fix is a change chosen from the report, not a sweep.
 
-**Not checked:** it is how a person asks for fixes, which no file records.
+**Not checked:** process.
 
 ### Fold a fix with an origin into that commit; give the rest their own
 
@@ -272,18 +261,14 @@ reads the report first and follows [git.md](../coding/git.md).
 **Why:** the reviewer never reads a problem a later commit fixes, and a branch's
 fixes stay apart from older code.
 
-**Checked by:** `lint-commits`.
-
-**Not checked:** it takes judgement whether a fix belongs to its origin commit;
-`unfolded-fixup` only catches a `fixup!` commit left unfolded.
+**Checked by:** `lint-commits`. **Not checked:** judgement.
 
 ### Describe the problem in the commit message, not the ID
 
 **Why:** an ID means something only inside one report, and the history outlives
 it.
 
-**Not checked:** a check is not written yet: it would look for a finding's ID,
-such as `SEC-1`, in the branch's commit messages.
+**Not checked:** not written yet.
 
 ### Update the finding's status with the fix, in the report and on the pull request
 
@@ -295,8 +280,7 @@ is pushed. Never delete a finding from a report or from the comment.
 **Why:** the IDs stay stable, and both the report and the pull request show what
 is left. A box left unchecked tells the reviewer a fixed problem is still open.
 
-**Not checked:** the report stays out of Git and the comment lives on GitHub, so
-no check of the repository sees either.
+**Not checked:** outside the repository.
 
 - **The SHA is the one the fix has once it is in place on the branch**: after
   `git rebase --autosquash` for a fixup, since folding rewrites the commit it
@@ -320,5 +304,4 @@ describes.
 **Why:** code edited around a rule hides the disagreement that the rule or the
 finding should settle.
 
-**Not checked:** it takes judgement: code edited around a rule looks like any
-other change until someone reads why.
+**Not checked:** judgement.

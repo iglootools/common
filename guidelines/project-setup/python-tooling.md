@@ -110,7 +110,7 @@ the settings that name the same version move together:
 another. The upper bound keeps the package off a Python nobody has tested, so it
 is raised deliberately, with the others, never automatically.
 
-**Checked by:** `lint-setup` (`python-version`).
+**Checked by:** `lint-setup`.
 
 - ty reads the floor from `requires-python`, so it needs no setting of its own.
   A `python-version` under `[tool.ty.environment]` is a fourth place to keep in
@@ -130,8 +130,7 @@ uv sync --no-build --dry-run
 developer machine with a compiler builds it without a word, so the gap shows up
 later as a failed install on a user's machine.
 
-**Not checked:** moving is a one-time process step, and whether an sdist builds
-without a compiler takes judgement.
+**Not checked:** process.
 
 - `--upgrade`, because an older locked release often predates the new wheels.
 - The dry run names every package that would be built from source. A pure-Python
@@ -160,8 +159,7 @@ dependency from source to get ahead of it.
 **Why:** building from source trades a version number for a toolchain every
 user then needs.
 
-**Not checked:** it takes judgement: whether a dependency lags, and when it has
-caught up.
+**Not checked:** judgement.
 
 ## Build and Packaging
 
@@ -184,7 +182,7 @@ source = "uv-dynamic-versioning"
 ([astral-sh/uv#14561](https://github.com/astral-sh/uv/issues/14561)), and
 `hatch-vcs` uses a different dev-version format.
 
-**Checked by:** `lint-setup` (`versioning`).
+**Checked by:** `lint-setup`.
 
 - Versions come from `dunamai`: `0.6.1` on a tagged commit,
   `0.6.1.post6.dev0+2a99beb` off one.
@@ -199,7 +197,7 @@ unpinned, so the two never contradict each other.
 constraints `uv build` resolves them fresh from PyPI on a cold cache.
 [Rationale](#pin-the-build-backend-explicitly-1)
 
-**Checked by:** `lint-lock-build`, `lint-setup` (`build-constraints`).
+**Checked by:** `lint-lock-build`, `lint-setup`.
 
 - Regenerate the list with:
 
@@ -236,7 +234,7 @@ nothing checks the backend's content, as
 [security.md › Pin every dependency to its content](../cross-cutting-concerns/security.md#pin-every-dependency-to-its-content-and-have-ci-assert-the-pin)
 asks.
 
-**Checked by:** `lint-setup` (`build-hashes`).
+**Checked by:** `lint-setup`.
 
 - `build-constraint-dependencies` stays the one place a constraint is written,
   and the file is its lock: `lint-lock-build` fails when the two disagree, and
@@ -265,7 +263,7 @@ without a fallback every such PR fails. With one, a build with no git history
 succeeds as `0.0.0`, nothing else in the publish path catches it, and PyPI
 never accepts a version twice. [Rationale](#guard-against-a-000-release-1)
 
-**Checked by:** `lint-setup` (`versioning`).
+**Checked by:** `lint-setup`.
 
 - `iglootools python verify-version` is described in
   [iglootools-usage.md](../iglootools-usage.md).
@@ -286,7 +284,7 @@ shipping `tests/`, `docs/`, `.github/` and the lockfiles. Its wheel is inferred
 from a `<NAME>/__init__.py` heuristic, and when the heuristic misses the wheel
 is silently empty rather than an error.
 
-**Checked by:** `lint-setup` (`packaging`).
+**Checked by:** `lint-setup`.
 
 - hatchling reads only `.gitignore`, so a file ignored only locally is
   published: see
@@ -311,7 +309,7 @@ cache-keys = [{ file = "pyproject.toml" }, { git = { commit = true, tags = true 
 was frozen into `.dist-info` at install time, which goes stale on the next
 commit.
 
-**Checked by:** `lint-setup` (`versioning`).
+**Checked by:** `lint-setup`.
 
 - The setting replaces the default `[{ file = "pyproject.toml" }]` rather than
   extending it, hence the explicit file entry.
@@ -345,7 +343,7 @@ the interpreter mise manages. uv may build the venv on a system Python of the
 same version, and a raised `[tools] python` pin stops recreating `.venv`,
 since the old interpreter still satisfies `requires-python`.
 
-**Checked by:** `lint-setup` (`uv-interpreter`).
+**Checked by:** `lint-setup`.
 
 ### Let `[deps.uv]` install the environment, and mise only source it
 
@@ -357,7 +355,7 @@ and not `_.python.venv` in `[env]`. Enable `[deps.uv]` with `auto = true`, and
 and the two collide when both try.
 [Rationale](#let-depsuv-install-the-environment-and-mise-only-source-it-1)
 
-**Checked by:** `lint-setup` (`deps-uv`).
+**Checked by:** `lint-setup`.
 
 - `_.python.venv` is for projects that do not use uv: a separate code path, so
   `uv_venv_auto` replaces it rather than adding to it.
@@ -385,7 +383,7 @@ fresh clone `mise install` installs the tools and stops, and `[deps.uv]` creates
 `.venv` only before a `mise run` or `mise exec`, so the Python extension finds
 no environment, warns, and settles on another interpreter.
 
-**Checked by:** `lint-setup` (`deps-uv`).
+**Checked by:** `lint-setup`.
 
 - The hook runs after every `mise install`, including the one the mise VSCode
   extension offers when a tool is missing, and `[deps.uv]` skips the sync when
@@ -400,7 +398,7 @@ project a `lint-lock-uv` task running `uv lock --check`.
 **Why:** without the assertion, a stale lockfile is papered over by an implicit
 re-resolve on the runner, and CI tests something nobody committed.
 
-**Checked by:** `lint-github-actions` (`uv-locked`), `lint-lock-uv`.
+**Checked by:** `lint-github-actions`, `lint-lock-uv`.
 
 - The two ask different questions: `uv lock --check` whether `uv.lock` is
   consistent with `pyproject.toml`, `UV_LOCKED` whether a sync would change it.
@@ -421,7 +419,7 @@ release published a minute ago, which Renovate's hold would have kept out, as
 [security.md › Hold every update](../cross-cutting-concerns/security.md#hold-every-update-until-its-release-is-14-days-old)
 asks.
 
-**Checked by:** `lint-setup` (`release-age`, `release-age-exception`).
+**Checked by:** `lint-setup`.
 
 - `uv.lock` records the span, not a date, so the lock stays valid as days pass
   and `uv lock --check` keeps passing.
@@ -461,7 +459,7 @@ shell where another project's virtualenv is active a bare `ruff` silently runs
 that project's copy.
 [Rationale](#invoke-tools-through-uv-run---no-sync-tool-in-mise-tasks-not-bare-1)
 
-**Checked by:** `lint-setup` (`bare-tool`).
+**Checked by:** `lint-setup`.
 
 - In an interactive shell where mise is activated, a person may call the tools
   by name, bare (`ruff`, `dprint`), as long as no other project's virtualenv is
@@ -480,8 +478,7 @@ together, and run `mise run fmt` before committing.
 
 **Why:** both write `pyproject.toml` in uv's style, which `lint-fmt` rejects.
 
-**Not checked:** which command changed the dependencies is a step no file
-records.
+**Not checked:** process.
 
 - `mise deps add` does not support uv: its ecosystems are npm, yarn, pnpm, bun,
   deno, aube, dart and flutter.
@@ -503,7 +500,7 @@ plain `uv sync` a one-line change in one place. `reinstall` covers the one case
 the hashing cannot see: a venv that is dirty rather than stale, after a
 `uv pip install` by hand.
 
-**Checked by:** `lint-setup` (`install-tasks`).
+**Checked by:** `lint-setup`.
 
 - `uv sync` is exact by default, and `UV_PYTHON` picks up a raised
   `[tools] python`, so neither needs `reinstall`.
@@ -542,7 +539,7 @@ from common's (`ruff-config`), and lets a project ignore more rules.
 ([general.md](../coding/general.md#enforce-with-a-tool-what-a-tool-can-check)),
 and an ignore list with reasons makes each exception a deliberate choice.
 
-**Checked by:** `lint-fmt-ruff`, `lint-ruff`, `lint-setup` (`ruff-config`).
+**Checked by:** `lint-fmt-ruff`, `lint-ruff`, `lint-setup`.
 
 - **Ignore a rule for a project's own exception as narrowly as the exception
   reaches**, saying why: a `# noqa: <rule>` on the line, a `per-file-ignores`
@@ -588,7 +585,7 @@ the signatures they call.
 [ADR-009](../../docs/architecture-decision-record.md#adr-009--type-check-with-ty-every-rule-an-error-instead-of-pyright)
 records why ty replaced pyright.
 
-**Checked by:** `lint-setup` (`ty-config`), `lint-types`.
+**Checked by:** `lint-setup`, `lint-types`.
 
 - **ty does not check that a `match` covers every case.** It reports only a
   function that can then return nothing (`invalid-implicit-return`). A `match`
@@ -646,7 +643,7 @@ include_external_packages = true   # lets a contract name rich and typer
 
 **Why:** a boundary no check enforces erodes one convenient import at a time.
 
-**Checked by:** `lint-boundaries`, `lint-setup` (`boundaries-config`).
+**Checked by:** `lint-boundaries`, `lint-setup`.
 
 - `lint-boundaries` runs only where `[tool.importlinter]` is configured, so
   `iglootools repo lint-setup` fails a Python project whose table names no root
@@ -709,8 +706,7 @@ that neither `rich` nor `typer` is loaded, as nbkp's
 misses a core module importing its own `cli/` or `output`; the protected
 contracts and the test catch what it cannot.
 
-**Not checked:** it takes judgement: a project adapts the standard contracts to
-its layout, as common's own pyproject.toml does.
+**Not checked:** judgement.
 
 - `<cli helpers>` is the package the CLI's shared helpers live in, such as
   `cliwiring`.
@@ -740,8 +736,7 @@ Choose the contract type that covers a new module without editing a list:
 **Why:** a contract with an enumerated list covers exactly what is listed. A
 module added later is unchecked, and the run still passes.
 
-**Not checked:** it takes judgement: which contract type covers a module, and
-whether a list is unavoidable.
+**Not checked:** judgement.
 
 - Where a list is unavoidable, say so in a comment above it ("a new subpackage
   outside `cli/` belongs on this list"): it is the only reminder the next person
@@ -762,7 +757,7 @@ its reason. Leave `unmatched_ignore_imports_alerting` at its default, `error`.
 **Why:** an entry that no longer matches then fails the check instead of
 lingering as an exemption for code that has moved.
 
-**Checked by:** `lint-setup` (`ignore-imports-reason`).
+**Checked by:** `lint-setup`.
 
 ### Find unused code with deadcode
 
@@ -847,7 +842,7 @@ quick = true
 **Why:** one worker per CPU keeps the suite running in seconds as it grows
 ([Shorten every feedback loop](../philosophy.md#shorten-every-feedback-loop)).
 
-**Checked by:** `lint-setup` (`pytest-xdist`).
+**Checked by:** `lint-setup`.
 
 - Keep `-n` out of `addopts`, which applies to every invocation: one test run by
   hand, or under `--pdb`, would also start a worker per CPU, and under xdist a
@@ -870,7 +865,7 @@ three steps.
 **Why:** a rule only reviewers enforce is broken in the first rushed change,
 and nothing reports it.
 
-**Checked by:** `lint-setup` (`patching-ban`, `patching-fixture`).
+**Checked by:** `lint-setup`.
 
 1. **Replace the `monkeypatch` fixture** in the root `tests/conftest.py` with
    one that calls `pytest.fail` and says why
@@ -950,7 +945,7 @@ lands in that repository instead of `tmp_path`. In iglootools/common, a
 fixture's `git init --bare` once marked the real checkout bare, which every
 worktree's config shares.
 
-**Checked by:** `lint-setup` (`git-environment`).
+**Checked by:** `lint-setup`.
 
 - `git rev-parse --local-env-vars` lists every variable that names a
   repository, its index or its configuration (`GIT_DIR`, `GIT_WORK_TREE`,

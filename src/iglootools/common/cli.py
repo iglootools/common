@@ -179,10 +179,10 @@ def checked_by_cmd(
     """
     Name the checks enforcing each rule of common's guidelines (in common only).
 
-    Writes each rule's **Checked by:** paragraph, after its **Why:**, from the
-    sections the checks declare they enforce: CHECK_RULES, for a lint and a
-    generator's, and the rows of the rule-level checks, for their codes. A rule no
-    check enforces loses the paragraph, and says why under **Not checked:**.
+    Writes each rule's check line, after its **Why:**: **Checked by:** and the tasks
+    of the checks that declare they enforce it (CHECK_RULES, for a lint and a
+    generator's, and the rows of the rule-level checks), then the **Not checked:**
+    kind the rule gave, which is written by hand.
     """
     root = invocation(ctx).root
     docs = doclint.read_docs(

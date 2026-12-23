@@ -51,7 +51,7 @@ those tasks run. A job checks out, sets up mise, and runs a single
 means retyping YAML, and the next workflow that needs it copies it. A task runs
 locally with the same command, and every workflow shares one definition.
 
-**Checked by:** `lint-github-actions` (`job-name`, `one-ci-task`).
+**Checked by:** `lint-github-actions`.
 
 ```yaml
 steps:
@@ -84,7 +84,7 @@ steps:
 others, and two workflows sharing a name share a concurrency group and cancel
 each other. [Rationale](#name-every-workflow-after-its-own-file-1)
 
-**Checked by:** `lint-github-actions` (`workflow-name`).
+**Checked by:** `lint-github-actions`.
 
 - By filename: the status-badge URL, the REST `/actions/workflows/{file}`
   endpoint, `gh workflow run`, and the workflow PyPI's trusted publisher names.
@@ -108,7 +108,7 @@ on:
 **Why:** a workflow's file says how it runs, never what it is for, and the
 trigger alone does not tell a reader whether a failed run matters.
 
-**Checked by:** `lint-github-actions` (`workflow-description`).
+**Checked by:** `lint-github-actions`.
 
 - Say why the workflow exists where that is not obvious: what breaks without
   it, as the header of `reusable-uv-dependency-submission.yml` does.
@@ -133,8 +133,7 @@ finds them in one place instead of opening every workflow. Common's own
 [continuous-integration.md](../../docs/continuous-integration.md#workflows) is a
 working example.
 
-**Checked by:** `lint-github-actions` (`ci-section-missing`,
-`workflow-unlisted`, `listed-workflow-missing`).
+**Checked by:** `lint-github-actions`.
 
 - Say below the table which jobs the `main` ruleset requires, linking the
   `## GitHub Config` section beside it that applies it
@@ -148,7 +147,7 @@ The job that runs `ci-preflight` is `preflight`; the one that runs `ci-build` is
 **Why:** a failing check in a pull request then names the command that
 reproduces it: `mise run preflight`.
 
-**Checked by:** `lint-github-actions` (`job-name`, `one-ci-task`).
+**Checked by:** `lint-github-actions`.
 
 - Where a workflow splits `preflight` across parallel jobs, each job takes its
   own task's name (`preflight-quick`, `test-docker`), and the job that waits on
@@ -293,10 +292,7 @@ default is
 [kept read-only](repository.md#keep-the-default-workflow-token-read-only-and-unable-to-approve)
 too, as a floor, not in place of the block.
 
-**Checked by:** `lint-github-actions`.
-
-**Not checked:** arbitre accepts a workflow-level block in place of each job's,
-and cannot tell a read grant the job does not use.
+**Checked by:** `lint-github-actions`. **Not checked:** not written yet.
 
 ```yaml
 jobs:
@@ -357,7 +353,7 @@ toolchain resolver changes on whatever night mise ships, and `mise.lock` cannot
 cover the binary that reads it. The marker is the pin's updater: Renovate's
 `github-actions` manager reads no action inputs.
 
-**Checked by:** `lint-github-actions` (`mise-version-pin`).
+**Checked by:** `lint-github-actions`.
 
 - The custom manager in [renovate/base.json](../../renovate/base.json) matches
   the marker followed by a literal `version:` line. A bare `version:` is the pin
@@ -375,8 +371,7 @@ per-platform URLs and checksums in `mise.lock`, while `vfox:` records none and
 runner, which forces `install: false` into every workflow and gives up checksum
 and attestation verification for all tools to accommodate one.
 
-**Not checked:** it takes judgement: whether a tool with no lockable backend is
-worth giving up its checksums.
+**Not checked:** judgement.
 
 - The one legitimate `install: false` is a workflow that runs where `mise.toml`
   is deliberately ahead of `mise.lock`: the
@@ -394,7 +389,7 @@ that resolves through the installed toolset, such as the `UV_PYTHON` pin
 requires, fails with ``Field `python` is not defined`` when nothing is
 installed, taking the setup step down.
 
-**Checked by:** `lint-github-actions` (`mise-install-env`).
+**Checked by:** `lint-github-actions`.
 
 - A project with no `{{ tools.* }}` template works without `env: false`, which
   is how the pairing gets dropped from a copy and stays latent until someone
@@ -440,7 +435,7 @@ its `push`, `pull_request` or `pull_request_target` trigger.
 and no filter covers the tests, which can read any file. A required check that
 never starts also leaves the pull request unable to merge.
 
-**Checked by:** `lint-github-actions` (`path-filter`).
+**Checked by:** `lint-github-actions`.
 
 - `iglootools repo checks` lists the files each check reads.
 - A workflow that runs no check may filter: the
@@ -462,7 +457,7 @@ concurrency:
 **Why:** a superseded run costs only the compute already spent, and a per-commit
 group on `main` means every commit there still gets a complete run.
 
-**Checked by:** `lint-github-actions` (`concurrency-main`).
+**Checked by:** `lint-github-actions`.
 
 - It covers anything that only reads and reports (preflight, lint, link check,
   build) and anything that writes somewhere a later run overwrites wholesale: a
@@ -495,7 +490,7 @@ concurrency:
 leaves that version permanently half-populated, and the only way out is a new
 version number. [Rationale](#queue-runs-whose-partial-state-cannot-be-redone-1)
 
-**Checked by:** `lint-github-actions` (`release-queue`).
+**Checked by:** `lint-github-actions`.
 
 - The test is whether the write can be replayed, not whether it is external.
 - The key carries no ref or sha, so runs aimed at the same version from
@@ -534,7 +529,7 @@ jobs:
 produce depend on the commits since the last tag: a dry run shows both from the
 real workflow, on the real history, before anything is pushed.
 
-**Checked by:** `lint-github-actions` (`release-dry-run`).
+**Checked by:** `lint-github-actions`.
 
 - `inputs.dry-run == true` is false under `repository_dispatch`, which has no
   inputs, so an API trigger always releases, and the shared workflow's boolean
@@ -573,9 +568,7 @@ under the release's name. Passing the tag as `--ref` avoids it only where the
 job may run from a tag: an environment that accepts only `main`, as a GitHub
 Pages deployment usually does, refuses that run.
 
-**Not checked:** a check is not written yet: it would require the
-`checkout-release` step right after `actions/checkout` in a job a release
-starts.
+**Not checked:** not written yet.
 
 - **Where the tag comes from.** A `tag` input on `workflow_dispatch`
   (`gh workflow run publish.yml -f tag=v1.2.0`), or `client_payload.tag` for
@@ -629,7 +622,7 @@ on:
 `gh workflow run <file> --ref <branch>`, can be tested and debugged without a
 dummy push.
 
-**Checked by:** `lint-github-actions` (`manual-dispatch`, `dispatch-hint`).
+**Checked by:** `lint-github-actions`.
 
 - A reusable workflow takes neither: it runs only when called, and its caller
   has them. Nor does a caller of the

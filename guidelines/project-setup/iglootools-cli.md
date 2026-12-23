@@ -42,7 +42,7 @@ need it there too: they import the project's own package. Why projects without
 Python have one as well is in
 [ADR-004](../../docs/architecture-decision-record.md#adr-004--install-the-iglootools-command-through-uv-in-every-project-python-or-not).
 
-**Checked by:** `lint-setup` (`iglootools-pin`).
+**Checked by:** `lint-setup`.
 
 - A project without Python has a `pyproject.toml` for the command alone: a
   `[project]` table with only `name`, `version = "0"` and `requires-python`,
@@ -278,8 +278,7 @@ project departs from it. A difference set by hand is undone by the command's
 next run, or makes the project skip the command altogether, and a copy of the
 steps drifts from the command without anything failing.
 
-**Not checked:** it takes judgement: whether a project's difference belongs in
-the shared command.
+**Not checked:** judgement.
 
 - **Wait for the first project that differs.** A setting written for a
   difference no project has yet guesses at its shape, and is one more key every
@@ -303,10 +302,7 @@ change.
 **Why:** a path or branch dependency edits the lock, and a commit that forgets
 to undo it ships a dependency on a developer's directory.
 
-**Checked by:** `lint-setup`.
-
-**Not checked:** trying a change from a checkout is a step no file records, and
-the pin check does not read `[tool.uv.sources]`.
+**Checked by:** `lint-setup`. **Not checked:** process.
 
 - `--with-editable` layers the checkout over the project's environment for that
   one command, ahead of the pinned version. `pyproject.toml`, `uv.lock` and

@@ -32,8 +32,7 @@ repository recreated from its contents comes back without them. The shared
 ones are defined once, in the command, so a project's copy of them could only
 drift.
 
-**Not checked:** the settings live in GitHub, outside the repository's files, so
-no check can tell whether the section lists them all.
+**Not checked:** outside the repository.
 
 - One section, beside the workflows, although some settings are not CI's, such
   as Dependabot alerts or private vulnerability reporting: most exist for a

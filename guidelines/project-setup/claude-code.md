@@ -33,7 +33,7 @@ modules. Installed at user scope instead, the plugin starts a language server
 in every session, Python or not, and hides a project that does not enable it:
 the project works on the machine that has the user install and nowhere else.
 
-**Checked by:** `lint-setup` (`claude-plugin`).
+**Checked by:** `lint-setup`.
 
 - A project contains or manages Python code when it has a `pyproject.toml`, if
   only to lock the `iglootools` command, or tracks a `.py` file. That is wider
@@ -81,8 +81,7 @@ may not resolve at all.
 **Why:** these projects reuse short names across modules, so only the import
 graph tells which one a reference means; a text match finds them all.
 
-**Not checked:** it is a step of how a session searches the code, which no file
-records.
+**Not checked:** process.
 
 - The server does not descend into installed dependencies (`site-packages`,
   `node_modules`), so a third-party definition is read from the file directly.
@@ -97,7 +96,7 @@ ignored.
 leave untracked without noticing, since a user-scope install keeps the plugin
 working locally.
 
-**Checked by:** `lint-setup` (`claude-plugin`).
+**Checked by:** `lint-setup`.
 
 - Project plugins load only after the workspace trust dialog is accepted, and
   LSP servers start only once the workspace is trusted.
@@ -111,5 +110,4 @@ the server itself.
 respawned: the plugin reports `server is running` for a process that no longer
 exists, and every LSP request fails until the session is reloaded.
 
-**Not checked:** it concerns a session on a person's machine, which no file
-records.
+**Not checked:** outside the repository.

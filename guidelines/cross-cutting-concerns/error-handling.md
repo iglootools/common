@@ -27,10 +27,7 @@ translate it into a more specific one, or to report it at the
 **Why:** a silent failure surfaces later, far from its cause. See
 [Errors as first-class values](../philosophy.md#errors-as-first-class-values).
 
-**Checked by:** `lint-ruff`.
-
-**Not checked:** it takes judgement whether a caught error is handled with a
-defined outcome; ruff sees only a bare, blind or silently passed `except`.
+**Checked by:** `lint-ruff`. **Not checked:** judgement.
 
 - Catching an error and carrying on with a default, an empty result or only a
   log line swallows it, unless that default is the documented outcome for the
@@ -51,8 +48,7 @@ What a failure is decides how it leaves a function:
 caller handle it. A bug halts rather than being handled. The caller of a
 failed I/O operation can only retry or give up.
 
-**Not checked:** it takes judgement: whether a failure is one the caller is
-expected to handle.
+**Not checked:** judgement.
 
 - Where the protocol tells the caller what to do, such as an HTTP 404 meaning
   not found or a `Retry-After`, the I/O layer turns the failure into a domain
@@ -70,10 +66,7 @@ status for every failure.
 it parse the message. See
 [Task-driven interfaces](../philosophy.md#task-driven-interfaces-not-crud).
 
-**Checked by:** `lint-ruff`.
-
-**Not checked:** beyond a bare `Exception`, it takes judgement whether two
-conditions need errors of their own.
+**Checked by:** `lint-ruff`. **Not checked:** judgement.
 
 ## Give an error every diagnostic needed to handle and report it
 
@@ -86,10 +79,7 @@ another keeps the original as its cause.
 person debugging it have only what the error carries. A dropped cause turns a
 precise failure into a guess.
 
-**Checked by:** `lint-ruff`.
-
-**Not checked:** it takes judgement whether an error carries every field needed
-to handle and report it; ruff sees only a dropped cause.
+**Checked by:** `lint-ruff`. **Not checked:** judgement.
 
 - The fields are data, worded at the edge
   ([Return data from the core](../coding/general.md#return-data-from-the-core-and-render-it-at-the-edge)).
@@ -105,5 +95,4 @@ empty, truncated or invalid raises an error that says so.
 values, silently orphaning whatever referred to the old ones, as photree learned
 when a truncated `album.yaml` lost its album ID.
 
-**Not checked:** it takes judgement: whether code that reads a file tells a
-missing one from an unreadable one.
+**Not checked:** judgement.

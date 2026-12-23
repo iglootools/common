@@ -17,7 +17,7 @@ the reader, and Renovate, which version they are, as
 [security.md › Pin every dependency to its content](../cross-cutting-concerns/security.md#pin-every-dependency-to-its-content-and-have-ci-assert-the-pin)
 asks.
 
-**Checked by:** `lint-setup` (`image-digest`).
+**Checked by:** `lint-setup`.
 
 - **Every image reference**: `FROM` and `COPY --from=` in a Dockerfile, the
   dev container's `image`, and a workflow job's `container:` and `services:`.
@@ -56,8 +56,7 @@ held, as
 [security.md › Supply Chain](../cross-cutting-concerns/security.md#supply-chain)
 asks.
 
-**Not checked:** a check is not written yet: it would flag a `COPY --from` an
-image on a registry other than Docker Hub.
+**Not checked:** not written yet.
 
 - `ADD --checksum` fails the build when the download differs from the hash.
 - **Renovate moves the version and every checksum together** through the
