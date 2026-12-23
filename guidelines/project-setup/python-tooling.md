@@ -398,7 +398,8 @@ asks.
 
 - **Take one release early** with a cutoff for that package alone, an RFC 3339
   time in UTC just after its upload, and a comment naming the reason and the
-  date it turns 14 days old. Remove the entry on that date:
+  date it turns 14 days old. Remove the entry on that date, when
+  `iglootools repo lint-setup` starts reporting it (`release-age-exception`):
 
   ```toml
   # - typer 0.29.5, uploaded 2026-12-18, which the CLI is tested with: on 2027-01-02.

@@ -23,6 +23,7 @@ import shlex
 import tomllib
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
+from datetime import UTC, date, datetime
 from enum import StrEnum
 from pathlib import Path
 from typing import cast
@@ -73,6 +74,7 @@ class SetupRule(StrEnum):
     RUMDL_CONFIG = "rumdl-config"
     MISE_LOCKFILE = "mise-lockfile"
     RELEASE_AGE = "release-age"
+    RELEASE_AGE_EXCEPTION = "release-age-exception"
     IMAGE_DIGEST = "image-digest"
     FILE_TASK = "file-task"
     RENOVATE_TOOL = "renovate-tool"
@@ -111,6 +113,7 @@ DPRINT = Path("dprint.json")
 EXECUTABLE_MODE = "100755"
 """The mode git tracks an executable file with."""
 RUMDL = Path(".rumdl.toml")
+PNPM_WORKSPACE = Path("pnpm-workspace.yaml")
 
 FAMILIES = (
     ("lint-", "lint"),
@@ -216,6 +219,10 @@ class Project:
     rumdl_lines: tuple[str, ...] = ()
     dockerfiles: Mapping[str, str] = field(default_factory=dict[str, str])
     """Every tracked Dockerfile or Containerfile, by its path, to its content."""
+    pnpm_workspace_lines: tuple[str, ...] = ()
+    """The lines of `pnpm-workspace.yaml`, empty when there is none."""
+    today: date | None = None
+    """The day the rules run on, in UTC; None leaves out the rules that need it."""
 
     @property
     def tasks(self) -> Mapping[str, Mapping[str, object]]:
@@ -268,12 +275,13 @@ def read_project(
     root: Path,
     tracked: Iterable[str],
     executables: Iterable[str] = (),
+    today: date | None = None,
 ) -> Project:
     """
     Read the files the rules check from the project at *root*.
 
     *tracked* is every file git tracks, and *executables* those it tracks as
-    executable.
+    executable. *today* defaults to the current day in UTC.
     """
     tracked_paths = set(tracked)
     mise_text = _text(root / MISE_TOML) or ""
@@ -333,6 +341,8 @@ def read_project(
             for path in sorted(tracked_paths)
             if is_dockerfile(path) and (text := _text(root / path)) is not None
         },
+        pnpm_workspace_lines=_lines(root / PNPM_WORKSPACE),
+        today=today or datetime.now(UTC).date(),
     )
 
 
