@@ -287,8 +287,8 @@ it back. The layout is flat, so the layers of
   presentation imports Rich, Typer or an `output` module.
 - **`repo` and `workspace` are composed** from other packages' commands and
   options (`repo lint` is `checks`'), so they are the only `cli` modules that
-  import another package's; `adoption`, `build`, `checks`, `github` and
-  `projectsetup` have no Typer app of their own.
+  import another package's; `adoption`, `build`, `checks`, `dependencies`,
+  `github` and `projectsetup` have no Typer app of their own.
 - **Everything else is core**: it returns kinds and fields, reports progress as
   values, and never imports presentation.
 
