@@ -19,6 +19,7 @@ from typing import Annotated
 
 import typer
 
+from iglootools import pins
 from iglootools.build import cli as build_cli
 from iglootools.checks import cli as checks_cli
 from iglootools.cliwiring import (
@@ -41,7 +42,6 @@ from iglootools.common import (
     adopt as adoption,
     cli as common_cli,
     output as common_output,
-    pins,
     plugin,
 )
 from iglootools.github import (

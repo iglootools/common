@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from iglootools.common import pins
+from iglootools import pins
 from iglootools.github.client import GitHub, GitHubError, Transport
 from tests.conftest import track
 

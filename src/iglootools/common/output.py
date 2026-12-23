@@ -29,7 +29,6 @@ from iglootools.common.adopt_all import (
     Skipped,
 )
 from iglootools.common.callers import AdditionKind
-from iglootools.common.pins import COMMON
 from iglootools.common.plugin import PROJECT_PLUGINS, PluginError
 from iglootools.common.release import (
     PLUGIN_JSON,
@@ -53,6 +52,7 @@ from iglootools.github.output import (
     format_git_step_error,
     format_merge_outcome,
 )
+from iglootools.pins import COMMON
 from iglootools.workspace.output import format_clone_failure, format_plugin_error
 from iglootools.workspace.parallel import CancelledError
 

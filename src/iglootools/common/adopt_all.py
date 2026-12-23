@@ -21,7 +21,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
-from iglootools.common import adopt, pins
+from iglootools import pins
+from iglootools.common import adopt
 from iglootools.github import contents, local
 from iglootools.github.client import (
     GitHub,

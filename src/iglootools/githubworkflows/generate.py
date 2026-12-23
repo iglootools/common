@@ -24,7 +24,7 @@ from enum import StrEnum
 from importlib import resources
 from pathlib import Path
 
-from iglootools.common import pins
+from iglootools import pins
 
 WORKFLOWS_DIR = Path(".github/workflows")
 

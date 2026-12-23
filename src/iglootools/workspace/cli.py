@@ -23,6 +23,7 @@ from rich.spinner import Spinner
 from rich.table import Table
 from rich.text import Text
 
+from iglootools import pins
 from iglootools.build import cli as build_cli, tasks
 from iglootools.checks import cli as checks_cli, registry
 from iglootools.checks.coverage import Coverage, ToolConfigError
@@ -50,7 +51,6 @@ from iglootools.common import (
     adopt_all as everywhere,
     cli as common_cli,
     output as common_output,
-    pins,
     plugin,
 )
 from iglootools.common.plugin import PluginError
