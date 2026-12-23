@@ -430,8 +430,9 @@ def checks_cmd(
     """
     List every check of the project, with the tracked files each one reads.
 
-    By family: each check's name, mise task, fix and description, then the globs it
-    reads and how many tracked files they match. A check with no fixed set of files,
+    By family: each check's name, mise task, fix and description, the guideline
+    sections it enforces, then the globs it reads and how many tracked files they
+    match. A check with no fixed set of files,
     such as a test suite, says so. Then the tracked files no check reads, by type.
     --files names the files; JSON always does.
     """

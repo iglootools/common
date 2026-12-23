@@ -11,15 +11,17 @@ tasks per family (mise.md › Run the checks through iglootools).
 import json
 import re
 import tomllib
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
+from iglootools import rules
 from iglootools.githubworkflows import generate, lint as workflowlint
 from iglootools.preflight import requirements
 from iglootools.preflight.requirements import Requirement
 from iglootools.project import Settings, Suite
+from iglootools.rules import Rule
 
 COMMON_PROJECT = "iglootools"
 """The [project] name of iglootools/common, which runs the checks of its own files."""
@@ -126,6 +128,8 @@ class Check:
     """Whether it is one of the project's own mise tasks, not iglootools'."""
     files: Files | None = None
     """The files it reads; None when they are no fixed set, as for a test suite."""
+    rules: tuple[Rule, ...] = ()
+    """The sections of common's guidelines it enforces; none for an own task."""
 
     @property
     def task(self) -> str:
@@ -834,7 +838,75 @@ def built_in(context: Context) -> list[Check]:
             else []
         ),
     ]
-    return [*lint, *fmt, *gen, *lock, *test]
+    return [
+        replace(check, rules=_rules_of(check))
+        for check in (*lint, *fmt, *gen, *lock, *test)
+    ]
+
+
+_CHECK = rules.RUN_THE_CHECKS
+
+CHECK_RULES: dict[tuple[Family, str], tuple[Rule, ...]] = {
+    (Family.LINT, "fmt-ruff"): (rules.RUFF, rules.GATE_FORMATTING),
+    (Family.LINT, "fmt-dprint"): (rules.ONE_TOOL_PER_FILE_TYPE, rules.GATE_FORMATTING),
+    (Family.LINT, "ruff"): (rules.RUFF,),
+    (Family.LINT, "eslint"): (_CHECK,),
+    (Family.LINT, "shell"): (rules.SHELLCHECK,),
+    (Family.LINT, "github-actions"): (rules.LINT_WORKFLOWS,),
+    (Family.LINT, "markdown"): (rules.GATE_FORMATTING,),
+    (Family.LINT, "docs"): (rules.DOCS_LINT,),
+    (Family.LINT, "types"): (rules.TY,),
+    (Family.LINT, "typecheck"): (_CHECK,),
+    (Family.LINT, "boundaries"): (rules.BOUNDARIES,),
+    (Family.LINT, "dead-code"): (rules.DEAD_CODE,),
+    (Family.LINT, "python"): (rules.PYTHON_LINT,),
+    (Family.LINT, "lock-mise"): (rules.MISE_LOCK_CHECK,),
+    (Family.LINT, "lock-uv"): (rules.UV_LOCK,),
+    (Family.LINT, "lock-build"): (rules.BUILD_BACKEND,),
+    (Family.LINT, "lock-pnpm"): (rules.REGENERATE_LOCKS,),
+    (Family.LINT, "guideline-indexes"): (rules.GUIDELINE_INDEX,),
+    (Family.LINT, "renovate-config"): (rules.VALIDATE_RENOVATE,),
+    (Family.LINT, "renovate-presets"): (rules.VALIDATE_RENOVATE,),
+    (Family.LINT, "setup"): (rules.LINT_SETUP,),
+    (Family.LINT, "common-pins"): (rules.COMMON_PINS,),
+    (Family.LINT, "commits"): (rules.LINT_COMMITS,),
+    (Family.FMT, "ruff-imports"): (rules.RUFF,),
+    (Family.FMT, "ruff"): (rules.RUFF,),
+    (Family.FMT, "eslint"): (_CHECK,),
+    (Family.FMT, "dprint"): (rules.ONE_TOOL_PER_FILE_TYPE,),
+    (Family.FMT, "rumdl"): (rules.ONE_TOOL_PER_FILE_TYPE,),
+    (Family.GEN, "mise-tasks"): (_CHECK,),
+    (Family.GEN, "workflows"): (rules.GENERATE_CALLERS,),
+    (Family.GEN, "clidocs"): (rules.GENERATE_REFERENCES,),
+    (Family.GEN, "depgraph"): (rules.GENERATE_REFERENCES,),
+    (Family.GEN, "usage-table"): (rules.SHARED_COMMAND,),
+    (Family.GEN, "settings-table"): (rules.SETTINGS,),
+    (Family.GEN, "project-hooks"): (rules.COMMON_OWN_GUIDELINES,),
+    (Family.GEN, "project-skills"): (rules.COPIED_SKILLS,),
+    (Family.GEN, "taskdocs"): (rules.TASK_REFERENCE,),
+    (Family.GEN, "toc"): (rules.TABLE_OF_CONTENTS,),
+    (Family.TEST, "pnpm"): (_CHECK,),
+}
+"""
+The sections each built-in check enforces, by family and name.
+
+A generator's lint cites what the generator does, and the lock family and the test
+suites, which projects name, theirs: _rules_of fills those in.
+"""
+
+_FAMILY_RULES: dict[Family, tuple[Rule, ...]] = {
+    Family.LOCK: (rules.REGENERATE_LOCKS,),
+    Family.TEST: (_CHECK, rules.PARALLEL_TESTS),
+}
+
+
+def _rules_of(check: Check) -> tuple[Rule, ...]:
+    """Return what *check* enforces; none when neither table names it."""
+    named = CHECK_RULES.get((check.family, check.name))
+    regenerated = (
+        CHECK_RULES.get((Family.GEN, check.name)) if check.fix == check.name else None
+    )
+    return named or regenerated or _FAMILY_RULES.get(check.family, ())
 
 
 def own(context: Context) -> list[Check]:

@@ -364,3 +364,51 @@ def test_an_iglootools_check_reports_its_status(tmp_path: Path) -> None:
 
     assert checks_cli.invoke(tmp_path, ["docs", "no-such-command"]) == 2
     assert checks_cli.invoke(tmp_path, ["--version"]) == 0
+
+
+class TestRules:
+    def _every_check(self, tmp_path: Path, *, common: bool) -> list[registry.Check]:
+        (tmp_path / "docs").mkdir(parents=True)
+        (tmp_path / "docs/cli-reference.md").write_text("# CLI\n", encoding="utf-8")
+        (tmp_path / "docs/architecture.md").write_text(
+            "<!-- BEGIN MODULE OVERVIEW -->\n",
+            encoding="utf-8",
+        )
+        context = Context(
+            tmp_path,
+            TRACKED
+            | {
+                "build-constraints.txt",
+                "pnpm-lock.yaml",
+                "renovate.json",
+                ".github/workflows/preflight.yml",
+                "docs/cli-reference.md",
+                "docs/architecture.md",
+            },
+            {**PYTHON, "project": {"name": "iglootools" if common else "demo"}},
+            frozenset({"lint", "typecheck", "test"}),
+            Settings(renovate_presets=("renovate/base.json",)),
+        )
+        return registry.built_in(context)
+
+    @pytest.mark.parametrize("common", [True, False], ids=["common", "project"])
+    def test_every_built_in_check_names_the_rules_it_enforces(
+        self,
+        tmp_path: Path,
+        common: bool,  # noqa: FBT001
+    ) -> None:
+        checks = self._every_check(tmp_path, common=common)
+        assert [check.task for check in checks if not check.rules] == []
+
+    def test_every_entry_of_the_table_is_a_check(self, tmp_path: Path) -> None:
+        names = {
+            (check.family, check.name)
+            for common in (True, False)
+            for check in self._every_check(tmp_path / str(common), common=common)
+        }
+        assert set(registry.CHECK_RULES) - names == set()
+
+    def test_an_own_task_names_no_rule(self) -> None:
+        settings = Settings(tasks=(("lint", ("lint-configdocs",)),))
+        own = registry.own(_context(settings=settings))
+        assert [check.rules for check in own] == [()]

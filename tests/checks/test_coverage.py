@@ -1,9 +1,11 @@
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 from typer.testing import CliRunner
 
+from iglootools import rules
 from iglootools.checks import coverage, registry
 from iglootools.checks.coverage import compute_coverage
 from iglootools.checks.output import NO_FIXED_SET, coverage_json, format_coverage
@@ -167,7 +169,7 @@ class TestOutput:
         context = _context(tmp_path, "README.md", "LICENSE")
         return compute_coverage(
             [
-                _check("md", Files(("**/*.md",))),
+                replace(_check("md", Files(("**/*.md",))), rules=(rules.DOCS_LINT,)),
                 _check("pytest", None, Family.TEST),
             ],
             context,
@@ -179,6 +181,10 @@ class TestOutput:
         assert lines == [
             "lint",
             "  md (lint-md): Check md",
+            (
+                "    rule: guidelines/documentation/layout.md › Check the documents"
+                " with `docs lint`"
+            ),
             "    1 file: **/*.md",
             "test",
             "  pytest (test-pytest, quick): Check pytest",
@@ -198,6 +204,15 @@ class TestOutput:
     ) -> None:
         data = coverage_json(self._coverage(tmp_path))
         assert [c["file_count"] for c in data["checks"]] == [1, None]
+        assert [c["rules"] for c in data["checks"]] == [
+            [
+                {
+                    "document": "guidelines/documentation/layout.md",
+                    "heading": "Check the documents with `docs lint`",
+                },
+            ],
+            [],
+        ]
         assert data["uncovered"] == {
             "file_count": 1,
             "by_type": {"LICENSE": ["LICENSE"]},

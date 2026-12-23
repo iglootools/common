@@ -50,6 +50,7 @@ def _format_check(found: CheckFiles, *, files: bool) -> list[str]:
     ]
     return [
         f"  {check.name} ({', '.join(labels)}): {check.description}",
+        *(f"    rule: {rule.document} › {rule.heading}" for rule in check.rules),
         f"    {_format_files(found)}",
         *(f"      {path}" for path in (found.paths or ()) if files),
     ]
@@ -95,6 +96,10 @@ def coverage_json(coverage: Coverage) -> dict[str, Any]:
                 "fix": found.check.fix,
                 "quick": found.check.quick,
                 "own": found.check.own,
+                "rules": [
+                    {"document": str(rule.document), "heading": rule.heading}
+                    for rule in found.check.rules
+                ],
                 "globs": list(found.globs),
                 "exclude": list(found.exclude),
                 "file_count": None if found.paths is None else len(found.paths),
