@@ -3,8 +3,8 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from iglootools.github.client import GitHub, GitHubError
+from iglootools.github.repositories import OrganizationRepository
 from iglootools.workspace import status
-from iglootools.workspace.repositories import OrganizationRepository
 from iglootools.workspace.status import RepositoryStatus
 from tests.conftest import advance_origin, commit, git
 

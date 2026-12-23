@@ -14,8 +14,8 @@ from iglootools.github.prune import (
     WorktreeReason,
     plan,
 )
+from iglootools.github.repositories import OrganizationRepository
 from iglootools.workspace import sync
-from iglootools.workspace.repositories import OrganizationRepository
 from iglootools.workspace.sync import (
     MISE_STEPS,
     SyncProblem,

@@ -12,10 +12,10 @@ from pathlib import Path
 from iglootools.git import local
 from iglootools.git.local import GitStepError
 from iglootools.github.client import GitHub, GitHubError
+from iglootools.github.repositories import OrganizationRepository
 from iglootools.process import Run, capture
 from iglootools.workspace import clone
 from iglootools.workspace.renovate import RENOVATE
-from iglootools.workspace.repositories import OrganizationRepository
 from iglootools.workspace.sync import other_worktrees
 
 type StatusProblem = GitHubError | GitStepError | clone.CloneFailure

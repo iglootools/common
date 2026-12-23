@@ -53,6 +53,7 @@ from iglootools.github import (
     settings,
 )
 from iglootools.github.client import GitHub, GitHubError, Repository, origin_repository
+from iglootools.github.repositories import OrganizationRepository, get_repository
 from iglootools.preflight import requirements
 from iglootools.process import capture
 from iglootools.projectsetup import cli as setup_cli
@@ -65,7 +66,6 @@ from iglootools.workspace import (
     sync,
     toolchain,
 )
-from iglootools.workspace.repositories import OrganizationRepository, get_repository
 
 app = typer.Typer(
     help="Work on the repository at --root, as workspace does on every one.",

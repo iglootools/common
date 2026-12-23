@@ -16,7 +16,7 @@ from dataclasses import dataclass
 
 from iglootools.github import merge
 from iglootools.github.client import GitHub, GitHubError
-from iglootools.workspace.repositories import OrganizationRepository
+from iglootools.github.repositories import OrganizationRepository
 from iglootools.workspace.updates import Update, parse_updates
 
 RENOVATE = "renovate[bot]"
