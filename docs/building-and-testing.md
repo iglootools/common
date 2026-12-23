@@ -54,6 +54,7 @@ Every task, with its description from `mise.toml`. Regenerate the table with
 
 | Task | What it does |
 |---|---|
+| `mise run checked-by` | Regenerate the Checked by paragraphs of the guidelines' rules |
 | `mise run ci-preflight` | Install, then run every lint and test (what the preflight workflow runs) |
 | `mise run fmt` | Format every file (rewrites files; lint verifies only) |
 | `mise run fmt-dprint` | Format the JSON, TOML, YAML and Dockerfiles with dprint |
@@ -65,6 +66,7 @@ Every task, with its description from `mise.toml`. Regenerate the table with
 | `mise run install` | Install dependencies |
 | `mise run lint` | Run every lint |
 | `mise run lint-boundaries` | Check the module boundaries (import-linter, in pyproject.toml) |
+| `mise run lint-checked-by` | Check that regenerating the Checked by paragraphs of the guidelines' rules changes nothing (fix with `mise run checked-by`) |
 | `mise run lint-commits` | Check the branch's commit messages against the git guidelines |
 | `mise run lint-dead-code` | Check for unused code with deadcode |
 | `mise run lint-docs` | Check the Markdown against the documentation guidelines |

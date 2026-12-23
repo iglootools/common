@@ -67,6 +67,8 @@ computes it at build time: a tagged commit builds as `1.4.0`, an untagged one as
 **Why:** the tag is the release, so there is no version-bump commit to forget,
 and the number in the file and the number on PyPI cannot disagree.
 
+**Checked by:** `lint-setup`.
+
 - The cost: a build that cannot see the tags succeeds as `0.0.0`, through the
   required `fallback-version`.
   [Build in CI, and verify before uploading](#build-in-ci-and-verify-before-uploading)
@@ -85,6 +87,8 @@ tag, and creates the GitHub release with the changelog.
 
 **Why:** the version follows from what the commits say they changed, with no
 one deciding it per release.
+
+**Checked by:** `lint-commits`, `lint-workflows`.
 
 - **Before 1.0.0, no commit is marked breaking**, as
   [git.md › Mark no commit as breaking before 1.0.0](../coding/git.md#mark-no-commit-as-breaking-before-100)
@@ -112,6 +116,8 @@ recurring case, and it is released as a **minor**: not a patch, and not a major.
 **Why:** dropping a Python version breaks no existing install, since an
 installer on an older Python keeps resolving the last compatible release, but
 users need to find it in the release notes, which a patch does not signal.
+
+**Not checked:** it takes judgement: whether the commits undersell the change.
 
 Skip `release.yml` and push the tag yourself:
 
@@ -152,6 +158,9 @@ does.
 **Why:** a tag pushed with `GITHUB_TOKEN` triggers no other workflow, which
 GitHub does to prevent loops. A publish that listened only for tags would never
 run after an automated release, and nothing would report it.
+
+**Not checked:** a check is not written yet: it would read `publish.yml`'s
+`workflow_run` and `v*` triggers, and the `if:` guarding a failed release.
 
 - Each release takes exactly one path: a tag pushed by the workflow fires no
   `push` event, and a tag pushed by hand runs no `release` workflow.
@@ -203,6 +212,9 @@ build is a development version such as `1.4.0.post3.dev0+2a99beb`, which
 `build-verify` lets through, and only PyPI's refusal of local versions (`+…`)
 stands between it and PyPI.
 
+**Not checked:** a check is not written yet: it would require the
+`checkout-release` step and the `tag` input in a job that publishes.
+
 ### Check out the released commit, with its history and tags
 
 ```yaml
@@ -215,6 +227,8 @@ stands between it and PyPI.
 
 **Why:** the default checkout, and the default ref under `workflow_run`, both
 build something other than the tagged version.
+
+**Checked by:** `lint-github-actions` (`release-checkout`).
 
 - **`fetch-depth: 0` and `fetch-tags: true`.** The default checkout is a single
   commit with no tags, which builds as `0.0.0`
@@ -238,6 +252,11 @@ The job's work is one task, and the upload is the step after it:
 **Why:** the upload publishes whatever is in `dist/`, so the build has to be
 clean and checked in the same job.
 
+**Checked by:** `lint-github-actions`.
+
+**Not checked:** a check is not written yet: it would require `mise run
+ci-build` before `pypa/gh-action-pypi-publish` in the same job.
+
 - **`build` empties `dist/` first.** `uv build` does not clear it, and a stale
   artifact from an earlier build would be published alongside the current one,
   under a version that may already be taken.
@@ -258,6 +277,8 @@ workflow run.
 
 **Why:** there is no secret to leak or rotate, and the token is accepted only
 from the workflow, repository and environment PyPI was told to trust.
+
+**Checked by:** `lint-github-actions` (`trusted-publishing`).
 
 ```yaml
 jobs:
@@ -316,6 +337,9 @@ synthesizes its version:
 be repeatable. Without one, a broken `publish.yml` is first discovered on a real
 release.
 
+**Not checked:** it takes judgement: which change touches the publish path and
+needs a rehearsal.
+
 - Rehearse after changing anything on the publish path: the workflows, the
   build backend, the `build-constraint-dependencies`, the trusted-publisher
   settings.
@@ -346,6 +370,8 @@ gh run rerun <run-id> --failed
 
 **Why:** with nothing uploaded, the second attempt starts from a clean slate.
 
+**Not checked:** it is a step taken after a failed run, which no file records.
+
 - Confirm first that the failure came before the upload: read the log, then
   [check the version](#verify-on-the-versions-own-json-endpoint).
 - If some files reached PyPI, a rerun fails on the first file that exists.
@@ -365,5 +391,8 @@ curl -s https://pypi.org/pypi/<package>/<version>/json \
 **Why:** the project-level `https://pypi.org/pypi/<package>/json` is cached and
 can report the previous version for a while after a good upload, which makes a
 good release look missing, or prompts a rerun of one that succeeded.
+
+**Not checked:** it concerns what PyPI serves after a release, outside the
+repository.
 
 - Expect both the wheel and the sdist.

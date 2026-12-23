@@ -24,6 +24,8 @@ blind retry repeats a change that was not idempotent, or adds load to a service
 that is already failing. See
 [Assume failure in distributed systems](../philosophy.md#assume-failure-in-distributed-systems).
 
+**Checked by:** `lint-python` (`network-timeout`).
+
 - Retry only a transient failure, such as a timeout, a refused connection, a 429
   or a 503, and only for an idempotent operation.
 - Bound the retries in count or in total time, and back off between them, with
@@ -41,6 +43,9 @@ state consistent, or in a state that the next run brings back to consistent.
 **Why:** a failure partway through is the normal case, and an idempotent
 operation recovers by running again, with no cleanup by hand. See
 [Make processing idempotent](../philosophy.md#event-driven-append-only-replayable).
+
+**Not checked:** it takes judgement: whether every step can run twice, and what
+a failure partway leaves behind.
 
 - Replace a file by writing a temporary file in the same directory and renaming
   it over the original, never by rewriting it in place.
@@ -60,6 +65,9 @@ the command that recovers it, which completes the batch or reverts it.
 [every check passed](../coding/cli.md#check-every-item-of-a-batch-before-changing-any).
 Without a marker, the next command cannot tell a half-done batch from a finished
 one, and acts on missing files as if the user had deleted them.
+
+**Not checked:** it takes judgement: which operations are batches, and whether
+the marker holds enough to recover one.
 
 - **The marker holds the plan**: the operation, its inputs and its steps, as
   the core [decided them](../coding/general.md#decide-a-plan-then-carry-it-out).

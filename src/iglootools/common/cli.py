@@ -9,6 +9,7 @@ import typer
 from typer.core import TyperArgument, TyperCommand, TyperGroup
 
 from iglootools import pins, projectsettings, rules
+from iglootools.checks import enforcers
 from iglootools.cliwiring import (
     ensure,
     github_session,
@@ -25,9 +26,9 @@ from iglootools.common import (
     projectskills,
     release as releasing,
 )
-from iglootools.docs import ruletables, settingstable, usage
+from iglootools.docs import checkedby, doclint, ruletables, settingstable, usage
 from iglootools.docs.ruletable import DOC_RULE_ROWS
-from iglootools.git.local import GitStepError
+from iglootools.git.local import GitStepError, git
 from iglootools.git.ruletable import COMMIT_RULE_ROWS
 from iglootools.github.client import GitHub, GitHubError, Repository
 from iglootools.githubworkflows.ruletable import WORKFLOW_RULE_ROWS
@@ -161,6 +162,53 @@ def check_indexes(ctx: typer.Context) -> None:
         )
         raise typer.Exit(1)
     say("Every guideline is listed in its directory's index.")
+
+
+@app.command("checked-by", epilog=rules_epilog(rules.SAY_WHICH_CHECK))
+def checked_by_cmd(
+    ctx: typer.Context,
+    *,
+    check: Annotated[
+        bool,
+        typer.Option(
+            "--check",
+            help="Exit 1 when a rule's paragraph is out of date; change nothing.",
+        ),
+    ] = False,
+) -> None:
+    """
+    Name the checks enforcing each rule of common's guidelines (in common only).
+
+    Writes each rule's **Checked by:** paragraph, after its **Why:**, from the
+    sections the checks declare they enforce: CHECK_RULES, for a lint and a
+    generator's, and the rows of the rule-level checks, for their codes. A rule no
+    check enforces loses the paragraph, and says why under **Not checked:**.
+    """
+    root = invocation(ctx).root
+    docs = doclint.read_docs(
+        root,
+        git(root, "ls-files").splitlines(),
+        is_common=True,
+        repository=None,
+        adr_on_default_branch=None,
+    )
+    stale = {
+        path: text
+        for path, text in checkedby.regenerate(docs, enforcers.enforcers()).items()
+        if text != docs.files[path]
+    }
+    match check, bool(stale):
+        case _, False:
+            say("Every rule's Checked by paragraph is up to date.")
+        case True, True:
+            for path in sorted(stale):
+                warn(f"{path}: a rule's Checked by paragraph is out of date.")
+            warn("Run `mise run checked-by` to regenerate them.")
+            raise typer.Exit(1)
+        case False, True:
+            for path, text in sorted(stale.items()):
+                (root / path).write_text(text, encoding="utf-8")
+                say(f"Updated the Checked by paragraphs in {path}.")
 
 
 @app.command("project-hooks", epilog=rules_epilog(rules.COMMON_OWN_GUIDELINES))

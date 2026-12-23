@@ -35,6 +35,8 @@ failure. ruff's configuration is in
 **Why:** one tool owns each file, so the editor, the tasks and CI cannot
 disagree about its format.
 
+**Checked by:** `lint-fmt-dprint`.
+
 - **dprint for everything with no formatter of its own**: one binary, one plugin
   per format, and no Node toolchain, which Prettier would bring into projects
   that otherwise have none.
@@ -54,6 +56,8 @@ backend (`aqua:dprint/dprint`, `aqua:rvben/rumdl`) that `mise.lock` can lock
 **Why:** in `[tools]` rather than the dev dependency group, a project without
 Python gets them the same way, and Renovate's mise manager keeps them current.
 
+**Checked by:** `lint-setup` (`format-tools`).
+
 - Their tasks run them bare, as
   [python-tooling.md › Invoke tools through `uv run --no-sync <tool>`](python-tooling.md#invoke-tools-through-uv-run---no-sync-tool-in-mise-tasks-not-bare)
   says of tools mise installs.
@@ -66,6 +70,8 @@ which writes the current version of each into `dprint.json`
 Python plugin.
 
 **Why:** rumdl and ruff own those files.
+
+**Checked by:** `lint-setup` (`dprint-config`).
 
 - `iglootools repo lint-setup` fails a `dprint.json` missing one of the four,
   or with a Markdown or ruff plugin (`dprint-config`).
@@ -90,6 +96,8 @@ another tool rewrites in its own style.
 **Why:** dprint and the other tool rewrite the file back and forth, and
 `lint-fmt` fails after every install.
 
+**Checked by:** `lint-setup` (`dprint-config`).
+
 - `.mise/locks/`, where mise locks an npm tool's dependencies, in every project
   that has it
   ([dependency-automation.md](dependency-automation.md#validate-and-preview-the-config-with-renovate-itself)).
@@ -109,6 +117,9 @@ item per line.
 **Why:** dprint puts one item per line, so a comment after two items on one line
 ends up attached to the second only, and reads as being about it.
 
+**Not checked:** it takes judgement: once dprint splits the items, only a reader
+can tell which item a comment was about.
+
 ## Change rumdl's defaults only where they fail
 
 Run rumdl on its defaults, and change a setting only where the default cannot
@@ -118,6 +129,8 @@ three settings every project changes (`reflow = true`, `code-blocks = false`,
 
 **Why:** a style nobody argues over is one nobody has to maintain, and prose
 then wraps at rumdl's 80 columns.
+
+**Checked by:** `lint-setup` (`rumdl-config`).
 
 - A repository with Claude Code skills or agents exempts them from MD041 (first
   line is a heading) in `[per-file-ignores]`, with the reason `.rumdl.toml`
@@ -135,12 +148,18 @@ the exclusion, such as rumdl gaining a flavor for it.
 **Why:** rumdl reads them as plain Markdown, and its fixes can break them: a
 `#slot` line looks like a heading missing its space.
 
+**Not checked:** it takes judgement: which Markdown files are written in another
+dialect.
+
 ## Fix a skipped heading level by hand
 
 Promote every heading under the skipped level, then run `mise run toc`.
 
 **Why:** rumdl's MD001 fix promotes only the first heading under the skipped
 level, leaving its siblings one level below it.
+
+**Not checked:** the wrong result of rumdl's fix is still valid Markdown, so no
+check can tell it from the intended one.
 
 ## Leave generated documents to their generator
 
@@ -149,6 +168,8 @@ Keep rumdl out of everything a generator writes.
 **Why:** let rumdl reflow a generated document, or strip the `$` prompts from
 its `console` blocks (MD014), and the next regeneration undoes it: its `lint-*`
 task fails, and a hand fix lasts only until the next run.
+
+**Checked by:** `lint-setup` (`rumdl-config`).
 
 - **A whole generated file**, such as the CLI reference `iglootools docs cli`
   writes, is excluded in `.rumdl.toml`. A comment inside it would not survive
@@ -193,6 +214,8 @@ Give the project the tasks `fmt`, `fmt-ruff`, `fmt-dprint`, `fmt-rumdl`,
 **Why:** the formatters exit 0 whether or not they changed anything, so only
 the check form can gate `preflight` and CI.
 
+**Checked by:** `lint-fmt-dprint`, `lint-fmt-ruff`, `lint-markdown`.
+
 - There is no `lint-fmt-rumdl`: `rumdl check` reports what `rumdl fmt` would
   change along with what it cannot fix, so `lint-markdown` gates both.
 - A project without Python drops the ruff tasks. One whose code another tool
@@ -208,6 +231,9 @@ Adopt the formatters in one commit that only reformats, record its hash in
 
 **Why:** the rewrite stays reviewable and out of `git blame`. A rebase changes
 the hash, and the entry stops matching.
+
+**Not checked:** it is a one-time process step, though a check could confirm
+that each hash in `.git-blame-ignore-revs` names a commit in the history.
 
 1. Fix first, each in its own commit, what a formatter would get wrong: a
    comment shared by two array items, a skipped heading level, and
@@ -235,3 +261,5 @@ which formats Renovate branches with dprint.
 **Why:** Renovate rewrites `mise.toml`, `dprint.json`, `renovate.json` and the
 workflows in its own style, and its pull requests would otherwise fail
 `lint-fmt`.
+
+**Checked by:** `lint-github-actions`, `lint-workflows`.

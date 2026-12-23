@@ -167,6 +167,10 @@ run = "uv run --no-sync iglootools repo lint settings-table"
 description = "Check that regenerating the rule tables of the rule-level checks changes nothing (fix with `mise run rule-tables`)"
 run = "uv run --no-sync iglootools repo lint rule-tables"
 
+[tasks.lint-checked-by]
+description = "Check that regenerating the Checked by paragraphs of the guidelines' rules changes nothing (fix with `mise run checked-by`)"
+run = "uv run --no-sync iglootools repo lint checked-by"
+
 [tasks.lint-project-hooks]
 description = "Check that regenerating the hooks in .claude/settings.json changes nothing (fix with `mise run project-hooks`)"
 run = "uv run --no-sync iglootools repo lint project-hooks"
@@ -250,6 +254,10 @@ run = "uv run --no-sync iglootools repo gen settings-table"
 [tasks.rule-tables]
 description = "Regenerate the rule tables of the rule-level checks"
 run = "uv run --no-sync iglootools repo gen rule-tables"
+
+[tasks.checked-by]
+description = "Regenerate the Checked by paragraphs of the guidelines' rules"
+run = "uv run --no-sync iglootools repo gen checked-by"
 
 [tasks.project-hooks]
 description = "Regenerate the hooks in .claude/settings.json"

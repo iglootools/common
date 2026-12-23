@@ -148,6 +148,10 @@ CHECK_HOLDS_THE_RULE = Rule(
     _guideline("documentation/documents/guidelines.md"),
     "Let a check hold what a check can enforce",
 )
+SAY_WHICH_CHECK = Rule(
+    _guideline("documentation/documents/guidelines.md"),
+    "Say which check enforces the rule, or why none does",
+)
 GUIDELINE_INDEX = Rule(
     _guideline("documentation/documents/guidelines.md"),
     "Register a new or renamed guideline in its directory's index",

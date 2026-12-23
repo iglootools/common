@@ -21,6 +21,8 @@ script in the project.
 
 **Why:** a fix lands once, and a project picks it up by moving one pin.
 
+**Checked by:** `lint-usage-table`.
+
 Each row links the sections of common's guidelines and documents that the
 command applies, which say what it assumes of a project and why:
 
@@ -29,6 +31,7 @@ command applies, which say what it assumes of a project and why:
 | Command | What it does | Rules |
 |---|---|---|
 | `iglootools common check-indexes` | Fail when a shared guideline is missing from its directory's index (in common only). | [Register a new or renamed guideline in its directory's index](documentation/documents/guidelines.md#register-a-new-or-renamed-guideline-in-its-directorys-index) |
+| `iglootools common checked-by` | Name the checks enforcing each rule of common's guidelines (in common only). | [Say which check enforces the rule, or why none does](documentation/documents/guidelines.md#say-which-check-enforces-the-rule-or-why-none-does) |
 | `iglootools common project-hooks` | Wire the plugin's hooks into common's .claude/settings.json (in common only). | [How common applies its own guidelines](../docs/internals.md#how-common-applies-its-own-guidelines) |
 | `iglootools common project-skills` | Copy the plugin's skills, agents and audit runbooks into .claude/ (in common only). | [Why the skills are copied, and how](../docs/internals.md#why-the-skills-are-copied-and-how) |
 | `iglootools common release <version>` | Cut a release of iglootools/common: bump, merge once green, tag both ways. | [Releasing](../docs/releasing-and-publishing.md#releasing), [Adopt each release of common in every project as soon as it is cut](coding/workflow.md#adopt-each-release-of-common-in-every-project-as-soon-as-it-is-cut) |
@@ -111,6 +114,8 @@ with the rules the command applies.
 
 **Why:** the help is made from the code, so it describes the version the
 project pins, where a document can lag behind it.
+
+**Not checked:** it is a habit of looking a command up, which no file records.
 
 - The `repo` commands work on the repository at `--root`; each `workspace`
   command does the same on every repository of the organization at once.

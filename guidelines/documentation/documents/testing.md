@@ -34,6 +34,12 @@ plugin lists it in every session for the paths the entry file gives it
 ([layout.md](../layout.md#keep-the-projects-guidelines-at-conventional-paths)),
 so it is read when a change reaches the tests.
 
+**Checked by:** `lint-docs`.
+
+**Not checked:** it takes judgement whether every testing instruction is there,
+and `template-sections` accepts the entry file's link anywhere, not only under
+`## Area conventions`.
+
 - **How to run the tests stays in `docs/building-and-testing.md`**, with the
   generated task reference. testing.md says what goes in each suite, and links
   there for the commands.
@@ -63,6 +69,8 @@ Its sections, in this order and each only when it has content:
 reader moving between projects knows where to look, and `template-sections`
 checks the order.
 
+**Checked by:** `lint-docs` (`template-sections`).
+
 - Only the `###` headings under `## Rules` are rules, held to `rule-why`. The
   other sections describe, and may use `###` headings to group what they hold.
 
@@ -85,6 +93,9 @@ patch shortens
 A patch with no row is one nobody decided to keep, and a row with no retirement
 condition is never removed.
 
+**Not checked:** a check is not written yet: it would compare the files that
+import with `noqa: TID251` with the rows of the Patches table.
+
 - A project that patches nothing leaves the section out.
 
 ## Record what no automated test covers, and how it is checked instead
@@ -101,3 +112,6 @@ check.
 **Why:** a gap nobody wrote down reads as an oversight: it gets filled at a cost
 the project already decided against, or taken for covered. A manual check with
 no trigger is never run.
+
+**Not checked:** it takes judgement: which behaviour the suites leave out on
+purpose is a decision only this section records.

@@ -333,6 +333,11 @@ _DOC_MESSAGES: dict[doclint.DocRule, str] = {
         "rule {subject!r} gives no **Why:** (documents/guidelines.md › State the rule,"
         " then why, then the details)"
     ),
+    doclint.DocRule.RULE_CHECKED: (
+        "rule {subject!r} has neither **Checked by:**, naming the checks that enforce"
+        " it, nor **Not checked:**, saying why none does (documents/guidelines.md ›"
+        " Say which check enforces the rule, or why none does)"
+    ),
     doclint.DocRule.BROKEN_LINK: "the link to {subject} leads nowhere",
     doclint.DocRule.SELF_LINK: (
         "{subject} links to this repository by URL; use {expected} (layout.md)"

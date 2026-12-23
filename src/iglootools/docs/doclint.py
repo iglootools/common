@@ -38,6 +38,7 @@ class DocRule(StrEnum):
     ADR_SHAPE = "adr-shape"
     ADR_APPEND_ONLY = "adr-append-only"
     RULE_WHY = "rule-why"
+    RULE_CHECKED = "rule-checked"
     BROKEN_LINK = "broken-link"
     SELF_LINK = "self-link"
     PLAIN_WORDS = "plain-words"
@@ -119,8 +120,11 @@ SUBSECTION = 3
 ADR_SECTIONS = ("Context", "Decision", "Consequences")
 ADR_FIELDS = ("**Date:**", "**Status:**")
 WHY = "**Why:**"
+CHECKED_BY = "**Checked by:**"
+NOT_CHECKED = "**Not checked:**"
 RATIONALE = "Rationale"
-ENTRY_RULES = frozenset({"Exceptions", "Rules"})
+EXCEPTIONS = "Exceptions"
+ENTRY_RULES = frozenset({EXCEPTIONS, "Rules"})
 """The entry file's sections whose `###` headings are rules."""
 RETIRES = ("**Retires when:**", "**Never retires:**")
 COMMON_GUIDELINES = "guidelines/"
@@ -198,6 +202,7 @@ def check_docs(docs: Docs) -> list[DocFinding]:
         *check_trio(docs),
         *check_adr(docs),
         *check_rule_why(docs),
+        *check_rule_checked(docs),
         *check_links(docs),
         *check_plain_words(docs),
     ]
@@ -466,7 +471,7 @@ def _links_to(path: str, text: str, target: str) -> bool:
 def _exceptions(path: str, text: str) -> list[DocFinding]:
     findings: list[DocFinding] = []
     for heading, body in _bodies(text):
-        if heading.level != SUBSECTION or heading.parent != "Exceptions":
+        if heading.level != SUBSECTION or heading.parent != EXCEPTIONS:
             continue
         missing = [
             part
@@ -715,6 +720,8 @@ class RuleSection:
     heading: str
     line: int
     body: str
+    parent: str | None = None
+    """The title of the `##` section a `###` heading sits in."""
 
 
 def rule_sections(docs: Docs) -> list[RuleSection]:
@@ -739,7 +746,9 @@ def rule_sections(docs: Docs) -> list[RuleSection]:
             ruled = section.level == SUBSECTION and section.parent in ENTRY_RULES
             if (path in {entry, TESTING} and not ruled) or section.has_children:
                 continue
-            found.append(RuleSection(path, section.text, section.line, body))
+            found.append(
+                RuleSection(path, section.text, section.line, body, section.parent),
+            )
     return found
 
 
@@ -749,6 +758,28 @@ def check_rule_why(docs: Docs) -> list[DocFinding]:
         DocFinding(Path(rule.path), rule.line, DocRule.RULE_WHY, rule.heading)
         for rule in rule_sections(docs)
         if WHY not in rule.body
+    ]
+
+
+# documents/guidelines.md › Say which check enforces the rule, or why none does
+
+
+def check_rule_checked(docs: Docs) -> list[DocFinding]:
+    """
+    Check that each rule names its checks, or says why none enforces it.
+
+    A section without its `**Why:**` is left to rule-why, which reports it or is told
+    it is no rule; an exception departs from a rule, and is no rule itself.
+    """
+    return [
+        DocFinding(Path(rule.path), rule.line, DocRule.RULE_CHECKED, rule.heading)
+        for rule in rule_sections(docs)
+        if WHY in rule.body
+        and rule.parent != EXCEPTIONS
+        and not any(
+            line.startswith((CHECKED_BY, NOT_CHECKED))
+            for line in rule.body.splitlines()
+        )
     ]
 
 

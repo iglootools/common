@@ -44,6 +44,9 @@ what every explanation shares is in
 under the wrong one is not found by the reader who needs it, and is soon
 restated in the right one, where the two copies drift.
 
+**Not checked:** it takes judgement: which question a fact answers is a reading
+of it.
+
 The cases the projects have hesitated over:
 
 - **A rule and how it is enforced** split: "a collection's members fall within
@@ -71,6 +74,8 @@ links the other two for what it leaves out, by the question they answer:
 **Why:** a reader who arrived at the wrong one of three similar-sounding
 documents finds the right one in the second sentence.
 
+**Checked by:** `lint-docs` (`doc-trio`).
+
 ## `domain.md`
 
 ### Open with the problem, then the model at a glance
@@ -91,6 +96,11 @@ Lay the document out in this order:
 its details make sense, and the overview tells them which section to read
 next. nbkp and photree arrived at this order separately.
 
+**Checked by:** `lint-docs`.
+
+**Not checked:** a check is not written yet: it would look for `## The Problem
+Space`, then `## The Model at a Glance`, opening `domain.md`.
+
 ### Define each concept, then its relations, then its invariants
 
 A concept's section opens with one sentence saying what it is, in terms a user
@@ -103,6 +113,9 @@ code's error messages, link to it (photree's
 heading can be linked from the check that enforces it and the error that
 reports it.
 
+**Not checked:** it takes judgement: what a concept is, and which of its rules
+are invariants, is a reading of the domain.
+
 ### Name what a user sees, never what only the code sees
 
 Write in the domain's vocabulary. Commands, configuration keys and the files a
@@ -112,6 +125,9 @@ belong in `architecture.md` or `internals.md`.
 **Why:** `domain.md` is written for users and contributors alike, and a name
 from the code is meaningless to the first and goes stale on the next refactor,
 without anything failing.
+
+**Not checked:** it takes judgement: whether a name is the domain's or only the
+code's is a reading of it.
 
 ### End with a glossary every other document draws on
 
@@ -126,6 +142,8 @@ has it list them.
 [writing.md](../writing.md#answer-one-question-with-the-reasoning-beside-it)
 sends every explanation for its vocabulary. A term missing from it is defined
 somewhere else, differently, or nowhere.
+
+**Checked by:** `lint-docs` (`doc-trio`).
 
 ## `architecture.md`
 
@@ -150,6 +168,9 @@ Lay the document out in this order, each part when the project has it:
 **Why:** a contributor navigating the code first wants the whole shape, then
 the rules that keep it, then the one package they are about to change.
 
+**Not checked:** it takes judgement: each part is there only when the project
+has it, which a check of the headings cannot tell.
+
 ### State each layering rule with its reason, and leave the list to the check
 
 Give each layering rule as a bullet: the rule in bold, then why it exists.
@@ -165,6 +186,9 @@ second list of the contracts drifts from them, as
 [Let a check hold what a check can enforce](guidelines.md#let-a-check-hold-what-a-check-can-enforce)
 argues.
 
+**Not checked:** it takes judgement: whether each bullet gives a reason, and
+whether the document copies the contracts, is a reading of it.
+
 ### Say where each kind of new code goes
 
 List the additions the project expects (a command, a configuration field, a
@@ -175,6 +199,9 @@ the steps.
 **Why:** a contributor adding the hundredth command should not have to infer
 from ninety-nine where it goes, and two contributors who infer differently
 start a second convention.
+
+**Not checked:** it takes judgement: which additions a project expects, and
+which files each touches, is a reading of the code.
 
 ## `internals.md`
 
@@ -198,6 +225,9 @@ the formats, and fit the process it belongs to. Grouped this way, each is one
 section to find, rather than scattered through the description of every
 operation.
 
+**Not checked:** it takes judgement: which guarantees, formats and processes a
+project has is a reading of its code.
+
 ### Put each decision under the behavior it explains, as `Why …`
 
 Give each decision a `#### Why <the choice>` heading (`#### Why udisks2`),
@@ -207,6 +237,9 @@ was chosen over, and what rules each out.
 **Why:** the reasoning is found by whoever is changing the behavior, at the
 moment they are about to undo it. Naming the alternatives saves the next person
 from trying them again.
+
+**Not checked:** it takes judgement: which passages are decisions, and which
+alternatives were weighed, is a reading of the design.
 
 ### List every external command with its exact arguments
 
@@ -220,3 +253,6 @@ how a program is called. This section is a reference held inside an explanation,
 a known departure from
 [Write one kind per document](../writing.md#write-one-kind-per-document): it
 only makes sense beside the behavior it serves.
+
+**Not checked:** a check is not written yet: it would compare the programs the
+code runs with those in the `## External Commands` tables.
