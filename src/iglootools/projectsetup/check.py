@@ -45,6 +45,7 @@ def check_project(project: Project) -> list[SetupFinding]:
         editor.DEVCONTAINER: project.devcontainer_lines,
         rules.DPRINT: project.dprint_lines,
         rules.RUMDL: project.rumdl_lines,
+        rules.PNPM_WORKSPACE: project.pnpm_workspace_lines,
         **{
             Path(path): tuple(text.splitlines())
             for path, text in project.dockerfiles.items()

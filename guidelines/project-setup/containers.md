@@ -22,7 +22,42 @@ asks.
   `scratch`, an earlier stage and a name built from an `ARG` are not images.
 - **Renovate updates tag and digest together**, and adds the digest to an image
   added without one, through `docker:pinDigests` in the shared
-  [base preset](../../renovate/base.json). Docker Hub and most registries date
-  their tags, so the 14-day hold applies.
+  [base preset](../../renovate/base.json). Renovate dates a tag only on Docker
+  Hub, so the 14-day hold applies there and nowhere else: prefer an image from
+  Docker Hub, and for a tool copied from another registry see
+  [Take a tool from its GitHub release](#take-a-tool-from-its-github-release-by-checksum-when-its-registry-does-not-date-tags).
 - `iglootools repo lint-setup` checks the Dockerfiles and the dev container
   (`image-digest`). A workflow's images are left to review.
+
+## Take a tool from its GitHub release by checksum when its registry does not date tags
+
+When the image a Dockerfile copies a tool from lives on a registry that does not
+date its tags, such as `ghcr.io`, add the tool's release asset by checksum
+instead, one stage per architecture:
+
+```dockerfile
+FROM scratch AS uv-amd64
+ADD --checksum=sha256:<hash> https://github.com/astral-sh/uv/releases/download/<version>/uv-x86_64-unknown-linux-gnu.tar.gz /uv.tar.gz
+FROM scratch AS uv-arm64
+ADD --checksum=sha256:<hash> https://github.com/astral-sh/uv/releases/download/<version>/uv-aarch64-unknown-linux-gnu.tar.gz /uv.tar.gz
+FROM uv-${TARGETARCH} AS uv
+
+FROM <base>:<tag>@sha256:<digest>
+COPY --from=uv /uv.tar.gz /tmp/
+```
+
+**Why:** Renovate dates an image's tag only on Docker Hub, so on any other
+registry it cannot hold a bump 14 days: either the pin moves the day a release
+is out or, pinned by tag through a dated datasource, it loses its digest. A
+release asset is dated and has a checksum, so the copy is pinned by content and
+held, as
+[security.md › Supply Chain](../cross-cutting-concerns/security.md#supply-chain)
+asks.
+
+- `ADD --checksum` fails the build when the download differs from the hash.
+- **Renovate moves the version and every checksum together** through the
+  [base preset](../../renovate/base.json)'s manager for
+  `ADD --checksum=sha256:<hash> https://github.com/<owner>/<repo>/releases/download/<tag>/`,
+  which computes each asset's new checksum from the release.
+- `TARGETARCH` is set by BuildKit, which builds only the stage the target
+  platform names.

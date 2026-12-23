@@ -163,6 +163,11 @@ _MESSAGES: dict[SetupRule, str] = {
         "{subject} should be {expected!r}, so a release is taken only once it is 14"
         " days old (security.md › Hold every update until its release is 14 days old)"
     ),
+    SetupRule.RELEASE_AGE_EXCEPTION: (
+        "{subject} = {expected!r} is past the hold: the release it lets in is now 14"
+        " days old, so remove the entry and run `uv lock` (python-tooling.md › Hold"
+        " uv's resolution 14 days with `exclude-newer`)"
+    ),
     SetupRule.IMAGE_DIGEST: (
         "image {subject} is not pinned by digest: write it as"
         " <name>:<tag>@sha256:<digest> (containers.md › Pin every image by digest,"

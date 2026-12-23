@@ -50,6 +50,18 @@
         "\"npm:(?<depName>(@[^/\"]+/)?[^@\"]+)@(?<currentValue>[^\"]+)\""
       ],
       "datasourceTemplate": "npm"
+    },
+    {
+      "description": "A binary a Dockerfile takes from a GitHub release, as `ADD --checksum=sha256:<hash> https://github.com/<owner>/<repo>/releases/download/<tag>/<asset>`: what containers.md asks for when the tool's image registry does not date its tags, as ghcr.io does not, so Renovate could not hold an image bump 14 days. The github-release-attachments datasource dates the release, so the hold applies, and computes the checksum of the same asset in the new release, so tag and checksum move together.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/(^|/)(Dockerfile|Containerfile)[^/]*$/",
+        "/\\.Dockerfile$/"
+      ],
+      "matchStrings": [
+        "ADD --checksum=sha256:(?<currentDigest>[a-f0-9]{64}) https://github\\.com/(?<depName>[^/\\s]+/[^/\\s]+)/releases/download/(?<currentValue>[^/\\s]+)/"
+      ],
+      "datasourceTemplate": "github-release-attachments"
     }
   ],
   "packageRules": [

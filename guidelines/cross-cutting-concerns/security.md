@@ -107,7 +107,8 @@ acceptable for what CI or a release runs.
   | Dependency | Pinned by | Rule |
   |---|---|---|
   | Python packages, and the `iglootools` command | `uv.lock`, whose hashes every `uv sync` checks; `UV_LOCKED=1` in CI | [python-tooling.md › Assert the lock](../project-setup/python-tooling.md#assert-the-lock-in-ci-with-uv_locked1-and-in-lint-with-uv-lock---check) |
-  | Python build dependencies | `build-constraints.txt`, which the published build requires with `--require-hashes`; the editable install by version only | [python-tooling.md › Check the published build's backend against hashes](../project-setup/python-tooling.md#check-the-published-builds-backend-against-hashes) |
+  | Python build dependencies | `build-constraints.txt`, which the published build requires with `--require-hashes`; the editable install by version only (below) | [python-tooling.md › Check the published build's backend against hashes](../project-setup/python-tooling.md#check-the-published-builds-backend-against-hashes) |
+  | JavaScript packages | `pnpm-lock.yaml`, whose integrity hashes every `pnpm install` checks; `lint-lock-pnpm`, and pnpm's `--frozen-lockfile`, its default in CI | [mise.md › Regenerate every lock](../project-setup/mise.md#regenerate-every-lock-with-the-lock-tasks) |
   | Tools mise installs | `mise.lock`, with a checksum per platform | [mise.md › Check `mise.lock` in a scratch copy](../project-setup/mise.md#check-miselock-in-a-scratch-copy) |
   | Container images | a digest, with the tag in front | [containers.md › Pin every image by digest](../project-setup/containers.md#pin-every-image-by-digest-with-its-tag-in-front) |
   | GitHub Actions | a commit SHA | [workflows.md › Pin every action to a commit SHA](../project-setup/workflows.md#pin-every-action-to-a-commit-sha-with-the-tag-in-a-trailing-comment) |
@@ -120,8 +121,21 @@ acceptable for what CI or a release runs.
 
 - **A new kind of dependency gets its pin before it merges**, and a row here.
 
-- **Known gap**: the mise binary CI installs is pinned by version only, through
-  [jdx/mise-action's `version:`](../project-setup/workflows.md#pin-the-mise-version-in-every-jdxmise-action-step-under-a--renovate-marker).
+- **Two pins are versions, each checked another way**:
+  - The mise binary CI installs, through
+    [jdx/mise-action's `version:`](../project-setup/workflows.md#pin-the-mise-version-in-every-jdxmise-action-step-under-a--renovate-marker).
+    The action checks the download against the checksums mise signs with
+    minisign, so a swapped binary fails without mise's key. Its `sha256:`
+    input would pin the content, but it takes the hash of the extracted
+    binary, which no release publishes and no updater computes.
+  - The build backend of the editable install `uv sync` makes, through
+    [`build-constraint-dependencies`](../project-setup/python-tooling.md#pin-the-build-backend-explicitly),
+    which uv cannot check against hashes. Locking the backend in a
+    dependency group, with `no-build-isolation-package`, needs a two-step
+    `uv sync`, and breaks `uv lock` wherever the backend is not installed yet,
+    Renovate's runner included, since the project's version is computed by
+    the backend. The published build is checked against hashes, which is what
+    reaches users.
 
 ### Hold every update until its release is 14 days old
 
@@ -142,10 +156,12 @@ it first, at the cost of a fortnight's delay on features nobody urgently needs.
   | Renovate | `minimumReleaseAge`; Dependabot opens security updates at once | [dependency-automation.md › Split Renovate and Dependabot](../project-setup/dependency-automation.md#split-renovate-and-dependabot-by-job-not-by-ecosystem) |
   | a person, through uv | `exclude-newer` | [python-tooling.md › Hold uv's resolution](../project-setup/python-tooling.md#hold-uvs-resolution-14-days-with-exclude-newer) |
   | a person, through mise | `minimum_release_age` | [mise.md › Hold mise's version resolution](../project-setup/mise.md#hold-mises-version-resolution-14-days-with-minimum_release_age) |
+  | a person or a lock refresh, through pnpm | `minimumReleaseAge`, which also checks the packages already locked | [pnpm.md › Hold pnpm's resolution](../project-setup/pnpm.md#hold-pnpms-resolution-14-days-with-minimumreleaseage) |
 
 - **An exception names its release and its end**: the package alone, a comment
   saying why, and the date the release turns 14 days old, when the exception
-  is removed.
+  is removed. `iglootools repo lint-setup` reports a uv exception past that
+  date.
 
 - **iglootools' own releases skip the hold when adopted**: `adopt-common`
   moves every project to a release of common as soon as it is cut

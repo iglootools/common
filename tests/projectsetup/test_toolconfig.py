@@ -160,6 +160,7 @@ class TestDprint:
                 "dprint.json": json.dumps(config),
                 ".mise/locks/npm-renovate/package.json": "{}",
                 "pnpm-lock.yaml": "lockfileVersion: 9\n",
+                "pnpm-workspace.yaml": "minimumReleaseAge: 20160\n",
             },
         ) == [SetupRule.DPRINT_CONFIG, SetupRule.DPRINT_CONFIG]
 
@@ -260,6 +261,45 @@ class TestMise:
         assert (
             lint_files(tmp_path, **{"pyproject.toml": pyproject, "uv.lock": None}) == []
         )
+
+    def test_a_pnpm_project_without_the_release_hold_is_reported(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        assert lint_files(
+            tmp_path,
+            **{"pnpm-lock.yaml": "lockfileVersion: '9.0'\n"},
+        ) == [SetupRule.RELEASE_AGE]
+
+    def test_a_pnpm_project_holds_releases_14_days_in_minutes(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        lock = {"pnpm-lock.yaml": "lockfileVersion: '9.0'\n"}
+        assert (
+            lint_files(
+                tmp_path / "held",
+                **lock,
+                **{"pnpm-workspace.yaml": "minimumReleaseAge: 20160\n"},
+            )
+            == []
+        )
+        assert lint_files(
+            tmp_path / "short",
+            **lock,
+            **{"pnpm-workspace.yaml": "minimumReleaseAge: 1440 # a day\n"},
+        ) == [SetupRule.RELEASE_AGE]
+
+    def test_an_exception_past_the_hold_is_reported(self, tmp_path: Path) -> None:
+        pyproject = PYPROJECT.replace(
+            'exclude-newer = "14 days"\n',
+            'exclude-newer = "14 days"\nexclude-newer-package = {'
+            ' old = "2020-01-01T00:00:00Z", recent = "2100-01-01T00:00:00Z",'
+            " unheld = false }\n",
+        )
+        assert lint_files(tmp_path, **{"pyproject.toml": pyproject}) == [
+            SetupRule.RELEASE_AGE_EXCEPTION,
+        ]
 
     def test_a_file_task_that_is_not_executable_is_reported(
         self,
