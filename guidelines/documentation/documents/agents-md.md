@@ -27,10 +27,9 @@ written for nbkp.
   `@path` as an import.
 - **Hold it to an index's limits**, as
   [writing.md › Say when to go there, not what is inside](../writing.md#say-when-to-go-there-not-what-is-inside)
-  sets them. Since it is read in every session, what applies only to some files
-  belongs in the document that covers them, and nothing agents already receive
-  is restated: the shared guidelines, the project's documents,
-  `docs/guidelines.md`.
+  sets them. What applies only to some files belongs in the document that covers
+  them. Do not restate what agents already receive: the shared guidelines, the
+  project's documents, `docs/guidelines.md`.
 - **Commands may stay, rules may not**: the commands that build and check the
   project, with when to run them, as
   [writing.md › Give each fact one home](../writing.md#give-each-fact-one-home-and-link-to-it)

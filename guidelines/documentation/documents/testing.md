@@ -28,11 +28,9 @@ tests and of the test helpers. Start it from
 [templates/testing.md.template](../templates/testing.md.template), written for
 nbkp.
 
-**Why:** a contributor about to write a test finds every testing instruction in
-one file, under the same name in every project. Under `docs/guidelines/`, the
-plugin lists it in every session for the paths the entry file gives it
-([layout.md](../layout.md#keep-the-projects-guidelines-at-conventional-paths)),
-so it is read when a change reaches the tests.
+**Why:** a contributor finds every testing instruction in one file, under the
+same name in every project. Under `docs/guidelines/`, the plugin lists it in
+every session, so it is read when a change reaches the tests.
 
 **Checked by:** `lint-docs`. **Not checked:** judgement.
 
@@ -61,9 +59,7 @@ Its sections, in this order and each only when it has content:
 | `## Known gaps` | the behaviour no automated test covers, why, and what covers it instead ([below](#record-what-no-automated-test-covers-and-how-it-is-checked-instead)) |
 | `## Manual testing` | what is checked by hand, when, and how |
 
-**Why:** the same section answers the same question in every project, so a
-reader moving between projects knows where to look, and `template-sections`
-checks the order.
+**Why:** a reader moving between projects knows where to look.
 
 **Checked by:** `lint-docs`.
 
@@ -104,8 +100,8 @@ grow into a document of their own, as
 describes, move them to a how-to guide under `docs/` and link it from the
 check.
 
-**Why:** a gap nobody wrote down reads as an oversight: it gets filled at a cost
-the project already decided against, or taken for covered. A manual check with
-no trigger is never run.
+**Why:** a gap nobody wrote down gets filled at a cost the project already
+decided against, or is taken for covered. A manual check with no trigger is
+never run.
 
 **Not checked:** judgement.

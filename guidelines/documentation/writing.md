@@ -1,9 +1,8 @@
 # Writing Documents
 
-How any document is written, by its kind: the rules every document follows, then
-what makes an index, a tutorial, a how-to guide, a reference, an explanation or
-a record good. Read it before writing a document or reworking one. Where each
-document lives and what it is named is in [layout.md](layout.md); what a
+How to write a document, by its kind: the rules every document follows, then
+those of each kind. Read it before writing a document or reworking one. Where
+each document lives and what it is named is in [layout.md](layout.md); what a
 particular document holds, such as the README or `domain.md`, is in its file
 under `documents/`, listed in the [index](README.md).
 
@@ -53,7 +52,7 @@ written for an outside venue, such as nbkp's `marketing/`, follow the venue
 rather than this file.
 
 **Why:** each intent wants a different shape, and a document serving two serves
-both badly. The full argument is in
+both badly. See
 [Write for one reader with one intent](../philosophy.md#write-for-one-reader-with-one-intent).
 
 **Not checked:** judgement.
@@ -76,8 +75,7 @@ which then duplicated `installation.md`.
 The first sentence names the reader and the question. The next ones link to the
 neighbouring documents for what this one leaves out.
 
-**Why:** the reader learns in two lines whether they are in the right place,
-rather than three screens in.
+**Why:** the reader learns in two lines whether they are in the right place.
 
 **Not checked:** judgement.
 
@@ -106,9 +104,8 @@ Write as you would explain the subject to a colleague: one idea per sentence,
 the common word over the impressive one, and nothing a reader can skip. Cut
 words that sound important and say nothing.
 
-**Why:** a plain sentence is read once and understood. Inflated wording makes
-the reader translate it, hides the one fact that matters among words that do
-not, and reads as text nobody checked.
+**Why:** a plain sentence is understood in one reading. Inflated wording hides
+the one fact that matters, and reads as text nobody checked.
 
 **Checked by:** `lint-docs`.
 
@@ -118,7 +115,7 @@ not, and reads as text nobody checked.
 - **Drop the filler**: `it's worth noting that`, `a testament to`, `seamless`,
   `robust`, `comprehensive`, `delve`, `myriad`. Each claims a quality instead
   of showing it. Say what the thing does, or say nothing.
-- **Say a thing once**, and do not sum up what was just said.
+- **Say a thing once.** Do not sum up what was just said.
 - **Prefer the active voice and a named actor**: "sync deletes the branch", not
   "the branch is deleted".
 - **Use punctuation for structure, not effect**: a colon or a new sentence over
@@ -134,14 +131,13 @@ not, and reads as text nobody checked.
 ### Use real examples
 
 Take each example from a working setup or command: short, copyable, and shown
-with its real output. Keep an example of ten lines or fewer inline, where it
-reads as part of the text. Link a longer one to the live file it comes from, or,
-where none exists, to a template file beside the document.
+with its real output. Keep an example of ten lines or fewer inline. For a longer
+one, link to the live file it comes from or, where none exists, to a template
+file beside the document.
 
-**Why:** a real example has been run, so it is correct the day it is written,
-and wrong in a way someone will notice later. A live file is checked and kept
-current by the project that uses it, while a long copy in prose is checked by
-nothing and costs every reader its length whether they need it or not.
+**Why:** a real example has been run, so it is correct the day it is written.
+The project that uses a live file keeps it current, while nothing checks a long
+copy in prose, and every reader pays for its length.
 
 **Not checked:** judgement.
 
@@ -149,12 +145,12 @@ nothing and costs every reader its length whether they need it or not.
 
 ### Say when to go there, not what is inside
 
-An index lists where each thing is, one line per destination, saying when to go
-there rather than what is inside. It fits on a screen, and holds no content of
-its own. The README is the one exception: it also makes the case for the
-project, which [documents/readme.md](documents/readme.md) spells out. An index
-groups its links by the reader's journey, not by kind; which indexes a project
-has is set by [layout.md](layout.md).
+An index has one line per destination, saying when to go there rather than what
+is inside. It fits on a screen, and holds no content of its own. The README is
+the one exception: it also makes the case for the project, which
+[documents/readme.md](documents/readme.md) spells out. An index groups its links
+by the reader's journey, not by kind; which indexes a project has is set by
+[layout.md](layout.md).
 
 **Why:** everyone reads an index first, so every line in it costs every reader,
 and any content it holds is a second copy of something else.
@@ -176,8 +172,7 @@ another index. The
 ```
 
 **Why:** the reader learns what the document will do for them without knowing
-the kinds' names, and the verb matches the document's own
-[opening sentence](#open-with-who-it-is-for-and-what-it-answers).
+the kinds' names.
 
 **Not checked:** judgement.
 
@@ -228,8 +223,8 @@ a mistake, not just time.
 - **It describes, and does not instruct or argue.** It links to the how-to
   guides for tasks and to the explanation for reasons.
 
-**Why:** a reader trusts a reference only while it is complete. One missing
-option sends them to the code, and then for every option after that.
+**Why:** a reader trusts a reference only while it is complete. After one
+missing option, they check the code for every other.
 
 **Not checked:** judgement.
 
@@ -250,8 +245,7 @@ Every explanation:
   decision that spans components goes in the [record](#record) instead.
 - **It draws a diagram where the structure matters more than the sequence.**
 
-**Why:** the explanation is what keeps the next change consistent with the
-design. Without it, every contributor re-derives the design from the code, and
+**Why:** without it, every contributor re-derives the design from the code, and
 some derive a different one.
 
 **Not checked:** judgement.
@@ -276,6 +270,6 @@ as [documents/guidelines.md](documents/guidelines.md) describes.
   they were run.
 
 **Why:** a record is worth keeping for what was believed when the decision was
-made. An edited record turns into an explanation that has lost its history.
+made, which an edit erases.
 
 **Checked by:** `lint-docs`. **Not checked:** judgement.

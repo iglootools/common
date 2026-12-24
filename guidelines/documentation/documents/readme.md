@@ -16,8 +16,7 @@ and to the
 a link to `CONTRIBUTING.md`, and the license.
 
 **Why:** every prospective user reads it, on GitHub and on PyPI, and decides
-from it. Anything longer than a section belongs in a document they can choose to
-open.
+from it.
 
 **Not checked:** judgement.
 

@@ -40,9 +40,8 @@ what every explanation shares is in
 | `architecture.md` | *how the code is structured*: its components and modules, how they relate and what may depend on what, where a new piece goes | the behavior changed, but the components and how they relate did not |
 | `internals.md` | *how* the domain is carried out, and *why* that way: what is written where, in what order, what runs, what happens on failure | the code were reorganized, but behaved the same |
 
-**Why:** a contributor goes to one document with one question. A fact filed
-under the wrong one is not found by the reader who needs it, and is soon
-restated in the right one, where the two copies drift.
+**Why:** a fact filed under the wrong document is not found by the reader who
+needs it, and is soon restated in the right one, where the two copies drift.
 
 **Not checked:** judgement.
 
@@ -92,8 +91,7 @@ Lay the document out in this order:
 5. **`## Glossary`**, last.
 
 **Why:** a newcomer needs to know why the model is shaped the way it is before
-its details make sense, and the overview tells them which section to read
-next. nbkp and photree arrived at this order separately.
+its details make sense, and the overview tells them which section to read next.
 
 **Checked by:** `lint-docs`. **Not checked:** not written yet.
 
@@ -173,9 +171,9 @@ document, is the source of truth. Name an exception only where the reader needs
 its reason; how the contracts change is
 [python.md › Change the import-linter contracts deliberately](../../coding/python.md#change-the-import-linter-contracts-deliberately-never-to-let-an-edge-through).
 
-**Why:** the check already rejects a broken rule, so what the document adds is
-the reason, which is what a contributor tempted to bend the rule needs. A
-second list of the contracts drifts from them, as
+**Why:** the check already rejects a broken rule, so the document adds the
+reason, for a contributor tempted to bend it. A second list of the contracts
+drifts from them, as
 [Let a check hold what a check can enforce](guidelines.md#let-a-check-hold-what-a-check-can-enforce)
 argues.
 
@@ -188,8 +186,7 @@ source, a region) and, for each, the files it touches. Where a checklist under
 `docs/guidelines/` gives every step of one, link to it instead of repeating
 the steps.
 
-**Why:** a contributor adding the hundredth command should not have to infer
-from ninety-nine where it goes, and two contributors who infer differently
+**Why:** two contributors who infer the place from the existing code differently
 start a second convention.
 
 **Not checked:** judgement.
@@ -213,8 +210,7 @@ Lay the document out in this order, each part when the project has it:
 
 **Why:** a change to one behavior has to respect the guarantees, read and write
 the formats, and fit the process it belongs to. Grouped this way, each is one
-section to find, rather than scattered through the description of every
-operation.
+section to find.
 
 **Not checked:** judgement.
 
@@ -224,9 +220,8 @@ Give each decision a `#### Why <the choice>` heading (`#### Why udisks2`),
 directly under the section describing the behavior. Name the alternatives it
 was chosen over, and what rules each out.
 
-**Why:** the reasoning is found by whoever is changing the behavior, at the
-moment they are about to undo it. Naming the alternatives saves the next person
-from trying them again.
+**Why:** whoever is about to undo the choice finds the reasoning beside it, and
+does not try the rejected alternatives again.
 
 **Not checked:** judgement.
 

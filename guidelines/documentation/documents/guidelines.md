@@ -41,9 +41,9 @@ For a guideline,
 means that the first paragraph names the files or changes it governs and the
 moment to read it. The table of contents follows.
 
-**Why:** a person or an agent deciding whether the guideline applies to their
-change reads that paragraph first, after the index row that sent them there. A
-vague one sends them past a guideline they needed, or into one they did not.
+**Why:** a person or an agent decides from that paragraph whether the guideline
+applies to their change. A vague one sends them past a guideline they needed, or
+into one they did not.
 
 **Not checked:** judgement.
 
@@ -52,8 +52,8 @@ vague one sends them past a guideline they needed, or into one they did not.
 Each `###` heading is the rule, stated in the imperative: "Name tasks by
 family", not "Task naming".
 
-**Why:** the table of contents becomes the full list of rules, readable without
-opening a section, and a link to the rule tells the reader what the rule says.
+**Why:** the table of contents becomes the full list of rules, and a link to a
+rule says what the rule is.
 
 **Not checked:** judgement.
 
@@ -85,9 +85,9 @@ sentences. [Rationale](#pin-every-action-to-a-commit-sha-1) when it needs more.
 - The specifics: the cases, the commands, the exceptions already known.
 ```
 
-**Why:** a reader who wants only what to do reads the statement and the details.
-One who is weighing an exception reads the labelled line. Neither has to dig the
-other out of a paragraph. Why every rule carries a reason at all is in
+**Why:** a reader who wants only what to do reads the statement and the details,
+and one who is weighing an exception reads the labelled line. Why every rule
+carries a reason is in
 [A rule carries its reason](../../philosophy.md#a-rule-carries-its-reason).
 
 **Checked by:** `lint-docs`. **Not checked:** judgement.
@@ -102,8 +102,7 @@ failure is silent or a security risk, say so. Where an exception is already
 known, list it with the rule.
 
 **Why:** a reason that names a silent failure reads as firm, and one that names
-consistency reads as negotiable. A reader can only weigh an exception against a
-reason they can see, as
+consistency reads as negotiable, as
 [A rule carries its reason](../../philosophy.md#a-rule-carries-its-reason)
 argues.
 
@@ -116,8 +115,8 @@ under a `## Rationale` section at the end of the file, and link to it from the
 rule's **Why:** line. Reasoning that more than one guideline rests on goes in
 [philosophy.md](../../philosophy.md) instead, and each guideline links to it.
 
-**Why:** the rules stay compact enough to scan, and the argument is still one
-click away for the reader who needs it.
+**Why:** the rules stay compact enough to scan, and the argument is one click
+away.
 
 **Not checked:** not written yet.
 
@@ -137,11 +136,9 @@ State a rule at the widest level where it holds for everything below it, and no
 wider. A rule that holds for one module goes in that module's guidelines; one
 that every project follows goes in common.
 
-**Why:** a rule placed too wide is broken by everything it does not fit, and
-gets departed from until it means nothing. A rule placed too narrow is copied
-from module to module and from project to project, and the copies drift. The
-level also decides who reads it: common's indexes reach every session, a
-module's file only the changes under it.
+**Why:** a rule placed too wide gets departed from until it means nothing. A
+rule placed too narrow is copied from module to module and from project to
+project, and the copies drift.
 
 **Not checked:** judgement.
 
@@ -167,7 +164,7 @@ describes." Do not summarize it. If the other file's readers need the rule in
 front of them, route them to both files from the directory's index rather than
 copying the rule.
 
-**Why:** a summary is a copy, and copies drift without anything failing. The
+**Why:** a summary is a copy that drifts without anything failing, and the
 reader cannot tell which version wins.
 
 **Not checked:** judgement.
@@ -182,10 +179,9 @@ to add a check before settling for prose: one of the tools
 names, a `lint-*` task, or a small `iglootools` command such as
 `repo lint-common-pins`.
 
-**Why:** prose that spells out what a check enforces is a second copy of the
-check. When the check changes, the prose quietly goes wrong. A rule held only in
-prose is applied unevenly and drifts without anything failing, while a check
-corrects every contributor on every change, as
+**Why:** prose that spells out what a check enforces goes wrong when the check
+changes. A rule held only in prose is applied unevenly, while a check corrects
+every contributor on every change, as
 [Invest in the harness](../../philosophy.md#invest-in-the-harness-not-in-the-instructions)
 argues.
 
@@ -214,10 +210,8 @@ reason that is not one of the kinds (`rule-checked`):
 | `outside the repository` | the rule is about GitHub, a registry or a machine, not a tracked file |
 | `not written yet` | a check could hold the rule, and nobody has written it |
 
-**Why:** a reader cannot tell a rule a check holds from one only reviewers hold,
-so the second is broken unnoticed while the first is trusted to catch what it
-does not. Naming the check, or the reason there is none, shows which rules need
-a reviewer's eye, and which are a check waiting to be written.
+**Why:** the line shows which rules need a reviewer's eye, and which are a check
+waiting to be written.
 
 **Checked by:** `lint-checked-by`, `lint-docs`.
 
@@ -252,9 +246,8 @@ renamed or its trigger changes. `mise run lint-guideline-indexes`
 (`iglootools common check-indexes`) fails on a file missing from its index.
 
 **Why:** the indexes are the only route to a guideline: people find the files
-through them, and the plugin puts them, and nothing else of the shared
-guidelines, in every agent session. A file left out exists without ever being
-read, and a vague trigger is one nobody recognizes.
+through them, and the plugin puts only them in every agent session. A file left
+out is never read, and nobody recognizes a vague trigger.
 
 **Checked by:** `lint-guideline-indexes`.
 
@@ -268,8 +261,7 @@ in its scope: a rule about particular files belongs in the guideline those files
 trigger, and anything long moves to a file of its own, linked from the entry
 file.
 
-**Why:** a line in an always-on file is read in every session, by readers who do
-not need it.
+**Why:** every line costs every session, whether the change needs it or not.
 
 **Not checked:** judgement.
 
@@ -290,8 +282,7 @@ not need it.
   `## Rationale` section or `philosophy.md`, a procedure or a reference to the
   project's `docs/`, and a description of how a tool works to its code.
 
-**Why:** length hides the rule. The always-on guidelines are paid for in every
-session, and the others each time they are read.
+**Why:** length hides the rule, and is paid for each time the file is read.
 
 **Not checked:** judgement.
 
@@ -310,8 +301,7 @@ indexes, and overrides them as
 [applying-the-guidelines.md › Precedence](../../applying-the-guidelines.md#precedence)
 describes, so it holds only what every change needs, as
 [Keep the always-on files to what every change needs](#keep-the-always-on-files-to-what-every-change-needs)
-asks. The other guidelines files are read when a change reaches what they
-govern.
+asks.
 
 **Checked by:** `lint-docs`.
 

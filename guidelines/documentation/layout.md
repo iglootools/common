@@ -8,9 +8,9 @@ anything under `docs/`.
 The documentation is written for people, in the project's docs; `AGENTS.md`,
 skills and hooks only decide when an agent reads it, as
 [Documentation for people first](../philosophy.md#documentation-for-people-first-agent-configuration-for-the-gaps)
-argues. What makes each document good is in [writing.md](writing.md), and what a
-particular document holds in its file under `documents/`, listed in the
-[index](README.md).
+argues. How to write each kind of document is in [writing.md](writing.md), and
+what a particular document holds is in its file under `documents/`, listed in
+the [index](README.md).
 
 <!-- toc -->
 **On this page**
@@ -44,9 +44,8 @@ in
 them. Guidelines kept next to the code they govern are found by whoever changes
 that code, as
 [Let the people who own an area set its conventions](../philosophy.md#documentation-for-people-first-agent-configuration-for-the-gaps)
-argues. A `guidelines.md` beside a `guidelines/` directory splits one set of
-guidelines across two places, and leaves the reader to guess which one is the
-entry.
+argues. A `guidelines.md` beside a `guidelines/` directory leaves the reader to
+guess which one is the entry.
 
 **Checked by:** `lint-docs`.
 
@@ -67,8 +66,7 @@ entry.
   directory's `guidelines.md`, and nothing needs to point at it. An area spread
   across directories gets `docs/guidelines/<area>.md`, indexed from the entry
   with the paths it governs, since a document only mentioned in prose is not
-  read when a change reaches the area. A skill of the project's own may also
-  deliver it, but the document stays the source. photree's index:
+  read when a change reaches the area. photree's index:
 
   ```markdown
   ## Area conventions
@@ -82,7 +80,7 @@ entry.
 
 - **Decisions about the project's own stack**, such as which linter, which
   framework feature, or how far to follow an upstream template, are not
-  deviations from anything. They go in the
+  exceptions. They go in the
   [architecture decision record](documents/architecture-decision-record.md).
 
 ### Split `README.md`, `CONTRIBUTING.md` and `docs/` by reader
@@ -93,9 +91,8 @@ entry.
 | `CONTRIBUTING.md` | someone changing it | the index of the contributor documentation, one line per document — nothing else |
 | `docs/` | either | every document longer than a README section, user-facing and contributor-facing alike |
 
-**Why:** each reader comes with a different question, and a file that answers
-both answers neither: a prospective user does not need the build instructions,
-and a contributor needs more than the pitch.
+**Why:** a prospective user does not need the build instructions, and a
+contributor needs more than the pitch.
 
 **Checked by:** `lint-docs`.
 
@@ -118,12 +115,11 @@ and a contributor needs more than the pitch.
 ### Write the documents the project's shape calls for, one name per role
 
 Create each document when the project has something to put in it, not as an
-empty placeholder. The skill finds them through `CONTRIBUTING.md`, so the names
-are not enforced, but every project uses the same one per role, matching the
-title (`# Building and Testing` lives in `building-and-testing.md`).
+empty placeholder. Every project uses the same name per role, matching the title
+(`# Building and Testing` lives in `building-and-testing.md`).
 
 **Why:** a contributor moving between projects finds the same document under the
-same name, and an empty placeholder is a promise nobody keeps.
+same name.
 
 **Checked by:** `lint-docs`.
 
@@ -225,18 +221,16 @@ the first section. `lint-toc` fails on a document that needs one and has none,
 on one with two, and on one out of date; `mise run toc` adds and regenerates
 them.
 
-**Why:** the list shows a reader the whole document before they scroll, and
-lets an agent pick the section it needs instead of reading the file whole. A
-shorter document is read at a glance, so the list would only repeat it.
+**Why:** the list shows a reader the whole document before they scroll, and lets
+an agent pick the section it needs instead of reading the file whole.
 
 **Checked by:** `lint-toc`.
 
-- **Length, not heading depth, decides:** a long page of `##` sections needs
-  the list as much as a nested one. A shorter document may keep a list it has;
-  it stays up to date.
+- **Length, not heading depth, decides:** a long page of `##` sections needs the
+  list as much as a nested one. A shorter document may keep a list it has.
 - **Exempt, and left out by the command itself:** `AGENTS.md`, `CLAUDE.md` and
-  `SKILL.md`, which agents read whole, often every session, so a list only costs
-  tokens; and whole generated files, which start with `<!-- AUTO-GENERATED`.
+  `SKILL.md`, which agents read whole; and whole generated files, which start
+  with `<!-- AUTO-GENERATED`.
 - **Exempt anything else in `[tool.iglootools.docs] toc-exclude`**, with a
   comment saying why: other prompts an agent loads (common's `agents/*.md` and
   `skills/**`), or pages whose site renders its own table of contents
@@ -247,9 +241,8 @@ shorter document is read at a glance, so the list would only repeat it.
 The `lint-docs` check runs [`iglootools docs lint`](../iglootools-usage.md) in
 every project, as part of `lint`.
 
-**Why:** a broken link or a misplaced section fails nothing, so it lasts until
-a reader trips over it; renaming a heading or a document breaks every link to
-it at once, in files nobody opened.
+**Why:** a broken link or a misplaced section otherwise lasts until a reader
+trips over it, and renaming a heading breaks links in files nobody opened.
 
 **Checked by:** `lint-docs`.
 
@@ -310,5 +303,4 @@ wrong.
 - **A project writes down only the rows this table cannot know**, such as the
   files that adding a data source touches, under `## Documentation` in its
   [entry file](documents/guidelines.md#hold-the-entry-file-to-rules-and-links-in-the-templates-order).
-  It leaves the section out when it has none, and never repeats a row from here:
-  the copies drift apart.
+  It leaves the section out when it has none, and never repeats a row from here.
