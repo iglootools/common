@@ -624,23 +624,35 @@ def check_file_tasks(project: Project) -> list[SetupFinding]:
 
     mise silently ignores a file task that is not executable: the task vanishes.
     """
-    findings: list[SetupFinding] = []
-    for path in sorted(project.tracked):
-        if not path.startswith(f"{MISE_TASKS.as_posix()}/"):
-            continue
-        if path not in project.executables:
-            findings.append(
-                SetupFinding(
-                    Path(path),
-                    1,
-                    SetupRule.FILE_TASK,
-                    "mode",
-                    expected=EXECUTABLE_MODE,
-                ),
-            )
-        name = path.removeprefix(f"{MISE_TASKS.as_posix()}/").replace("/", ":")
-        findings.extend(_shell_findings(path, project.file_tasks.get(name, "")))
-    return findings
+    prefix = f"{MISE_TASKS.as_posix()}/"
+    return [
+        finding
+        for path in sorted(project.tracked)
+        if path.startswith(prefix)
+        for finding in (
+            *_mode_findings(project, path),
+            *_shell_findings(
+                path,
+                project.file_tasks.get(path.removeprefix(prefix).replace("/", ":"), ""),
+            ),
+        )
+    ]
+
+
+def _mode_findings(project: Project, path: str) -> list[SetupFinding]:
+    return (
+        []
+        if path in project.executables
+        else [
+            SetupFinding(
+                Path(path),
+                1,
+                SetupRule.FILE_TASK,
+                "mode",
+                expected=EXECUTABLE_MODE,
+            ),
+        ]
+    )
 
 
 def _shell_findings(path: str, text: str) -> list[SetupFinding]:

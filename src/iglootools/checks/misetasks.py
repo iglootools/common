@@ -12,6 +12,7 @@ import json
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
+from itertools import pairwise, takewhile
 
 from iglootools.checks.registry import Check, Family, groups, task_name
 
@@ -63,6 +64,7 @@ class Alias:
 
 def aliases(checks: Sequence[Check]) -> list[Alias]:
     """Return the tasks for *checks*: the preflights, each family, group and check."""
+    own = {check.task for check in checks if check.own}
     found = [
         Alias(
             "preflight",
@@ -74,21 +76,35 @@ def aliases(checks: Sequence[Check]) -> list[Alias]:
             "Run every lint and the quick tests (before each commit)",
             f"{COMMAND} repo preflight --quick",
         ),
+        *(
+            alias
+            for family, description in _FAMILY_DESCRIPTIONS.items()
+            for alias in _family_aliases(checks, family, description)
+        ),
     ]
-    for family, description in _FAMILY_DESCRIPTIONS.items():
-        members = [check for check in checks if check.family == family]
-        if not members:
-            continue
-        found.append(Alias(family, description, f"{COMMAND} repo {family}"))
-        found.extend(
+    return [alias for alias in found if alias.name not in own]
+
+
+def _family_aliases(
+    checks: Sequence[Check],
+    family: Family,
+    description: str,
+) -> list[Alias]:
+    """Return the tasks of one *family*: its own, its groups' and its checks'."""
+    members = [check for check in checks if check.family == family]
+    if not members:
+        return []
+    return [
+        Alias(family, description, f"{COMMAND} repo {family}"),
+        *(
             Alias(
                 f"{family}-{prefix}",
                 "Run " + ", ".join(check.task for check in grouped),
                 f"{COMMAND} repo {family} {prefix}",
             )
             for prefix, grouped in groups(list(checks), family).items()
-        )
-        found.extend(
+        ),
+        *(
             Alias(
                 task_name(family, check.name),
                 check.description
@@ -101,9 +117,8 @@ def aliases(checks: Sequence[Check]) -> list[Alias]:
             )
             for check in members
             if not check.own
-        )
-    own = {check.task for check in checks if check.own}
-    return [alias for alias in found if alias.name not in own]
+        ),
+    ]
 
 
 def render(tasks: Sequence[Alias]) -> str:
@@ -143,17 +158,21 @@ def splice(document: str, block: str, names: Sequence[str]) -> str:
 def _without_tables(document: str, names: set[str]) -> str:
     lines = document.split("\n")
     headers = [i for i, line in enumerate(lines) if line.startswith("[")]
-    drop: set[int] = set()
-    for position, index in enumerate(headers):
-        match = _HEADER.match(lines[index])
-        if match is None or match["name"] not in names:
-            continue
-        start = index
-        while start > 0 and lines[start - 1].startswith("#"):
-            start -= 1
-        stop = headers[position + 1] if position + 1 < len(headers) else len(lines)
-        while stop - 1 > index and lines[stop - 1].startswith("#"):
-            stop -= 1
-        drop.update(range(start, stop))
+    drop = {
+        i
+        for header, following in pairwise([*headers, len(lines)])
+        if (match := _HEADER.match(lines[header])) is not None
+        and match["name"] in names
+        for i in range(
+            header - _comments_above(lines, header),
+            following - _comments_above(lines, following),
+        )
+    }
     kept = [line for i, line in enumerate(lines) if i not in drop]
     return re.sub(r"\n{3,}", "\n\n", "\n".join(kept))
+
+
+def _comments_above(lines: Sequence[str], index: int) -> int:
+    """Return how many comment lines sit right above the line at *index*."""
+    above = takewhile(lambda line: line.startswith("#"), reversed(lines[:index]))
+    return len(list(above))

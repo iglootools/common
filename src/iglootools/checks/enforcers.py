@@ -27,13 +27,21 @@ ROW_TASKS: tuple[tuple[str, tuple[CodeRow, ...]], ...] = (
 
 def enforcers() -> dict[Rule, list[str]]:
     """Return the tasks of the checks enforcing each section, in order of name."""
-    tasks: dict[Rule, set[str]] = {}
-    for (family, name), cited in CHECK_RULES.items():
-        if family in {Family.LINT, Family.GEN}:
-            for rule in cited:
-                tasks.setdefault(rule, set()).add(task_name(Family.LINT, name))
-    for task, rows in ROW_TASKS:
-        for row in rows:
-            for rule in row.rules:
-                tasks.setdefault(rule, set()).add(task)
-    return {rule: sorted(found) for rule, found in tasks.items()}
+    cited = [
+        *(
+            (rule, task_name(Family.LINT, name))
+            for (family, name), rules in CHECK_RULES.items()
+            if family in {Family.LINT, Family.GEN}
+            for rule in rules
+        ),
+        *(
+            (rule, task)
+            for task, rows in ROW_TASKS
+            for row in rows
+            for rule in row.rules
+        ),
+    ]
+    return {
+        rule: sorted({task for cited_rule, task in cited if cited_rule == rule})
+        for rule in dict.fromkeys(rule for rule, _ in cited)
+    }

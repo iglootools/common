@@ -119,18 +119,24 @@ class Reference:
 
 def references(path: Path, text: str) -> list[Reference]:
     """Every pin on common in *text*, found by the broad patterns."""
-    found: list[Reference] = []
-    for number, line in enumerate(text.splitlines(), start=1):
-        refs = [m["ref"] for m in _REFERENCE.finditer(line)]
-        movable = rewrite(line, "0.0.0", "0" * 40).changed >= len(refs)
-        for ref in refs:
-            if ref.startswith("v"):
-                found.append(Reference(path, number, ref[1:], None, movable))
-            else:
-                comment = _TAG_COMMENT.search(line)
-                version = comment["version"] if comment else None
-                found.append(Reference(path, number, version, ref, movable))
-    return found
+    return [
+        reference
+        for number, line in enumerate(text.splitlines(), start=1)
+        for reference in _line_references(path, number, line)
+    ]
+
+
+def _line_references(path: Path, number: int, line: str) -> list[Reference]:
+    refs = [m["ref"] for m in _REFERENCE.finditer(line)]
+    movable = rewrite(line, "0.0.0", "0" * 40).changed >= len(refs)
+    comment = _TAG_COMMENT.search(line)
+    commented = comment["version"] if comment else None
+    return [
+        Reference(path, number, ref[1:], None, movable)
+        if ref.startswith("v")
+        else Reference(path, number, commented, ref, movable)
+        for ref in refs
+    ]
 
 
 @dataclass(frozen=True)
@@ -156,34 +162,35 @@ def problems(found: Sequence[Reference], lock: Locked | None, root: Path) -> lis
     def where(reference: Reference) -> str:
         return f"{reference.path.relative_to(root)}:{reference.line}"
 
-    issues = [
-        f"{where(r)}: adopt would not move this pin; teach pins.rewrite its spelling"
-        for r in found
-        if not r.movable
-    ] + [
-        f"{where(r)}: pinned by SHA with no `# vX.Y.Z` comment naming its release"
-        for r in found
-        if r.sha is not None and r.version is None
-    ]
     versions = sorted(
         {r.version for r in found if r.version is not None}
         | ({lock.version} if lock else set()),
     )
-    if len(versions) > 1:
-        issues.append(f"the pins name different releases: {', '.join(versions)}")
-        issues += [
-            f"  {where(r)}: v{r.version}" for r in found if r.version is not None
-        ]
-        if lock:
-            issues.append(f"  uv.lock: v{lock.version}")
-    if lock:
-        issues += [
+    disagreement = [
+        f"the pins name different releases: {', '.join(versions)}",
+        *(f"  {where(r)}: v{r.version}" for r in found if r.version is not None),
+        *([f"  uv.lock: v{lock.version}"] if lock else []),
+    ]
+    return [
+        *(
+            f"{where(r)}: adopt would not move this pin; teach pins.rewrite its"
+            " spelling"
+            for r in found
+            if not r.movable
+        ),
+        *(
+            f"{where(r)}: pinned by SHA with no `# vX.Y.Z` comment naming its release"
+            for r in found
+            if r.sha is not None and r.version is None
+        ),
+        *(disagreement if len(versions) > 1 else []),
+        *(
             f"{where(r)}: {r.sha[:12]} is not v{lock.version}'s commit "
             f"{lock.sha[:12]}, which uv.lock records"
             for r in found
-            if r.sha is not None and r.sha != lock.sha
-        ]
-    return issues
+            if lock is not None and r.sha is not None and r.sha != lock.sha
+        ),
+    ]
 
 
 def scan(root: Path, *, run: Run = capture) -> tuple[list[Reference], Locked | None]:

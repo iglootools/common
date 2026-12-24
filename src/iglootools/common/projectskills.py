@@ -66,16 +66,19 @@ def target_of(source: Path) -> Path:
 
 def names(sources: Iterable[Path]) -> frozenset[str]:
     """Return the plugin's skill and agent names among *sources*."""
-    found: set[str] = set()
-    for source in sources:
-        match source.parts:
-            case (part, name, *_) if part == PLUGIN_SKILLS.name:
-                found.add(name)
-            case (part, file) if part == PLUGIN_AGENTS.name:
-                found.add(Path(file).stem)
-            case _:
-                pass
-    return frozenset(found)
+    return frozenset(
+        name for source in sources if (name := _name_of(source)) is not None
+    )
+
+
+def _name_of(source: Path) -> str | None:
+    match source.parts:
+        case (part, name, *_) if part == PLUGIN_SKILLS.name:
+            return name
+        case (part, file) if part == PLUGIN_AGENTS.name:
+            return Path(file).stem
+        case _:
+            return None
 
 
 def project_text(source: Path, text: str, plugin_names: frozenset[str]) -> str:

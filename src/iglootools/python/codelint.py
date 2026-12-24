@@ -65,27 +65,31 @@ _ERROR_SUFFIXES = ("Error", "Exception", "Exit", "Warning")
 
 def check_files(files: Mapping[Path, str]) -> list[CodeFinding]:
     """Return what *files*, each path to its source, break, less what is silenced."""
+    return [
+        finding
+        for path, source in files.items()
+        for finding in _check_file(path, source)
+    ]
+
+
+def _check_file(path: Path, source: str) -> list[CodeFinding]:
     known = set(CodeRule)
-    findings: list[CodeFinding] = []
-    for path, source in files.items():
-        ignores = ignorecomments.find(comment_lines(source))
-        try:
-            tree = ast.parse(source, filename=str(path))
-        except SyntaxError as error:
-            findings.append(
-                CodeFinding(path, error.lineno or 1, CodeRule.SYNTAX_ERROR, str(error)),
-            )
-            continue
-        findings.extend(
+    ignores = ignorecomments.find(comment_lines(source))
+    try:
+        tree = ast.parse(source, filename=str(path))
+    except SyntaxError as error:
+        return [CodeFinding(path, error.lineno or 1, CodeRule.SYNTAX_ERROR, str(error))]
+    return [
+        *(
             finding
             for finding in check_tree(path, tree)
             if not ignorecomments.silences(ignores, finding.rule, finding.line, known)
-        )
-        findings.extend(
+        ),
+        *(
             CodeFinding(path, ignore.line, CodeRule.INVALID_IGNORE, ignore.rule)
             for ignore in ignorecomments.invalid(ignores, known)
-        )
-    return findings
+        ),
+    ]
 
 
 def comment_lines(source: str) -> list[str]:
@@ -95,18 +99,19 @@ def comment_lines(source: str) -> list[str]:
     A comment alone on its line keeps its place; one after code is kept after a
     stand-in for the code, so it still covers its own line.
     """
-    lines = ["" for _ in source.splitlines()]
+    rows = range(1, len(source.splitlines()) + 1)
     try:
         tokens = list(tokenize.generate_tokens(io.StringIO(source).readline))
     except tokenize.TokenError, SyntaxError:
-        return lines
-    for token in tokens:
-        if token.type != tokenize.COMMENT:
-            continue
-        row, column = token.start
-        before = token.line[:column].strip()
-        lines[row - 1] = f"code {token.string}" if before else token.string
-    return lines
+        return ["" for _ in rows]
+    comments = {
+        token.start[0]: f"code {token.string}"
+        if token.line[: token.start[1]].strip()
+        else token.string
+        for token in tokens
+        if token.type == tokenize.COMMENT
+    }
+    return [comments.get(row, "") for row in rows]
 
 
 def check_tree(path: Path, tree: ast.AST) -> Iterator[CodeFinding]:

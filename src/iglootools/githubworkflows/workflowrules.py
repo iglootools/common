@@ -638,26 +638,28 @@ def check_publishing(workflow: Workflow, job: Job) -> list[WorkflowFinding]:
 
 
 def _check_release_checkout(workflow: Workflow, job: Job) -> list[WorkflowFinding]:
-    wanted = [("fetch-depth", "0"), ("fetch-tags", "true")]
-    if "workflow_run" in workflow.events:
-        wanted.append(("ref", "github.event.workflow_run.head_sha"))
-    findings: list[WorkflowFinding] = []
-    for step in job.steps:
-        if _action(step) != CHECKOUT:
-            continue
-        for name, value in wanted:
-            given = step.input(name)
-            if given is None or value not in given.value:
-                findings.append(
-                    WorkflowFinding(
-                        workflow.path,
-                        step.line,
-                        WorkflowRule.RELEASE_CHECKOUT,
-                        subject=name,
-                        expected=value,
-                    ),
-                )
-    return findings
+    wanted = [
+        ("fetch-depth", "0"),
+        ("fetch-tags", "true"),
+        *(
+            [("ref", "github.event.workflow_run.head_sha")]
+            if "workflow_run" in workflow.events
+            else []
+        ),
+    ]
+    return [
+        WorkflowFinding(
+            workflow.path,
+            step.line,
+            WorkflowRule.RELEASE_CHECKOUT,
+            subject=name,
+            expected=value,
+        )
+        for step in job.steps
+        if _action(step) == CHECKOUT
+        for name, value in wanted
+        if (given := step.input(name)) is None or value not in given.value
+    ]
 
 
 def check_shared_tag(workflow: Workflow, job: Job) -> list[WorkflowFinding]:
@@ -669,22 +671,19 @@ def check_shared_tag(workflow: Workflow, job: Job) -> list[WorkflowFinding]:
     """
     if not _called(job).startswith(COMMON_WORKFLOWS):
         return []
-    findings: list[WorkflowFinding] = []
-    for offset, line in enumerate(job_lines(workflow, job)):
-        if COMMON_WORKFLOWS not in line or "uses:" not in line:
-            continue
-        comment = _VERSION_COMMENT.search(line.split("@", 1)[-1])
-        if comment is None or not re.fullmatch(r"v\d[\w.-]*", comment[1]):
-            findings.append(
-                WorkflowFinding(
-                    workflow.path,
-                    job.line + offset,
-                    WorkflowRule.SHARED_WORKFLOW_TAG,
-                    subject=comment[1] if comment is not None else "no comment",
-                    expected="v<version>",
-                ),
-            )
-    return findings
+    return [
+        WorkflowFinding(
+            workflow.path,
+            job.line + offset,
+            WorkflowRule.SHARED_WORKFLOW_TAG,
+            subject=comment[1] if comment is not None else "no comment",
+            expected="v<version>",
+        )
+        for offset, line in enumerate(job_lines(workflow, job))
+        if COMMON_WORKFLOWS in line and "uses:" in line
+        for comment in [_VERSION_COMMENT.search(line.split("@", 1)[-1])]
+        if comment is None or not re.fullmatch(r"v\d[\w.-]*", comment[1])
+    ]
 
 
 def check_shared_workflows(

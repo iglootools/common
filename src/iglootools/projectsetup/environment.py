@@ -88,25 +88,26 @@ def check_uv(project: Project) -> list[SetupFinding]:
 def check_uv_interpreter(project: Project) -> list[SetupFinding]:
     """Check that `[env]` pins uv to mise's interpreter, by its absolute path."""
     env = table(project.mise, "env")
-    findings: list[SetupFinding] = []
-    for key, wanted in UV_ENVIRONMENT.items():
-        value = env.get(key)
-        found = (
-            cast("dict[str, object]", value).get("value")
-            if isinstance(value, dict)
-            else value
+    return [
+        SetupFinding(
+            MISE_TOML,
+            mise_line(project, key),
+            SetupRule.UV_INTERPRETER,
+            key,
+            expected=wanted,
         )
-        if found != wanted:
-            findings.append(
-                SetupFinding(
-                    MISE_TOML,
-                    mise_line(project, key),
-                    SetupRule.UV_INTERPRETER,
-                    key,
-                    expected=wanted,
-                ),
-            )
-    return findings
+        for key, wanted in UV_ENVIRONMENT.items()
+        if _env_value(env.get(key)) != wanted
+    ]
+
+
+def _env_value(entry: object) -> object:
+    """Return the value of an `[env]` *entry*, given alone or in a table."""
+    return (
+        cast("dict[str, object]", entry).get("value")
+        if isinstance(entry, dict)
+        else entry
+    )
 
 
 def check_deps_uv(project: Project) -> list[SetupFinding]:
@@ -224,7 +225,7 @@ def check_pytest_xdist(project: Project) -> list[SetupFinding]:
     installed = any(
         entry.startswith("pytest-xdist") for entry in _dev_dependencies(project)
     )
-    findings = (
+    missing = (
         []
         if installed
         else [
@@ -236,7 +237,7 @@ def check_pytest_xdist(project: Project) -> list[SetupFinding]:
             ),
         ]
     )
-    findings.extend(
+    serial = [
         SetupFinding(
             MISE_TOML,
             task_line(project, name),
@@ -247,8 +248,8 @@ def check_pytest_xdist(project: Project) -> list[SetupFinding]:
         for name, task in project.tasks.items()
         if name not in project.generated
         and any(_runs_pytest_serially(command) for command in task_commands(task))
-    )
-    return findings
+    ]
+    return [*missing, *serial]
 
 
 def _runs_pytest_serially(command: str) -> bool:

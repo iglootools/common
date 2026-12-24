@@ -172,33 +172,33 @@ def check_format_on_save(project: Project) -> list[SetupFinding]:
         return []
     settings = _mapping(project.vscode_settings)
     lines = project.vscode_settings_lines
-    findings: list[SetupFinding] = []
-    for language, extension in wanted_formatters(project).items():
-        block = _mapping(settings.get(f"[{language}]"))
-        formatter = block.get(FORMATTER, settings.get(FORMATTER))
-        on_save = block.get(FORMAT_ON_SAVE, settings.get(FORMAT_ON_SAVE))
-        line = _line(lines, f'"[{language}]"')
-        if not isinstance(formatter, str) or formatter.lower() != extension.lower():
-            findings.append(
-                SetupFinding(
-                    VSCODE_SETTINGS,
-                    line,
-                    SetupRule.FORMAT_ON_SAVE,
-                    f"[{language}] {FORMATTER}",
-                    expected=f'"{extension}"',
-                ),
-            )
-        if on_save is not True:
-            findings.append(
-                SetupFinding(
-                    VSCODE_SETTINGS,
-                    line,
-                    SetupRule.FORMAT_ON_SAVE,
-                    f"[{language}] {FORMAT_ON_SAVE}",
-                    expected="true",
-                ),
-            )
-    return findings
+    return [
+        SetupFinding(
+            VSCODE_SETTINGS,
+            _line(lines, f'"[{language}]"'),
+            SetupRule.FORMAT_ON_SAVE,
+            f"[{language}] {setting}",
+            expected=expected,
+        )
+        for language, extension in wanted_formatters(project).items()
+        for setting, expected in _wrong_formatting(settings, language, extension)
+    ]
+
+
+def _wrong_formatting(
+    settings: Mapping[str, object],
+    language: str,
+    extension: str,
+) -> list[tuple[str, str]]:
+    """Return the settings that keep *language* from *extension*, and their values."""
+    block = _mapping(settings.get(f"[{language}]"))
+    formatter = block.get(FORMATTER, settings.get(FORMATTER))
+    on_save = block.get(FORMAT_ON_SAVE, settings.get(FORMAT_ON_SAVE))
+    formats = isinstance(formatter, str) and formatter.lower() == extension.lower()
+    return [
+        *([] if formats else [(FORMATTER, f'"{extension}"')]),
+        *([] if on_save is True else [(FORMAT_ON_SAVE, "true")]),
+    ]
 
 
 def check_mise_settings(project: Project) -> list[SetupFinding]:
@@ -223,13 +223,23 @@ def check_mise_settings(project: Project) -> list[SetupFinding]:
 
 def formatters(settings: Mapping[str, object]) -> list[str]:
     """Return every extension *settings* names as a formatter, in any language block."""
-    found: list[str] = []
-    for key, value in settings.items():
-        if key == FORMATTER and isinstance(value, str):
-            found.append(value)
-        elif isinstance(value, dict):
-            found.extend(formatters(cast("Mapping[str, object]", value)))
-    return list(dict.fromkeys(found))
+    return list(
+        dict.fromkeys(
+            extension
+            for key, value in settings.items()
+            for extension in _formatters_of(key, value)
+        ),
+    )
+
+
+def _formatters_of(key: str, value: object) -> list[str]:
+    match value:
+        case str() if key == FORMATTER:
+            return [value]
+        case dict():
+            return formatters(cast("Mapping[str, object]", value))
+        case _:
+            return []
 
 
 def check_formatters(
@@ -336,6 +346,17 @@ _ITEM_LINE = re.compile(
 _OPEN_AND_CLOSE = 2
 """The lines a list held one entry per line takes besides its entries: `[` and `]`."""
 _STRING = re.compile(r'"(?:[^"\\]|\\.)*"')
+_TOKEN = re.compile(
+    r"""
+    //[^\n]*                     # a line comment
+    | /\*(?s:.*?)(?:\*/|\Z)      # a block comment, to the end when left open
+    | "(?:[^"\\]|\\.)*"          # a string
+    | "(?s:.*)                   # a string left open
+    """,
+    re.VERBOSE,
+)
+"""What a bracket or a comma may sit in without being JSON's own."""
+
 _SILENCED = re.compile(
     rf"//\s*iglootools:\s*ignore={SetupRule.DEVCONTAINER_EXTENSIONS}\s+\S",
 )
@@ -442,30 +463,14 @@ def _blanked(text: str, *, strings: bool) -> str:
     With *strings*, the insides of strings are blanked too, so a bracket in one is not
     counted.
     """
-    out: list[str] = []
-    index = 0
-    while index < len(text):
-        if text.startswith("//", index):
-            end = text.find("\n", index)
-            end = len(text) if end == -1 else end
-            out.append(" " * (end - index))
-            index = end
-        elif text.startswith("/*", index):
-            end = text.find("*/", index + 2)
-            end = len(text) if end == -1 else end + 2
-            out.append(re.sub(r"[^\n]", " ", text[index:end]))
-            index = end
-        elif text[index] == '"':
-            match = _STRING.match(text, index)
-            end = match.end() if match else len(text)
-            out.append(
-                '"' + " " * (end - index - 2) + '"' if strings else text[index:end],
-            )
-            index = end
-        else:
-            out.append(text[index])
-            index += 1
-    return "".join(out)
+
+    def blank(token: re.Match[str]) -> str:
+        found = token[0]
+        if found.startswith("/"):
+            return re.sub(r"[^\n]", " ", found)
+        return '"' + " " * (len(found) - 2) + '"' if strings else found
+
+    return _TOKEN.sub(blank, text)
 
 
 def _entries(body: str) -> tuple[list[_Entry] | None, list[str]]:

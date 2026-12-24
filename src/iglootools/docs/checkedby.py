@@ -60,12 +60,14 @@ def regenerate(
     and keeps the `**Not checked:**` kind the rule had. A rule *enforcers* lacks, with
     no such kind, loses the line.
     """
-    by_path: dict[str, list[RuleSection]] = {}
-    for rule in rule_sections(docs):
-        by_path.setdefault(rule.path, []).append(rule)
+    rules = rule_sections(docs)
     return {
-        path: _rewritten(docs.files[path], rules, enforcers)
-        for path, rules in by_path.items()
+        path: _rewritten(
+            docs.files[path],
+            [rule for rule in rules if rule.path == path],
+            enforcers,
+        )
+        for path in dict.fromkeys(rule.path for rule in rules)
     }
 
 
