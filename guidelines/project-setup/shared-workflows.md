@@ -45,10 +45,9 @@ the template common ships for it:
 | `release.yml` | a Python package, common aside |
 | `demo.yml` | a project with a demo script, `demo/demo.sh` unless `[tool.iglootools.demo] script` names another |
 
-**Why:** the callers differed only in their pins and one value, yet the copies
-drifted apart: in their comments, and in places in their triggers and
-concurrency groups, with nothing failing. Generated, a fix to a caller reaches
-every project with the release it adopts, and a hand edit fails the build.
+**Why:** copies written by hand drifted apart in their triggers and concurrency
+groups, with nothing failing. Generated, a fix to a caller reaches every project
+with the release it adopts, and a hand edit fails the build.
 [ADR-010](../../docs/architecture-decision-record.md#adr-010--generate-the-shared-workflows-callers-from-templates-in-common)
 says what was generated and what was not.
 
@@ -171,8 +170,8 @@ so any other name, such as `mise-version`, silently freezes the pin.
 The generator writes the caller, `check-links.yml`, from its
 [template](../../src/iglootools/githubworkflows/templates/check-links.yml).
 
-**Why:** link checking is the same everywhere, so a fix to the lychee invocation
-or the report reaches every project through one version bump.
+**Why:** a fix to the lychee invocation or the report then reaches every project
+through one version bump.
 
 **Checked by:** `lint-github-actions`.
 
@@ -188,11 +187,10 @@ or the report reaches every project through one version bump.
   narrows that to a list of globs, such as `["./docs/**/*.md", "./README.md"]`,
   for a project whose other pages link to sites that refuse a runner. A glob
   holds no space or quote: the shared workflow takes them as one string.
-- `.lycheeignore` stays in the caller, and is the per-repository knob: the
-  shared workflow checks out the calling repository. List hosts that answer from
-  a browser but never from a GitHub-hosted runner there. They are blocked, not
-  slow: a longer `--timeout` only delays the same failure, and each one buries a
-  genuine 404 in known noise.
+- `.lycheeignore` stays in the caller, since the shared workflow checks out the
+  calling repository. List there the hosts that answer a browser but never a
+  GitHub-hosted runner. They are blocked, not slow: a longer `--timeout` only
+  delays the same failure, which hides a genuine 404 among known ones.
 
 ### Call the shared lock regenerator on Renovate branches
 
@@ -342,11 +340,6 @@ are silently off.
 - **A project with a `uv.lock` but no Python package still needs it.** The lock
   holds the `iglootools` command and its dependencies, which run in every lint
   and in the publishing workflows.
-- `iglootools github-workflows lint` enforces it: `shared-workflow-used` fails a
-  project with a `uv.lock` and no caller, and `dependency-submission` fails a
-  caller that does not run on a push to `main` that changes `uv.lock` and on a
-  schedule, grants anything at workflow level, lacks `contents: write` on its
-  job, or holds another job.
 
 ### Re-inspect the submission action on every version bump
 
@@ -361,8 +354,7 @@ repository, so it is not a routine dependency update.
 
 - Treat a new network call, a file write, an added dependency, or a change in
   how the token is passed as a reason to stop.
-- The pin lives here rather than in each project so that the review happens
-  once.
+- The pin lives in common, so the review happens once.
 
 ### Call the shared release workflow
 

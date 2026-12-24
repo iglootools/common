@@ -1,14 +1,12 @@
 # PyPI Publishing Guidelines
 
 How an iglootools Python package gets from a commit on `main` to a release on
-PyPI: where the version comes from, how `release.yml`, `publish.yml` and
-`publish-test.yml` hand off, how PyPI trusts them, and what to do when a publish
-fails. Read it before editing one of those workflows or cutting a release by
-hand. Every rule here exists because PyPI is append-only: a version number, once
-taken, can never be uploaded again, so a mistake costs a version number rather
-than a re-run. How the package is built is in
-[python-tooling.md](python-tooling.md#build-and-packaging), and the rules every
-workflow follows are in [workflows.md](workflows.md).
+PyPI. Read it before editing `release.yml`, `publish.yml` or `publish-test.yml`,
+cutting a release by hand, or when a publish fails. Every rule here exists
+because PyPI is append-only: a version number can never be uploaded twice, so a
+mistake costs a version number rather than a re-run. How the package is built is
+in [python-tooling.md](python-tooling.md#build-and-packaging), and the rules
+every workflow follows are in [workflows.md](workflows.md).
 
 <!-- toc -->
 **On this page**
@@ -64,8 +62,8 @@ computes it at build time: a tagged commit builds as `1.4.0`, an untagged one as
 `1.4.0.post3.dev0+2a99beb`. The setup is in
 [python-tooling.md](python-tooling.md#build-with-hatchling-and-uv-dynamic-versioning).
 
-**Why:** the tag is the release, so there is no version-bump commit to forget,
-and the number in the file and the number on PyPI cannot disagree.
+**Why:** there is no version-bump commit to forget, and the file and PyPI cannot
+disagree.
 
 **Checked by:** `lint-setup`.
 
@@ -114,8 +112,8 @@ Commit types describe commits, not releases. A change whose commits are all
 recurring case, and it is released as a **minor**: not a patch, and not a major.
 
 **Why:** dropping a Python version breaks no existing install, since an
-installer on an older Python keeps resolving the last compatible release, but
-users need to find it in the release notes, which a patch does not signal.
+installer on an older Python keeps resolving the last compatible release, but a
+patch does not tell users to read the release notes.
 
 **Not checked:** judgement.
 
@@ -129,10 +127,10 @@ git push origin v<version>             # triggers publish.yml through `push: tag
 gh release create v<version> --verify-tag --title v<version> --notes-file release-notes.md
 ```
 
-- **Create the GitHub release by hand: nothing else will.** Nothing fails if you
-  forget: PyPI has the version, the Releases page silently stops at the previous
-  one, and the next automated changelog starts from your tag, so this release's
-  changes are recorded nowhere. Write the notes in the action's shape (a
+- **Create the GitHub release by hand: nothing else will.** If you forget, the
+  Releases page silently stops at the previous version, and the next automated
+  changelog starts from your tag, so this release's changes are recorded
+  nowhere. Write the notes in the action's shape (a
   `## [<version>](<compare-url>)` heading and a bullet per change), leading with
   what users must act on, such as the new Python requirement.
 - **`--verify-tag` makes `gh` refuse to create the tag itself.** Without it, a

@@ -35,11 +35,11 @@ dev = [
 ]
 ```
 
-**Why:** `uv.lock` then pins the command and everything it depends on, and
-every project runs it the same way, as `uv run --no-sync iglootools`, so a
-shared workflow can call it in any project. `docs cli` and `docs depgraph`
-need it there too: they import the project's own package. Why projects without
-Python have one as well is in
+**Why:** `uv.lock` then pins the command and everything it depends on, and a
+shared workflow can call it the same way in any project, as
+`uv run --no-sync iglootools`. `docs cli` and `docs depgraph` need it there too:
+they import the project's own package. Why projects without Python have one as
+well is in
 [ADR-004](../../docs/architecture-decision-record.md#adr-004--install-the-iglootools-command-through-uv-in-every-project-python-or-not).
 
 **Checked by:** `lint-setup`.
@@ -73,10 +73,9 @@ when two name different releases, a SHA pin lacks its `# vX.Y.Z` comment, they
 disagree with what `uv.lock` resolved, or `iglootools repo adopt-common` would
 not move one.
 
-**Why:** the reusable workflows, the command and the Renovate presets pin the
-same release in several files, and a pin written a new way would be left behind
-by `adopt` without anything failing. Why the check runs offline, and the
-alternatives not pursued, are in
+**Why:** several files pin the same release, and `adopt` would leave behind a
+pin written a new way, without anything failing. Why the check runs offline, and
+the alternatives not pursued, are in
 [ADR-001](../../docs/architecture-decision-record.md#adr-001--check-the-pins-on-common-offline-trusting-uvlock-and-iglootools_versions-name).
 
 **Checked by:** `lint-common-pins`.
@@ -108,9 +107,8 @@ run = "uv run --no-sync iglootools demo upload"
 The `lint-setup` check runs `iglootools repo lint-setup` in every project, as
 part of `lint`.
 
-**Why:** a rule only reviewers check is broken in the first rushed change, and
-the files these rules govern change rarely, so the break goes unseen until it
-bites: a lint left out of `lint` never runs, and a Python version out of step
+**Why:** the files these rules govern change rarely, so a broken rule goes
+unseen: a lint left out of `lint` never runs, and a Python version out of step
 checks the code against one version and runs it on another.
 
 **Checked by:** `lint-setup`.
@@ -273,16 +271,14 @@ in the project or copying the command's steps into it. In order of preference:
    shared behaviour, so every other project writes nothing:
    `release-tag-prefixes`, which only common changes, to add `iglootools--v`.
 
-**Why:** the shared behaviour keeps one definition, which says where each
-project departs from it. A difference set by hand is undone by the command's
-next run, or makes the project skip the command altogether, and a copy of the
-steps drifts from the command without anything failing.
+**Why:** a difference set by hand is undone by the command's next run, or makes
+the project skip the command altogether, and a copy of the steps drifts from the
+command without anything failing.
 
 **Not checked:** judgement.
 
-- **Wait for the first project that differs.** A setting written for a
-  difference no project has yet guesses at its shape, and is one more key every
-  reader has to rule out.
+- **Wait for the first project that differs.** A setting written before then
+  guesses at its shape.
 - **Fix the command in common**, then release and adopt it, as
   [workflow.md › Add to common before removing the projects' copies](../coding/workflow.md#add-to-common-before-removing-the-projects-copies)
   orders the steps.

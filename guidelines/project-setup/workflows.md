@@ -48,8 +48,8 @@ those tasks run. A job checks out, sets up mise, and runs a single
 `mise run ci-<purpose>`.
 
 **Why:** an inline `run:` line only runs on a runner, so reproducing a failure
-means retyping YAML, and the next workflow that needs it copies it. A task runs
-locally with the same command, and every workflow shares one definition.
+means retyping YAML. A task runs locally with the same command, and every
+workflow shares one definition.
 
 **Checked by:** `lint-github-actions`.
 
@@ -105,8 +105,7 @@ name: preflight
 on:
 ```
 
-**Why:** a workflow's file says how it runs, never what it is for, and the
-trigger alone does not tell a reader whether a failed run matters.
+**Why:** the trigger alone does not tell a reader whether a failed run matters.
 
 **Checked by:** `lint-github-actions`.
 
@@ -128,8 +127,8 @@ release chain, may share a row.
 | `check-links.yml` | weekly | the shared link checker, which files an issue with what it finds |
 ```
 
-**Why:** a contributor looking up which checks CI runs, or why a run failed,
-finds them in one place instead of opening every workflow. Common's own
+**Why:** a contributor finds what CI runs in one place instead of opening every
+workflow. Common's own
 [continuous-integration.md](../../docs/continuous-integration.md#workflows) is a
 working example.
 
@@ -186,12 +185,12 @@ shellcheck = "<version>"
 **Why:** a workflow is only parsed when GitHub runs it, so a misspelled
 expression, an unknown action input or an unquoted `$VAR` in a `run:` script
 otherwise surfaces as a failed run after the merge, or on the next release.
-arbitre, a descendant of [actionlint](https://github.com/rhysd/actionlint)
-(it was jactionlint, a fork of it, until its 3.0.0 rewrite), runs all of
+arbitre, a descendant of [actionlint](https://github.com/rhysd/actionlint) (it
+was jactionlint, a fork of it, until its 3.0.0 rewrite), runs all of
 actionlint's checks and adds the security audits of
 [zizmor](https://github.com/zizmorcore/zizmor): script injection, token
-permissions, dangerous triggers, cache poisoning, unpinned actions. Those are
-mistakes no run exposes, so nothing else catches them.
+permissions, dangerous triggers, cache poisoning, unpinned actions. No run
+exposes those mistakes.
 
 **Checked by:** `lint-github-actions`.
 
@@ -367,9 +366,9 @@ Check with `mise registry <tool>`: a backend such as `aqua:` records
 per-platform URLs and checksums in `mise.lock`, while `vfox:` records none and
 `mise lock` cannot generate them.
 
-**Why:** an unlockable tool makes `mise install --locked` fail on a fresh
+**Why:** one unlockable tool makes `mise install --locked` fail on a fresh
 runner, which forces `install: false` into every workflow and gives up checksum
-and attestation verification for all tools to accommodate one.
+and attestation verification for all tools.
 
 **Not checked:** judgement.
 
@@ -419,8 +418,6 @@ instead checks every tool's checksum. arbitre's `cache-poisoning` rule
 fails the job otherwise.
 
 **Checked by:** `lint-github-actions`.
-
-- The cost is a fresh install in a job that runs once per release.
 
 ## Running
 
@@ -525,9 +522,9 @@ jobs:
       dry-run: ${{ inputs.dry-run == true }}
 ```
 
-**Why:** a release cannot be taken back, and the version and notes it would
-produce depend on the commits since the last tag: a dry run shows both from the
-real workflow, on the real history, before anything is pushed.
+**Why:** a release cannot be taken back, and its version and notes depend on the
+commits since the last tag. A dry run shows both, from the real workflow on the
+real history.
 
 **Checked by:** `lint-github-actions`.
 
@@ -540,7 +537,6 @@ real workflow, on the real history, before anything is pushed.
 - Publishing has its own rehearsal, Test PyPI's `publish-test.yml`
   ([pypi-publishing.md](pypi-publishing.md)); a dry run covers the release that
   starts it.
-- `iglootools github-workflows lint` checks it (`release-dry-run`).
 
 ### Build what a release triggers from its tag
 
@@ -639,29 +635,23 @@ dummy push.
 
 ### Name every workflow after its own file
 
-Holding a mapping between file and name in your head is the small cost. Two
-failures make it more than tidiness. A workflow with no `name:` gets
-`github.workflow` set to its path, so its concurrency group silently changes
-shape. Two workflows that share a `name:` share a `github.workflow`, which puts
-them in the same concurrency group: with `cancel-in-progress: true` they cancel
-each other, for no reason visible in either file. Filenames cannot collide
-within a directory, so deriving the name from the file makes that collision
-impossible.
+A workflow with no `name:` gets `github.workflow` set to its path, so its
+concurrency group silently changes shape. Two workflows that share a `name:`
+share a concurrency group: with `cancel-in-progress: true` they cancel each
+other, for no reason visible in either file. Filenames cannot collide within a
+directory, so names derived from them cannot either.
 
 ### Pin every action to a commit SHA, with the tag in a trailing comment
 
-A tag is a mutable pointer: whoever controls the action's repository can repoint
-`v4` at new code, and every workflow that references it runs that code on its
-next run. A branch ref is worse, since moving is what a branch is for. A commit
-SHA is the only ref that cannot be repointed. The trailing comment is what turns
-the pin from frozen into updatable: Renovate reads it to learn which version the
-SHA stands for, and proposes the next one.
+Whoever controls the action's repository can repoint `v4` at new code, and every
+workflow that references it runs that code on its next run. A branch moves by
+design. Only a commit SHA cannot be repointed. Renovate reads the trailing
+comment to learn which version the SHA stands for, and proposes the next one.
 
 ### Queue runs whose partial state cannot be redone
 
 A deployment cancelled mid-rollout leaves part of the fleet on the new build and
 the rest on the old, which no re-run reconstructs, because it cannot know how
 far the killed run got. A release cancelled between the tag and the GitHub
-release leaves a tag with no release. What these share is that the second
-attempt cannot start from a clean slate. Waiting for the run ahead is cheap by
-comparison.
+release leaves a tag with no release. In both, the second attempt cannot start
+from a clean slate, and waiting for the run ahead is cheap by comparison.
