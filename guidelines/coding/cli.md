@@ -21,13 +21,13 @@ with. [python.md](python.md) gives the Typer and Rich form of these rules, and
 - [Output](#output)
   - [Write the result to standard output, and everything else to standard error](#write-the-result-to-standard-output-and-everything-else-to-standard-error)
   - [Mark each result with the symbol of its outcome](#mark-each-result-with-the-symbol-of-its-outcome)
-  - [Report progress from the core through callbacks, and draw it at the edge](#report-progress-from-the-core-through-callbacks-and-draw-it-at-the-edge)
+  - [Report progress from the core through callbacks, and draw it in the CLI](#report-progress-from-the-core-through-callbacks-and-draw-it-in-the-cli)
 - [Checks and Batches](#checks-and-batches)
   - [Provide preflight checks and troubleshooting commands](#provide-preflight-checks-and-troubleshooting-commands)
   - [Check every item of a batch before changing any](#check-every-item-of-a-batch-before-changing-any)
   - [Report every failure in a batch, apart from the skips](#report-every-failure-in-a-batch-apart-from-the-skips)
 - [Errors and Exit Codes](#errors-and-exit-codes)
-  - [Report errors and choose the exit code only at the CLI edge](#report-errors-and-choose-the-exit-code-only-at-the-cli-edge)
+  - [Report errors and choose the exit code only in the CLI](#report-errors-and-choose-the-exit-code-only-in-the-cli)
   - [Exit with 0, 1 or 2](#exit-with-0-1-or-2)
 <!-- tocstop -->
 
@@ -50,11 +50,12 @@ CLI, where rewording it breaks nothing else.
 
 **Checked by:** `lint-boundaries`. **Not checked:** judgement.
 
-- **The CLI and the handler are both the edge**: a handler reads configuration
-  as
+- **The CLI is the
+  [external interface](general.md#the-core-and-its-external-interfaces)**: only
+  it words, prints, exits or imports an output module.
+- **A handler may read configuration**, as
   [general.md › Pass the clock, the environment and configuration in](general.md#pass-the-clock-the-environment-and-configuration-in)
-  lets the entry point do, but words nothing, prints nothing and never exits.
-  Only the CLI imports an output module.
+  lets the entry point do.
 - **A command that changes data or takes several steps has a handler.** A
   read-only command of one step, such as a listing, may call the core from the
   CLI.
@@ -209,7 +210,7 @@ the output is not a terminal, or on a reader who cannot tell the colours apart.
 
 - iglootools' are `Mark` and `marked()` in `iglootools.cliwiring`.
 
-### Report progress from the core through callbacks, and draw it at the edge
+### Report progress from the core through callbacks, and draw it in the CLI
 
 A long operation reports its progress by calling the callbacks it is given
 (`on_start`, `on_end`), and the CLI passes the ones that draw it. A callback
@@ -217,7 +218,7 @@ receives values (the step, the item, the outcome's kind), never a finished
 sentence.
 
 **Why:** the core stays free of the terminal, as
-[general.md › Return data from the core](general.md#return-data-from-the-core-and-render-it-at-the-edge)
+[general.md › Return data from the core](general.md#return-data-from-the-core-and-render-it-in-the-external-interface)
 asks, so the same operation serves several commands, and is tested without a
 CLI runner.
 
@@ -277,15 +278,15 @@ in a script and on the screen alike.
 
 ## Errors and Exit Codes
 
-### Report errors and choose the exit code only at the CLI edge
+### Report errors and choose the exit code only in the CLI
 
-The command layer catches the errors the core raises or returns, renders each
-one as a message, and exits with the code
-[Exit with 0, 1 or 2](#exit-with-0-1-or-2) gives. The core never prints an
-error or exits the process.
+The command-line form of
+[general.md › Report errors only in the external interface](general.md#report-errors-only-in-the-external-interface):
+the command layer renders each error as a message, and exits with the code
+[Exit with 0, 1 or 2](#exit-with-0-1-or-2) gives.
 
-**Why:** the core stays usable from another command, a test or a library, and
-every error reaches the user worded and coded the same way.
+**Why:** a script calling the command gets the same exit code for the same kind
+of error, whichever command met it.
 
 **Checked by:** `lint-boundaries`. **Not checked:** judgement.
 

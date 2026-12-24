@@ -3,9 +3,9 @@
 How code reports a failure and handles one, in any language: whether an error
 is raised or returned, how specific it is, and what it carries. Read it before
 writing code that can fail, catches an error or reports one. The Python form of
-these rules is in [python.md › Errors](../coding/python.md#errors), and how a
-command reports an error to its user in
-[cli.md](../coding/cli.md#report-errors-and-choose-the-exit-code-only-at-the-cli-edge).
+these rules is in [python.md › Errors](../coding/python.md#errors), and where an
+error is reported to whoever called the program in
+[general.md](../coding/general.md#report-errors-only-in-the-external-interface).
 
 <!-- toc -->
 **On this page**
@@ -21,8 +21,8 @@ command reports an error to its user in
 
 Validate inputs and configuration early, and let every failure reach someone
 who sees it. Catch an error only to handle it with a defined outcome, to
-translate it into a more specific one, or to report it at the
-[edge](../coding/cli.md#report-errors-and-choose-the-exit-code-only-at-the-cli-edge).
+translate it into a more specific one, or to report it in the
+[external interface](../coding/general.md#report-errors-only-in-the-external-interface).
 
 **Why:** a silent failure surfaces later, far from its cause. See
 [Errors as first-class values](../philosophy.md#errors-as-first-class-values).
@@ -80,8 +80,8 @@ dropped cause turns a precise failure into a guess.
 
 **Checked by:** `lint-ruff`. **Not checked:** judgement.
 
-- The fields are data, worded at the edge
-  ([Return data from the core](../coding/general.md#return-data-from-the-core-and-render-it-at-the-edge)).
+- The fields are data, worded in the external interface
+  ([Return data from the core](../coding/general.md#return-data-from-the-core-and-render-it-in-the-external-interface)).
 - The Python form of keeping the cause is
   [python.md › Chain the exceptions you translate](../coding/python.md#catch-only-the-exceptions-you-handle-and-chain-the-ones-you-translate).
 

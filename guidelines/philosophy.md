@@ -29,7 +29,7 @@ document holds the reasoning that more than one guideline rests on.
   - [Correctness over convenience](#correctness-over-convenience)
   - [Explicit over implicit](#explicit-over-implicit)
   - [Functional style preferred](#functional-style-preferred)
-  - [Presentation at the edges](#presentation-at-the-edges)
+  - [Rendering belongs to the external interfaces](#rendering-belongs-to-the-external-interfaces)
   - [Document the why, not the what](#document-the-why-not-the-what)
   - [Name things precisely](#name-things-precisely)
   - [Test behavior, not implementation](#test-behavior-not-implementation)
@@ -301,23 +301,23 @@ behaviour is then predictable, and testable without mocks or patches.
 Prefer pure functions, immutable data and expressions to procedures, mutable
 state and statements. Build a value in one expression, so its shape is visible
 where it is defined: in Python, with frozen data classes, comprehensions and
-unpacking. Keep side effects at the edges: core logic transforms data, and the
-outer layer performs I/O. Mutate only where it simplifies the logic.
+unpacking. Keep effects apart from decisions: a decision transforms data, and
+a separate step reads or writes it. Mutate only where it simplifies the logic.
 
-### Presentation at the edges
+### Rendering belongs to the external interfaces
 
-Core logic produces data (results, errors, paths), and the edge of the program
-decides how a person sees it. The same result can then be printed to a terminal,
-exported as CSV or asserted on in a test, and rewording a message breaks no
-test.
+Core logic produces data (results, errors, paths), and each external interface,
+be it a command line, a web API or a web UI, decides what its caller reads. The
+same result can then be printed to a terminal, returned as JSON, exported as CSV
+or asserted on in a test, and rewording a message breaks no test.
 
-The edge is also where text changes language. A name or a path is data until it
-is spliced into terminal markup, HTML, a shell command or a CSV row. There it
-must be escaped for that language, or kept apart from it by the API, as an
-argument list or a parameterized query does. Getting this wrong rarely crashes:
-it silently drops or reinterprets characters, for the inputs nobody tested. It
-is the same mistake as an injection, with corrupted output instead of an
-exploit.
+The external interface is also where text changes language. A name or a path is
+data until it is spliced into terminal markup, HTML, a shell command or a CSV
+row. There it must be escaped for that language, or kept apart from it by the
+API, as an argument list or a parameterized query does. Getting this wrong
+rarely crashes: it silently drops or reinterprets characters, for the inputs
+nobody tested. It is the same mistake as an injection, with corrupted output
+instead of an exploit.
 
 ### Document the why, not the what
 
