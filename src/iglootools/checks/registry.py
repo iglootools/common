@@ -1031,11 +1031,11 @@ CHECK_RULES: dict[tuple[Family, str], tuple[Rule, ...]] = {
         ),
         rules.section(
             "guidelines/coding/cli.md",
-            "Report progress from the core through callbacks, and draw it at the edge",
+            "Report progress from the core through callbacks, and draw it in the CLI",
         ),
         rules.section(
             "guidelines/coding/cli.md",
-            "Report errors and choose the exit code only at the CLI edge",
+            "Report errors and choose the exit code only in the CLI",
         ),
         rules.section(
             "guidelines/coding/general.md",
@@ -1043,7 +1043,11 @@ CHECK_RULES: dict[tuple[Family, str], tuple[Rule, ...]] = {
         ),
         rules.section(
             "guidelines/coding/general.md",
-            "Return data from the core, and render it at the edge",
+            "Return data from the core, and render it in the external interface",
+        ),
+        rules.section(
+            "guidelines/coding/general.md",
+            "Report errors only in the external interface",
         ),
     ),
     (Family.LINT, "dead-code"): (rules.DEAD_CODE,),

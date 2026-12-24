@@ -37,8 +37,8 @@ Put it in the suite the project's testing strategy,
 Use the first that fits:
 
 1. **A decider**: the decision as a pure function over plain values (what to
-   report, which exit code), tested with plain values; a few wiring tests cover
-   the code that gathers its inputs and acts on its answer.
+   report, which step to run), tested with plain values; a few wiring tests
+   cover the code that gathers its inputs and acts on its answer.
 2. **An injected dependency**: a parameter defaulting to the real implementation
    (command runner, clock, environment, tool locator), given a fake in the test.
    Keep the fakes in one shared test module, and pass real values, not

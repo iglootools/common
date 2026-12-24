@@ -182,8 +182,8 @@ A package takes the domain's own noun (`disks/`, `album/`). Layers inside it:
   does not stop it. The exception carries that kind ([Errors](#errors)).
 - Enums subclass `StrEnum`, not `(str, Enum)`. Their values are stable tokens,
   kebab-case or one lowercase word (`"no-metadata"`, `"mounted"`), never prose:
-  scripts match on the value, and the sentence a user reads is rendered at the
-  [edge](general.md#the-core-and-its-edges).
+  scripts match on the value, and the sentence a user reads is rendered in the
+  [external interface](general.md#the-core-and-its-external-interfaces).
 - A `typing.Protocol` is named by its role (`VolumeCommandRunner`,
   `ConvertFile`); a callable type alias ends in `Fn` (`PromptFn`, `WhichFn`).
   Write aliases with `type X = ...`.
@@ -275,7 +275,7 @@ to a generic message or a crash.
 ### Give an error a kind and its fields, and subclass what callers catch
 
 The Python form of
-[general.md › Return data from the core](general.md#return-data-from-the-core-and-render-it-at-the-edge):
+[general.md › Return data from the core](general.md#return-data-from-the-core-and-render-it-in-the-external-interface):
 an error value is a frozen dataclass with a `kind: StrEnum` and its fields. An
 exception carries the same as attributes, and subclasses the built-in its
 callers already handle (`OSError` for a failed external tool, `ValueError` for
@@ -305,8 +305,8 @@ an implicit chain reads as a second bug in the handler.
   lets the error through, and the caller that expects it raises the more
   specific error.
 - `add_note` adds a diagnostic to an exception that halts the command with its
-  traceback. A note is a sentence, so it never carries what the CLI renders for
-  an error it expects.
+  traceback. A note is a sentence, so it never carries what the external
+  interface renders for an error it expects.
 - ruff enforces the mechanics: `BLE001` (`except Exception`), `E722` (a bare
   `except`), `S110` and `S112` (an `except` that only passes or continues), and
   `B904` (a `raise` inside `except` without `from`).
@@ -366,7 +366,7 @@ it embeds is printed with markup on, not escaped again.
 - Prefer `Text` when the same value also feeds a non-Rich output, such as JSON:
   the value stays unescaped, and only its styling is Rich's.
 - Indent at the call site with `textwrap.indent`, or a small helper built on it
-  ([general.md](general.md#return-data-from-the-core-and-render-it-at-the-edge)).
+  ([general.md](general.md#return-data-from-the-core-and-render-it-in-the-external-interface)).
 - Print through two consoles, created once and imported: one on standard
   output for the result, and `Console(stderr=True)` for everything else, as
   [cli.md › Write the result to standard output](cli.md#write-the-result-to-standard-output-and-everything-else-to-standard-error)
@@ -411,4 +411,5 @@ through once ends that.
 - Core modules and handlers do not import `rich`, `typer` or an output module,
   as the
   [standard contracts](../project-setup/python-tooling.md#start-from-the-standard-contracts-for-the-cli-and-the-core)
-  enforce, so presentation at the edges is checked rather than only stated.
+  enforce, so keeping rendering out of the core is checked rather than only
+  stated.

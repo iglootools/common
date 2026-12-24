@@ -15,10 +15,11 @@ before any code change.
   - [Keep cohesion high and coupling low, at every level](#keep-cohesion-high-and-coupling-low-at-every-level)
   - [Keep riskier changes structurally apart](#keep-riskier-changes-structurally-apart)
   - [Enforce with a tool what a tool can check](#enforce-with-a-tool-what-a-tool-can-check)
-- [The Core and Its Edges](#the-core-and-its-edges)
+- [The Core and Its External Interfaces](#the-core-and-its-external-interfaces)
   - [Prefer pure functions and immutable data](#prefer-pure-functions-and-immutable-data)
   - [Pass the clock, the environment and configuration in](#pass-the-clock-the-environment-and-configuration-in)
-  - [Return data from the core, and render it at the edge](#return-data-from-the-core-and-render-it-at-the-edge)
+  - [Return data from the core, and render it in the external interface](#return-data-from-the-core-and-render-it-in-the-external-interface)
+  - [Report errors only in the external interface](#report-errors-only-in-the-external-interface)
   - [Decide a plan, then carry it out](#decide-a-plan-then-carry-it-out)
   - [Escape interpolated text, or keep it apart from markup](#escape-interpolated-text-or-keep-it-apart-from-markup)
 - [Code Comments](#code-comments)
@@ -77,20 +78,26 @@ A compiler, type checker, linter, import contract or test, rather than prose.
 
 **Not checked:** judgement.
 
-## The Core and Its Edges
+## The Core and Its External Interfaces
 
-The core decides with pure functions, and reads and writes the domain's own
-data, local or remote (files, git, a remote host, a web API), through what it is
-given. The edges read ambient state (the clock, the environment, configuration,
-the platform, the current directory, the user), pass it in, and word the
-results. A command line splits its edge and its core into the layers
-[cli.md › Layers](cli.md#layers) names.
+- **The core** decides with pure functions. Its **effects**, kept apart from the
+  decisions, read and write the domain's own data, local or remote (files, git,
+  a remote host, a web API), through what they are given.
+- **The external interfaces** are how callers reach the core: a command line, a
+  web API, a web UI. Each turns a request into calls to the core, and the result
+  or error into what its caller reads. A system the core itself calls, such as a
+  database or a remote host, is not one: reading and writing it is an effect.
+- **An entry point** is where a program starts. It reads ambient state (the
+  clock, the environment, configuration, the platform, the current directory)
+  and passes it in.
+- **A handler** runs one use case for an external interface, and renders
+  nothing.
 
 ### Prefer pure functions and immutable data
 
 Mutate only where it simplifies the logic.
 
-**Why:** side effects stay at the edges.
+**Why:** effects stay apart from decisions, which plain values then test.
 See [Functional style preferred](../philosophy.md#functional-style-preferred).
 
 **Checked by:** `lint-python`. **Not checked:** judgement.
@@ -112,7 +119,7 @@ patching.
 - Where a parameter would burden every caller, make it a seam that defaults to
   the real value (`platform: str = sys.platform`), which tests pass explicitly.
 
-### Return data from the core, and render it at the edge
+### Return data from the core, and render it in the external interface
 
 Results and errors leave the core as values (records, paths, counts, an error
 kind with its fields), never as prose. Wording, colours, relative paths,
@@ -120,29 +127,45 @@ indentation and escaping are chosen where the data is presented.
 
 **Why:** the same value prints, exports to CSV or is asserted on, and tests do
 not break when a message is reworded.
-See [Presentation at the edges](../philosophy.md#presentation-at-the-edges).
+See
+[Rendering belongs to the external interfaces](../philosophy.md#rendering-belongs-to-the-external-interfaces).
 
 **Checked by:** `lint-boundaries`. **Not checked:** judgement.
 
 - **No field holds a sentence.** A `reason`, `detail` or `problem` is a kind
-  with its fields, and never names a command-line option: the edge words it,
-  and suggests the option.
+  with its fields, and never names an option, a field or a button of one
+  interface: the external interface words it, and suggests the fix in its own
+  terms.
 - **Branch on a kind, never on text.** Code that compares a message to decide
   what to do next breaks when the message is reworded.
 - **An error caught and passed on keeps its kind and fields**, never folded
   into a string.
-- **Progress reaches the edge as values**, as
-  [cli.md › Report progress](cli.md#report-progress-from-the-core-through-callbacks-and-draw-it-at-the-edge)
-  asks.
+- **Progress leaves the core as values too**, through callbacks the external
+  interface passes in. The form for a command line is
+  [cli.md › Report progress](cli.md#report-progress-from-the-core-through-callbacks-and-draw-it-in-the-cli).
 - **Tests assert on kinds and fields**, never on the wording.
 - **Text from another program or library is data**, such as a tool's standard
   error or a third-party exception's message: keep it in a field of its own
-  (`stderr`), or keep the exception as the cause, and print it as it is at the
-  edge.
+  (`stderr`), or keep the exception as the cause, and let the external interface
+  show it as it is.
 - **Where the language requires an error to have a message**, as JavaScript's
   `Error` and Python's `__str__` do, build a plain fallback from the kind and
   fields, for logs and tracebacks only.
 - Formatting helpers return unindented lines; the call site indents.
+
+### Report errors only in the external interface
+
+The external interface catches the errors the core raises or returns, and turns
+each into what its caller reads: a message, an exit code, an HTTP status. The
+core never prints an error, chooses a status or ends the process.
+
+**Why:** the core stays usable from another interface, a test or a library, and
+every error reaches the caller worded and coded the same way.
+
+**Checked by:** `lint-boundaries`. **Not checked:** judgement.
+
+- The form for a command line is
+  [cli.md › Report errors](cli.md#report-errors-and-choose-the-exit-code-only-in-the-cli).
 
 ### Decide a plan, then carry it out
 
@@ -159,21 +182,21 @@ run.
 **Not checked:** judgement.
 
 - **`dry_run` stops where the plan is made**, and never reaches the code that
-  carries out a step. The CLI, the output modules and the handler know it,
-  including the handler's loop over the plans, which carries out each step or
-  runs its preview, and labels the results as a dry run's.
+  carries out a step. The external interface and the handler know it, including
+  the handler's loop over the plans, which carries out each step or runs its
+  preview, and labels the results as a dry run's.
 - **A dry run returns the plan, or the result the plan predicts**: the same
-  value a real run returns, so the edge renders both alike.
+  value a real run returns, so the external interface renders both alike.
 - **A plan a
   [batch marker](../cross-cutting-concerns/resilience.md#mark-a-batch-in-progress-and-offer-the-command-that-recovers-it)
   stores serializes**, to JSON for instance, so recovery reads it back. A plan
   that only lives in the process may hold domain objects, such as a loaded
   album or an index.
 - **A decider that can refuse returns the refusal as a value**, typed as a union
-  with the plan (`Plan | Refusal`), when the refusal is a finding the edge
-  reports; it raises when the refusal is an error.
-- **A plan holds values, not sentences**: the edge words its steps, "Would …"
-  included
+  with the plan (`Plan | Refusal`), when the refusal is a finding the
+  external interface reports; it raises when the refusal is an error.
+- **A plan holds values, not sentences**: the external interface words its
+  steps, "Would …" included
   ([cli.md › `--dry-run`](cli.md#offer---dry-run-on-every-command-that-changes-data-or-runs-long)).
 - **A dry run may run a step's own read-only preview**, such as
   `rsync --dry-run`. The plan still decides which steps run, and the preview's
@@ -254,8 +277,8 @@ the purpose, what a function returns, and what the signature does not say
 says what it checks.
 
 **Why:** doc comments appear in the editor on hover, in generated API
-documentation and in CLI help, and a caller reads them instead of the body.
-Unlike a comment inside the code, they say what.
+documentation and in generated help, and a caller reads them instead of the
+body. Unlike a comment inside the code, they say what.
 
 **Checked by:** `lint-ruff`. **Not checked:** judgement.
 
