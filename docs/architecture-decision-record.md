@@ -69,6 +69,11 @@ format is in
   - [Decision](#decision-11)
   - [Rationale](#rationale-11)
   - [Consequences](#consequences-11)
+- [ADR-013 — Fix in every adoption what has one right result](#adr-013--fix-in-every-adoption-what-has-one-right-result)
+  - [Context](#context-12)
+  - [Decision](#decision-12)
+  - [Rationale](#rationale-12)
+  - [Consequences](#consequences-12)
 <!-- tocstop -->
 
 ## ADR-001 — Check the pins on common offline, trusting uv.lock and IGLOOTOOLS_VERSION's name
@@ -919,3 +924,60 @@ the auditor agent, and the two runbooks under `audit/`.
   shows twice in a diff.
 - `claude --plugin-dir .` is needed only to try the plugin as other projects
   load it.
+
+## ADR-013 — Fix in every adoption what has one right result
+
+**Date:** 2026-12-24 **Status:** Accepted
+
+### Context
+
+`adopt-common` moved the pins, renamed the commands a release renamed, and
+wrote a few files the release generates. When a release added a rule, the
+projects were changed by hand, on the adoption's branch: the 14-day hold in
+6.1.0 took the same lines in four projects, and so did the linter's rename in
+6.0.0. `lint-setup` already knew most of those lines, since it reports a
+setting with the value it should have.
+
+### Decision
+
+- **What has one right result is fixed by a command, and the rest is left to a
+  person or an agent.** A result is the only right one when the release and the
+  project's files settle it: a setting's value, an entry a list must hold.
+- **A finding of `lint-setup` carries its fix, as a value.** `lint-setup --fix`
+  makes them all, and `adopt-common` makes the same ones in its pull request.
+- **An ignore comment that silences a finding silences its fix**, so a
+  documented exception survives every adoption.
+- **Every rule is listed as fixed, or as left with the reason**
+  (`projectsetup/fixability.py`), and a test fails on a rule that is in neither
+  list. A finding is left when it depends on how the project is built, asks for
+  a written reason, needs a version looked up, or would delete what someone
+  wrote.
+- **A fix is made even when its consequences are not known**, such as a ruff
+  setting that brings new findings in the code: the pull request then fails, and
+  a person takes it from there.
+
+### Rationale
+
+- The fix is written once, beside the rule, and reaches every project with the
+  release that brings the rule.
+- Carrying the fix on the finding, rather than in a second table of settings,
+  leaves no way for the check and the fix to disagree.
+- **Each edit is checked**: the TOML or JSON is read back, and must hold what it
+  held plus the change, or the file is left as it was. tomlkit edits the TOML,
+  since tomllib only reads; JSON with comments and two YAML files have small
+  editors of their own.
+
+Alternatives not pursued:
+
+- **Write whole files from templates**, as the generated workflows are. Every
+  project adds settings of its own to `pyproject.toml` and `mise.toml`, with the
+  comments explaining them, which a template would drop.
+- **Fix only what a release changed.** It needs a migration written per
+  release, and a project that skipped one would miss it.
+
+### Consequences
+
+- A new setup rule comes with its fix, or with the reason it has none.
+- A key a fix adds has no comment saying why; the rule's message cites the
+  guideline.
+- `iglootools` depends on tomlkit, in every project that installs it.

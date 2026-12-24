@@ -28,14 +28,18 @@ def lint_setup_cmd(
     *,
     cache_ttl: Annotated[str, CACHE_TTL_OPTION] = DEFAULT_MAX_AGE,
     refresh: Annotated[bool, REFRESH_OPTION] = False,
+    fix: Annotated[bool, setup_cli.FIX_OPTION] = False,
+    dry_run: Annotated[bool, setup_cli.FIX_DRY_RUN_OPTION] = False,
 ) -> None:
     """
     Fail when any project's own files break a rule of the project-setup guidelines.
 
     `repo lint-setup` in every checkout the workspace has. A repository that is not
     cloned, or has no mise.toml, so is no project, is skipped. Fails if any project
-    breaks a rule.
+    breaks a rule. With --fix, fixes each checkout as `repo lint-setup --fix` does,
+    and fails if anything is left.
     """
+    setup_cli.require_fix_or_exit(fix=fix, dry_run=dry_run)
     session = start_session(ctx, cache_ttl=cache_ttl, refresh=refresh)
     failed = False
     for repository in session.repositories:
@@ -43,10 +47,14 @@ def lint_setup_cmd(
         if not clone.is_checkout(path) or not (path / "mise.toml").is_file():
             say(marked(Mark.SKIPPED, f"{repository.name}: no project here"))
             continue
-        findings = setup_cli.lint_project(path)
+        findings, lines = setup_cli.check_or_fix(
+            path,
+            fix=fix,
+            dry_run=dry_run,
+        )
         failed = failed or bool(findings)
         say(marked(Mark.FAILED if findings else Mark.OK, repository.name))
-        for finding in findings:
-            say(f"  {setup_cli.format_finding(finding)}")
+        for line in lines:
+            say(f"  {line}")
     if failed:
         raise typer.Exit(1)

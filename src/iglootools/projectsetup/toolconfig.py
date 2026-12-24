@@ -14,6 +14,16 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path, PurePosixPath
 from typing import cast
 
+from iglootools.projectsetup.fixes import (
+    AddAfterHeader,
+    AddItem,
+    Fix,
+    MakeExecutable,
+    RemoveItem,
+    SetShebang,
+    SetValue,
+    SetYamlKey,
+)
 from iglootools.projectsetup.rules import (
     DEVCONTAINER,
     DPRINT,
@@ -23,6 +33,7 @@ from iglootools.projectsetup.rules import (
     PNPM_WORKSPACE,
     PYPROJECT,
     RENOVATE,
+    RUFF_LINT,
     RUMDL,
     Project,
     SetupFinding,
@@ -94,6 +105,7 @@ CLI_REFERENCE = "docs/cli-reference.md"
 
 BASH_SHEBANG = "#!/usr/bin/env bash"
 _SHELL_SHEBANG = re.compile(r"^#!.*\b(?:ba)?sh\b")
+STRICT_MODE = "set -euo pipefail"
 _STRICT_MODE = re.compile(r"^\s*set\s+-(?=\w*e)(?=\w*u)\w*o\s+pipefail\b", re.MULTILINE)
 
 RELEASE_AGE = timedelta(days=14)
@@ -146,30 +158,59 @@ def check_ruff(project: Project) -> list[SetupFinding]:
     per_file = _strings(table(lint, "per-file-ignores").get(pattern))
     return [
         *(
-            _ruff_finding(project, ".".join(keys), repr(_toml_value(value)))
+            _ruff_finding(
+                project,
+                ".".join(keys),
+                repr(_toml_value(value)),
+                SetValue((*RUFF_LINT, *keys), value),
+            )
             for keys, value in RUFF_SETTINGS
             if _get(lint, keys) != value
         ),
         *(
-            _ruff_finding(project, "ignore", code)
+            _ruff_finding(
+                project,
+                "ignore",
+                code,
+                AddItem((*RUFF_LINT, "ignore"), code),
+            )
             for code in sorted(ADR_003_IGNORES - ignored)
         ),
         *(
-            _ruff_finding(project, "extend-select", code)
+            _ruff_finding(
+                project,
+                "extend-select",
+                code,
+                AddItem((*RUFF_LINT, "extend-select"), code),
+            )
             for code in RUFF_PREVIEW_RULES
             if code not in extended
         ),
         *(
-            [_ruff_finding(project, f"per-file-ignores.{pattern!r}", rule)]
+            [
+                _ruff_finding(
+                    project,
+                    f"per-file-ignores.{pattern!r}",
+                    rule,
+                    AddItem((*RUFF_LINT, "per-file-ignores", pattern), rule),
+                ),
+            ]
             if rule not in per_file
             else []
         ),
     ]
 
 
-def _ruff_finding(project: Project, key: str, expected: str) -> SetupFinding:
+def _ruff_finding(project: Project, key: str, expected: str, fix: Fix) -> SetupFinding:
     line = pyproject_line(project, key.rsplit(".", maxsplit=1)[-1].strip("'"))
-    return SetupFinding(PYPROJECT, line, SetupRule.RUFF_CONFIG, key, expected=expected)
+    return SetupFinding(
+        PYPROJECT,
+        line,
+        SetupRule.RUFF_CONFIG,
+        key,
+        expected=expected,
+        fix=fix,
+    )
 
 
 def _toml_value(value: object) -> object:
@@ -282,6 +323,9 @@ def check_boundaries(project: Project) -> list[SetupFinding]:
             pyproject_line(project, key),
             SetupRule.BOUNDARIES_CONFIG,
             key,
+            fix=SetValue(("tool", "importlinter", key), value=True)
+            if key == "include_external_packages" and linter
+            else None,
         )
         for key, present in wanted
         if not present
@@ -317,9 +361,15 @@ def check_dprint(project: Project) -> list[SetupFinding]:
             if not any(kind in plugin for plugin in plugins)
         ),
         *(
-            SetupFinding(DPRINT, _line(lines, plugin), SetupRule.DPRINT_CONFIG, plugin)
-            for plugin in plugins
-            if any(kind in plugin for kind in DPRINT_FOREIGN_PLUGINS)
+            SetupFinding(
+                DPRINT,
+                _line(lines, plugin),
+                SetupRule.DPRINT_CONFIG,
+                plugin,
+                fix=RemoveItem(("plugins",), plugin),
+            )
+            for plugin in _strings(config.get("plugins"))
+            if any(kind in plugin.lower() for kind in DPRINT_FOREIGN_PLUGINS)
         ),
         *(
             SetupFinding(
@@ -327,6 +377,7 @@ def check_dprint(project: Project) -> list[SetupFinding]:
                 _line(lines, '"excludes"'),
                 SetupRule.DPRINT_CONFIG,
                 f"{path} is not excluded",
+                fix=AddItem(("excludes",), path),
             )
             for path in DPRINT_OWN_STYLE
             if _is_tracked(project, path) and _pattern(path) not in excludes
@@ -365,6 +416,7 @@ def check_rumdl(project: Project) -> list[SetupFinding]:
                 SetupRule.RUMDL_CONFIG,
                 f"MD013 {key}",
                 expected=str(value).lower(),
+                fix=SetValue(("MD013", _spelling(md013, key)), value),
             )
             for key, value in RUMDL_MD013
             if md013.get(key, md013.get(key.replace("-", "_"))) is not value
@@ -375,6 +427,13 @@ def check_rumdl(project: Project) -> list[SetupFinding]:
                 _line(lines, "[per-file-ignores]"),
                 SetupRule.RUMDL_CONFIG,
                 f"{path} is not exempt from MD041",
+                fix=AddItem(
+                    (
+                        "per-file-ignores",
+                        next(p for p in FRONT_MATTER_MARKDOWN if _matches(path, [p])),
+                    ),
+                    "MD041",
+                ),
             )
             for path in sorted(project.tracked)
             if _matches(path, FRONT_MATTER_MARKDOWN)
@@ -386,6 +445,7 @@ def check_rumdl(project: Project) -> list[SetupFinding]:
                 _line(lines, "exclude"),
                 SetupRule.RUMDL_CONFIG,
                 f"{reference} is not excluded",
+                fix=AddItem(("global", "exclude"), reference),
             )
             for reference in [_cli_reference(project)]
             if reference in project.tracked
@@ -395,6 +455,12 @@ def check_rumdl(project: Project) -> list[SetupFinding]:
             )
         ),
     ]
+
+
+def _spelling(settings: Mapping[str, object], key: str) -> str:
+    """Return how *settings* spells *key*, which rumdl reads with `-` or `_`."""
+    underscored = key.replace("-", "_")
+    return underscored if underscored in settings else key
 
 
 def _cli_reference(project: Project) -> str:
@@ -441,6 +507,7 @@ def check_mise_lockfile(project: Project) -> list[SetupFinding]:
                 SetupRule.MISE_LOCKFILE,
                 "settings.lockfile",
                 expected="true",
+                fix=SetValue(("settings", "lockfile"), value=True),
             ),
         ]
     )
@@ -475,6 +542,10 @@ def check_release_age(project: Project) -> list[SetupFinding]:
                     SetupRule.RELEASE_AGE,
                     "settings.minimum_release_age",
                     expected=RELEASE_AGE_MISE,
+                    fix=SetValue(
+                        ("settings", "minimum_release_age"),
+                        RELEASE_AGE_MISE,
+                    ),
                 ),
             ]
             if project.mise and mise != RELEASE_AGE_MISE
@@ -488,6 +559,7 @@ def check_release_age(project: Project) -> list[SetupFinding]:
                     SetupRule.RELEASE_AGE,
                     "tool.uv.exclude-newer",
                     expected=RELEASE_AGE_UV,
+                    fix=SetValue(("tool", "uv", "exclude-newer"), RELEASE_AGE_UV),
                 ),
             ]
             if project.has_uv_lock and uv != RELEASE_AGE_UV
@@ -501,6 +573,7 @@ def check_release_age(project: Project) -> list[SetupFinding]:
                     SetupRule.RELEASE_AGE,
                     "minimumReleaseAge",
                     expected=RELEASE_AGE_PNPM,
+                    fix=SetYamlKey("minimumReleaseAge", RELEASE_AGE_PNPM),
                 ),
             ]
             if "pnpm-lock.yaml" in project.tracked and pnpm[1] != RELEASE_AGE_PNPM
@@ -650,6 +723,7 @@ def _mode_findings(project: Project, path: str) -> list[SetupFinding]:
                 SetupRule.FILE_TASK,
                 "mode",
                 expected=EXECUTABLE_MODE,
+                fix=MakeExecutable(),
             ),
         ]
     )
@@ -661,7 +735,16 @@ def _shell_findings(path: str, text: str) -> list[SetupFinding]:
         return []
     return [
         *(
-            [SetupFinding(Path(path), 1, SetupRule.FILE_TASK, first, BASH_SHEBANG)]
+            [
+                SetupFinding(
+                    Path(path),
+                    1,
+                    SetupRule.FILE_TASK,
+                    first,
+                    expected=BASH_SHEBANG,
+                    fix=SetShebang(BASH_SHEBANG),
+                ),
+            ]
             if first.strip() != BASH_SHEBANG
             else []
         ),
@@ -674,7 +757,8 @@ def _shell_findings(path: str, text: str) -> list[SetupFinding]:
                     1,
                     SetupRule.FILE_TASK,
                     "no strict mode",
-                    "set -euo pipefail",
+                    expected=STRICT_MODE,
+                    fix=AddAfterHeader(STRICT_MODE),
                 ),
             ]
         ),
@@ -689,6 +773,14 @@ def check_renovate_tool(project: Project) -> list[SetupFinding]:
     if RENOVATE.as_posix() not in project.tracked:
         return []
     pin = table(project.mise, "tools").get(RENOVATE_TOOL)
+    pinned = ("tools", RENOVATE_TOOL)
+    fix = (
+        SetValue(pinned, {"version": pin, "allow_builds": [RENOVATE_BUILDS]})
+        if isinstance(pin, str)
+        else AddItem((*pinned, "allow_builds"), RENOVATE_BUILDS)
+        if isinstance(pin, dict)
+        else None
+    )
     builds = _strings(_mapping(pin).get("allow_builds"))
     return (
         []
@@ -700,6 +792,7 @@ def check_renovate_tool(project: Project) -> list[SetupFinding]:
                 SetupRule.RENOVATE_TOOL,
                 RENOVATE_TOOL,
                 expected=f'allow_builds = ["{RENOVATE_BUILDS}"]',
+                fix=fix,
             ),
         ]
     )

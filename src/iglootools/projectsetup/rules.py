@@ -32,6 +32,14 @@ from typing import cast
 
 from iglootools import jsonc
 from iglootools.claude.plugin import PROJECT_PLUGINS, RETIRED_PLUGINS
+from iglootools.projectsetup.fixes import (
+    AddItem,
+    AddLine,
+    EnablePlugins,
+    Fix,
+    ReplaceItem,
+    SetValue,
+)
 
 
 class SetupRule(StrEnum):
@@ -91,7 +99,8 @@ class SetupFinding:
     A broken rule, at a line of a file (1-based) relative to the project's root.
 
     *subject* is what the rule found (a task, a setting, an entry), and *expected*
-    what it should be, when the rule knows.
+    what it should be, when the rule knows. *fix* is the change to *path* that ends it,
+    when there is one right result.
     """
 
     path: Path
@@ -99,6 +108,7 @@ class SetupFinding:
     rule: SetupRule
     subject: str
     expected: str | None = None
+    fix: Fix | None = None
 
 
 MISE_TOML = Path("mise.toml")
@@ -154,8 +164,17 @@ VENV_ENTRY = ".venv/"
 RENOVATE_PRESET = "github>iglootools/common//renovate/{name}"
 PATCHING_APIS = ("unittest.mock", "pytest.MonkeyPatch")
 """The APIs ruff bans once the monkeypatch fixture is gone (python-tooling.md)."""
+PATCHING_ADVICE = (
+    "Inject a fake through a parameter instead of patching (testing.md, Patch only in"
+    " the three documented cases)."
+)
+"""What ruff says where one of PATCHING_APIS is used."""
+RUFF_LINT = ("tool", "ruff", "lint")
 
 COMMON_PACKAGE = "iglootools"
+_COMMON_RELEASE = re.compile(
+    r"^iglootools @ git\+https://github\.com/iglootools/common@v(?P<version>[\d.]+)$",
+)
 
 _RUNS_GIT = re.compile(r"""[\[(]\s*["']git["']\s*,""")
 _MISE_RUN = re.compile(r"\bmise run ([\w:-]+)")
@@ -281,17 +300,20 @@ class ProjectSource:
     Where a project's files are read from: its root, and what git says of them.
 
     *tracked* is every file git tracks, and *executables* those it tracks as
-    executable. *today* defaults to the current day in UTC.
+    executable. *texts* holds files that are changed but not written yet, by their
+    path relative to the root: they are read in place of the ones on disk. *today*
+    defaults to the current day in UTC.
     """
 
     root: Path
     tracked: frozenset[str]
     executables: frozenset[str] = frozenset()
+    texts: Mapping[Path, str] = field(default_factory=dict[Path, str])
     today: date | None = None
 
     def read(self, path: Path) -> str | None:
         """Return the text of *path*, None when absent or not UTF-8 text."""
-        return _text(self.root / path)
+        return self.texts[path] if path in self.texts else _text(self.root / path)
 
 
 def read_project(source: ProjectSource) -> Project:
@@ -740,19 +762,31 @@ def check_python_version(project: Project) -> list[SetupFinding]:
         ]
     low, top = floor[1], int(latest[1]) + 1
     wanted = (
-        ("requires-python", int(ceiling[1]), top, f">=3.{low},<3.{top}"),
-        ("target-version", ruff, f"py3{low}", f"py3{low}"),
-        *([("python-version", ty, f"3.{low}", f"3.{low}")] if ty is not None else []),
+        (("project", "requires-python"), int(ceiling[1]), top, f">=3.{low},<3.{top}"),
+        (("tool", "ruff", "target-version"), ruff, f"py3{low}", f"py3{low}"),
+        *(
+            [
+                (
+                    ("tool", "ty", "environment", "python-version"),
+                    ty,
+                    f"3.{low}",
+                    f"3.{low}",
+                ),
+            ]
+            if ty is not None
+            else []
+        ),
     )
     return [
         SetupFinding(
             PYPROJECT,
-            pyproject_line(project, key),
+            pyproject_line(project, keys[-1]),
             SetupRule.PYTHON_VERSION,
-            key,
+            keys[-1],
             expected=expected,
+            fix=SetValue(keys, expected),
         )
-        for key, value, right, expected in wanted
+        for keys, value, right, expected in wanted
         if value != right
     ]
 
@@ -828,6 +862,7 @@ def check_ty(project: Project) -> list[SetupFinding]:
                 SetupRule.TY_CONFIG,
                 f"[tool.ty.{name}] {key} = {found!r}",
                 expected=repr(value),
+                fix=SetValue(("tool", "ty", name, key), value),
             )
             for name, key, value in TY_SETTINGS
             if (found := table(project.pyproject, "tool", "ty", name).get(key)) != value
@@ -839,6 +874,7 @@ def check_ty(project: Project) -> list[SetupFinding]:
                 SetupRule.TY_CONFIG,
                 f"[tool.ty.src] include = {include!r}",
                 expected=repr(directory),
+                fix=AddItem(("tool", "ty", "src", "include"), directory),
             )
             for directory in ("src", "tests")
             if directory in project.directories and directory not in include
@@ -877,7 +913,16 @@ def check_patching_ban(project: Project) -> list[SetupFinding]:
     banned = table(project.pyproject, "tool", "ruff", "lint", "flake8-tidy-imports")
     apis = cast("Mapping[str, object]", banned.get("banned-api", {}))
     return [
-        SetupFinding(PYPROJECT, 1, SetupRule.PATCHING_BAN, api)
+        SetupFinding(
+            PYPROJECT,
+            1,
+            SetupRule.PATCHING_BAN,
+            api,
+            fix=SetValue(
+                (*RUFF_LINT, "flake8-tidy-imports", "banned-api", api),
+                {"msg": PATCHING_ADVICE},
+            ),
+        )
         for api in PATCHING_APIS
         if api not in apis
     ]
@@ -976,7 +1021,13 @@ def check_gitignore(project: Project) -> list[SetupFinding]:
         *([VENV_ENTRY] if project.has_uv_lock else []),
     )
     return [
-        SetupFinding(GITIGNORE, 1, SetupRule.GITIGNORE_ENTRY, entry)
+        SetupFinding(
+            GITIGNORE,
+            1,
+            SetupRule.GITIGNORE_ENTRY,
+            entry,
+            fix=AddLine(entry),
+        )
         for entry in wanted
         if entry.strip("/") not in entries
     ]
@@ -1000,8 +1051,22 @@ def check_renovate(project: Project) -> list[SetupFinding]:
             RENOVATE_PRESET.format(name=name),
             extends,
             pinned=not project.is_common,
+            release=_common_release(project),
         )
     ]
+
+
+def _common_release(project: Project) -> str | None:
+    """Return the release of common the dev dependencies pin, None without one."""
+    group = table(project.pyproject, "dependency-groups").get("dev", [])
+    return next(
+        (
+            match["version"]
+            for entry in cast("list[object]", group)
+            if (match := _COMMON_RELEASE.match(str(entry))) is not None
+        ),
+        None,
+    )
 
 
 def _preset_findings(
@@ -1009,10 +1074,26 @@ def _preset_findings(
     extends: Sequence[str],
     *,
     pinned: bool,
+    release: str | None,
 ) -> list[SetupFinding]:
     found = [entry for entry in extends if entry.split("#")[0] == preset]
+    wanted = (
+        preset
+        if not pinned
+        else f"{preset}#v{release}"
+        if release is not None
+        else None
+    )
     if not found:
-        return [SetupFinding(RENOVATE, 1, SetupRule.RENOVATE_PRESET, preset)]
+        return [
+            SetupFinding(
+                RENOVATE,
+                1,
+                SetupRule.RENOVATE_PRESET,
+                preset,
+                fix=AddItem(("extends",), wanted) if wanted is not None else None,
+            ),
+        ]
     if not pinned or any("#v" in entry for entry in found):
         return []
     return [
@@ -1022,6 +1103,9 @@ def _preset_findings(
             SetupRule.RENOVATE_PRESET,
             found[0],
             expected=f"{preset}#v<version>",
+            fix=ReplaceItem(("extends",), found[0], wanted)
+            if wanted is not None
+            else None,
         ),
     ]
 
@@ -1037,6 +1121,7 @@ def check_claude(project: Project) -> list[SetupFinding]:
         "Mapping[str, object]",
         (project.claude_settings or {}).get("enabledPlugins", {}),
     )
+    fix = EnablePlugins(PROJECT_PLUGINS if project.manages_python else ())
     return [
         *(
             [
@@ -1058,6 +1143,7 @@ def check_claude(project: Project) -> list[SetupFinding]:
                 SetupRule.CLAUDE_PLUGIN,
                 f"does not enable {name}: run `claude plugin install {name} --scope"
                 " project`, or let `iglootools repo adopt-common` add it",
+                fix=fix,
             )
             for name in PROJECT_PLUGINS
             if project.manages_python and plugins.get(name) is not True
@@ -1069,6 +1155,7 @@ def check_claude(project: Project) -> list[SetupFinding]:
                 SetupRule.CLAUDE_PLUGIN,
                 f"enables {name}, which {', '.join(PROJECT_PLUGINS)} replaces: remove"
                 " it, or let `iglootools repo adopt-common` do so",
+                fix=fix,
             )
             for name in RETIRED_PLUGINS
             if plugins.get(name) is True

@@ -15,6 +15,15 @@ from pathlib import PurePosixPath
 from typing import cast
 
 from iglootools import jsonc
+from iglootools.projectsetup.fixes import (
+    AddItem,
+    Fix,
+    Recommend,
+    RemoveItem,
+    ReplaceItem,
+    SetValue,
+    SyncExtensions,
+)
 from iglootools.projectsetup.rules import (
     DEVCONTAINER,
     DPRINT,
@@ -34,6 +43,9 @@ PYLANCE = "ms-python.vscode-pylance"
 LANGUAGE_SERVER = "python.languageServer"
 NO_LANGUAGE_SERVER = "None"
 """The Python extension's own language server, turned off for ty's (ide.md)."""
+
+RECOMMENDATIONS = ("recommendations",)
+"""Where `.vscode/extensions.json` lists the extensions it recommends."""
 
 MISE_EXTENSION = "hverlin.mise-vscode"
 TOML_EXTENSION = "tombi-toml.tombi"
@@ -75,6 +87,7 @@ def check_type_checker(
     extensions = project.vscode_extensions is not None
     settings = project.vscode_settings is not None
     server = _mapping(project.vscode_settings).get(LANGUAGE_SERVER)
+    pylance = next((name for name in recommended if name.lower() == PYLANCE), None)
     return [
         *(
             [
@@ -83,6 +96,7 @@ def check_type_checker(
                     1,
                     SetupRule.TY_EXTENSION,
                     f"does not recommend {TY_EXTENSION}",
+                    fix=_ty_for(pylance),
                 ),
             ]
             if extensions and TY_EXTENSION not in wanted
@@ -95,9 +109,12 @@ def check_type_checker(
                     _line(project.vscode_extensions_lines, PYLANCE),
                     SetupRule.TY_EXTENSION,
                     f"recommends {PYLANCE}",
+                    fix=RemoveItem(RECOMMENDATIONS, pylance)
+                    if TY_EXTENSION in wanted
+                    else _ty_for(pylance),
                 ),
             ]
-            if extensions and PYLANCE in wanted
+            if extensions and pylance is not None
             else []
         ),
         *(
@@ -108,12 +125,22 @@ def check_type_checker(
                     SetupRule.TY_EXTENSION,
                     f"sets {LANGUAGE_SERVER} to {json.dumps(server)}, not"
                     f" {json.dumps(NO_LANGUAGE_SERVER)}",
+                    fix=SetValue((LANGUAGE_SERVER,), NO_LANGUAGE_SERVER),
                 ),
             ]
             if settings and server != NO_LANGUAGE_SERVER
             else []
         ),
     ]
+
+
+def _ty_for(pylance: str | None) -> Fix:
+    """Return the fix recommending ty's extension, in *pylance*'s place if there."""
+    return (
+        AddItem(RECOMMENDATIONS, TY_EXTENSION)
+        if pylance is None
+        else ReplaceItem(RECOMMENDATIONS, pylance, TY_EXTENSION)
+    )
 
 
 def wanted_extensions(project: Project) -> list[str]:
@@ -140,7 +167,13 @@ def check_recommended(
         return []
     have = {name.lower() for name in recommended}
     return [
-        SetupFinding(VSCODE_EXTENSIONS, 1, SetupRule.EXTENSION_RECOMMENDED, name)
+        SetupFinding(
+            VSCODE_EXTENSIONS,
+            1,
+            SetupRule.EXTENSION_RECOMMENDED,
+            name,
+            fix=AddItem(RECOMMENDATIONS, name),
+        )
         for name in wanted_extensions(project)
         if name.lower() not in have
     ]
@@ -178,7 +211,8 @@ def check_format_on_save(project: Project) -> list[SetupFinding]:
             _line(lines, f'"[{language}]"'),
             SetupRule.FORMAT_ON_SAVE,
             f"[{language}] {setting}",
-            expected=expected,
+            expected=json.dumps(expected),
+            fix=SetValue((f"[{language}]", setting), expected),
         )
         for language, extension in wanted_formatters(project).items()
         for setting, expected in _wrong_formatting(settings, language, extension)
@@ -189,15 +223,15 @@ def _wrong_formatting(
     settings: Mapping[str, object],
     language: str,
     extension: str,
-) -> list[tuple[str, str]]:
+) -> list[tuple[str, str | bool]]:
     """Return the settings that keep *language* from *extension*, and their values."""
     block = _mapping(settings.get(f"[{language}]"))
     formatter = block.get(FORMATTER, settings.get(FORMATTER))
     on_save = block.get(FORMAT_ON_SAVE, settings.get(FORMAT_ON_SAVE))
     formats = isinstance(formatter, str) and formatter.lower() == extension.lower()
     return [
-        *([] if formats else [(FORMATTER, f'"{extension}"')]),
-        *([] if on_save is True else [(FORMAT_ON_SAVE, "true")]),
+        *([] if formats else [(FORMATTER, extension)]),
+        *([] if on_save is True else [(FORMAT_ON_SAVE, True)]),
     ]
 
 
@@ -216,6 +250,7 @@ def check_mise_settings(project: Project) -> list[SetupFinding]:
                 SetupRule.MISE_WRITES_SETTINGS,
                 MISE_CONFIGURES,
                 expected="false",
+                fix=SetValue((MISE_CONFIGURES,), value=False),
             ),
         ]
     )
@@ -250,12 +285,16 @@ def check_formatters(
     if project.vscode_settings is None:
         return []
     wanted = {name.lower() for name in recommended}
+    # Setting the right formatter may drop the one named here, so that comes first, and
+    # what is still named once it is done is recommended on the next pass.
+    settled = not check_format_on_save(project)
     return [
         SetupFinding(
             VSCODE_SETTINGS,
             _line(project.vscode_settings_lines, name),
             SetupRule.FORMATTER_RECOMMENDED,
             name,
+            fix=Recommend(name) if settled else None,
         )
         for name in formatters(_mapping(project.vscode_settings))
         if name.lower() not in wanted
@@ -282,6 +321,12 @@ def check_devcontainer(
     line = _line(lines, '"extensions"')
     have = {name.lower() for name in installed}
     want = {name.lower() for name in recommended}
+    # Without the recommendations, there is nothing to match: the list is all there is.
+    fix = (
+        SyncExtensions(tuple(recommended))
+        if project.vscode_extensions is not None
+        else None
+    )
     return [
         *(
             SetupFinding(
@@ -290,6 +335,7 @@ def check_devcontainer(
                 SetupRule.DEVCONTAINER_EXTENSIONS,
                 f".vscode/extensions.json recommends {name}, which the dev container"
                 " does not install",
+                fix=fix,
             )
             for name in recommended
             if name.lower() not in have
@@ -301,6 +347,7 @@ def check_devcontainer(
                 SetupRule.DEVCONTAINER_EXTENSIONS,
                 f"the dev container installs {name}, which .vscode/extensions.json"
                 " does not recommend",
+                fix=fix,
             )
             for name in installed
             if name.lower() not in want
