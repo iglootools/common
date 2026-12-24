@@ -25,6 +25,8 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from enum import StrEnum
+from functools import reduce
+from itertools import accumulate
 from pathlib import Path
 from typing import cast
 
@@ -237,16 +239,18 @@ class Project:
     @property
     def generated(self) -> frozenset[str]:
         """The tasks `iglootools repo mise-tasks` generated, between its markers."""
-        inside = False
-        names: set[str] = set()
-        for line in self.mise_lines:
-            if line.startswith(GENERATED_BEGIN):
-                inside = True
-            elif line.startswith(GENERATED_END):
-                inside = False
-            elif inside and (match := _TASK_HEADER.match(line)):
-                names.add(match["name"])
-        return frozenset(names)
+
+        def is_inside(inside: bool, line: str) -> bool:  # noqa: FBT001 -- accumulate passes it positionally
+            return line.startswith(GENERATED_BEGIN) or (
+                inside and not line.startswith(GENERATED_END)
+            )
+
+        _, *inside = accumulate(self.mise_lines, is_inside, initial=False)
+        return frozenset(
+            match["name"]
+            for line, generated in zip(self.mise_lines, inside, strict=True)
+            if generated and (match := _TASK_HEADER.match(line)) is not None
+        )
 
     def own_tasks(self, family: str) -> list[str]:
         """Return the own tasks `[tool.iglootools.tasks]` lists for *family*."""
@@ -456,16 +460,17 @@ def _entry_references(entry: object) -> list[str]:
             return []
 
 
-def reached_from(project: Project, start: str) -> set[str]:
+def reached_from(project: Project, start: str) -> frozenset[str]:
     """Return every task *start* runs, directly or through other tasks, and itself."""
-    seen = {start}
-    pending = [start]
-    while pending:
-        for reference in task_references(project, pending.pop()):
-            if reference not in seen:
-                seen.add(reference)
-                pending.append(reference)
-    return seen
+
+    def visit(seen: frozenset[str], name: str) -> frozenset[str]:
+        return (
+            seen
+            if name in seen
+            else reduce(visit, task_references(project, name), seen | {name})
+        )
+
+    return visit(frozenset(), start)
 
 
 def check_tasks(project: Project) -> list[SetupFinding]:
@@ -597,17 +602,29 @@ def task_commands(task: Mapping[str, object]) -> list[str]:
 def check_task_bodies(project: Project) -> list[SetupFinding]:
     """Check that each `run` is one command, and calls the venv's tools through uv."""
     tools = VENV_TOOLS | set(table(project.pyproject, "project", "scripts"))
-    findings: list[SetupFinding] = []
-    for name, task in project.tasks.items():
-        if name in project.generated:
-            continue
-        commands = task_commands(task)
-        line = task_line(project, name)
-        if len(commands) > 1 or any(_is_multi_line(command) for command in commands):
-            findings.append(
-                SetupFinding(MISE_TOML, line, SetupRule.MULTI_LINE_TASK, name),
-            )
-        findings.extend(
+    return [
+        finding
+        for name, task in project.tasks.items()
+        if name not in project.generated
+        for finding in _task_body_findings(project, name, task_commands(task), tools)
+    ]
+
+
+def _task_body_findings(
+    project: Project,
+    name: str,
+    commands: Sequence[str],
+    tools: Iterable[str],
+) -> list[SetupFinding]:
+    line = task_line(project, name)
+    multi_line = len(commands) > 1 or any(_is_multi_line(c) for c in commands)
+    return [
+        *(
+            [SetupFinding(MISE_TOML, line, SetupRule.MULTI_LINE_TASK, name)]
+            if multi_line
+            else []
+        ),
+        *(
             SetupFinding(
                 MISE_TOML,
                 _run_line(project, line),
@@ -617,8 +634,8 @@ def check_task_bodies(project: Project) -> list[SetupFinding]:
             )
             for command in commands
             for tool in bare_tools(command, tools)
-        )
-    return findings
+        ),
+    ]
 
 
 def _run_line(project: Project, header: int) -> int:
@@ -642,16 +659,17 @@ def _is_multi_line(command: str) -> bool:
 def bare_tools(command: str, tools: Iterable[str]) -> list[str]:
     """Return the tools of *tools* that *command* runs bare, not through `uv run`."""
     wanted = set(tools)
-    found: list[str] = []
-    for segment in _SPLIT.split(command):
-        try:
-            words = shlex.split(segment)
-        except ValueError:
-            words = segment.split()
-        words = [word for word in words if not _ASSIGNMENT.match(word)]
-        if words and words[0] in wanted:
-            found.append(words[0])
-    return found
+    programs = [_program(segment) for segment in _SPLIT.split(command)]
+    return [program for program in programs if program in wanted]
+
+
+def _program(segment: str) -> str | None:
+    """Return the program a command *segment* runs, after its variables, if any."""
+    try:
+        words = shlex.split(segment)
+    except ValueError:
+        words = segment.split()
+    return next((word for word in words if not _ASSIGNMENT.match(word)), None)
 
 
 # python-tooling.md
@@ -860,45 +878,63 @@ def check_patching_ban(project: Project) -> list[SetupFinding]:
 
 def check_ignore_imports(project: Project) -> list[SetupFinding]:
     """Check that each `ignore_imports` entry gives its reason in a comment."""
-    findings: list[SetupFinding] = []
-    inside = False
-    lines = project.pyproject_lines
-    for number, line in enumerate(lines, start=1):
-        stripped = line.strip()
-        if stripped.startswith("ignore_imports"):
-            inside = not stripped.endswith("]")
-            continue
-        if not inside:
-            if stripped.startswith("unmatched_ignore_imports_alerting") and (
-                '"error"' not in stripped
-            ):
-                findings.append(
-                    SetupFinding(
-                        PYPROJECT,
-                        number,
-                        SetupRule.IGNORE_IMPORTS_REASON,
-                        stripped,
-                        expected='"error"',
-                    ),
-                )
-            continue
-        if stripped.startswith("]"):
-            inside = False
-            continue
-        if (
-            stripped.startswith('"')
-            and "#" not in stripped
-            and not _explained(lines, number)
-        ):
-            findings.append(
-                SetupFinding(
-                    PYPROJECT,
-                    number,
-                    SetupRule.IGNORE_IMPORTS_REASON,
-                    stripped.rstrip(","),
-                ),
-            )
-    return findings
+    lines = [line.strip() for line in project.pyproject_lines]
+
+    def is_inside(inside: bool, line: str) -> bool:  # noqa: FBT001 -- accumulate passes it positionally
+        if line.startswith("ignore_imports"):
+            return not line.endswith("]")
+        return inside and not line.startswith("]")
+
+    _, *inside = accumulate(lines, is_inside, initial=False)
+    return [
+        finding
+        for number, (line, listed) in enumerate(
+            zip(lines, inside, strict=True),
+            start=1,
+        )
+        for finding in (
+            _unexplained_entry(lines, number, line)
+            if listed
+            else _lenient_alerting(number, line)
+        )
+    ]
+
+
+def _unexplained_entry(
+    lines: Sequence[str],
+    number: int,
+    line: str,
+) -> list[SetupFinding]:
+    explained = "#" in line or _explained(lines, number)
+    return (
+        [
+            SetupFinding(
+                PYPROJECT,
+                number,
+                SetupRule.IGNORE_IMPORTS_REASON,
+                line.rstrip(","),
+            ),
+        ]
+        if line.startswith('"') and not explained
+        else []
+    )
+
+
+def _lenient_alerting(number: int, line: str) -> list[SetupFinding]:
+    return (
+        [
+            SetupFinding(
+                PYPROJECT,
+                number,
+                SetupRule.IGNORE_IMPORTS_REASON,
+                line,
+                expected='"error"',
+            ),
+        ]
+        if line.startswith("unmatched_ignore_imports_alerting")
+        and '"error"' not in line
+        else []
+    )
 
 
 def _explained(lines: Sequence[str], number: int) -> bool:
@@ -950,25 +986,37 @@ def check_renovate(project: Project) -> list[SetupFinding]:
         return [SetupFinding(RENOVATE, 1, SetupRule.RENOVATE_PRESET, "renovate.json")]
     extends = cast("list[str]", project.renovate.get("extends", []))
     wanted = ["base", "python"] if project.is_python else ["base"]
-    findings: list[SetupFinding] = []
-    for name in wanted:
-        preset = RENOVATE_PRESET.format(name=name)
-        found = [entry for entry in extends if entry.split("#")[0] == preset]
-        if not found:
-            findings.append(
-                SetupFinding(RENOVATE, 1, SetupRule.RENOVATE_PRESET, preset),
-            )
-        elif not project.is_common and not any("#v" in entry for entry in found):
-            findings.append(
-                SetupFinding(
-                    RENOVATE,
-                    1,
-                    SetupRule.RENOVATE_PRESET,
-                    found[0],
-                    expected=f"{preset}#v<version>",
-                ),
-            )
-    return findings
+    return [
+        finding
+        for name in wanted
+        for finding in _preset_findings(
+            RENOVATE_PRESET.format(name=name),
+            extends,
+            pinned=not project.is_common,
+        )
+    ]
+
+
+def _preset_findings(
+    preset: str,
+    extends: Sequence[str],
+    *,
+    pinned: bool,
+) -> list[SetupFinding]:
+    found = [entry for entry in extends if entry.split("#")[0] == preset]
+    if not found:
+        return [SetupFinding(RENOVATE, 1, SetupRule.RENOVATE_PRESET, preset)]
+    if not pinned or any("#v" in entry for entry in found):
+        return []
+    return [
+        SetupFinding(
+            RENOVATE,
+            1,
+            SetupRule.RENOVATE_PRESET,
+            found[0],
+            expected=f"{preset}#v<version>",
+        ),
+    ]
 
 
 def check_claude(project: Project) -> list[SetupFinding]:
