@@ -136,48 +136,7 @@ def _tracking(*names: str) -> Callable[..., subprocess.CompletedProcess[str]]:
 def test_a_project_without_uv_lock_gets_nothing(tmp_path: Path) -> None:
     _enabled(tmp_path)
     (tmp_path / "docs").mkdir()
-    assert adopt.plan(tmp_path, "4.6.0", SHA, run=_no_files).additions == {}
-
-
-def _no_files(
-    command: Sequence[str],
-    _directory: Path,
-) -> subprocess.CompletedProcess[str]:
-    """Answer every git command as for a repository that tracks nothing."""
-    return subprocess.CompletedProcess(command, 0, "", "")
-
-
-def _with_pyproject(root: Path) -> Path:
-    (root / "pyproject.toml").write_text('[project]\nname = "x"\n', encoding="utf-8")
-    return root
-
-
-def test_settings_without_the_project_plugins_gain_them(tmp_path: Path) -> None:
-    _with_pyproject(tmp_path)
-    settings = tmp_path / plugin.SETTINGS
-    settings.parent.mkdir()
-    original: dict[str, object] = {
-        "enabledPlugins": {plugin.PLUGIN: True},
-        "extraKnownMarketplaces": {"m": {}},
-    }
-    settings.write_text(json.dumps(original), encoding="utf-8")
-    [addition] = callers.missing_plugins(tmp_path, {}, run=_no_files).values()
-    assert json.loads(addition.text) == {
-        "enabledPlugins": {plugin.PLUGIN: True, plugin.TY_LSP: True},
-        "extraKnownMarketplaces": {
-            "m": {},
-            plugin.MARKETPLACE: plugin.MARKETPLACE_SOURCE,
-        },
-    }
-
-
-def test_a_project_without_settings_gets_them(tmp_path: Path) -> None:
-    _with_pyproject(tmp_path)
-    [addition] = callers.missing_plugins(tmp_path, {}, run=_no_files).values()
-    assert json.loads(addition.text) == {
-        "enabledPlugins": {plugin.TY_LSP: True},
-        "extraKnownMarketplaces": {plugin.MARKETPLACE: plugin.MARKETPLACE_SOURCE},
-    }
+    assert adopt.plan(tmp_path, "4.6.0", SHA, run=_tracking()).additions == {}
 
 
 def test_settings_that_are_not_an_object_are_left_to_a_person() -> None:
@@ -208,57 +167,6 @@ def test_pyright_lsp_gives_way_to_ty_lsp() -> None:
         plugin.PLUGIN: True,
         plugin.TY_LSP: True,
     }
-
-
-def test_a_project_without_python_only_drops_pyright_lsp(tmp_path: Path) -> None:
-    settings = tmp_path / plugin.SETTINGS
-    settings.parent.mkdir()
-    settings.write_text(
-        json.dumps({"enabledPlugins": {"pyright-lsp@claude-plugins-official": True}}),
-        encoding="utf-8",
-    )
-    [addition] = callers.missing_plugins(tmp_path, {}, run=_no_files).values()
-    assert json.loads(addition.text) == {"enabledPlugins": {}}
-
-
-def test_a_project_without_python_gets_no_plugin(tmp_path: Path) -> None:
-    assert callers.missing_plugins(tmp_path, {}, run=_no_files) == {}
-
-
-def test_a_tracked_python_file_is_python_enough(tmp_path: Path) -> None:
-    def tracks_a_script(
-        command: Sequence[str],
-        _directory: Path,
-    ) -> subprocess.CompletedProcess[str]:
-        return subprocess.CompletedProcess(command, 0, "scripts/build.py\n", "")
-
-    assert callers.manages_python(tmp_path, run=tracks_a_script)
-    assert not callers.manages_python(tmp_path, run=_no_files)
-
-
-def test_a_container_missing_a_recommendation_is_rewritten(tmp_path: Path) -> None:
-    (tmp_path / ".vscode").mkdir()
-    (tmp_path / ".vscode/extensions.json").write_text(
-        '{ "recommendations": ["a.a", "b.b"] }\n',
-        encoding="utf-8",
-    )
-    container = tmp_path / ".devcontainer/devcontainer.json"
-    container.parent.mkdir()
-    container.write_text(
-        '{\n  "customizations": {\n    "vscode": {\n      "extensions": [\n'
-        '        "a.a"\n      ]\n    }\n  }\n}\n',
-        encoding="utf-8",
-    )
-    additions = callers.devcontainer_extensions(tmp_path, {})
-    assert json.loads(additions[container].text) == {
-        "customizations": {"vscode": {"extensions": ["a.a", "b.b"]}},
-    }
-    rewritten = {container: additions[container].text}
-    assert callers.devcontainer_extensions(tmp_path, rewritten) == {}
-
-
-def test_a_project_without_a_container_gets_nothing(tmp_path: Path) -> None:
-    assert callers.devcontainer_extensions(tmp_path, {}) == {}
 
 
 def _listing(files: Sequence[str]) -> Callable[..., subprocess.CompletedProcess[str]]:

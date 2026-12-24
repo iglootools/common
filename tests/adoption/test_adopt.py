@@ -12,6 +12,7 @@ from iglootools.git.local import GitStepError, GitStepFailureKind
 from iglootools.git.worktree import FastForward, FastForwardAction
 from iglootools.github.client import GitHub, Repository
 from iglootools.github.events import Branched, Opened, Pushed
+from iglootools.projectsetup.rules import SetupRule
 from tests.conftest import UnexpectedCallError, commit, git
 
 REPO = Repository("iglootools", "nbkp")
@@ -519,3 +520,47 @@ def test_adopting_renames_the_commands_the_release_renamed(tmp_path: Path) -> No
         run=tools,
     )
     assert adopt.FileChanged(Path("mise.toml"), 0, 1) in planned.moves
+
+
+def test_adopting_makes_the_fixes_of_the_setup_rules(tmp_path: Path) -> None:
+    root = _project(tmp_path)
+    common = "https://raw.githubusercontent.com/iglootools/common"
+    (root / "mise.toml").write_text(f'x = "{common}/v1.33.0/mise/lint.toml"\n')
+    tools = FakeTools()
+    found = adopt.plan(root, "1.33.1", SHA, run=tools)
+    [ignored] = [path for path in found.fixes.changed if path == Path(".gitignore")]
+    planned = adopt.preview(
+        root,
+        GitHub("t", transport=FakeGitHub()),
+        REPO,
+        found,
+        merge_it=False,
+        update_plugin=False,
+        run=tools,
+    )
+    assert adopt.FileFixed(ignored, (SetupRule.GITIGNORE_ENTRY,)) in planned.moves
+
+    events: list[adopt.AdoptEvent] = []
+    _adopt(root, FakeGitHub(), tools, events)
+    assert adopt.FileFixed(ignored, (SetupRule.GITIGNORE_ENTRY,)) in events
+    assert (root / ignored).read_text() == found.fixes.files[ignored]
+    [add] = [c for c in tools.commands if c[:2] == ["git", "add"]]
+    assert ".gitignore" in add
+    [message] = [c[-1] for c in tools.commands if c[:2] == ["git", "commit"]]
+    assert f"- {SetupRule.GITIGNORE_ENTRY}" in message
+
+
+def test_a_fix_keeps_the_pins_adopting_moved(tmp_path: Path) -> None:
+    mise = tmp_path / "mise.toml"
+    mise.write_text("[tools]\n")
+    fixes = adopt.plan_setup_fixes(
+        tmp_path,
+        {mise: "[tools]\n# moved\n"},
+        run=FakeTools(),
+    )
+    assert "# moved" in fixes.files[Path("mise.toml")]
+
+
+def test_a_malformed_project_is_adopted_without_fixes(tmp_path: Path) -> None:
+    (tmp_path / "mise.toml").write_text("[tools\n")
+    assert adopt.plan_setup_fixes(tmp_path, {}, run=FakeTools()).changed == ()

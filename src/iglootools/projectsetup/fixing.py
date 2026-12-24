@@ -14,7 +14,7 @@ from pathlib import Path
 from stat import S_IXGRP, S_IXOTH, S_IXUSR
 
 from iglootools.claude import plugin
-from iglootools.projectsetup import editor, jsonedit, tomledit, yamledit
+from iglootools.projectsetup import editor, jsonedit, tomledit, typechecker, yamledit
 from iglootools.projectsetup.check import check_project
 from iglootools.projectsetup.fixes import (
     AddAfterHeader,
@@ -24,6 +24,7 @@ from iglootools.projectsetup.fixes import (
     DisableVersionUpdates,
     EnablePlugins,
     MakeExecutable,
+    MoveToTy,
     Recommend,
     RemoveItem,
     ReplaceItem,
@@ -179,6 +180,8 @@ def _edit(path: Path, text: str, fix: TextFix) -> str | None:
             return editor.with_extensions(text, recommended)
         case EnablePlugins(plugins):
             return plugin.with_project_plugins(text or None, plugins)
+        case MoveToTy():
+            return typechecker.with_ty(text)
         case SetYamlKey(key, value):
             return yamledit.set_top_level(text, key, value)
         case AddUvUpdates():

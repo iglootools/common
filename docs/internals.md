@@ -21,6 +21,7 @@ it is in [installation.md](installation.md), and running the audits in
   - [Why the workflow rules read arbitre's facts](#why-the-workflow-rules-read-arbitres-facts)
 - [Checking the pins on common](#checking-the-pins-on-common)
   - [Why adopting renames commands](#why-adopting-renames-commands)
+  - [What adopting changes, in order](#what-adopting-changes-in-order)
 - [Adopting a release everywhere](#adopting-a-release-everywhere)
 - [The workspace commands](#the-workspace-commands)
   - [Give repo and workspace the same subcommands](#give-repo-and-workspace-the-same-subcommands)
@@ -380,6 +381,21 @@ pins. Old names are dropped outright rather than kept as aliases, which would
 need removing later; `iglootools build` is the one exception, kept hidden for
 one release because people and agents type it. A rename stays in the table while
 a project may still pin a release from before it.
+
+### What adopting changes, in order
+
+Each step is planned on the text the one before leaves, so a file two of them
+change is written once, with both:
+
+1. the pins, and the commands the release renamed;
+2. what `lint-setup --fix` corrects (`iglootools.projectsetup.fixing`), which
+   adopting calls rather than repeats
+   ([ADR-013](architecture-decision-record.md#adr-013--fix-in-every-adoption-what-has-one-right-result));
+3. the workflows and mise tasks the release generates, and the task reference
+   that lists them.
+
+Then `uv.lock` is regenerated. The commit message names the setup rules it
+corrected, so a reviewer can tell a moved pin from a changed setting.
 
 ## Adopting a release everywhere
 

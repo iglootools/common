@@ -1,11 +1,14 @@
+import json
+import tomllib
 from pathlib import Path
 
 import pytest
 
+from iglootools.claude import plugin
 from iglootools.projectsetup.check import check_project
 from iglootools.projectsetup.fixability import FIXED, MANUAL
 from iglootools.projectsetup.fixing import plan_fixes, write_fixes
-from iglootools.projectsetup.rules import SetupRule, read_project
+from iglootools.projectsetup.rules import ProjectSource, SetupRule, read_project
 from tests.projectsetup.test_rules import (
     DEPENDABOT,
     MISE,
@@ -320,3 +323,51 @@ def test_writing_the_plan_changes_the_files_and_their_mode(tmp_path: Path) -> No
     assert task.stat().st_mode & 0o111
     assert task.read_text() == SHELL_TASK
     assert (tmp_path / ".gitignore").read_text() == ".DS_Store\n.iglootools/\n.venv/\n"
+
+
+PYRIGHT = """\
+[project]
+name = "demo"
+requires-python = ">=3.14"
+
+[build-system]
+requires = ["hatchling"]
+
+[dependency-groups]
+dev = ["ruff>=0.17,<0.18"]
+
+[tool.pyright]
+include = ["src", "tests"]
+"""
+
+
+def test_a_project_on_pyright_moves_to_ty(tmp_path: Path) -> None:
+    plan = plan_fixes(write_project(tmp_path, {"pyproject.toml": PYRIGHT}))
+    tool = tomllib.loads(plan.files[Path("pyproject.toml")])["tool"]
+    assert "pyright" not in tool
+    assert tool["ty"]["src"] == {"include": ["src", "tests"]}
+    assert SetupRule.TY_CONFIG not in {finding.rule for finding in plan.left}
+
+
+def test_a_pyright_setting_ty_has_none_of_is_left_to_a_person(tmp_path: Path) -> None:
+    pyproject = f"{PYRIGHT}reportMissingImports = false\n"
+    plan = plan_fixes(write_project(tmp_path, {"pyproject.toml": pyproject}))
+    assert SetupRule.TY_CONFIG in {finding.rule for finding in plan.left}
+    text = plan.files.get(Path("pyproject.toml"), pyproject)
+    assert "reportMissingImports = false" in text
+
+
+def test_a_project_without_python_only_loses_pyright_s_plugin(tmp_path: Path) -> None:
+    settings = {
+        "enabledPlugins": {
+            plugin.PLUGIN: True,
+            "pyright-lsp@claude-plugins-official": True,
+        },
+        "extraKnownMarketplaces": {plugin.MARKETPLACE: plugin.MARKETPLACE_SOURCE},
+    }
+    (tmp_path / "mise.toml").write_text("[tools]\n", encoding="utf-8")
+    (tmp_path / ".claude").mkdir()
+    path = Path(".claude/settings.json")
+    (tmp_path / path).write_text(json.dumps(settings), encoding="utf-8")
+    plan = plan_fixes(ProjectSource(tmp_path, frozenset({"mise.toml"}), frozenset()))
+    assert json.loads(plan.files[path])["enabledPlugins"] == {plugin.PLUGIN: True}

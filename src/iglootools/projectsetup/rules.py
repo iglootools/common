@@ -37,6 +37,7 @@ from iglootools.projectsetup.fixes import (
     AddLine,
     EnablePlugins,
     Fix,
+    MoveToTy,
     ReplaceItem,
     SetValue,
 )
@@ -854,6 +855,8 @@ def check_ty(project: Project) -> list[SetupFinding]:
         "list[str]",
         table(project.pyproject, "tool", "ty", "src").get("include", []),
     )
+    tools = table(project.pyproject, "tool")
+    move = MoveToTy() if "pyright" in tools and "ty" not in tools else None
     return [
         *(
             SetupFinding(
@@ -862,7 +865,7 @@ def check_ty(project: Project) -> list[SetupFinding]:
                 SetupRule.TY_CONFIG,
                 f"[tool.ty.{name}] {key} = {found!r}",
                 expected=repr(value),
-                fix=SetValue(("tool", "ty", name, key), value),
+                fix=move or SetValue(("tool", "ty", name, key), value),
             )
             for name, key, value in TY_SETTINGS
             if (found := table(project.pyproject, "tool", "ty", name).get(key)) != value
@@ -874,7 +877,7 @@ def check_ty(project: Project) -> list[SetupFinding]:
                 SetupRule.TY_CONFIG,
                 f"[tool.ty.src] include = {include!r}",
                 expected=repr(directory),
-                fix=AddItem(("tool", "ty", "src", "include"), directory),
+                fix=move or AddItem(("tool", "ty", "src", "include"), directory),
             )
             for directory in ("src", "tests")
             if directory in project.directories and directory not in include
@@ -887,6 +890,7 @@ def check_ty(project: Project) -> list[SetupFinding]:
                     SetupRule.TY_CONFIG,
                     "[tool.pyright]",
                     expected="its settings in [tool.ty]",
+                    fix=move,
                 ),
             ]
             if table(project.pyproject, "tool", "pyright")

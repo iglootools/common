@@ -11,10 +11,10 @@ from pathlib import Path
 import typer
 
 from iglootools.cliwiring import warn
-from iglootools.git.local import git
 from iglootools.projectsetup import check, fixability, fixing, rules
 from iglootools.projectsetup.fixability import ManualReason
 from iglootools.projectsetup.rules import SetupFinding, SetupRule
+from iglootools.projectsetup.source import read_source
 
 _MESSAGES: dict[SetupRule, str] = {
     SetupRule.TASK_MISSING: "no {subject!r} task, which {expected} asks for",
@@ -227,18 +227,6 @@ def require_fix_or_exit(*, fix: bool, dry_run: bool) -> None:
     if dry_run and not fix:
         warn("--dry-run needs --fix: without it, lint-setup changes nothing.")
         raise typer.Exit(2)
-
-
-def read_source(root: Path) -> rules.ProjectSource:
-    """Read what git tracks at *root*, for the rules and their fixes."""
-    staged = [
-        line.split(maxsplit=3) for line in git(root, "ls-files", "-s").splitlines()
-    ]
-    return rules.ProjectSource(
-        root,
-        frozenset(path for *_, path in staged),
-        frozenset(path for mode, *_, path in staged if mode == rules.EXECUTABLE_MODE),
-    )
 
 
 def lint_project(root: Path) -> list[SetupFinding]:

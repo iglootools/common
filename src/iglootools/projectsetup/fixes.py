@@ -68,6 +68,11 @@ class EnablePlugins:
 
 
 @dataclass(frozen=True)
+class MoveToTy:
+    """Turn pyright's dev dependency and table into ty's."""
+
+
+@dataclass(frozen=True)
 class SetYamlKey:
     """Set the YAML document's top-level *key* to *value*."""
 
@@ -119,6 +124,7 @@ type TextFix = (
     | Recommend
     | SyncExtensions
     | EnablePlugins
+    | MoveToTy
     | SetYamlKey
     | AddUvUpdates
     | DisableVersionUpdates
