@@ -78,7 +78,11 @@ class FakeTools:
         local_branch: bool = False,
         remote_branch: bool = False,
         hijacked: str | None = None,
+        rewritten: str = "",
+        failing: Sequence[str] = (),
     ) -> None:
+        self.rewritten = rewritten
+        self.failing = failing
         self.status = status
         self.local_branch = local_branch
         self.remote_branch = remote_branch
@@ -126,6 +130,10 @@ class FakeTools:
                 return subprocess.CompletedProcess(command, 0, "\0".join(names), "")
             case ["git", "diff", "--cached", "--quiet"]:
                 return subprocess.CompletedProcess(command, 1, "", "")
+            case ["git", "diff", "--name-only", "-z"]:
+                return subprocess.CompletedProcess(command, 0, self.rewritten, "")
+            case [*_, "mise", "run", task] if task in self.failing:
+                return subprocess.CompletedProcess(command, 1, "", "no such file\n")
             case _:
                 return subprocess.CompletedProcess(command, 0, "", "")
 
@@ -163,6 +171,7 @@ def _adopt(
         sleep=lambda _seconds: None,
         now=lambda: 0.0,
         run=tools,
+        run_task=tools,
         workplace=workplace,
         make_dir_fn=make_dir,
     )
@@ -636,3 +645,45 @@ def test_adopting_raises_only_a_mise_pin_the_release_cannot_use(
     found = adopt.plan(root, "1.33.1", SHA, run=FakeTools())
     assert found.files[workflow].changed == 1
     assert f"version: {MINIMUM_MISE}\n" in found.files[workflow].text
+
+
+GENERATING = '[tasks.fmt]\nrun = "true"\n\n[tasks.gen]\nrun = "true"\n'
+
+
+def test_adopting_ends_with_the_project_s_generators_and_formatters(
+    tmp_path: Path,
+) -> None:
+    root = _project(tmp_path)
+    (root / "mise.toml").write_text(GENERATING)
+    tools = FakeTools(rewritten="docs/cli.md\0README.md\0")
+    events: list[adopt.AdoptEvent] = []
+    _adopt(root, FakeGitHub(), tools, events)
+    trust = ["env", f"MISE_TRUSTED_CONFIG_PATHS={root}"]
+    gen, fmt = ([*trust, "mise", "run", task] for task in ("gen", "fmt"))
+    [locking] = [c for c in tools.commands if "--upgrade-package" in c]
+    ran = [tools.commands.index(command) for command in (locking, gen, fmt)]
+    assert ran == sorted(ran)
+    assert events.index(adopt.Locking(Lock.UV)) < events.index(adopt.RunningTask("gen"))
+    [add] = [c for c in tools.commands if c[:2] == ["git", "add"]]
+    assert {"docs/cli.md", "README.md", "renovate.json"} <= set(add)
+
+
+def test_a_failed_generator_is_told_and_does_not_stop_the_adopt(
+    tmp_path: Path,
+) -> None:
+    root = _project(tmp_path)
+    (root / "mise.toml").write_text(GENERATING)
+    github, events = FakeGitHub(), list[adopt.AdoptEvent]()
+    outcome = _adopt(root, github, FakeTools(failing=["gen"]), events)
+    assert outcome.result == Result.OPENED
+    assert adopt.TaskFailed("gen", "no such file") in events
+    assert adopt.RunningTask("fmt") in events
+    assert "`mise run gen` failed" in github.opened["body"]
+    assert "`mise run fmt` failed" not in github.opened["body"]
+
+
+def test_a_project_without_readable_tasks_runs_none(tmp_path: Path) -> None:
+    root = _project(tmp_path)
+    assert adopt.plan(root, "1.33.1", SHA, run=FakeTools()).tasks == ()
+    (root / "mise.toml").write_text("[tasks\n")
+    assert adopt.plan(root, "1.33.1", SHA, run=FakeTools()).tasks == ()

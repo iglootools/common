@@ -252,6 +252,10 @@ so it is only the fallback for a project the adoption missed.
   [autonomous workflow](#autonomous-merge-when-green-and-report-afterwards)
   does for mechanical changes. A project whose checks fail is fixed, then the
   same command rerun: it picks up each project where it stopped.
+- **The adoption makes every change with one right result**: the settings
+  `iglootools repo lint-setup --fix` corrects, the commands and tools the
+  release renamed, and what `mise run gen` and `mise run fmt` write. What is
+  left needs a decision, and is listed in the pull request's description.
 - **`iglootools repo adopt-common <version>`** adopts the release in one
   project, from its checkout.
 - The whole release, from cutting it to adopting it, is in common's

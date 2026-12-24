@@ -16,7 +16,9 @@ from iglootools.adoption.adopt import (
     Preview as AdoptPreview,
     PreviewKind,
     Result,
+    RunningTask,
     Start,
+    TaskFailed,
 )
 from iglootools.adoption.adopt_all import (
     RENOVATE_CONFIG,
@@ -71,6 +73,10 @@ def format_adopt_event(event: AdoptEvent) -> str:
             return f"Moved {event.old} to {event.path}"
         case Locking():
             return f"Updating {FILES[event.lock].written[0]}"
+        case RunningTask():
+            return f"Running mise run {event.task}"
+        case TaskFailed():
+            return f"mise run {event.task} failed, going on without it: {event.said}"
         case FastForwarded():
             said = format_fast_forward(event.base, event.result)
             return said[0].upper() + said[1:]
@@ -203,6 +209,7 @@ def _change_lines(found: AdoptPreview) -> list[str]:
         opening + ", in a temporary worktree.",
         *(_move_line(move) for move in found.moves),
         *(f"Would regenerate {FILES[lock].written[0]}." for lock in found.locks),
+        *(f"Would run mise run {task}." for task in found.tasks),
         (
             "Would commit what still differs, and push: "
             f"chore: move to iglootools {found.version}."

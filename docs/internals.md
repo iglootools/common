@@ -404,6 +404,14 @@ change is written once, with both:
    that lists them.
 
 Then `mise.lock` is regenerated when the tools changed, and `uv.lock` always.
+`mise run gen` and `mise run fmt` come last, on the release just locked, since a
+release can change what they write. They run the project's own code, in the
+environment `workspace run` gives a task
+([why](#why-run-cleans-the-environment-it-starts-tasks-in)). One that fails does
+not stop the adoption: the pull request says so, and its checks stay red. Only
+files git tracks, or adopting wrote, are committed, so one a task leaves behind
+cannot reach a pull request that merges on its own.
+
 The commit message names the setup rules it corrected, so a reviewer can tell a
 moved pin from a changed setting. The pull request's description lists the
 findings left, each of which needs a decision, so whoever finishes it starts

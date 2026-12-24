@@ -105,6 +105,7 @@ def _change(workplace: adopt.Workplace) -> adopt.Preview:
             adopt.FileAdded(Path("mise.toml"), AdditionKind.MISE_TASKS),
         ),
         locks=(Lock.UV,),
+        tasks=("gen",),
     )
 
 
@@ -119,6 +120,7 @@ def test_the_adopt_dry_run_says_each_step_in_order() -> None:
         "Would move old.yaml to new.yaml",
         "Would add the release's mise tasks for the checks in mise.toml",
         "Would regenerate uv.lock.",
+        "Would run mise run gen.",
         "Would commit what still differs, and push: chore: move to iglootools 1.33.1.",
         "Would remove the worktree.",
         "Would open a pull request into the default branch.",
@@ -168,4 +170,13 @@ def test_a_moved_config_and_a_lock_read_as_sentences() -> None:
     assert adoption_output.format_adopt_event(moved) == "Moved old.yaml to new.yaml"
     assert adoption_output.format_adopt_event(adopt.Locking(Lock.MISE)) == (
         "Updating mise.lock"
+    )
+
+
+def test_a_task_s_progress_and_failure_read_as_sentences() -> None:
+    assert adoption_output.format_adopt_event(adopt.RunningTask("gen")) == (
+        "Running mise run gen"
+    )
+    assert adoption_output.format_adopt_event(adopt.TaskFailed("gen", "no uv")) == (
+        "mise run gen failed, going on without it: no uv"
     )
