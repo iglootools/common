@@ -147,6 +147,12 @@ combine-as-imports = true
 "unittest.mock".msg = "Inject a fake."
 "pytest.MonkeyPatch".msg = "Inject a fake."
 
+[tool.pytest.ini_options]
+filterwarnings = [
+  "error::ResourceWarning",
+  "error::pytest.PytestUnraisableExceptionWarning",
+]
+
 [tool.ty.environment]
 python = ".venv"
 

@@ -115,6 +115,17 @@ RELEASE_AGE_UV = "14 days"
 RELEASE_AGE_PNPM = "20160"
 """The hold, in each tool's spelling: pnpm counts it in minutes."""
 _PNPM_RELEASE_AGE = re.compile(r"^minimumReleaseAge:\s*(?P<value>[^#\s]+)")
+OPEN_RESOURCE_FILTERS = (
+    "error::ResourceWarning",
+    "error::pytest.PytestUnraisableExceptionWarning",
+)
+"""
+The `filterwarnings` that fail a test leaving a file or a socket open.
+
+Python warns while it discards the object, where nothing can catch an exception, so
+pytest turns the first error into the second warning.
+"""
+
 RENOVATE_TOOL = "npm:renovate"
 RENOVATE_BUILDS = "re2"
 
@@ -126,6 +137,7 @@ def check_tool_config(project: Project) -> list[SetupFinding]:
             [
                 *check_ruff(project),
                 *check_pytest_addopts(project),
+                *check_open_resources(project),
                 *check_patching_fixture(project),
                 *check_boundaries(project),
             ]
@@ -225,6 +237,34 @@ def _get(data: Mapping[str, object], keys: Sequence[str]) -> object:
             return None
         current = cast("Mapping[str, object]", current).get(key)
     return current
+
+
+def check_open_resources(project: Project) -> list[SetupFinding]:
+    """Check that pytest fails a test that leaves a resource open."""
+    if "tests" not in project.directories:
+        return []
+    native = table(project.pyproject, "tool", "pytest")
+    ini = table(native, "ini_options")
+    # pytest refuses a project that configures it in both tables.
+    is_native = not ini and bool(native)
+    configured, prefix = (
+        (native, ("tool", "pytest"))
+        if is_native
+        else (ini, ("tool", "pytest", "ini_options"))
+    )
+    filters = _strings(configured.get("filterwarnings"))
+    return [
+        SetupFinding(
+            PYPROJECT,
+            pyproject_line(project, "filterwarnings"),
+            SetupRule.PYTEST_OPEN_RESOURCES,
+            "filterwarnings",
+            expected=wanted,
+            fix=AddItem((*prefix, "filterwarnings"), wanted),
+        )
+        for wanted in OPEN_RESOURCE_FILTERS
+        if wanted not in filters
+    ]
 
 
 def check_pytest_addopts(project: Project) -> list[SetupFinding]:

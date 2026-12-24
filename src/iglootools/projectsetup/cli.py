@@ -83,6 +83,11 @@ _MESSAGES: dict[SetupRule, str] = {
         "{subject!r} should run the tests in parallel, with pytest-xdist and -n auto"
         " (python-tooling.md › Run test suites in parallel)"
     ),
+    SetupRule.PYTEST_OPEN_RESOURCES: (
+        "pytest's {subject} lacks {expected!r}, so a test passes while it leaves a"
+        " file or a socket open (python-tooling.md › Fail the tests on a resource left"
+        " open)"
+    ),
     SetupRule.FORMAT_TOOLS: "{subject} is not pinned in [tools] (formatting.md)",
     SetupRule.VERSIONING: (
         "{subject!r} is missing: the version comes from the git tag, guarded against"

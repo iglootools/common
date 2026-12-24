@@ -114,6 +114,14 @@ BROKEN: list[tuple[SetupRule, dict[str, str]]] = [
         },
     ),
     (
+        SetupRule.PYTEST_OPEN_RESOURCES,
+        {"pyproject.toml": PYPROJECT.replace("[tool.pytest.ini_options]", "[x]")},
+    ),
+    (
+        SetupRule.PYTEST_OPEN_RESOURCES,
+        {"pyproject.toml": PYPROJECT.replace('  "error::ResourceWarning",\n', "")},
+    ),
+    (
         SetupRule.BOUNDARIES_CONFIG,
         {"pyproject.toml": PYPROJECT.replace("include_external_packages = true", "")},
     ),

@@ -111,6 +111,24 @@ SETUP_RULE_ROWS: tuple[CodeRow, ...] = (
         ),
     ),
     CodeRow(
+        (SetupRule.PYTEST_OPEN_RESOURCES,),
+        (
+            section(
+                "guidelines/project-setup/python-tooling.md",
+                "Fail the tests on a resource left open",
+            ),
+            section(
+                "guidelines/coding/python.md",
+                "Open every resource in a `with` block",
+            ),
+        ),
+        (
+            "[Fail the tests on a resource left open]({0}): pytest's `filterwarnings`"
+            " makes the warnings about one errors, which holds a part of"
+            " [Open every resource in a `with` block]({1})"
+        ),
+    ),
+    CodeRow(
         (SetupRule.FORMAT_TOOLS,),
         (
             section(

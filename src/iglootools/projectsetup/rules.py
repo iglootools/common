@@ -65,6 +65,7 @@ class SetupRule(StrEnum):
     DEPS_UV = "deps-uv"
     INSTALL_TASKS = "install-tasks"
     PYTEST_XDIST = "pytest-xdist"
+    PYTEST_OPEN_RESOURCES = "pytest-open-resources"
     FORMAT_TOOLS = "format-tools"
     VERSIONING = "versioning"
     PACKAGING = "packaging"

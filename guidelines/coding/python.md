@@ -28,6 +28,8 @@ packaging and checking a Python project is
   - [Give an error a kind and its fields, and subclass what callers catch](#give-an-error-a-kind-and-its-fields-and-subclass-what-callers-catch)
   - [Catch only the exceptions you handle, and chain the ones you translate](#catch-only-the-exceptions-you-handle-and-chain-the-ones-you-translate)
   - [Never use `assert` for a check production depends on](#never-use-assert-for-a-check-production-depends-on)
+- [Resources](#resources)
+  - [Open every resource in a `with` block](#open-every-resource-in-a-with-block)
 - [Imports](#imports)
   - [Import at module level, and defer with `lazy import`](#import-at-module-level-and-defer-with-lazy-import)
 - [Console Output](#console-output)
@@ -322,6 +324,61 @@ flags it everywhere else.
 
 - To narrow a type for ty, write
   `if not isinstance(x, T): raise ...` with a specific exception.
+
+## Resources
+
+### Open every resource in a `with` block
+
+Whatever has to be released (a file, a socket, a connection, a lock, a child
+process, a temporary directory) is opened by a `with` statement, which releases
+it on every way out of the block. Give one that is no context manager its own:
+`contextlib.closing` when it has a `close()`, or a `@contextmanager` function
+around `try` and `finally`. Code that uses a resource never releases it by hand.
+
+**Why:** a `close()` written by hand is skipped by an exception, by an early
+return, or by another release that fails before it. Nothing reports it: Python
+often closes the object while discarding it, until something still refers to it.
+
+**Checked by:** `lint-ruff`, `lint-setup`. **Not checked:** judgement.
+
+- **Several resources share one `with`, or one `contextlib.ExitStack`** when
+  their number varies or some are optional. Register each as soon as it is open:
+  the stack releases them all, the last first, even when one release raises.
+
+- **An object that keeps a resource open owns its release.** It builds the
+  resource inside an `ExitStack`, so a failure halfway releases what was opened,
+  then keeps what `pop_all()` returns:
+
+  ```python
+  @contextmanager
+  def open_session(host: Host) -> Generator[Session]:
+      with open_connection(host) as connection:
+          yield Session(connection)
+
+
+  def open_pooled(host: Host) -> Pooled:
+      with ExitStack() as resources:
+          agent = resources.enter_context(open_agent())
+          connection = resources.enter_context(connect(host, agent))
+          return Pooled(connection, resources.pop_all())
+  ```
+
+  Prefer the first form, and keep the second for an object whose life fits no
+  block, such as a pooled connection. Whoever holds that object closes it in a
+  `with` of its own.
+
+- **In a `@contextmanager`, `try` starts right after the resource is open**, and
+  each release has a `finally` of its own. In `finally: path.unlink();
+  os.close(fd)`, the descriptor stays open when the file cannot be deleted.
+
+- **Never rely on `__del__`** or on the garbage collector: when they run, and
+  whether they do, depends on what else refers to the object.
+
+- ruff's `SIM115` reports an `open()` outside a `with`, and
+  [pytest reports the rest](../project-setup/python-tooling.md#fail-the-tests-on-a-resource-left-open)
+  that a test reaches. Neither sees a bare descriptor, so wrap one at once in a
+  file object, which also works with `with`:
+  `with os.fdopen(os.open(path, flags), "rb", buffering=0) as lock:`.
 
 ## Imports
 
