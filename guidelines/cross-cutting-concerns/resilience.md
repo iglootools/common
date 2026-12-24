@@ -1,9 +1,8 @@
 # Resilience
 
-How code survives a failure partway through, in any language: a network call
-that hangs or fails, an operation interrupted midway, a batch left half done.
-Read it before writing code that calls over a network, changes data in more
-than one step, or changes many items in one run.
+How code survives a failure partway through, in any language. Read it before
+writing code that calls over a network, changes data in more than one step, or
+changes many items in one run.
 
 <!-- toc -->
 **On this page**
@@ -67,10 +66,9 @@ one, and acts on missing files as if the user had deleted them.
 
 **Not checked:** judgement.
 
-- **The marker holds the plan**: the operation, its inputs and its steps, as
-  the core [decided them](../coding/general.md#decide-a-plan-then-carry-it-out).
-  Recovery needs the plan to finish or undo the work. An empty file would only
-  block.
+- **The marker holds the plan**: the operation, its inputs and its steps, as the
+  core [decided them](../coding/general.md#decide-a-plan-then-carry-it-out).
+  Recovery needs the plan to finish or undo the work.
 - **It lives in the tool's own metadata directory**, such as photree's
   `.photree/`, never among the user's files, and is written to a temporary file
   renamed into place
@@ -89,7 +87,6 @@ one, and acts on missing files as if the user had deleted them.
 - **The check command lists unfinished batches**
   ([cli.md](../coding/cli.md#provide-preflight-checks-and-troubleshooting-commands)).
 - photree does part of this: `album refresh` marks a directory incomplete in
-  `.photree/incomplete/` until every file is in place, and `album fix
-  --rm-upstream` refuses a marked one, even with `--force`. Its marks record
-  only which directory is incomplete, enough because a refresh rebuilds it
-  from scratch.
+  `.photree/incomplete/` until every file is in place, and
+  `album fix --rm-upstream` refuses a marked one, even with `--force`. Its marks
+  hold no plan, because a refresh rebuilds the directory from scratch.

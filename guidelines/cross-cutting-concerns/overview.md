@@ -6,10 +6,9 @@ touches, and where the guidelines stand on each: the principle in
 far.
 
 **This is a work in progress.** Several concerns have a principle and no rules
-yet, and some have neither. We build on this document as we identify better
-practices: a concern gains rules in the guideline whose trigger covers them, and
-this map gains a link. A concern whose rules outgrow a line here gets a file of
-its own in this directory, listed in its [index](README.md).
+yet, and some have neither. Write a new rule in the guideline whose trigger
+covers it, and link it here. A concern whose rules outgrow a line here gets a
+file of its own in this directory, listed in its [index](README.md).
 
 | Concern | Understand why | Know the rules so far |
 |---|---|---|
@@ -32,7 +31,6 @@ its own in this directory, listed in its [index](README.md).
 Not covered at all yet: accessibility, internationalization, privacy and
 personal data, concurrency.
 
-The audit already checks several of these concerns, under the categories in
-[review/audit.md](../review/audit.md#categories), including where no rule exists
-yet: `SEC`, `PERF` and `OPS`. Writing those rules down is the next step for
-this document.
+The audit checks some concerns that have no rule yet, under the `SEC`, `PERF`
+and `OPS` categories of [review/audit.md](../review/audit.md#categories).
+Writing those rules down is the next step.

@@ -48,8 +48,8 @@ for finding by finding ([Fixing findings](#fixing-findings)).
 Run it before a pull request is reviewed, and again before it merges if the
 branch has changed much. It is a judgment call, not a gate.
 
-**Why:** problems found before review cost a fold; found after merge, a new
-pull request.
+**Why:** a problem found before review costs a fold; one found after the merge
+costs a new pull request.
 
 **Not checked:** judgement.
 
@@ -86,9 +86,8 @@ fixed twice.
 Either skill takes `only:` or `skip:` to narrow the set. `audit-full` refuses
 `only:HIST`.
 
-**Why:** commit history can be fixed only on a branch, by rebasing before the
-merge. On `main` it is append-only, so a full audit would pay to read every
-commit for findings nobody can act on.
+**Why:** on `main` the commit history is append-only, so a full audit would read
+every commit for findings nobody can act on.
 
 **Not checked:** process.
 
@@ -161,9 +160,9 @@ At the project root, for example
 `.iglootools/audits/20261114T161540Z-full.md`. The timestamp is UTC in ISO 8601
 basic format. The conversation shows only the summary and the path.
 
-**Why:** the reports list in the order they were written, and as working
-documents rather than project history they stay out of Git: `.iglootools/` is
-in the committed `.gitignore`
+**Why:** the reports list in the order they were written, and stay out of Git,
+since they are working documents: `.iglootools/` is in the committed
+`.gitignore`
 ([repository.md](../project-setup/repository.md#ignore-os-and-editor-cruft-and-generated-iglootools-output-in-the-committed-gitignore)).
 
 **Not checked:** outside the repository.
@@ -222,8 +221,7 @@ shows. The report's header gives the comment's URL. A branch with no pull
 request gets no comment, and `audit-full` never posts one.
 
 **Why:** the reviewer reads the pull request, not the report, which stays on the
-machine that ran the audit. The checklist shows them what was found and what is
-left, without asking.
+machine that ran the audit.
 
 **Not checked:** outside the repository.
 
@@ -245,7 +243,7 @@ left, without asking.
 "Fix SEC-1 and ERR-2", "fix all ARCH", "fix every high". Whoever fixes them
 reads the report first and follows [git.md](../coding/git.md).
 
-**Why:** each fix is a change chosen from the report, not a sweep.
+**Why:** each fix is then a change someone chose, not a sweep.
 
 **Not checked:** process.
 
@@ -277,8 +275,7 @@ In the report's index and in its section: `fixed in <sha>`, or
 finding's box in that comment too, with the same status after it, once the fix
 is pushed. Never delete a finding from a report or from the comment.
 
-**Why:** the IDs stay stable, and both the report and the pull request show what
-is left. A box left unchecked tells the reviewer a fixed problem is still open.
+**Why:** the report and the pull request then both show what is left.
 
 **Not checked:** outside the repository.
 

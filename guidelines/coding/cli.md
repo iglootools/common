@@ -1,10 +1,8 @@
 # Command-Line Guidelines
 
-The rules for a command-line interface, in any language: how its commands and
-options are named, what it prints and where, how it checks before acting, and
-how it exits. Read it before adding or changing a command or an option, or
-changing what a command prints or exits with.
-[python.md](python.md) gives the Typer and Rich form of these rules, and
+The rules for a command-line interface, in any language. Read it before adding
+or changing a command or an option, or changing what a command prints or exits
+with. [python.md](python.md) gives the Typer and Rich form of these rules, and
 [general.md](general.md) the rules for the code behind the commands.
 
 <!-- toc -->
@@ -47,8 +45,8 @@ A command runs through four layers, each importing only those below it:
 | Core decisions | deciders, models, parsing | no input or output at all |
 
 **Why:** the handler is the use case without its presentation, so another
-command, the recovery command and a test call it as they find it. Every
-sentence lives in the CLI, where rewording it breaks nothing else.
+command, the recovery command or a test can call it. Every sentence lives in the
+CLI, where rewording it breaks nothing else.
 
 **Checked by:** `lint-boundaries`. **Not checked:** judgement.
 
@@ -142,8 +140,7 @@ A command that prints a result takes `-o/--output`: `human`, the default, or
 the output to that file instead of stdout.
 
 **Why:** a script then asks every iglootools tool for JSON, or for a file, with
-the same flags, and `-o` never means a format in one tool and a file in
-another.
+the same flags.
 
 **Checked by:** `lint-python`.
 
@@ -157,7 +154,7 @@ another.
 `--dry-run`, or `-n`, shows what the command would do and changes nothing.
 
 **Why:** the user sees what a destructive or slow operation would do before it
-does it, and a dry run's output is never mistaken for a real run's. See
+does it. See
 [Correctness over convenience](../philosophy.md#correctness-over-convenience).
 
 **Not checked:** judgement.
@@ -189,10 +186,9 @@ error still reaches the terminal.
 **Not checked:** judgement.
 
 - **Draw progress only on a terminal**, and on standard error, so a piped
-  listing starts with the listing itself. A bar or a spinner redraws itself, so
-  it needs a terminal. A plain line that says what was done, such as one per
-  page written, is a log of the run: it goes to standard error whether or not
-  that is a terminal.
+  listing starts with the listing itself. A plain line that says what was done,
+  such as one per page written, is a log of the run: it goes to standard error
+  whether or not that is a terminal.
 
 ### Mark each result with the symbol of its outcome
 
@@ -248,9 +244,8 @@ A command that works on many items (albums, files, repositories) first checks
 all of them, and changes nothing when any check fails: it reports every failed
 check, not only the first, and exits 1.
 
-**Why:** a batch that stops at its tenth item leaves nine changed and the rest
-not, and the user has to work out which before running it again. Checked up
-front, a bad item costs nothing.
+**Why:** a batch that stops at its tenth item leaves nine changed, and the user
+has to work out which before running it again.
 
 **Not checked:** judgement.
 
@@ -265,8 +260,6 @@ front, a bad item costs nothing.
   ([next rule](#report-every-failure-in-a-batch-apart-from-the-skips)).
 - **A dry run runs the same check**, reports the same failures and exits the
   same way, so it tells whether the real run would start.
-- `iglootools workspace adopt-common` checks every project before it changes
-  any.
 
 ### Report every failure in a batch, apart from the skips
 
@@ -313,8 +306,8 @@ every error reaches the user worded and coded the same way.
 Exit 0 on success, including when there is nothing to do; 1 when the operation
 or a check fails; 2 on a usage or configuration error.
 
-**Why:** a script can tell "fix the input" from "the work failed", and 2 is what
-the CLI framework already uses for a usage error, so the two agree.
+**Why:** a script can tell "fix the input" from "the work failed", and CLI
+frameworks already use 2 for a usage error.
 
 **Checked by:** `lint-python`.
 

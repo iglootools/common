@@ -34,10 +34,8 @@ drift.
 
 **Not checked:** outside the repository.
 
-- One section, beside the workflows, although some settings are not CI's, such
-  as Dependabot alerts or private vulnerability reporting: most exist for a
-  workflow to run or decide what its results gate, and recreating a repository
-  is then one checklist.
+- Keep one section, beside the workflows, even for settings that are not CI's,
+  such as Dependabot alerts: recreating a repository is then one checklist.
 - Setting up Renovate's access to the repository, where it needs any, goes
   there too.
 - A shared setting the project needs differently is not recorded here: the

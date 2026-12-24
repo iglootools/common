@@ -1,10 +1,9 @@
 # Testing Guidelines
 
-How code is tested in an iglootools project: what gets a test, how a test
-controls what it needs, and when it may patch, in any language and then in
-Python. Read it before writing or changing a test, a fake or a test helper,
-or adding a parameter a test needs to control.
-[general.md](general.md) holds the rules for the code under test, and
+How code is tested in an iglootools project, in any language and then in Python.
+Read it before writing or changing a test, a fake or a test helper, or adding a
+parameter a test needs to control. [general.md](general.md) holds the rules for
+the code under test, and
 [python-tooling.md › Tests](../project-setup/python-tooling.md#tests) how a
 Python project runs its suites and enforces the patching rule.
 
@@ -29,8 +28,7 @@ Put it in the suite the project's testing strategy,
 `docs/guidelines/testing.md`, assigns it to
 ([documents/testing.md](../documentation/documents/testing.md)).
 
-**Why:** a behaviour no test covers can break in any later change without
-anything failing.
+**Why:** a behaviour no test covers can break without anything failing.
 
 **Not checked:** judgement.
 

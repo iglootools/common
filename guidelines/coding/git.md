@@ -3,9 +3,9 @@
 How commits and pull requests are shaped for review. Read it before committing,
 rewriting a branch or opening a pull request. Every commit on a branch lands on
 `main` as it is, so a branch reads as the clearest sequence of steps to the
-final change, not as a record of how the author got there. Which workflow a
-task follows, and so where its work happens and when it is pushed, merged and
-cleaned up, is in [workflow.md](workflow.md).
+final change, not as a record of how the author got there. Where the work
+happens, and when it is pushed, merged and cleaned up, is in
+[workflow.md](workflow.md).
 
 <!-- toc -->
 **On this page**
@@ -59,9 +59,9 @@ See [Small, reviewable changes](../philosophy.md#small-reviewable-changes).
 
 A commit either changes behaviour or restructures code, never both.
 
-**Why:** a refactoring is checked only for the absence of change, which the
-unchanged tests confirm; a behaviour change is read line by line, and mixed in,
-it hides among a hundred renamed lines.
+**Why:** a refactoring is checked only for the absence of change, while a
+behaviour change is read line by line. Mixed together, the behaviour change
+hides among a hundred renamed lines.
 
 **Not checked:** judgement.
 
@@ -71,11 +71,10 @@ it hides among a hundred renamed lines.
   reviewer re-runs it. When the command runs a script written for the change,
   the branch carries the script too
   ([below](#commit-the-script-behind-a-scripted-change-then-remove-it)).
-- Format the code a commit adds or changes in that same commit: run `mise run
-  fmt` before committing. A separate formatting commit is only for code the
-  branch did not otherwise change, such as adopting a formatter or upgrading
-  one; formatting a commit's own lines afterwards is rework to fold, not a
-  mechanical change.
+- Format the code a commit adds or changes in that same commit: run
+  `mise run fmt` before committing. A separate formatting commit is only for
+  code the branch did not otherwise change, such as when adopting or upgrading a
+  formatter.
 - Put the preparatory refactoring first, then the change it makes easy.
 - Aim for every commit to build and pass the checks, so `git bisect` stops
   somewhere meaningful. Readability wins a conflict (an interface change, then
@@ -86,9 +85,8 @@ it hides among a hundred renamed lines.
 
 ## Commit the script behind a scripted change, then remove it
 
-When a script written for the change makes it (a codemod, a `sed` over the
-tree, a generated rewrite), the pull request carries the script from start to
-finish:
+When a script written for the change makes it (a codemod, a `sed` over the tree,
+a generated rewrite), the pull request carries the script:
 
 1. The first commit adds the script under `tmp-refactoring/` at the
    repository root.
@@ -107,8 +105,8 @@ script, but its history does, because a pull request merges with a merge commit
 - **The same directory in every project**, so a script left behind is easy to
   spot: `git ls-files tmp-refactoring` on the pull request's last commit
   prints nothing.
-- **The script makes the same change on every run**: it reads only the tree
-  and its arguments, with no prompt and no network.
+- **The script gives the same result on every run**: it reads only the tree and
+  its arguments, with no prompt and no network.
 - **The commits holding the script still pass `mise run preflight-quick`**
   ([workflow.md](workflow.md#check-each-commit-with-mise-run-preflight-quick)),
   so the script passes the project's linters too. ruff's `INP001` is off there
@@ -125,9 +123,8 @@ script, but its history does, because a pull request merges with a merge commit
 
 ## Fold rework into the commit it corrects
 
-A bug fixed later in the branch, a decision reversed, a name improved: each is
-folded into the commit that introduced the code. Until the branch is merged, its
-history is a draft.
+Fold a bug fix, a reversed decision or an improved name into the commit that
+introduced the code. Until the branch is merged, its history is a draft.
 
 **Why:** the reviewer never reads code a later commit deletes.
 
@@ -157,10 +154,9 @@ history is a draft.
 ## Merge with a merge commit, not a squash merge or a rebase merge
 
 Land a pull request with GitHub's *Create a merge commit*, never *Squash and
-merge* or *Rebase and merge*. This is about how the pull request lands, not how
-the branch is kept: the branch is rebased onto `main` before review
-([below](#rebase-and-clean-up-before-asking-for-review)), then merged with a
-merge commit. The repository ruleset enforces the merge method.
+merge* or *Rebase and merge*. The branch itself is still rebased onto `main`
+before review ([below](#rebase-and-clean-up-before-asking-for-review)). The
+repository ruleset enforces the merge method.
 
 **Why:** squash and rebase merges write new commits, so the reviewed ones never
 reach `main`. A rebase merge copies each commit onto `main` with a new SHA, even
@@ -176,9 +172,6 @@ when the branch is already up to date. See
 - **Stacked pull requests.** The lower commits reach `main` under the same
   hashes, so the upper diff is unchanged; after a squash it shows the lower
   change again, and rebasing it conflicts with the copy.
-- A messy branch is cleaned up before review
-  ([below](#rebase-and-clean-up-before-asking-for-review)), not hidden by a
-  squash.
 
 ## Write the subject as a Conventional Commit, and the body as the why
 
@@ -223,7 +216,6 @@ years later by someone who has only it and the diff.
   again.
 - **End with the trailers the project's attribution needs**, such as
   `Co-Authored-By:`, after a blank line.
-- `lint-commits` checks the subject's length and its closing period.
 
 ## Write the pull request's title and description for its reviewer
 
@@ -260,13 +252,11 @@ where `git blame` leads whoever asks why the code is as it is.
 After each push to a branch with an open pull request, read the title and the
 description again against the branch (`git log --reverse <base>..`), and update
 them with `gh pr edit <pr> --title <title> --body-file <file>` when the push
-changed what they describe. That happens after a rebase that drops or reorders
-commits, a folded fixup that changes what a commit does, a new commit, or an
-answer to a review.
+changed what they describe.
 
 **Why:** a stale description misleads the reviewer, who reads it first, and
-nothing fails when it drifts. A rewritten history makes drift likely, since the
-commits the description summarized may no longer exist.
+nothing fails when it drifts, as it easily does when the commits it summarized
+are rewritten.
 
 **Not checked:** process.
 
@@ -280,15 +270,13 @@ commits the description summarized may no longer exist.
 ## Type a change users read as `feat:` or `fix:`, never `docs:`
 
 `docs:` is for the documents about the project: its README, its guidelines, its
-`docs/`, its comments. Where documents are what the project ships to its users,
-such as the pages of a website, a change to them is a change to the product:
-`feat:` for new content, `fix:` for a correction, as for code. The same holds
-for any change a user sees, whatever file carries it.
+`docs/`, its comments. A change users see is a change to the product, whatever
+file carries it. Where documents are what the project ships, such as the pages
+of a website, use `feat:` for new content and `fix:` for a correction.
 
-**Why:** the release workflow cuts a release for a `feat:` or a `fix:`, and
-none for a `docs:`. Typed `docs:`, a corrected date or a new page stays
-unpublished until some later commit happens to release it, and the release notes
-leave it out.
+**Why:** the release workflow cuts a release for a `feat:` or a `fix:`, and none
+for a `docs:`. Typed `docs:`, a new page stays unpublished until a later commit
+happens to release it, and the release notes leave it out.
 
 **Checked by:** `lint-commits`.
 
@@ -303,14 +291,14 @@ leave it out.
 While a project is at `0.x.y`, a commit that breaks its interface (a renamed or
 dropped command, option, function, endpoint or file format) takes a plain
 `feat:` or `fix:` subject, with no `!` and no `BREAKING CHANGE:` footer. Its
-body says what broke and what replaces it. Going to 1.0.0 is a deliberate
-decision that the interface is stable, released by hand. From then on, every
-break is marked, and releases a major.
+body says what broke and what replaces it. Going to 1.0.0 declares the interface
+stable, and is released by hand. From then on, every break is marked, and
+releases a major.
 
 **Why:** [semantic versioning](https://semver.org/#spec-item-4) expects a 0.x
 interface to change at any time, so a break there needs no major. The release
-workflows cannot tell 0.x apart: they turn the first `!` into 1.0.0, declaring
-stable an interface nobody decided was.
+workflows do not treat 0.x differently: the first `!` would release 1.0.0,
+declaring stable an interface nobody decided was.
 
 **Checked by:** `lint-commits`.
 
@@ -382,5 +370,4 @@ reaches `main`.
 - `git log --format=%s <base>.. | grep -E '^(fixup|squash|amend)! '` must print
   nothing: an unfolded fixup looks finished until someone reads its subject.
 - Commits added to a pull request already open go through the same pass before
-  they are pushed: fold the ones that rework an earlier commit into it, and read
-  the branch again. A branch under review is still a draft.
+  they are pushed.

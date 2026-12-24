@@ -88,7 +88,7 @@ results. A command line splits its edge and its core into the layers
 
 ### Prefer pure functions and immutable data
 
-Mutate only where it genuinely simplifies the logic.
+Mutate only where it simplifies the logic.
 
 **Why:** side effects stay at the edges.
 See [Functional style preferred](../philosophy.md#functional-style-preferred).
@@ -140,31 +140,30 @@ See [Presentation at the edges](../philosophy.md#presentation-at-the-edges).
   (`stderr`), or keep the exception as the cause, and print it as it is at the
   edge.
 - **Where the language requires an error to have a message**, as JavaScript's
-  `Error` and Python's `__str__` do, make it a plain fallback built from the
-  kind and fields, for logs and tracebacks. The edge never shows it to a user.
+  `Error` and Python's `__str__` do, build a plain fallback from the kind and
+  fields, for logs and tracebacks only.
 - Formatting helpers return unindented lines; the call site indents.
 
 ### Decide a plan, then carry it out
 
 An operation that changes data first gets a plan from a pure decider: the steps
 it will take, each a typed value with its inputs. It then carries out the steps
-and returns the plan with each step's outcome. A dry run stops once it has the
-plan, and returns it.
+and returns the plan with each step's outcome. A dry run returns the plan and
+stops.
 
 **Why:** a dry run then shows what the real run would do, because both come from
-the same plan, and the decision is tested with plain values. A `dry_run` flag
-passed down to every step leaves each one to decide for itself, and a step that
-forgets the flag changes data on a dry run.
+the same plan, and the decision is tested with plain values. With a `dry_run`
+flag passed down to every step, one step that forgets it changes data on a dry
+run.
 
 **Not checked:** judgement.
 
 - **`dry_run` stops where the plan is made**, and never reaches the code that
-  carries out a step. The CLI, the output modules and the handler know it, the
-  loop that walks the plans included: it chooses between carrying out each step
-  and running its preview, and labels the results as a dry run's.
+  carries out a step. The CLI, the output modules and the handler know it,
+  including the handler's loop over the plans, which carries out each step or
+  runs its preview, and labels the results as a dry run's.
 - **A dry run returns the plan, or the result the plan predicts**: the same
-  value a real run returns, built from the plan without carrying it out, so the
-  edge renders both alike.
+  value a real run returns, so the edge renders both alike.
 - **A plan a
   [batch marker](../cross-cutting-concerns/resilience.md#mark-a-batch-in-progress-and-offer-the-command-that-recovers-it)
   stores serializes**, to JSON for instance, so recovery reads it back. A plan
@@ -177,21 +176,18 @@ forgets the flag changes data on a dry run.
   included
   ([cli.md › `--dry-run`](cli.md#offer---dry-run-on-every-command-that-changes-data-or-runs-long)).
 - **A dry run may run a step's own read-only preview**, such as
-  `rsync --dry-run`, which reports what the step would change and changes
-  nothing. The plan still decides which steps run. The preview's own option,
-  such as rsync's `--dry-run`, is an input of that step, not `dry_run` passed
-  down.
+  `rsync --dry-run`. The plan still decides which steps run, and the preview's
+  option is an input of that step, not `dry_run` passed down.
 - **A serialized plan holds no exception objects**: a caught error goes into it
   as its kind and fields. A plan or result used only in the process may keep the
   exception itself.
 - **When every step either succeeds or raises**, the result holds the plan
-  alone: the first failure ends the run as an error, and there is no outcome per
-  step to record.
+  alone: the first failure ends the run as an error.
 - **A step's outcome is a value of its own**, paired with its step, so the plan
-  stays what was decided, as the marker and the dry run showed it.
-- An operation that only reads, or takes one step, needs no plan. Nor does a
-  batch whose items each take one step and that recovers by running again, such
-  as cloning every repository of a workspace.
+  stays what was decided.
+- No plan is needed for an operation that only reads or takes one step, or for a
+  batch of one-step items that recovers by running again, such as cloning every
+  repository of a workspace.
 
 ### Escape interpolated text, or keep it apart from markup
 
@@ -231,28 +227,23 @@ them drifts without failing anything. See
 
 ### Move a long explanation to the technical documents, and link to it
 
-A comment or a doc comment gives the reason in a few lines. When explaining how
-something works takes more than that, such as a mechanism several modules share,
-a protocol, or why a design was chosen over the alternatives, write it in the
-project's technical documents (`docs/internals.md`, `docs/architecture.md`, or
-an ADR for a decision) and leave a one-line comment that links to the section:
+A comment or a doc comment gives the reason in a few lines. Write anything
+longer, such as a mechanism several modules share, a protocol, or why a design
+was chosen over the alternatives, in the project's technical documents
+(`docs/internals.md`, `docs/architecture.md`, or an ADR for a decision) and
+leave a one-line comment that links to the section:
 `# Why the marker holds the plan: docs/internals.md › Recovering a batch`.
 
-**Why:** a long comment is read only by whoever opens that file, and when the
-same explanation is needed in several places, it gets copied and the copies
-drift. A document is found from the index, read in one place, and kept up to
-date by the change that changes the mechanism.
+**Why:** a long comment is read only by whoever opens that file, and gets copied
+to every other place that needs it, where the copies drift. A document is found
+from the index and kept up to date in one place.
 
 **Not checked:** judgement.
 
-- **Never repeat an explanation in several comments.** Explain it once in a
-  document, and link to it from each place that needs it.
 - **Keep in the comment what only that line needs**: the constraint that forces
   this line, the bug it works around, what retires it. Move the rest.
 - **A script's opening comment may still say how to run it**, with an example,
   as [Comment why, never what](#comment-why-never-what) allows for usage hints.
-- A long comment is left to the reviewer and the audit: a check on its length
-  would also flag the usage examples this rule allows.
 
 ### Document every public module, class and function
 
@@ -262,9 +253,9 @@ the purpose, what a function returns, and what the signature does not say
 (units, ownership, errors raised, side effects). Tests are exempt: a test's name
 says what it checks.
 
-**Why:** doc comments are what the editor shows on hover, what generated API
-documentation and CLI help are made of, and what a caller reads instead of the
-body. Unlike a comment inside the code, saying what is their job.
+**Why:** doc comments appear in the editor on hover, in generated API
+documentation and in CLI help, and a caller reads them instead of the body.
+Unlike a comment inside the code, they say what.
 
 **Checked by:** `lint-ruff`. **Not checked:** judgement.
 

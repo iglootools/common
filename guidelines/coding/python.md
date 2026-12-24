@@ -220,14 +220,12 @@ A package takes the domain's own noun (`disks/`, `album/`). Layers inside it:
 - **`show_` and `display_` are not prefixes.** A helper that returns text is
   `format_`, and one that prints is `print_`. `show` is a command verb
   (`config show`, `show_cmd`), so a helper named after it does not say whether
-  it prints or returns text. The handler and result of a `show` command keep
-  the verb, as any command's do.
+  it prints or returns text. The handler and result of a `show` command keep the
+  verb.
 - **A helper that only changes a path returns a `Path`**, named for the path it
   gives: `relative_path(path, base)`, not `display_path` or `format_path`. The
   caller formats it as it prints, escaping or quoting it for where it lands,
   and can still join onto it.
-- Python's own word for turning a value into text is the same: the `format()`
-  builtin and `__format__`.
 - `_or_exit` marks a CLI helper that exits the process on failure, and only
   those.
 - A Typer command function is `<command>_cmd` (`detect_faces_cmd`), so it never
@@ -297,9 +295,8 @@ context a caller handles, raise a more specific error from it, carrying the
 context as fields. Never raise `from None`.
 
 **Why:** a broad `except` catches bugs along with the failure it meant to catch.
-`from` keeps the original error and its traceback under the new one, where
-`from None` hides it, and an implicit chain reads as a second bug in the
-handler.
+`from` keeps the original error and its traceback, `from None` hides them, and
+an implicit chain reads as a second bug in the handler.
 
 **Checked by:** `lint-ruff`. **Not checked:** judgement.
 
@@ -403,8 +400,8 @@ They are the Python form of
 When a change needs an edge a contract forbids, move the code to the layer that
 may own it. Never add an `ignore_imports` entry just to make a new edge pass.
 
-**Why:** the contracts are the source of truth for the layering; bent once,
-they stop saying anything.
+**Why:** the contracts are the source of truth for the layering, and an edge let
+through once ends that.
 
 **Not checked:** judgement.
 

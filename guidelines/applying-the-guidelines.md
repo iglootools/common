@@ -2,8 +2,7 @@
 
 How the shared guidelines apply to an iglootools project: which rule wins when a
 project has its own, how a project departs from one, and how a change is checked
-against them before it is called done. It covers every guideline and
-[philosophy.md](philosophy.md), not only the coding rules.
+against them. It covers every guideline and [philosophy.md](philosophy.md).
 
 <!-- toc -->
 **On this page**
@@ -31,12 +30,9 @@ and what goes in them
 [documents/guidelines.md](documentation/documents/guidelines.md)'s.
 
 **Why:** the narrower the level, the closer its rule is to the constraints of
-the code it governs, so a module's written rule beats the project's, and the
-project's beats common's. Written down, it can be reviewed, where a divergence
-only in the code cannot be told from a mistake. Which level a rule belongs to
-is decided as
-[documents/guidelines.md](documentation/documents/guidelines.md#place-each-rule-at-the-level-of-modularity-it-applies-to)
-describes.
+the code it governs. Written down, it can be reviewed, while a divergence only
+in the code cannot be told from a mistake. Which level a rule belongs to is in
+[documents/guidelines.md](documentation/documents/guidelines.md#place-each-rule-at-the-level-of-modularity-it-applies-to).
 
 **Not checked:** judgement.
 
@@ -54,9 +50,8 @@ Check the change against the text of each guideline it reached, rule by rule,
 rather than trusting that they were applied while writing, and say what the
 check changed.
 
-**Why:** a rule applied from memory is the one that slips, and most of these
-rules guard against failures nothing reports, so a reviewer is the next chance
-to catch it.
+**Why:** a rule applied from memory slips, and most of these rules guard against
+failures nothing reports.
 
 **Not checked:** process.
 
@@ -67,9 +62,8 @@ to catch it.
    diff actually does.
 3. Every other guideline the change reached, as the
    [indexes](README.md) route it.
-4. The documents the change makes out of date, as the table in
-   [layout.md › Update every document a change reaches](documentation/layout.md#update-every-document-a-change-reaches)
-   lists them.
+4. The documents the change makes out of date, listed in
+   [layout.md › Update every document a change reaches](documentation/layout.md#update-every-document-a-change-reaches).
 5. [coding/git.md](coding/git.md), against the branch's commits, not only its
    diff.
 

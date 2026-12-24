@@ -24,8 +24,8 @@ bottom, each numbered and titled with the decision itself:
 ### Consequences
 ```
 
-**Why:** without the reasoning on record, the next person to question the choice
-reargues it from scratch, or reverses it without knowing what it was protecting.
+**Why:** otherwise the next person to question the choice reargues it from
+scratch, or reverses it without knowing what it was protecting.
 
 **Checked by:** `lint-docs`.
 
