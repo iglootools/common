@@ -50,6 +50,7 @@ applies to it all the same.
   - [Check what ruff cannot with `python lint`](#check-what-ruff-cannot-with-python-lint)
 - [Tests](#tests)
   - [Run test suites in parallel with pytest-xdist](#run-test-suites-in-parallel-with-pytest-xdist)
+  - [Fail the tests on a resource left open](#fail-the-tests-on-a-resource-left-open)
   - [Enforce the patching rule](#enforce-the-patching-rule)
   - [Run the tests apart from the repository that starts them](#run-the-tests-apart-from-the-repository-that-starts-them)
 - [Rationale](#rationale)
@@ -837,6 +838,37 @@ quick = true
 - A suite that shares a resource too expensive to duplicate per worker, such as
   a Docker environment started once per session, sets `workers` to a small
   number or `"0"`, with a comment naming the resource.
+
+### Fail the tests on a resource left open
+
+Make the warnings about a file, a socket or a child process that is never closed
+fail the test, in `pyproject.toml`:
+
+```toml
+[tool.pytest.ini_options]
+filterwarnings = [
+  "error::ResourceWarning",
+  "error::pytest.PytestUnraisableExceptionWarning",
+]
+```
+
+**Why:** Python hides a `ResourceWarning` by default, so a leak that breaks
+[python.md › Open every resource in a `with` block](../coding/python.md#open-every-resource-in-a-with-block)
+goes unnoticed.
+
+**Checked by:** `lint-setup`.
+
+- **Both entries are needed.** Python gives the warning while discarding the
+  object, where no exception can propagate, so pytest reports the error as the
+  second warning. That one also shows any other exception raised in a `__del__`.
+- **The failure can land on a later test** than the one that leaked, since it
+  comes when Python discards the object. The message names the object, such as
+  `unclosed <socket.socket ...>`.
+- **A resource that something still refers to at the end** may go unreported. To
+  hold a release that matters, test it from the other side: a peer that sees the
+  connection close.
+- **A leak in a library** gets an `ignore` entry for its own message after these
+  two, with a comment that names the library.
 
 ### Enforce the patching rule
 

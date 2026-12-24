@@ -905,6 +905,10 @@ CHECK_RULES: dict[tuple[Family, str], tuple[Rule, ...]] = {
         ),
         rules.section(
             "guidelines/coding/python.md",
+            "Open every resource in a `with` block",
+        ),
+        rules.section(
+            "guidelines/coding/python.md",
             "Import at module level, and defer with `lazy import`",
         ),
         rules.section(

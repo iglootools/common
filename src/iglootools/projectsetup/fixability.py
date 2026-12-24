@@ -60,6 +60,7 @@ FIXED: dict[SetupRule, ManualReason | None] = {
     SetupRule.PACKAGING: ManualReason.PROJECT_DESIGN,
     SetupRule.DEMO_CAST: ManualReason.LOSES_CONTENT,
     SetupRule.RUFF_CONFIG: None,
+    SetupRule.PYTEST_OPEN_RESOURCES: None,
     SetupRule.BOUNDARIES_CONFIG: ManualReason.PROJECT_DESIGN,
     SetupRule.RUMDL_CONFIG: None,
     SetupRule.MISE_LOCKFILE: None,

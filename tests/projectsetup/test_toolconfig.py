@@ -76,15 +76,34 @@ class TestRuff:
         )
 
 
+def _pytest_options(line: str) -> str:
+    """Return the compliant pyproject.toml with *line* among pytest's options."""
+    header = "[tool.pytest.ini_options]\n"
+    return PYPROJECT.replace(header, f"{header}{line}\n")
+
+
 class TestPytest:
     def test_parallel_workers_in_addopts_are_reported(self, tmp_path: Path) -> None:
-        pyproject = PYPROJECT + '\n[tool.pytest.ini_options]\naddopts = "-n auto -q"\n'
+        pyproject = _pytest_options('addopts = "-n auto -q"')
         assert lint_files(tmp_path, **{"pyproject.toml": pyproject}) == [
             SetupRule.PYTEST_XDIST,
         ]
 
     def test_other_addopts_pass(self, tmp_path: Path) -> None:
-        pyproject = PYPROJECT + '\n[tool.pytest.ini_options]\naddopts = ["-q", "-ra"]\n'
+        pyproject = _pytest_options('addopts = ["-q", "-ra"]')
+        assert lint_files(tmp_path, **{"pyproject.toml": pyproject}) == []
+
+    def test_each_missing_filter_for_open_resources_is_reported(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        pyproject = PYPROJECT.replace('  "error::ResourceWarning",\n', "")
+        assert lint_files(tmp_path, **{"pyproject.toml": pyproject}) == [
+            SetupRule.PYTEST_OPEN_RESOURCES,
+        ]
+
+    def test_the_filters_count_in_pytests_own_table(self, tmp_path: Path) -> None:
+        pyproject = PYPROJECT.replace("[tool.pytest.ini_options]", "[tool.pytest]")
         assert lint_files(tmp_path, **{"pyproject.toml": pyproject}) == []
 
 
