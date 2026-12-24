@@ -18,6 +18,7 @@ import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
+from itertools import accumulate, pairwise
 from pathlib import Path, PurePosixPath
 from urllib.parse import unquote
 
@@ -311,22 +312,23 @@ def _order(
 ) -> list[DocFinding]:
     """Report each template section found out of the template's order."""
     known = [(line, title) for line, title in found if title in template]
-    findings: list[DocFinding] = []
-    last = -1
-    for line, title in known:
-        position = template.index(title)
-        if position < last:
-            findings.append(
-                DocFinding(
-                    Path(path),
-                    line,
-                    DocRule.TEMPLATE_SECTIONS,
-                    title,
-                    expected=" › ".join(template),
-                ),
-            )
-        last = max(last, position)
-    return findings
+    positions = [template.index(title) for _, title in known]
+    return [
+        DocFinding(
+            Path(path),
+            line,
+            DocRule.TEMPLATE_SECTIONS,
+            title,
+            expected=" › ".join(template),
+        )
+        for (line, title), position, highest in zip(
+            known,
+            positions,
+            accumulate(positions, max),
+            strict=True,
+        )
+        if position < highest
+    ]
 
 
 def check_agents_md(docs: Docs) -> list[DocFinding]:
@@ -478,30 +480,31 @@ def _links_to(path: str, text: str, target: str) -> bool:
 
 
 def _exceptions(path: str, text: str) -> list[DocFinding]:
-    findings: list[DocFinding] = []
-    for heading, body in _bodies(text):
-        if heading.level != SUBSECTION or heading.parent != EXCEPTIONS:
-            continue
-        missing = [
-            part
-            for part, present in (
-                ("Overrides [", _OVERRIDES.search(body) is not None),
-                (WHY, WHY in body),
-                (" or ".join(RETIRES), any(field in body for field in RETIRES)),
-            )
-            if not present
-        ]
-        findings.extend(
-            DocFinding(
-                Path(path),
-                heading.line,
-                DocRule.EXCEPTION_SHAPE,
-                heading.text,
-                expected=part,
-            )
-            for part in missing
+    return [
+        DocFinding(
+            Path(path),
+            heading.line,
+            DocRule.EXCEPTION_SHAPE,
+            heading.text,
+            expected=part,
         )
-    return findings
+        for heading, body in _bodies(text)
+        if heading.level == SUBSECTION and heading.parent == EXCEPTIONS
+        for part in _missing_parts(body)
+    ]
+
+
+def _missing_parts(body: str) -> list[str]:
+    """Return what an exception's *body* must say and does not."""
+    return [
+        part
+        for part, present in (
+            ("Overrides [", _OVERRIDES.search(body) is not None),
+            (WHY, WHY in body),
+            (" or ".join(RETIRES), any(field in body for field in RETIRES)),
+        )
+        if not present
+    ]
 
 
 @dataclass(frozen=True)
@@ -518,30 +521,35 @@ def _bodies(text: str) -> list[tuple[_Section, str]]:
     """Return each heading of level 2 or more, with the text up to the next heading."""
     lines = outside_fences(text.splitlines())
     found = [
-        (number, heading)
+        (number, *heading)
         for number, line in enumerate(lines)
         if (heading := _heading(line)) is not None
     ]
-    sections: list[tuple[_Section, str]] = []
-    parent: str | None = None
-    for index, (number, (level, title)) in enumerate(found):
-        if level == SECTION:
-            parent = title
-        following = found[index + 1] if index + 1 < len(found) else None
-        end = following[0] if following is not None else len(lines)
-        sections.append(
-            (
-                _Section(
-                    level=level,
-                    text=title,
-                    line=number + 1,
-                    parent=parent if level > SECTION else None,
-                    has_children=following is not None and following[1][0] > level,
-                ),
-                "\n".join(lines[number + 1 : end]),
+    # The `##` title each heading sits under: the last one met.
+    parents = accumulate(
+        (title if level == SECTION else None for _, level, title in found),
+        lambda parent, title: parent if title is None else title,
+    )
+    # A heading past the last, of no level, ends the last section.
+    end = (len(lines), 0, "")
+    return [
+        (
+            _Section(
+                level=level,
+                text=title,
+                line=number + 1,
+                parent=parent if level > SECTION else None,
+                has_children=next_level > level,
             ),
+            "\n".join(lines[number + 1 : next_number]),
         )
-    return [(section, body) for section, body in sections if section.level >= SECTION]
+        for ((number, level, title), (next_number, next_level, _)), parent in zip(
+            pairwise([*found, end]),
+            parents,
+            strict=True,
+        )
+        if level >= SECTION
+    ]
 
 
 def _heading(line: str) -> tuple[int, str] | None:
@@ -559,35 +567,32 @@ def check_trio(docs: Docs) -> list[DocFinding]:
     domain.md also ends with its glossary.
     """
     present = [path for path in TRIO if path in docs.files]
-    findings: list[DocFinding] = []
-    for path in present:
-        text = docs.files[path]
-        opening = text.split("\n## ", 1)[0]
-        findings.extend(
-            DocFinding(
-                Path(path),
-                1,
-                DocRule.DOC_TRIO,
-                PurePosixPath(other).name,
-                expected="a link in the opening",
-            )
-            for other in present
-            if other != path and PurePosixPath(other).name not in opening
+    unlinked = [
+        DocFinding(
+            Path(path),
+            1,
+            DocRule.DOC_TRIO,
+            PurePosixPath(other).name,
+            expected="a link in the opening",
         )
-    domain = docs.files.get(TRIO[0])
-    if domain is not None:
-        sections = _sections(domain)
-        if sections and sections[-1][1] != GLOSSARY:
-            findings.append(
-                DocFinding(
-                    Path(TRIO[0]),
-                    sections[-1][0],
-                    DocRule.DOC_TRIO,
-                    sections[-1][1],
-                    expected=f"## {GLOSSARY} last",
-                ),
-            )
-    return findings
+        for path in present
+        for opening in [docs.files[path].split("\n## ", 1)[0]]
+        for other in present
+        if other != path and PurePosixPath(other).name not in opening
+    ]
+    last = _sections(docs.files.get(TRIO[0], ""))[-1:]
+    unended = [
+        DocFinding(
+            Path(TRIO[0]),
+            line,
+            DocRule.DOC_TRIO,
+            title,
+            expected=f"## {GLOSSARY} last",
+        )
+        for line, title in last
+        if title != GLOSSARY
+    ]
+    return [*unlinked, *unended]
 
 
 # documents/architecture-decision-record.md
@@ -602,20 +607,16 @@ def adr_entries(text: str) -> list[tuple[int, int | None, str, str]]:
     lines = outside_fences(text.splitlines())
     raw = text.splitlines()
     starts = [number for number, line in enumerate(lines) if line.startswith("## ")]
-    entries: list[tuple[int, int | None, str, str]] = []
-    for index, start in enumerate(starts):
-        end = starts[index + 1] if index + 1 < len(starts) else len(raw)
-        title = lines[start][3:].strip()
-        match = _ADR_HEADING.match(title)
-        entries.append(
-            (
-                start + 1,
-                int(match[1]) if match is not None else None,
-                title,
-                "\n".join(raw[start:end]),
-            ),
-        )
-    return entries
+    return [
+        (start + 1, _adr_number(title), title, "\n".join(raw[start:end]))
+        for start, end in pairwise([*starts, len(raw)])
+        for title in [lines[start][3:].strip()]
+    ]
+
+
+def _adr_number(title: str) -> int | None:
+    match = _ADR_HEADING.match(title)
+    return int(match[1]) if match is not None else None
 
 
 def check_adr(docs: Docs) -> list[DocFinding]:
@@ -630,26 +631,32 @@ def check_adr(docs: Docs) -> list[DocFinding]:
     if text is None:
         return []
     entries = [entry for entry in adr_entries(text) if entry[1] is not None]
-    findings: list[DocFinding] = []
-    for expected, (line, number, title, body) in enumerate(entries, start=1):
-        if number != expected:
-            findings.append(
-                DocFinding(
-                    Path(ADR),
-                    line,
-                    DocRule.ADR_SHAPE,
-                    title,
-                    expected=f"ADR-{expected:03}",
-                ),
-            )
-        sections = {title for _, title in _sections(body, 3)}
-        findings.extend(
-            DocFinding(Path(ADR), line, DocRule.ADR_SHAPE, title, expected=part)
-            for part in (*ADR_FIELDS, *(f"### {s}" for s in ADR_SECTIONS))
-            if (part.startswith("###") and part[4:] not in sections)
-            or (not part.startswith("###") and part not in body)
-        )
-    return [*findings, *_rewritten(docs, entries)]
+    return [
+        *(
+            finding
+            for expected, entry in enumerate(entries, start=1)
+            for finding in _adr_shape(expected, entry)
+        ),
+        *_rewritten(docs, entries),
+    ]
+
+
+def _adr_shape(
+    expected: int,
+    entry: tuple[int, int | None, str, str],
+) -> list[DocFinding]:
+    """Return what the decision *entry*, *expected* by its number, breaks."""
+    line, number, title, body = entry
+    sections = {section for _, section in _sections(body, 3)}
+    missing = [
+        *([f"ADR-{expected:03}"] if number != expected else []),
+        *(field for field in ADR_FIELDS if field not in body),
+        *(f"### {section}" for section in ADR_SECTIONS if section not in sections),
+    ]
+    return [
+        DocFinding(Path(ADR), line, DocRule.ADR_SHAPE, title, expected=part)
+        for part in missing
+    ]
 
 
 def _rewritten(
@@ -659,21 +666,18 @@ def _rewritten(
     if docs.adr_on_default_branch is None:
         return []
     now = {number: (line, body) for line, number, _, body in entries}
-    findings: list[DocFinding] = []
-    for _, number, title, body in adr_entries(docs.adr_on_default_branch):
-        if number is None:
-            continue
-        current = now.get(number)
-        if current is None or _comparable(current[1]) != _comparable(body):
-            findings.append(
-                DocFinding(
-                    Path(ADR),
-                    current[0] if current is not None else 1,
-                    DocRule.ADR_APPEND_ONLY,
-                    title,
-                ),
-            )
-    return findings
+    return [
+        DocFinding(
+            Path(ADR),
+            current[0] if current is not None else 1,
+            DocRule.ADR_APPEND_ONLY,
+            title,
+        )
+        for _, number, title, body in adr_entries(docs.adr_on_default_branch)
+        if number is not None
+        for current in [now.get(number)]
+        if current is None or _comparable(current[1]) != _comparable(body)
+    ]
 
 
 def _comparable(body: str) -> str:
@@ -742,23 +746,35 @@ def rule_sections(docs: Docs) -> list[RuleSection]:
     and Rules sections are.
     """
     entry = entry_file(docs)
-    found: list[RuleSection] = []
-    for path in guideline_files(docs):
-        rationale: int | None = None
-        for section, body in _bodies(docs.files[path]):
-            if section.text == RATIONALE:
-                rationale = section.level
-                continue
-            if rationale is not None and section.level > rationale:
-                continue
-            rationale = None
-            ruled = section.level == SUBSECTION and section.parent in ENTRY_RULES
-            if (path in {entry, TESTING} and not ruled) or section.has_children:
-                continue
-            found.append(
-                RuleSection(path, section.text, section.line, body, section.parent),
-            )
-    return found
+    return [
+        RuleSection(path, section.text, section.line, body, section.parent)
+        for path in guideline_files(docs)
+        for section, body in _outside_rationale(_bodies(docs.files[path]))
+        if not section.has_children
+        and (path not in {entry, TESTING} or _is_entry_rule(section))
+    ]
+
+
+def _is_entry_rule(section: _Section) -> bool:
+    return section.level == SUBSECTION and section.parent in ENTRY_RULES
+
+
+def _outside_rationale(
+    sections: Sequence[tuple[_Section, str]],
+) -> list[tuple[_Section, str]]:
+    """Return *sections* without the Rationale ones and the headings under them."""
+
+    def enclosing(level: int, found: tuple[_Section, str]) -> int:
+        """Return the level of the Rationale section *found* is or sits in, or 0."""
+        section, _ = found
+        if section.text == RATIONALE:
+            return section.level
+        return level if 0 < level < section.level else 0
+
+    # The first level is the initial one, before any section. It is 0 and not None,
+    # which accumulate reads as no initial value.
+    _, *levels = accumulate(sections, enclosing, initial=0)
+    return [found for found, level in zip(sections, levels, strict=True) if level == 0]
 
 
 def check_rule_why(docs: Docs) -> list[DocFinding]:
@@ -826,15 +842,19 @@ def _without_code_spans(line: str) -> str:
 
 def link_targets(text: str) -> list[tuple[int, str]]:
     """Return every link target outside code, with its line (1-based)."""
-    found: list[tuple[int, str]] = []
-    for number, line in enumerate(outside_fences(text.splitlines()), start=1):
-        visible = _without_code_spans(line)
-        targets = [match[1] for match in _INLINE_LINK.finditer(visible)]
-        reference = _REFERENCE.match(visible)
-        if reference is not None:
-            targets.append(reference[1])
-        found.extend((number, target.strip("<>")) for target in targets)
-    return found
+    return [
+        (number, target.strip("<>"))
+        for number, line in enumerate(outside_fences(text.splitlines()), start=1)
+        for target in _line_targets(_without_code_spans(line))
+    ]
+
+
+def _line_targets(line: str) -> list[str]:
+    reference = _REFERENCE.match(line)
+    return [
+        *(match[1] for match in _INLINE_LINK.finditer(line)),
+        *([reference[1]] if reference is not None else []),
+    ]
 
 
 def anchors(text: str) -> set[str]:
@@ -856,21 +876,26 @@ def check_links(docs: Docs) -> list[DocFinding]:
         for path in docs.tracked
         for parent in PurePosixPath(path).parents
     }
-    cache: dict[str, set[str]] = {}
-    findings: list[DocFinding] = []
-    for path, text in docs.files.items():
-        for line, target in link_targets(text):
-            finding = _check_link(
+    offered = {
+        path: {anchor.lower() for anchor in anchors(text)}
+        for path, text in docs.files.items()
+    }
+    return [
+        finding
+        for path, text in docs.files.items()
+        for line, target in link_targets(text)
+        if (
+            finding := _check_link(
                 docs,
                 path,
                 line,
                 target,
                 directories=directories,
-                cache=cache,
+                offered=offered,
             )
-            if finding is not None:
-                findings.append(finding)
-    return findings
+        )
+        is not None
+    ]
 
 
 def _check_link(
@@ -880,7 +905,7 @@ def _check_link(
     target: str,
     *,
     directories: set[str],
-    cache: dict[str, set[str]],
+    offered: Mapping[str, set[str]],
 ) -> DocFinding | None:
     if _SCHEME.match(target):
         return _self_link(docs, path, line, target)
@@ -898,8 +923,7 @@ def _check_link(
             return DocFinding(Path(path), line, DocRule.BROKEN_LINK, target)
     if not fragment or not resolved.endswith(".md") or resolved not in docs.files:
         return None
-    offered = cache.setdefault(resolved, anchors(docs.files[resolved]))
-    if unquote(fragment).lower() in {anchor.lower() for anchor in offered}:
+    if unquote(fragment).lower() in offered[resolved]:
         return None
     return DocFinding(
         Path(path),
