@@ -187,9 +187,9 @@ run.
   preview, and labels the results as a dry run's.
 - **A dry run returns the plan, or the result the plan predicts**: the same
   value a real run returns, so the external interface renders both alike.
-- **A plan a
-  [batch marker](../cross-cutting-concerns/resilience.md#mark-a-batch-in-progress-and-offer-the-command-that-recovers-it)
-  stores serializes**, to JSON for instance, so recovery reads it back. A plan
+- **A plan stored
+  [for recovery](../cross-cutting-concerns/resilience.md#make-operations-idempotent-and-recoverable-when-one-fails-partway)
+  serializes**, to JSON for instance, so recovery reads it back. A plan
   that only lives in the process may hold domain objects, such as a loaded
   album or an index.
 - **A decider that can refuse returns the refusal as a value**, typed as a union
