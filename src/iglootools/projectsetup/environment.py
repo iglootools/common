@@ -13,6 +13,13 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import cast
 
+from iglootools.projectsetup.fixes import (
+    AddItem,
+    AddLine,
+    AddUvUpdates,
+    DisableVersionUpdates,
+    SetValue,
+)
 from iglootools.projectsetup.rules import (
     DEPENDABOT,
     GITIGNORE,
@@ -95,6 +102,10 @@ def check_uv_interpreter(project: Project) -> list[SetupFinding]:
             SetupRule.UV_INTERPRETER,
             key,
             expected=wanted,
+            fix=SetValue(
+                ("env", key),
+                {"value": wanted, "tools": True} if "{{" in wanted else wanted,
+            ),
         )
         for key, wanted in UV_ENVIRONMENT.items()
         if _env_value(env.get(key)) != wanted
@@ -115,16 +126,16 @@ def check_deps_uv(project: Project) -> list[SetupFinding]:
     settings = table(project.mise, "settings")
     python = table(project.mise, "settings", "python")
     wanted = (
-        ("experimental", settings.get("experimental"), True),
-        ("python.uv_venv_auto", python.get("uv_venv_auto"), "source"),
-        ("auto", table(project.mise, "deps", "uv").get("auto"), True),
+        (("settings",), "experimental", settings.get("experimental"), True),
+        (("settings",), "python.uv_venv_auto", python.get("uv_venv_auto"), "source"),
+        (("deps", "uv"), "auto", table(project.mise, "deps", "uv").get("auto"), True),
     )
     venv = "_" in table(project.mise, "env") and "python" in table(
         project.mise,
         "env",
         "_",
     )
-    hooked = _runs(table(project.mise, "hooks").get("postinstall"), POSTINSTALL)
+    postinstall = table(project.mise, "hooks").get("postinstall")
     return [
         *(
             SetupFinding(
@@ -133,8 +144,9 @@ def check_deps_uv(project: Project) -> list[SetupFinding]:
                 SetupRule.DEPS_UV,
                 key,
                 expected=str(right).lower() if isinstance(right, bool) else right,
+                fix=SetValue((*parent, *key.split(".")), right),
             )
-            for key, value, right in wanted
+            for parent, key, value, right in wanted
             if value != right
         ),
         *(
@@ -144,7 +156,7 @@ def check_deps_uv(project: Project) -> list[SetupFinding]:
         ),
         *(
             []
-            if hooked
+            if _runs(postinstall, POSTINSTALL)
             else [
                 SetupFinding(
                     MISE_TOML,
@@ -152,6 +164,10 @@ def check_deps_uv(project: Project) -> list[SetupFinding]:
                     SetupRule.DEPS_UV,
                     "hooks.postinstall",
                     expected=POSTINSTALL,
+                    # A hook that runs something else already is the project's to merge.
+                    fix=SetValue(("hooks", "postinstall"), POSTINSTALL)
+                    if postinstall is None
+                    else None,
                 ),
             ]
         ),
@@ -323,12 +339,14 @@ def check_packaging(project: Project) -> list[SetupFinding]:
         ("only-include", "only-include" in table(targets, "sdist")),
         ("exclude", ".DS_Store" in exclude),
     )
+    fixes = {"exclude": AddItem(("tool", "hatch", "build", "exclude"), ".DS_Store")}
     return [
         SetupFinding(
             PYPROJECT,
             pyproject_line(project, key),
             SetupRule.PACKAGING,
             key,
+            fix=fixes.get(key),
         )
         for key, present in wanted
         if not present
@@ -372,7 +390,14 @@ def check_demo_cast(project: Project) -> list[SetupFinding]:
     ]
     ignored = {line.strip().lstrip("/") for line in project.gitignore or ()}
     unignored = [
-        SetupFinding(GITIGNORE, 1, SetupRule.DEMO_CAST, output, expected="ignored")
+        SetupFinding(
+            GITIGNORE,
+            1,
+            SetupRule.DEMO_CAST,
+            output,
+            expected="ignored",
+            fix=AddLine(output),
+        )
         for output in DEMO_OUTPUTS
         if "demo" in project.directories and output not in ignored
     ]
@@ -429,12 +454,26 @@ def check_dependabot(project: Project) -> list[SetupFinding]:
     """
     entries = dependabot_entries(project.dependabot or ())
     missing_uv = (
-        [SetupFinding(DEPENDABOT, 1, SetupRule.DEPENDABOT_UV, "uv")]
+        [
+            SetupFinding(
+                DEPENDABOT,
+                1,
+                SetupRule.DEPENDABOT_UV,
+                "uv",
+                fix=AddUvUpdates(),
+            ),
+        ]
         if project.has_uv_lock and all(name != "uv" for name, _, _ in entries)
         else []
     )
     updating = [
-        SetupFinding(DEPENDABOT, line, SetupRule.DEPENDABOT_VERSION_UPDATES, name)
+        SetupFinding(
+            DEPENDABOT,
+            line,
+            SetupRule.DEPENDABOT_VERSION_UPDATES,
+            name,
+            fix=DisableVersionUpdates(),
+        )
         for name, line, body in entries
         if not any(_NO_VERSION_UPDATES.match(text) for text in body)
     ]

@@ -179,7 +179,14 @@ checks the code against one version and runs it on another.
   run = "ruff check ."  # iglootools: ignore=bare-tool <reason>
   ```
 
-- `iglootools workspace lint-setup` checks every project of the workspace.
+- **`iglootools repo lint-setup --fix` makes every change with one right
+  result**, keeping the files' comments, and says why it leaves each other
+  finding. `--dry-run` shows the changes without making them. A silenced finding
+  is not touched. Then run `mise run lock` and `mise run fmt`, and read the
+  diff: a setting it corrects can bring findings of its own.
+
+- `iglootools workspace lint-setup` checks every project of the workspace, and
+  takes the same options.
 
 ## Configure it in `[tool.iglootools]`, only where the defaults do not fit
 

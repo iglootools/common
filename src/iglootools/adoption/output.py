@@ -1,10 +1,13 @@
 """The wording of adopting a release of common, for the CLI modules to print."""
 
+from collections.abc import Sequence
+
 from iglootools.adoption.adopt import (
     AdoptEvent,
     FastForwarded,
     FileAdded,
     FileChanged,
+    FileFixed,
     KeptWorktreeError,
     Locking,
     Outcome as AdoptOutcome,
@@ -24,7 +27,7 @@ from iglootools.adoption.adopt_all import (
 )
 from iglootools.adoption.callers import AdditionKind
 from iglootools.claude.output import format_plugin_error
-from iglootools.claude.plugin import PROJECT_PLUGINS, PluginError
+from iglootools.claude.plugin import PluginError
 from iglootools.git.local import GitStepError
 from iglootools.github.client import GitHubError
 from iglootools.github.events import Branched, Opened, Pushed
@@ -37,6 +40,7 @@ from iglootools.github.output import (
 )
 from iglootools.parallel import CancelledError
 from iglootools.pins import COMMON
+from iglootools.projectsetup.rules import SetupRule
 from iglootools.workspace.output import format_clone_failure
 
 
@@ -59,11 +63,18 @@ def format_adopt_event(event: AdoptEvent) -> str:
             return f"Changed {format_counts(event.pins, event.renamed)} in {event.path}"
         case FileAdded():
             return f"Added {format_addition(event.kind)} in {event.path}"
+        case FileFixed():
+            return f"Corrected {format_rules(event.rules)} in {event.path}"
         case Locking():
             return "Updating uv.lock"
         case FastForwarded():
             said = format_fast_forward(event.base, event.result)
             return said[0].upper() + said[1:]
+
+
+def format_rules(fixed: Sequence[SetupRule]) -> str:
+    """Return the setup rules a file was corrected for, or what they led to."""
+    return ", ".join(fixed) or "what the other corrections need"
 
 
 def format_adopt_result(result: Result) -> str:
@@ -135,10 +146,6 @@ def format_adopt_failure(
 def format_addition(kind: AdditionKind) -> str:
     """Return what adopting adds to a file, as a noun phrase."""
     match kind:
-        case AdditionKind.PROJECT_PLUGINS:
-            return ", ".join(PROJECT_PLUGINS) + " enabled"
-        case AdditionKind.VSCODE_EXTENSIONS:
-            return "the recommended VSCode extensions"
         case AdditionKind.MISE_TASKS:
             return "the release's mise tasks for the checks"
         case AdditionKind.TASK_REFERENCE:
@@ -147,8 +154,6 @@ def format_addition(kind: AdditionKind) -> str:
             return "the workflow the release generates"
         case AdditionKind.WORKFLOW_ROW:
             return "its row in the Workflows table"
-        case AdditionKind.TYPE_CHECKER:
-            return "ty in pyright's place"
 
 
 def format_adopt_preview(found: AdoptPreview) -> list[str]:
@@ -204,12 +209,14 @@ def _change_lines(found: AdoptPreview) -> list[str]:
     ]
 
 
-def _move_line(move: FileChanged | FileAdded) -> str:
+def _move_line(move: FileChanged | FileFixed | FileAdded) -> str:
     match move:
         case FileChanged():
             return (
                 f"Would change {format_counts(move.pins, move.renamed)} in {move.path}"
             )
+        case FileFixed():
+            return f"Would correct {format_rules(move.rules)} in {move.path}"
         case FileAdded():
             return f"Would add {format_addition(move.kind)} in {move.path}"
 

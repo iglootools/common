@@ -23,6 +23,9 @@ dependencies = [
   # pydeps also needs graphviz's `dot`, a system package mise does not provide.
   "pydeps>=3.0.7,<4.0",
   "mermaid-ascii-diagrams>=0.1.1,<0.2",
+  # lint-setup --fix edits mise.toml, pyproject.toml and .rumdl.toml with their comments kept,
+  # which tomllib, a reader, cannot.
+  "tomlkit>=0.15.3,<0.16",
 ]
 
 [project.scripts]

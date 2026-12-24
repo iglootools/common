@@ -52,17 +52,17 @@ def adopt_common_cmd(
     Move every pin on iglootools/common to a release, through a pull request.
 
     Moves the reusable workflows (to the release's commit), the iglootools command and
-    the Renovate presets, adds the dependency graph submission's caller to a project
-    with a uv.lock that lacks one, listed in its CI document, and regenerates uv.lock,
-    in a temporary worktree started from
-    GitHub's default branch: the checkout is left as it is, whatever branch it is on
-    and whatever changes it has. Then opens a pull request and merges it once every
-    check has passed, as merge-when-green does, and fast-forwards the checkout's default
-    branch where that is safe. Once the project is on the release, updates the Claude
-    Code plugin installed for it, when its .claude/settings.json enables the plugin.
-    Safe to run again: it picks up from the pull request or branch an earlier run left,
-    and does nothing once the release is in place. To finish the branch by hand, pass
-    --no-merge and check the branch out in any worktree.
+    the Renovate presets, makes the corrections lint-setup --fix makes, writes the
+    workflows and mise tasks the release generates, and regenerates uv.lock, in a
+    temporary worktree started from GitHub's default branch: the checkout is left as it
+    is, whatever branch it is on and whatever changes it has. Then opens a pull request
+    and merges it once every check has passed, as merge-when-green does, and
+    fast-forwards the checkout's default branch where that is safe. Once the project is
+    on the release, updates the Claude Code plugin installed for it, when its
+    .claude/settings.json enables the plugin. Safe to run again: it picks up from the
+    pull request or branch an earlier run left, and does nothing once the release is in
+    place. To finish the branch by hand, pass --no-merge and check the branch out in any
+    worktree.
     """
     ensure(ctx, requirements.COMMON)
     workplace = adoption.Workplace(

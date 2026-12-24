@@ -1,13 +1,14 @@
 """Move a project to a release of iglootools/common, through a pull request."""
 
-from collections.abc import Callable
+import tomllib
+from collections.abc import Callable, Mapping, Sequence
 from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from pathlib import Path
 
 from iglootools import pins
-from iglootools.adoption import callers, renames, typechecker
+from iglootools.adoption import callers, renames
 from iglootools.git import local, worktree
 from iglootools.github import merge, prune, pulls
 from iglootools.github.client import GitHub, GitHubError, Repository
@@ -15,6 +16,9 @@ from iglootools.github.events import Branched, Opened, Pushed
 from iglootools.github.merge import Outcome as MergeOutcome
 from iglootools.parallel import CancelledError
 from iglootools.process import Run, capture
+from iglootools.projectsetup import fixing
+from iglootools.projectsetup.rules import MISE_TOML, SetupFinding, SetupRule
+from iglootools.projectsetup.source import read_source
 
 
 @dataclass(frozen=True)
@@ -22,14 +26,16 @@ class Plan:
     """
     What would move a project to a release of common.
 
-    *files* holds the pin rewrites, and *additions* what else the release writes: the
-    workflows it generates, with the listing rows of new ones, and the rest callers.py
-    describes.
+    *files* holds the pin rewrites, *fixes* what the release's setup rules correct, and
+    *additions* what else it writes: the workflows it generates, with the listing rows
+    of new ones, and the rest callers.py describes. Each is made on the text the one
+    before leaves.
     """
 
     version: str
     sha: str
     files: dict[Path, pins.Rewrite]
+    fixes: fixing.SetupFixPlan = field(default_factory=fixing.SetupFixPlan)
     additions: dict[Path, callers.Addition] = field(
         default_factory=dict[Path, callers.Addition],
     )
@@ -37,7 +43,7 @@ class Plan:
     @property
     def changed(self) -> bool:
         """Tell whether any file would change."""
-        return bool(self.files) or bool(self.additions)
+        return bool(self.files or self.fixes.changed or self.additions)
 
 
 def plan(root: Path, version: str, sha: str, *, run: Run = capture) -> Plan:
@@ -45,11 +51,9 @@ def plan(root: Path, version: str, sha: str, *, run: Run = capture) -> Plan:
     Plan the files under *root*, as they stand, that change to adopt *version*.
 
     Each pin on common moves to the release, and each command a release renamed is
-    renamed with it, so the project's own tasks call what the release provides. The
-    workflows common generates are written as the release generates them, and so are
-    the plugins a project with Python code enables, in `.claude/settings.json`; a
-    project still on pyright moves to ty (typechecker.py); a dev container is made to
-    install the recommended VSCode extensions.
+    renamed with it, so the project's own tasks call what the release provides. What
+    `lint-setup --fix` would correct is corrected, and the workflows common generates
+    are written as the release generates them.
     """
     paths = sorted(
         {*pins.candidate_files(root, run=run), *renames.candidate_files(root, run=run)},
@@ -61,13 +65,10 @@ def plan(root: Path, version: str, sha: str, *, run: Run = capture) -> Plan:
         if rewritten.text != path.read_text(encoding="utf-8")
     }
     texts = {path: rewritten.text for path, rewritten in files.items()}
-    migrated = typechecker.migrate(root, texts)
-    texts = {**texts, **{path: addition.text for path, addition in migrated.items()}}
+    fixes = plan_setup_fixes(root, texts, run=run)
+    texts = {**texts, **{root / path: text for path, text in fixes.files.items()}}
     additions = {
-        **migrated,
         **callers.generated_workflows(root, version, sha, texts, run=run),
-        **callers.missing_plugins(root, texts, run=run),
-        **callers.devcontainer_extensions(root, texts),
         **callers.mise_tasks(root, texts, run=run),
     }
     mise = root / "mise.toml"
@@ -82,7 +83,51 @@ def plan(root: Path, version: str, sha: str, *, run: Run = capture) -> Plan:
         if tasks is not None and tasks.kind == callers.AdditionKind.MISE_TASKS
         else {}
     )
-    return Plan(version, sha, files, {**additions, **reference})
+    return Plan(version, sha, files, fixes, {**additions, **reference})
+
+
+def pull_body(version: str, left: Sequence[SetupFinding]) -> str:
+    """
+    Return the pull request's description: the move to *version*, and what is *left*.
+
+    *left* are the setup findings adopting could not correct, which whoever finishes
+    the pull request starts from.
+    """
+    moved = f"Moves every pin on iglootools/common to {version}."
+    if not left:
+        return moved
+    findings = "\n".join(
+        f"- [ ] `{found.rule}` in `{found.path}:{found.line}`: {found.subject}"
+        for found in left
+    )
+    return (
+        f"{moved}\n\n"
+        "The release's setup rules also report what follows, which has no single right"
+        " fix. Fix each one, or document an exception; `iglootools repo lint-setup`"
+        f" says what each asks for.\n\n{findings}"
+    )
+
+
+def plan_setup_fixes(
+    root: Path,
+    texts: Mapping[Path, str],
+    *,
+    run: Run = capture,
+) -> fixing.SetupFixPlan:
+    """
+    Plan what `lint-setup --fix` would correct at *root*, once *texts* are written.
+
+    *texts* holds the files adopting already rewrites, by absolute path. Nothing in a
+    repository without a mise.toml, which is no project to the setup rules, nor in one
+    whose TOML is malformed, which its own checks report.
+    """
+    if not (root / MISE_TOML).is_file():
+        return fixing.SetupFixPlan()
+    relative = {path.relative_to(root): text for path, text in texts.items()}
+    try:
+        return fixing.plan_fixes(read_source(root, relative, run=run))
+    except tomllib.TOMLDecodeError:
+        return fixing.SetupFixPlan()
 
 
 def _rewrite(text: str, version: str, sha: str) -> pins.Rewrite:
@@ -127,11 +172,17 @@ def where_to_start(*, local_branch: bool, remote_branch: bool) -> Start:
     return Start.NEW
 
 
-def commit_message(version: str, *, added: bool = False) -> str:
+def commit_message(
+    version: str,
+    *,
+    added: bool = False,
+    fixed: Sequence[str] = (),
+) -> str:
     """
     Return the message of the commit that moves the pins to *version*.
 
-    It also says so when the commit *added* what the release generates.
+    It also says so when the commit *added* what the release generates, and names the
+    setup rules it *fixed*.
     """
     return (
         f"chore: move to iglootools {version}\n\n"
@@ -142,6 +193,13 @@ def commit_message(version: str, *, added: bool = False) -> str:
             "it: the workflows that call the shared ones, and the mise tasks for its\n"
             "checks among them."
             if added
+            else ""
+        )
+        + (
+            "\n\nSettings the release's setup rules have one right value for are\n"
+            "corrected, as `iglootools repo lint-setup --fix` does:\n"
+            + "\n".join(f"- {rule}" for rule in fixed)
+            if fixed
             else ""
         )
     )
@@ -185,6 +243,14 @@ class FileAdded:
 
 
 @dataclass(frozen=True)
+class FileFixed:
+    """A progress event: adopt corrected what *rules* report in *path*."""
+
+    path: Path
+    rules: tuple[SetupRule, ...]
+
+
+@dataclass(frozen=True)
 class Locking:
     """A progress event: adopt is regenerating uv.lock."""
 
@@ -203,6 +269,7 @@ type AdoptEvent = (
     | Opened
     | FileChanged
     | FileAdded
+    | FileFixed
     | Locking
     | FastForwarded
     | merge.Waiting
@@ -325,7 +392,7 @@ class Preview:
     pull_number: int | None = None
     newer: str = ""
     start: Start = Start.NEW
-    moves: tuple[FileChanged | FileAdded, ...] = ()
+    moves: tuple[FileChanged | FileFixed | FileAdded, ...] = ()
     locks: bool = False
 
 
@@ -380,6 +447,7 @@ def preview(
             FileChanged(path.relative_to(root), rewritten.changed, rewritten.renamed)
             for path, rewritten in found.files.items()
         ),
+        *_fixed_files(found.fixes),
         *(
             FileAdded(path.relative_to(root), addition.kind)
             for path, addition in found.additions.items()
@@ -469,6 +537,7 @@ def adopt(
             keep=workplace.keep_worktree,
             run=run,
         )
+        left = plan_setup_fixes(work, {}, run=run).left
     if stopped is not None:
         return stopped
     number = pulls.open_pull(
@@ -477,7 +546,7 @@ def adopt(
         head=branch,
         base=base,
         title=f"chore: move to iglootools {version}",
-        body=f"Moves every pin on iglootools/common to {version}.",
+        body=pull_body(version, left),
     )
     report(Opened(repository, number))
     return _finish(
@@ -553,7 +622,11 @@ def _push_change(work: Path, change: _Change, *, run: Run) -> Outcome | None:
         local.commit_and_push(
             work,
             paths,
-            commit_message(change.version, added=bool(found.additions)),
+            commit_message(
+                change.version,
+                added=bool(found.additions),
+                fixed=sorted({finding.rule for finding in found.fixes.fixed}),
+            ),
             change.branch,
             run=run,
         )
@@ -583,12 +656,18 @@ def _move_pins(root: Path, found: Plan, report: Report, *, run: Run) -> list[str
         report(
             FileChanged(path.relative_to(root), rewritten.changed, rewritten.renamed),
         )
+    fixing.write_fixes(root, found.fixes)
+    for event in _fixed_files(found.fixes):
+        report(event)
     for path, addition in found.additions.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(addition.text, encoding="utf-8")
         report(FileAdded(path.relative_to(root), addition.kind))
     moved = sorted(
-        {str(path.relative_to(root)) for path in [*found.files, *found.additions]},
+        {
+            *(str(path.relative_to(root)) for path in [*found.files, *found.additions]),
+            *map(str, found.fixes.changed),
+        },
     )
     if (root / "uv.lock").is_file():
         report(Locking())
@@ -615,6 +694,17 @@ def _move_pins(root: Path, found: Plan, report: Report, *, run: Run) -> list[str
         return [*moved, "uv.lock"]
     else:
         return moved
+
+
+def _fixed_files(fixes: fixing.SetupFixPlan) -> list[FileFixed]:
+    """Return an event per file *fixes* changes, with the rules it is changed for."""
+    return [
+        FileFixed(
+            path,
+            tuple(sorted({f.rule for f in fixes.fixed if f.path == path})),
+        )
+        for path in fixes.changed
+    ]
 
 
 def _finish(

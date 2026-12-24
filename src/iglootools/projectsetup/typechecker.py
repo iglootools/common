@@ -1,35 +1,19 @@
 """
-Carry a project's type checker from pyright to ty, when it adopts a release.
+Carry a project's `pyproject.toml` from pyright to ty (python-tooling.md).
 
-What moves mechanically moves in the adopt pull request: the dev dependency, the
-`[tool.pyright]` table, which becomes the `[tool.ty]` tables python-tooling.md asks
-for, and a Python project's VSCode files, which recommend ty's extension instead of
-Pylance and turn the Python extension's language server off (ide.md). The diagnostics
-ty reports in the code, and the `# pyright: ignore` comments, are left to a person.
+What moves mechanically moves: the dev dependency, and the `[tool.pyright]` table,
+which becomes the `[tool.ty]` tables. The diagnostics ty reports in the code, and the
+`# pyright: ignore` comments, are left to a person.
 
 A `[tool.pyright]` holding a setting with no counterpart here is left as it is, and
-lint-setup's ty-config rule reports it.
+stays a finding of the ty-config rule.
 """
 
 import json
 import re
 import tomllib
-from collections.abc import Callable, Mapping
-from pathlib import Path
+from collections.abc import Mapping
 from typing import cast
-
-from iglootools.adoption.callers import Addition, AdditionKind
-from iglootools.projectsetup.editor import (
-    LANGUAGE_SERVER,
-    NO_LANGUAGE_SERVER,
-    PYLANCE,
-    TY_EXTENSION,
-)
-from iglootools.projectsetup.rules import (
-    PYPROJECT,
-    VSCODE_EXTENSIONS,
-    VSCODE_SETTINGS,
-)
 
 TY_REQUIREMENT = "ty>=1.4,<2.0"
 _PYRIGHT_REQUIREMENT = re.compile(
@@ -51,43 +35,6 @@ _SUPERSEDED = frozenset(
 """pyright settings ty's own replace: its rules, its venv, requires-python's floor."""
 _CARRIED = {"include": "include", "exclude": "exclude", "extraPaths": "extra-paths"}
 """pyright settings with a ty counterpart, by their ty name."""
-
-type Rewrite = Callable[[str], str | None]
-
-
-def migrate(root: Path, texts: dict[Path, str]) -> dict[Path, Addition]:
-    """
-    Return the files of *root* that move from pyright to ty, rewritten.
-
-    *texts* holds the files adopting already rewrites, by absolute path. Returns
-    nothing for a file with nothing left to move.
-    """
-    pyproject = _current(root / PYPROJECT, texts)
-    if pyproject is None:
-        return {}
-    python = "build-system" in _loads(pyproject)
-    rewritten = {
-        root / PYPROJECT: with_ty(pyproject),
-        **(
-            {
-                root / VSCODE_EXTENSIONS: _apply(
-                    with_ty_extension,
-                    _current(root / VSCODE_EXTENSIONS, texts),
-                ),
-                root / VSCODE_SETTINGS: _apply(
-                    without_language_server,
-                    _current(root / VSCODE_SETTINGS, texts),
-                ),
-            }
-            if python
-            else {}
-        ),
-    }
-    return {
-        path: Addition(text, AdditionKind.TYPE_CHECKER)
-        for path, text in rewritten.items()
-        if text is not None
-    }
 
 
 def with_ty(pyproject: str) -> str | None:
@@ -156,61 +103,6 @@ def ty_tables(settings: dict[str, object]) -> str:
         + "".join(f"{key} = {_toml(value)}\n" for key, value in values.items())
         for name, values in tables
     )
-
-
-def with_ty_extension(extensions: str) -> str | None:
-    """
-    Return `.vscode/extensions.json` recommending ty's extension in Pylance's place.
-
-    None when it does not recommend Pylance, or recommends ty's extension already:
-    lint-setup's ty-extension rule then reports what is left.
-    """
-    pylance = f'"{PYLANCE}"'
-    if pylance not in extensions or f'"{TY_EXTENSION}"' in extensions:
-        return None
-    return extensions.replace(pylance, f'"{TY_EXTENSION}"')
-
-
-def without_language_server(settings: str) -> str | None:
-    """
-    Return `.vscode/settings.json` turning the Python extension's server off.
-
-    The setting goes under the interpreter's, when that line ends in a comma, and at
-    the top otherwise. None when the file sets it already, to any value.
-    """
-    if f'"{LANGUAGE_SERVER}"' in settings:
-        return None
-    lines = settings.splitlines(keepends=True)
-    anchor = next(
-        (
-            i
-            for i, line in enumerate(lines)
-            if '"python.defaultInterpreterPath"' in line and line.rstrip().endswith(",")
-        ),
-        None,
-    )
-    opening = next((i for i, line in enumerate(lines) if line.strip() == "{"), None)
-    after = anchor if anchor is not None else opening
-    if after is None:
-        return None
-    line = lines[after]
-    indent = line[: len(line) - len(line.lstrip())] if anchor is not None else "  "
-    entry = (
-        f"{indent}// ty's extension serves Python: the Python extension's own server"
-        f" stays off.\n{indent}{json.dumps(LANGUAGE_SERVER)}:"
-        f" {json.dumps(NO_LANGUAGE_SERVER)},\n"
-    )
-    return "".join([*lines[: after + 1], entry, *lines[after + 1 :]])
-
-
-def _apply(rewrite: Rewrite, text: str | None) -> str | None:
-    return rewrite(text) if text is not None else None
-
-
-def _current(path: Path, texts: dict[Path, str]) -> str | None:
-    if path in texts:
-        return texts[path]
-    return path.read_text(encoding="utf-8") if path.is_file() else None
 
 
 def _loads(pyproject: str) -> Mapping[str, object]:

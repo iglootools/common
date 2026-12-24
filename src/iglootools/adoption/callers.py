@@ -4,8 +4,8 @@ What adopting a release adds to a project, beyond moving its pins.
 The workflows common generates are written as the release generates them, pinned to it
 (shared-workflows.md › Generate the shared workflows' callers), and one the project
 lacked is listed in the document that lists the workflows, as `github-workflows lint`
-requires. So are the release's mise tasks for the checks, the plugins a project with
-Python enables, and the extensions its dev container installs.
+requires. So are the release's mise tasks for the checks. What the setup rules fix is
+iglootools.projectsetup.fixing's.
 """
 
 import re
@@ -16,13 +16,10 @@ from pathlib import Path
 from typing import cast
 
 from iglootools.checks import misetasks, registry
-from iglootools.claude import plugin
 from iglootools.docs import taskdocs, usage
 from iglootools.githubworkflows import generate, lint
 from iglootools.process import Run, capture
 from iglootools.project import ProjectError, load_settings
-from iglootools.projectsetup import editor
-from iglootools.projectsetup.rules import DEVCONTAINER, VSCODE_EXTENSIONS
 
 _WORKFLOWS_HEADING = re.compile(r"^## Workflows\s*$")
 
@@ -30,13 +27,10 @@ _WORKFLOWS_HEADING = re.compile(r"^## Workflows\s*$")
 class AdditionKind(StrEnum):
     """What adopting adds to a project's file."""
 
-    PROJECT_PLUGINS = "project-plugins"
-    VSCODE_EXTENSIONS = "vscode-extensions"
     MISE_TASKS = "mise-tasks"
     TASK_REFERENCE = "task-reference"
     GENERATED_WORKFLOW = "generated-workflow"
     WORKFLOW_ROW = "workflow-row"
-    TYPE_CHECKER = "type-checker"
 
 
 @dataclass(frozen=True)
@@ -74,65 +68,6 @@ def with_row(document: str, row: str) -> str | None:
         return None
     ending = "" if lines[last].endswith("\n") else "\n"
     return "".join([*lines[: last + 1], ending, row, "\n", *lines[last + 1 :]])
-
-
-def manages_python(root: Path, *, run: Run = capture) -> bool:
-    """Whether *root* has a pyproject.toml, or git tracks a `.py` file under it."""
-    if (root / "pyproject.toml").is_file():
-        return True
-    listed = run(["git", "ls-files", "--", "*.py"], root)
-    return listed.returncode == 0 and bool(listed.stdout.strip())
-
-
-def missing_plugins(
-    root: Path,
-    texts: dict[Path, str],
-    *,
-    run: Run = capture,
-) -> dict[Path, Addition]:
-    """
-    Return `.claude/settings.json` enabling the project plugins, where needed.
-
-    Only a project that contains or manages Python code gets them; any project drops
-    the retired ones. *texts* holds the files adopting already rewrites, by absolute
-    path.
-    """
-    python = manages_python(root, run=run)
-    path = root / plugin.SETTINGS
-    if not python and not path.is_file():
-        return {}
-    current = texts.get(path) or (
-        path.read_text(encoding="utf-8") if path.is_file() else None
-    )
-    enabled = plugin.with_project_plugins(
-        current,
-        plugin.PROJECT_PLUGINS if python else (),
-    )
-    if enabled is None:
-        return {}
-    return {path: Addition(enabled, AdditionKind.PROJECT_PLUGINS)}
-
-
-def devcontainer_extensions(
-    root: Path,
-    texts: dict[Path, str],
-) -> dict[Path, Addition]:
-    """
-    Return the dev container installing the recommended extensions, where it does not.
-
-    It installs exactly what `.vscode/extensions.json` recommends (ide.md › Install
-    the recommended extensions in the dev container). *texts* holds the files adopting
-    already rewrites, by absolute path.
-    """
-    container, extensions = root / DEVCONTAINER, root / VSCODE_EXTENSIONS
-    if not container.is_file() or not extensions.is_file():
-        return {}
-    current = texts.get(container) or container.read_text(encoding="utf-8")
-    recommended = texts.get(extensions) or extensions.read_text(encoding="utf-8")
-    rewritten = editor.with_extensions(current, editor.recommendations(recommended))
-    if rewritten is None:
-        return {}
-    return {container: Addition(rewritten, AdditionKind.VSCODE_EXTENSIONS)}
 
 
 def mise_tasks(

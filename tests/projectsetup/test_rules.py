@@ -7,6 +7,7 @@ import pytest
 
 from iglootools.projectsetup.check import check_project
 from iglootools.projectsetup.rules import (
+    ProjectSource,
     SetupRule,
     bare_tools,
     read_project,
@@ -226,6 +227,21 @@ def lint_project_files(
 
     Its file tasks are tracked as executable unless *executable* is false.
     """
+    project = read_project(write_project(tmp_path, files, executable=executable))
+    return [finding.rule for finding in check_project(project)]
+
+
+def write_project(
+    tmp_path: Path,
+    files: Mapping[str, str | None],
+    *,
+    executable: bool = True,
+) -> ProjectSource:
+    """
+    Write a compliant Python project, with *files* replaced, None for a file it lacks.
+
+    Its file tasks are tracked as executable unless *executable* is false.
+    """
     contents: dict[str, str | None] = {
         "mise.toml": MISE,
         "pyproject.toml": PYPROJECT,
@@ -249,8 +265,7 @@ def lint_project_files(
     executables = [
         name for name in tracked if executable and name.startswith("mise-tasks/")
     ]
-    project = read_project(tmp_path, tracked, executables)
-    return [finding.rule for finding in check_project(project)]
+    return ProjectSource(tmp_path, frozenset(tracked), frozenset(executables))
 
 
 def test_a_compliant_project_has_no_findings(tmp_path: Path) -> None:

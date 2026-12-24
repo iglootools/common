@@ -9,6 +9,7 @@ from iglootools.git.worktree import FastForward, FastForwardAction
 from iglootools.github import merge
 from iglootools.github.client import GitHubError, GitHubErrorKind
 from iglootools.parallel import CancelledError
+from iglootools.projectsetup.rules import SetupRule
 
 PULL = merge.PullRequest(
     number=9,
@@ -76,6 +77,13 @@ def test_a_moved_file_counts_its_pins_and_renamed_commands() -> None:
     )
 
 
+def test_a_corrected_file_names_the_rules_it_is_corrected_for() -> None:
+    event = adopt.FileFixed(Path(".gitignore"), (SetupRule.GITIGNORE_ENTRY,))
+    assert adoption_output.format_adopt_event(event) == (
+        "Corrected gitignore-entry in .gitignore"
+    )
+
+
 def test_a_fast_forward_event_reads_as_a_sentence() -> None:
     event = adopt.FastForwarded("main", FastForward(FastForwardAction.MERGE))
     assert adoption_output.format_adopt_event(event) == "Fast-forwarded main"
@@ -89,7 +97,11 @@ def _change(workplace: adopt.Workplace) -> adopt.Preview:
         merge_it=True,
         update_plugin=False,
         workplace=workplace,
-        moves=(adopt.FileAdded(Path("mise.toml"), AdditionKind.MISE_TASKS),),
+        moves=(
+            adopt.FileFixed(Path(".gitignore"), (SetupRule.GITIGNORE_ENTRY,)),
+            adopt.FileFixed(Path("dprint.jsonc"), ()),
+            adopt.FileAdded(Path("mise.toml"), AdditionKind.MISE_TASKS),
+        ),
         locks=True,
     )
 
@@ -100,6 +112,8 @@ def test_the_adopt_dry_run_says_each_step_in_order() -> None:
             "Would create chore/iglootools-1.33.1 from the default branch, up to "
             "date, in a temporary worktree."
         ),
+        "Would correct gitignore-entry in .gitignore",
+        "Would correct what the other corrections need in dprint.jsonc",
         "Would add the release's mise tasks for the checks in mise.toml",
         "Would regenerate uv.lock.",
         "Would commit what still differs, and push: chore: move to iglootools 1.33.1.",

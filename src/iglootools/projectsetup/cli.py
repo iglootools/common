@@ -5,11 +5,16 @@ Neither command lives here: each is in its own group's cli module, and both prin
 through this one, so a finding reads the same at either scope.
 """
 
+from collections.abc import Sequence
 from pathlib import Path
 
-from iglootools.git.local import git
-from iglootools.projectsetup import check, rules
+import typer
+
+from iglootools.cliwiring import warn
+from iglootools.projectsetup import check, fixability, fixing, rules
+from iglootools.projectsetup.fixability import ManualReason
 from iglootools.projectsetup.rules import SetupFinding, SetupRule
+from iglootools.projectsetup.source import read_source
 
 _MESSAGES: dict[SetupRule, str] = {
     SetupRule.TASK_MISSING: "no {subject!r} task, which {expected} asks for",
@@ -198,18 +203,84 @@ _MESSAGES: dict[SetupRule, str] = {
 }
 
 
+_REASONS: dict[ManualReason, str] = {
+    ManualReason.PROJECT_DESIGN: "it depends on how the project is built",
+    ManualReason.WRITTEN_REASON: "it needs a reason written by a person",
+    ManualReason.NEW_PIN: "it needs a version or a digest looked up",
+    ManualReason.LOSES_CONTENT: "the fix would delete something written by hand",
+    ManualReason.GENERATED: "another command writes it",
+}
+
+FIX_OPTION = typer.Option(
+    "--fix",
+    help="Fix every finding with one right result, and report the rest.",
+)
+FIX_DRY_RUN_OPTION = typer.Option(
+    "--dry-run",
+    "-n",
+    help="With --fix, say what would be fixed, and change nothing.",
+)
+
+
+def require_fix_or_exit(*, fix: bool, dry_run: bool) -> None:
+    """Exit with a usage error when --dry-run comes without the --fix it needs."""
+    if dry_run and not fix:
+        warn("--dry-run needs --fix: without it, lint-setup changes nothing.")
+        raise typer.Exit(2)
+
+
 def lint_project(root: Path) -> list[SetupFinding]:
     """Read the project at *root*, and return what it breaks."""
-    staged = [
-        line.split(maxsplit=3) for line in git(root, "ls-files", "-s").splitlines()
-    ]
-    return check.check_project(
-        rules.read_project(
-            root,
-            [path for *_, path in staged],
-            [path for mode, *_, path in staged if mode == rules.EXECUTABLE_MODE],
+    return check.check_project(rules.read_project(read_source(root)))
+
+
+def check_or_fix(
+    root: Path,
+    *,
+    fix: bool,
+    dry_run: bool,
+) -> tuple[Sequence[SetupFinding], list[str]]:
+    """
+    Check the project at *root*, first making its fixes when *fix*, unless *dry_run*.
+
+    Returns the findings left, and the lines to print.
+    """
+    if not fix:
+        findings = lint_project(root)
+        return findings, [format_finding(finding) for finding in findings]
+    plan = fixing.plan_fixes(read_source(root))
+    if not dry_run:
+        fixing.write_fixes(root, plan)
+    return plan.left, format_fix_plan(plan, dry_run=dry_run)
+
+
+def format_fix_plan(plan: fixing.SetupFixPlan, *, dry_run: bool) -> list[str]:
+    """Return a line per finding *plan* fixes, then per one it leaves, with why."""
+    fixed = "[dry-run] Would fix" if dry_run else "Fixed"
+    return [
+        *(f"{fixed} {format_finding(finding)}" for finding in plan.fixed),
+        *(f"{format_finding(finding)}{_why_left(finding)}" for finding in plan.left),
+        *(
+            [
+                (
+                    "Regenerate the locks with `mise run lock`, and format with"
+                    " `mise run fmt`."
+                ),
+            ]
+            if plan.changed and not dry_run
+            else []
         ),
+    ]
+
+
+def _why_left(finding: SetupFinding) -> str:
+    reason = fixability.reason_left(finding.rule)
+    said = (
+        _REASONS[reason]
+        if reason is not None
+        else "the file could not be edited safely"
     )
+    return f" -- not fixed: {said}"
 
 
 def format_finding(finding: SetupFinding) -> str:
