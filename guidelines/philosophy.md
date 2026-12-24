@@ -1,11 +1,9 @@
 # Philosophy
 
-The reasoning behind every iglootools guideline and practice: how work flows,
-how systems are designed, how code and documentation are written, and how people
-and agents share a codebase. The guidelines say what to do, compactly, and why
-in a sentence, with a longer reason in the file's own Rationale section. This
-document holds the reasoning that more than one guideline rests on, argues it at
-length, and grows as the reasoning does.
+The reasoning behind the iglootools guidelines: how work flows, how systems are
+designed, how code and documentation are written, and how people and agents
+share a codebase. A guideline says what to do and why in a sentence. This
+document holds the reasoning that more than one guideline rests on.
 
 <!-- toc -->
 **On this page**
@@ -51,231 +49,187 @@ length, and grows as the reasoning does.
 
 ## Applying this document
 
-These are defaults, not dogma. Where an exception goes and the bar its rationale
-has to meet are in
-[applying-the-guidelines.md › Documented Exceptions](applying-the-guidelines.md#documented-exceptions).
-
-That standard covers the reasoning below as much as the concrete rules it
-underpins, and it is easier to neglect here: nothing fails when a principle is
-quietly dropped, whereas a rule at least has a file to be missing from. A
-project may reach a different conclusion about layering, error handling or event
-sourcing than the one argued here — document what led to it, and name what would
-retire it.
+These principles are defaults. A project may reach a different conclusion about
+layering, error handling or event sourcing, as long as it documents why and what
+would retire the exception, as
+[Documented Exceptions](applying-the-guidelines.md#documented-exceptions)
+describes. Take that as seriously here as for a concrete rule: nothing fails
+when a principle is quietly dropped.
 
 ## Workflow
 
 ### Async by default
 
-**Do your homework before requesting someone's time.**
+**Do your homework before asking for someone's time.**
 
-Synchronous communication — meetings, calls, shoulder taps — should be the
-exception, not the default. Before raising a discussion, prepare a design doc:
-define the problem, evaluate alternatives, and present a recommendation. Then
-request async feedback. This respects everyone's focus time, produces a written
-record that others can review on their own schedule, and forces clearer thinking
-— writing exposes gaps that talking glosses over.
+Before raising a discussion, write a design doc: define the problem, compare the
+alternatives and recommend one. Then ask for feedback in writing. Others review
+it on their own schedule, a record remains, and writing exposes the gaps that
+talking glosses over.
 
-Reserve synchronous discussions for genuinely ambiguous situations where
-real-time back-and-forth will resolve things faster than another round of
-written comments.
+Keep meetings and calls for ambiguous questions that a conversation settles
+faster than another round of comments.
 
 ### Shorten every feedback loop
 
-**The faster you can see the effect of a change, the faster you can iterate.**
+**The faster you see the effect of a change, the faster you can iterate.**
 
-Every minute spent waiting for feedback is a minute of lost context. If a
-workflow feels slow, treat that as a bug worth fixing.
+Waiting for feedback loses context, so treat a slow workflow as a bug.
 
-- Invest in making feedback instant wherever possible.
 - Separate fast tests (unit, in-memory) from slow ones (integration, filesystem,
-  network) so the **common case runs in seconds**.
-- Build demo commands that exercise the functionality end-to-end with fake data
-  — no manual setup required.
-- For formatting functions and visual components, generate sample output with
-  representative data so changes can be reviewed at a glance.
-- Provide tooling that seeds test environments instantly rather than requiring
-  manual setup steps.
+  network), so the common case runs in seconds.
+- Build demo commands that run the functionality end to end on fake data, with
+  no manual setup.
+- Generate sample output for formatting functions and visual components, so a
+  change is reviewed at a glance.
+- Provide commands that seed test environments.
 
 ### Automate the toil
 
-If you do something manually more than twice, automate it. Formatting, linting,
-type checking, and test execution should run automatically — in CI, in
-pre-commit hooks, or in editor integrations. Humans should not have to remember
-to run the formatter or check for lint errors; the system should enforce
-standards so that code review can focus on design and correctness, not style.
-The same applies to environment setup, data seeding, and deployment: every
-manual step is a step that will eventually be skipped or done wrong.
+Automate what you do by hand more than twice. Formatting, linting, type checking
+and tests run automatically, in CI, in hooks or in the editor, so that code
+review can focus on design and correctness. The same goes for environment setup,
+data seeding and deployment: a manual step is eventually skipped or done wrong.
 
 ### Do fewer things, do them completely
 
-**Shipping one fully finished feature is better than shipping three half-done
-ones.** Half-done features accumulate unhandled corner cases that are hard to
-reason about, cause things to break while building something else, and erode
-trust in the system.
+**One finished feature is better than three half-done ones.** Half-done features
+accumulate unhandled corner cases, break while something else is being built,
+and erode trust in the system.
 
-A feature that works but lacks tests, docs, and error handling is unfinished —
-it just has the illusion of progress. Fix bugs before implementing new features.
-Resist the temptation to chase "low-hanging fruit" — a backlog full of quick
-wins that are each 20% done is worse than a short list of things done properly.
-Reduce scope aggressively so that what you do ship meets the full bar of
-quality. This applies to sprints, pull requests, and individual commits: each
-unit of work should be complete, not just functional.
+A feature that works but lacks tests, docs and error handling is unfinished. Fix
+bugs before adding features. Do not chase quick wins that each end up 20% done:
+reduce the scope until what you ship meets the full quality bar. This applies to
+sprints, pull requests and commits alike.
 
-**Define the quality bar and enforce it.** Define standards and maintain
-implementation checklists that cover the full scale of concerns: documentation,
-tests, testability (can the feature be tested in isolation?), introspection
-tooling (can someone inspect what happened?), manual testing workflows, error
-messages, dry-run support, logging, operations, security, and configuration.
-Without a checklist, these concerns get addressed unevenly — the first feature
-gets thorough tests, the fifth one ships with none. The checklist makes
-thoroughness a habit rather than a heroic effort.
+**Define the quality bar and enforce it.** Keep checklists that cover
+documentation, tests, testability (can the feature be tested in isolation?),
+introspection (can someone inspect what happened?), manual testing, error
+messages, dry-run support, logging, operations, security and configuration.
+Without one, the first feature gets thorough tests and the fifth ships with
+none.
 
 ### Small, reviewable changes
 
-Large, messy PRs don't get reviewed well — reviewers skim, miss problems, and
-rubber-stamp. Keep changes focused: one concern per commit, one intent per PR.
-Invest in the Git commit history. This pairs naturally with "do fewer things
-completely" — small scope, fully finished.
+Reviewers skim a large, messy pull request and miss its problems. Keep one
+concern per commit and one intent per pull request, and invest in the commit
+history.
 
-Different kinds of change call for different kinds of review. A refactoring is
-checked for the absence of change, and a behaviour change is read line by line,
-so a commit that mixes them forces the reviewer to read every line of both with
-full attention. In the same way, a branch records the change, not the effort
-that went into it. A fix-up added on top of the branch makes the reviewer read
-code that a later commit removes, so until the branch is merged its history is a
-draft to be revised. Once merged, it is append-only like everything else.
+Different kinds of change need different reviews. A refactoring is checked for
+the absence of change, and a behaviour change is read line by line. A commit
+that mixes them forces the reviewer to read all of it line by line.
+
+A branch records the change, not the effort that went into it. A fix-up added on
+top makes the reviewer read code that a later commit removes. Until the branch
+is merged, its history is a draft to revise. Once merged, it is append-only.
 
 ### No broken windows workflow
 
-Treat bugs as unfinished features, not as a separate category of work to be
-triaged later. A known bug that stays open signals that low quality is
-acceptable — and that signal compounds. Fix small things as you encounter them:
-a misleading error message, a missing test, an outdated comment, a confusing
-name, missing tooling for introspection. Leave every file you touch in a better
-state than you found it. Investigate any strange behavior, even if things seem
-to "work" — oddities often hide real problems that surface later in worse
-conditions. Technical debt is not paid down in dedicated sprints; it is kept in
-check by refusing to walk past problems.
+Treat a bug as an unfinished feature, not as work to triage later: a known bug
+left open signals that low quality is acceptable. Fix small things as you meet
+them: a misleading error message, a missing test, an outdated comment, a
+confusing name, missing introspection tooling. Investigate strange behaviour
+even when things seem to work, since it often hides a problem that surfaces
+later in worse conditions. Technical debt is kept in check this way, not in
+dedicated sprints.
 
 ### Reproducible environments
 
-Pin dependencies, use lock files, and script the development setup. "Works on my
-machine" is a symptom of environment drift. If the build depends on implicit
-system state, it will break for someone else. A new contributor should be
-productive within minutes, not days. CI should run in the same environment as
-local development whenever possible - when environments diverge, bugs hide in
-the gap.
+Pin dependencies, use lock files, and script the development setup. A build that
+depends on implicit system state breaks for someone else. A new contributor
+should be productive within minutes. CI runs in the same environment as local
+development wherever possible, because bugs hide where the two differ.
 
 Further reading on workflow and craft:
 
 - [The Pragmatic Programmer](https://pragprog.com/titles/tpp20/the-pragmatic-programmer-20th-anniversary-edition/)
-  by Hunt & Thomas — the original "broken windows" metaphor for software
+  by Hunt & Thomas: the original "broken windows" metaphor for software
 - [Accelerate](https://itrevolution.com/product/accelerate/) by Forsgren, Humble
-  & Kim — research backing short feedback loops, small batches, and continuous
+  & Kim: research backing short feedback loops, small batches and continuous
   delivery
 
 ## Architecture and System Design
 
 ### Task-driven interfaces, not CRUD
 
-Design APIs, CLIs, and UIs around the tasks users actually perform — not around
-the shape of the data model. No CRUD-style endpoints that accept and return a
-bag of properties as a meaningless chunk. Each command or mutation should
-represent a specific intent with precise inputs, precise outputs, and precise
-error handling. If an operation can fail in three distinct ways, the interface
-should surface three distinct errors — not a generic 400.
+Design APIs, CLIs and UIs around the tasks users perform, not around the shape
+of the data model. Each command or mutation represents one intent, with precise
+inputs, outputs and errors, rather than accepting and returning a bag of
+properties. An operation that can fail in three ways surfaces three errors, not
+a generic 400.
 
-Always implement a CLI as the first client. This is a forcing function for two
-things:
+Always build a CLI as the first client. It forces two things:
 
-- Task-driven design (User-friendly CLIs don't tolerate passing big JSON blobs —
-  you need precise flags and subcommands)
-- Maintaining an API client that exposes all errors explicitly as values.
-If the CLI can't express an operation cleanly, the underlying API is too coarse.
+- A task-driven design: a usable CLI needs precise options and subcommands, not
+  a JSON blob.
+- An API client that exposes every error as a value.
+
+If the CLI cannot express an operation cleanly, the API under it is too coarse.
 
 ### High cohesion, low coupling — at every boundary
 
-Draw boundaries so that related things live together and unrelated things
-communicate through narrow, explicit interfaces. This applies to functions,
-modules, packages, repositories, and teams alike.
+Keep related things together, and let unrelated things communicate through
+narrow, explicit interfaces. This applies to functions, modules, packages,
+repositories and teams.
 
-A monorepo that lumps everything together does not solve coupling — it hides it.
-Conversely, splitting into many repos with tangled dependencies just distributes
-the monolith across git remotes, requiring coordinated PRs in five places for
-every feature.
+A monorepo that lumps everything together hides coupling rather than removing
+it. Many repositories with tangled dependencies are no better: every feature
+needs coordinated pull requests in five places.
 
-The goal is that 80% of changes affect a single repository — not because
-everything is in one place, but because dependencies are handled mindfully. Each
-unit should own a coherent slice of the domain, expose a stable contract, and
-evolve independently. When a change routinely fans out across many boundaries,
-the boundaries are in the wrong place.
+Aim for 80% of changes to affect a single repository. Each unit owns one slice
+of the domain, exposes a stable contract, and evolves on its own. When changes
+routinely cross many boundaries, the boundaries are in the wrong place.
 
-Group by domain first, technical responsibility second. The primary split of a
-codebase follows its domain and subdomains — `album/`, `gallery/`, `sync/`,
-`snapshots/` — not its technical layers — `models/`, `services/`, `cli/`,
-`utils/`. A feature changes its model, its logic and its command together, so a
-layer-first layout spreads every feature across every top-level package, while a
-domain-first layout keeps it in one. Technical layering still matters, but it
-belongs *inside* a domain package (`album/cli/`, `album/store/`) and in the
-contracts between packages, not as the top-level shape of the tree. Code that is
-genuinely shared and has no domain of its own — a process runner, a formatting
-helper — earns a small technical package, and it is a dependency of the domain
-packages, never the other way around.
+Group by domain first, technical responsibility second: `album/`, `gallery/`,
+`sync/`, `snapshots/`, not `models/`, `services/`, `cli/`, `utils/`. A feature
+changes its model, its logic and its command together, so a layer-first layout
+spreads it across every top-level package, while a domain-first layout keeps it
+in one. Technical layers belong inside a domain package (`album/cli/`,
+`album/store/`) and in the contracts between packages. Shared code with no
+domain of its own, such as a process runner or a formatting helper, gets a small
+technical package, which the domain packages depend on and never the reverse.
 
-The same logic applies to team structure: a team should own a coherent slice of
-the system end-to-end, with minimal cross-team coordination needed for most
-changes. If every feature requires syncing across multiple teams and technical
-boundaries, the ownership boundaries are in the wrong place.
+A team, too, should own a slice of the system end to end, and need little
+coordination with others for most changes.
 
 ### Event-driven, append-only, replayable
 
-**Events as the source of truth.** Prefer event sourcing and append-only logs
-over mutable state in a database. The sequence of events *is* the data — current
-state is a derived view that can be rebuilt at any time. This gives you a
-complete audit trail, makes debugging straightforward (replay to reproduce), and
-keeps the door open for new projections without migrating existing state.
+**Events as the source of truth.** Prefer event sourcing and append-only logs to
+mutable state in a database. The sequence of events *is* the data, and the
+current state is a view that can be rebuilt from it. That gives a complete audit
+trail, lets you reproduce a bug by replaying, and allows new projections without
+migrating existing state.
 
 **Separate reads from writes.** Follow CQRS: the path that accepts commands and
-produces events should be distinct from the path that serves queries. Write
-models optimize for consistency and validation; read models optimize for the
-queries callers actually need. This separation keeps each side simple and
-independently scalable, and avoids the compromises of a single model that tries
-to serve both.
+produces events is distinct from the path that serves queries. Write models
+optimize for consistency and validation, read models for the queries callers
+need. Each side stays simple and scales on its own.
 
-**Append-only over in-place mutation.** Treat storage as a log. Append new
-entries rather than updating or deleting existing ones. Write-ahead logs (WALs),
-event logs, and immutable file structures all follow this pattern. Append-only
-storage is inherently safer (no data loss from a failed update), simpler to
-replicate, and naturally supports point-in-time recovery.
+**Append-only over in-place mutation.** Append new entries rather than updating
+or deleting existing ones, as write-ahead logs, event logs and immutable files
+do. A failed update then loses no data, replication is simpler, and the state at
+any point in time can be recovered.
 
-**Derive state, don't store it.** Materialized views, caches, and aggregates
-should be rebuildable from the event log. If a projection becomes stale or
-wrong, the fix is to replay — not to patch the derived data. This keeps the
-event log authoritative and reduces the cost of schema changes: add a new
-projection, backfill from history, done.
+**Derive state, don't store it.** Materialized views, caches and aggregates can
+be rebuilt from the event log. When a projection is stale or wrong, replay
+instead of patching it. A schema change is then a new projection, backfilled
+from history.
 
-**Make processing idempotent.** Running the same operation twice should produce
-the same result as running it once. This applies at every level — event
-handlers, file imports, data migrations, API calls. Idempotency makes retry
-safe, crash recovery straightforward, and eliminates an entire class of "was
-this already applied?" bugs.
+**Make processing idempotent.** Running an operation twice gives the result of
+running it once, for event handlers, file imports, data migrations and API calls
+alike. Retries and crash recovery are then safe, and nobody has to ask whether a
+change was already applied.
 
 **Preserve data, build tooling around it.** Never destroy information for
-convenience. Keep the full-fidelity source and build views, summaries, or
-simplified formats on top. Use merges instead of squashes in git — the full
-commit history is preserved and can always be summarized later, but a squash
-permanently discards the individual steps. The same principle applies
-everywhere: keep originals, derive what you need, and invest in tooling that
-makes the rich data easy to work with rather than throwing it away to make the
-simple case simpler.
+convenience. Keep the full source, and build views and summaries on top. Merge
+rather than squash in git: a full history can be summarized later, while a
+squash discards the steps for good.
 
-**Design for replay and recovery.** If a process crashes mid-way, restarting
-from the last checkpoint should produce the correct result. This is a natural
-consequence of append-only, event-driven, idempotent design — lean into it
-rather than bolting it on.
+**Design for replay and recovery.** A process that crashes midway restarts from
+the last checkpoint and produces the correct result. This follows from an
+append-only, idempotent design.
 
-For a deeper treatment of these ideas — stream processing, derived data, and
-logs as the fundamental abstraction:
+Further reading on stream processing, derived data and logs:
 
 - [Designing Data-Intensive Applications](https://dataintensive.net/) by Martin
   Kleppmann
@@ -292,154 +246,123 @@ logs as the fundamental abstraction:
 
 ### Errors as first-class values
 
-Treat errors as data, not as control flow: a specific, typed value carrying
-everything known about what went wrong, whether it is returned or raised. Where
-the language has an idiom for it (`Either` in Scala, `Result` in Rust), return
-the errors a caller is expected to handle rather than throwing exceptions that
-propagate invisibly through the call stack. When errors are values, the type
-system and function signatures make it clear what can fail — nothing is hidden.
-A bug, a broken invariant, is different: it is raised, because it needs fixing,
-not handling. Where the language's idiom is to raise everything, as in Python,
-the errors stay just as specific, and handling them exhaustively is the
-caller's job.
+An error is a specific, typed value carrying everything known about what went
+wrong, whether it is returned or raised. Where the language has an idiom for it
+(`Either` in Scala, `Result` in Rust), return the errors a caller is expected to
+handle, so the signature says what can fail. Where the idiom is to raise
+everything, as in Python, the errors stay just as specific, and the caller has
+to handle them exhaustively. A bug, such as a broken invariant, is always
+raised: it needs fixing, not handling.
 
-Unhandled errors should halt the system, not silently continue. A crash is a
-forcing function: it makes you deal with the problem explicitly instead of
-letting it compound unnoticed until it corrupts state or breaks something
-unrelated. Silent failures are the most expensive kind — they hide problems
-behind a facade of "working" until the damage is too deep to trace back to the
-cause.
+An unhandled error halts the system. A crash makes you deal with the problem,
+while a silent failure hides it until it corrupts state or breaks something
+unrelated, too late to trace back to its cause.
 
 ### Observability is not optional
 
-Logging, metrics, and tracing should be designed in from the start, not bolted
-on after the first production incident. If you can't tell what the system is
-doing from the outside, you can't operate it. Structured logs, correlation IDs,
-and health checks are not nice-to-haves — they are the interface between the
-system and the people responsible for keeping it running. When something goes
-wrong at 3 AM, observability is the difference between a five-minute diagnosis
-and a multi-hour guessing game.
+Design logging, metrics and tracing in from the start, not after the first
+production incident. You cannot operate a system if you cannot tell from the
+outside what it is doing. Structured logs, correlation IDs and health checks are
+what the people running it work with, and they decide whether a failure at 3 AM
+takes five minutes or several hours to diagnose.
 
 ### Security as a default, not a phase
 
-Security is not a separate review step or a pre-launch checklist — it is a
-property of how things are built. Secrets stay out of code and version control.
-Access follows least privilege. Inputs are validated at system boundaries.
-Dependencies are scanned and updated. These are not extra work on top of the
-feature; they are part of the feature being done. Treating security as an
-afterthought guarantees that it will be addressed unevenly — the critical paths
-get reviewed, the internal tooling doesn't, and that's where the breach comes
-from.
+Security is part of a feature being done, not a review step before launch.
+Secrets stay out of code and version control. Access follows least privilege.
+Inputs are validated at system boundaries. Dependencies are scanned and updated.
+Left for later, security is applied unevenly: the critical paths get reviewed,
+the internal tooling does not, and the breach comes from there.
 
 ### Assume failure in distributed systems
 
-Networks partition, processes crash, clocks drift. These are not edge cases —
-they are the normal operating mode. Design for the failure case first: timeouts
-on every external call, retries with exponential backoff, circuit breakers to
-avoid cascading failures. Treat "the happy path worked" as insufficient evidence
-that the system is correct. The question is not *if* a component will fail, but
-*when* — and whether the rest of the system degrades gracefully or falls over
-with it.
+Networks partition, processes crash and clocks drift in normal operation. Design
+for the failure first: a timeout on every external call, retries with
+exponential backoff, circuit breakers against cascading failures. That the happy
+path worked does not show the system is correct. Ask whether the rest of it
+degrades gracefully when a component fails.
 
 ## Coding
 
 ### Correctness over convenience
 
-The default should be safe. Destructive operations require explicit opt-in.
-Dry-run is always available. Errors are surfaced early with clear messages,
-never swallowed. If the tool is unsure, it asks rather than guesses.
+The default is safe. Destructive operations require an explicit opt-in, and a
+dry run is always available. Errors surface early with clear messages. When the
+tool is unsure, it asks rather than guesses.
 
 ### Explicit over implicit
 
-Functions receive what they need as parameters rather than reaching for global
-or ambient state. Timestamps, platform details, and configuration are passed in,
-not discovered internally. This makes behavior predictable and testable without
-mocks or patches.
+Functions receive what they need as parameters, timestamps, platform details and
+configuration included, rather than reading global or ambient state. Their
+behaviour is then predictable, and testable without mocks or patches.
 
 ### Functional style preferred
 
-Prefer pure functions, immutable data, and expressions over procedures, mutable
-state, and statements. Build values in a single expression rather than
-accumulating into mutable containers. For instance, in Python, frozen data
-classes, comprehensions, and unpacking produce code where the shape of the
-result is visible at the definition site. Side effects should be pushed to the
-edges — core logic transforms data, the outer layer performs I/O. Mutation is
-reserved for cases where it genuinely simplifies the logic.
+Prefer pure functions, immutable data and expressions to procedures, mutable
+state and statements. Build a value in one expression, so its shape is visible
+where it is defined: in Python, with frozen data classes, comprehensions and
+unpacking. Keep side effects at the edges: core logic transforms data, and the
+outer layer performs I/O. Mutate only where it simplifies the logic.
 
 ### Presentation at the edges
 
-Core logic produces data — results, errors as values, paths — and the edge of
-the program decides how that data looks to a human. Keeping rendering out of the
-core is what lets the same result be printed to a terminal, exported as CSV, or
-asserted on in a test, and it is what keeps tests from breaking every time a
-message is reworded. It is the presentation half of "side effects at the edges":
-formatting is a concern of the output, not of the computation.
+Core logic produces data (results, errors, paths), and the edge of the program
+decides how a person sees it. The same result can then be printed to a terminal,
+exported as CSV or asserted on in a test, and rewording a message breaks no
+test.
 
-The edge is also where text changes language. A name or a path is data; the
-moment it is spliced into terminal markup, HTML, a shell command or a CSV row it
-becomes part of a language with its own syntax, and must be escaped for that
-language — or kept apart from it by the API, as an argument list or a
-parameterized query does. Getting this wrong rarely crashes. It silently drops
-or reinterprets characters, for the inputs nobody tested with, which makes it
-the quiet cousin of injection: the same mistake, with corrupted output instead
-of an exploit.
+The edge is also where text changes language. A name or a path is data until it
+is spliced into terminal markup, HTML, a shell command or a CSV row. There it
+must be escaped for that language, or kept apart from it by the API, as an
+argument list or a parameterized query does. Getting this wrong rarely crashes:
+it silently drops or reinterprets characters, for the inputs nobody tested. It
+is the same mistake as an injection, with corrupted output instead of an
+exploit.
 
 ### Document the why, not the what
 
-Code shows what happens; comments should explain why. Don't restate what the
-code already says: the names of functions, types and variables are what carry
-the what, and a comment that repeats them is noise that drifts out of date
-without failing anything. If the what is not clear from the code, fix the code —
-a better name, an extracted helper, a named constant — rather than annotating
-it. Document the constraints, trade-offs, and non-obvious decisions that would
-otherwise be lost. For architectural choices that affect multiple components,
-use Architecture Decision Records (ADRs) or equivalent. The goal is that someone
-reading the code six months later can understand not just what it does, but why
-it does it that way instead of the obvious alternative.
+Code shows what happens; comments explain why. The names of functions, types and
+variables carry the what, and a comment that repeats them goes out of date
+without failing anything. When the code is not clear, fix the code with a better
+name, an extracted helper or a named constant. Document the constraints,
+trade-offs and non-obvious decisions that would otherwise be lost, in an
+Architecture Decision Record (ADR) when a choice affects several components.
+Someone reading the code six months later should learn why it does not take the
+obvious alternative.
 
 ### Name things precisely
 
-Names are the primary documentation. A well-chosen name makes the code
-self-explanatory; a misleading name is worse than a bad one because it actively
-hides the truth. Rename aggressively when understanding evolves — the cost of a
-rename is near zero, the cost of a misleading name compounds every time someone
-reads the code. If you struggle to name something, that is often a signal that
-the concept itself is unclear and needs to be rethought.
+A good name makes the code explain itself, and a misleading one is worse than a
+vague one, because it hides the truth. Rename when your understanding changes: a
+rename costs almost nothing, while a misleading name costs every reader.
+Struggling to name something often means the concept itself is unclear.
 
 ### Test behavior, not implementation
 
-Tests should assert on observable outcomes — return values, state changes,
-output — not on internal mechanics like which methods were called or in what
-order. Implementation-coupled tests break on every refactor and provide false
-confidence: they verify that the code does what it does, not that it does what
-it should. When tests assert on behavior, refactoring becomes safe and tests
-remain meaningful.
+Assert on observable outcomes (return values, state changes, output), not on
+which methods were called or in what order. A test tied to the implementation
+breaks on every refactor, and verifies that the code does what it does, not what
+it should.
 
 ### Make the right thing easy and the wrong thing hard
 
-API design, defaults, and project structure should guide users toward correct
-usage. If misuse is common, the design is wrong — fix the interface, don't add
-documentation warnings. Safe defaults, restrictive types, and clear naming all
-reduce the surface area for mistakes. The goal is that doing the right thing
-requires less effort than doing the wrong thing.
+APIs, defaults and project structure lead users to correct usage, through safe
+defaults, restrictive types and clear names. When misuse is common, fix the
+interface rather than adding a warning to the documentation.
 
 ### Design for deletion
 
-Write code that is easy to remove, not just easy to extend. Small, decoupled
-modules with clear boundaries can be ripped out when requirements change. If
-removing a feature requires touching dozens of files, the coupling is too tight.
-The measure of good architecture is not how easy it is to add code, but how easy
-it is to remove it.
+Write code that is easy to remove, in small, decoupled modules with clear
+boundaries. If removing a feature touches dozens of files, the coupling is too
+tight.
 
 ### Make everything inspectable
 
 Prefer plain text formats (TOML, UTF-8 text, directories) when the data model
-allows it — they are readable with `ls`, `cat`, and a text editor, with no
-special tooling required. When binary formats or databases are necessary, invest
-in tooling that makes their contents easy to inspect and debug — dump commands,
-human-readable export, structured logging. The goal is that no part of the
-system should be a black box: anyone should be able to understand what happened
-and why without reverse-engineering the storage format.
+allows it: `ls`, `cat` and a text editor read them. Where a binary format or a
+database is necessary, build the tooling that shows its contents, such as a dump
+command, a readable export or structured logging. Anyone should be able to tell
+what happened and why without reverse-engineering the storage format.
 
 Further reading on coding philosophy:
 
@@ -454,123 +377,106 @@ Further reading on coding philosophy:
 
 ## Documentation
 
-Documentation is how a decision outlives the conversation it was made in, and
-how a convention reaches someone who was not there. It deserves the care code
-gets, because it fails the same way: silently, by drifting from what is true.
+Documentation carries a decision or a convention to people who were not there
+when it was made. It deserves the care code gets, because it fails silently, by
+drifting from what is true.
 
 ### Write for one reader with one intent
 
 A reader opens a document to do one thing: learn the project, get a task done,
-look up an exact fact, understand why something works the way it does, find out
-what a change must respect, or recover what was decided. Each intent wants a
-different shape. A tutorial walks one path, a reference is complete and austere,
-an explanation argues. A document that serves two intents serves both badly: the
-person looking up an option wades through a story, and the person learning gets
-a table. So each document has one kind and opens by saying who it is for, and a
-document that grows a second intent is split, with the halves linked. The kinds
-are in [documentation/writing.md](documentation/writing.md). They follow
-[Diátaxis](https://diataxis.fr/), plus what a codebase adds to it: rules,
-records and indexes.
+look up a fact, understand why something works as it does, find out what a
+change must respect, or recover what was decided. Each intent wants a different
+shape: a tutorial walks one path, a reference is complete and austere, an
+explanation argues. A document that serves two serves both badly: the person
+looking up an option wades through a story, and the person learning gets a
+table. So each document has one kind, opens by saying who it is for, and is
+split when it grows a second intent. The kinds, in
+[documentation/writing.md](documentation/writing.md), are those of
+[Diátaxis](https://diataxis.fr/) plus rules, records and indexes.
 
 ### State each fact once
 
 A fact written in two places will one day be true in only one of them, and
-nothing fails when that happens: the reader cannot tell which copy is current,
-and whoever edits one copy does not know the other exists. Give every fact one
-home, the document whose reader needs it most, and link to it from everywhere
-else. An index says where something is and when to read it, never
-what it says.
-A link costs the reader one click; a copy costs every future edit, made twice or
-not at all. Generating documentation from the code is the strongest form of
-this: the code is the home, and a check holds the document to it.
+nothing fails when that happens. The reader cannot tell which copy is current,
+and whoever edits one does not know about the other. Give every fact one home,
+the document whose reader needs it most, and link to it from everywhere else. A
+link costs the reader one click; a copy costs every future edit. An index says
+where something is and when to read it, never what it says. Generating
+documentation from the code is the strongest form of this: the code is the home,
+and a check holds the document to it.
 
 ### A rule carries its reason
 
-A rule without a reason can only be obeyed or broken. With its reason, a reader
-can tell when it applies, when it does not, and how firmly to hold it. A rule
-whose reason is a silent mechanical failure, such as a release that ships as
-`0.0.0`, is held rigidly. A rule whose reason is consistency or taste gives way
-to a documented reason. The reason is also what lets a rule be retired once the
-condition behind it is gone. So every guideline says why, in a sentence next to
-the rule. A longer argument goes to the end of the guideline, and one that
-several guidelines share lives in this document, where it can be developed
-without burying the rules.
+With its reason, a reader can tell when a rule applies, when it does not, and
+how firmly to hold it. A rule that prevents a silent failure, such as a release
+that ships as `0.0.0`, is held rigidly. One that serves consistency or taste
+gives way to a documented reason. The reason also says when the rule can be
+retired. So every guideline gives its why in a sentence next to the rule. A
+longer argument goes to the end of the guideline, and one that several
+guidelines share goes in this document.
 
 ## People and AI agents
 
-**No practice should exist only because an AI agent does the work.** An agent
-working on the codebase is a contributor that lacks the context a team member
-builds up over months, reads only what is written down, and works fast enough to
-take a wrong turn many times before anyone looks. What helps it is what helps a
-new team member or a reviewer: written conventions, fast and unambiguous
-feedback, and a design in which a mistake stays contained. Choose practices that
-pay for themselves with human contributors alone; that they also make agents
-effective is a consequence, not the reason. A practice justified only by the
-agent is a sign of a gap in the human setup, and that gap is the thing to fix.
+**No practice should exist only because an AI agent does the work.** An agent is
+a contributor that lacks the context a team member builds up over months, reads
+only what is written down, and works fast enough to take a wrong turn many times
+before anyone looks. What helps it also helps a new team member or a reviewer:
+written conventions, fast and unambiguous feedback, and a design that contains
+mistakes. Choose practices that pay for themselves with human contributors
+alone. A practice that only an agent needs points to a gap in the human setup:
+fix that gap.
 
 ### Documentation for people first, agent configuration for the gaps
 
-Write the documentation a person needs — architecture, conventions, how to build
-and test, why things are the way they are — in the project's docs, where people
-read it. Do not start with `AGENTS.md`. A rule that exists only
-in agent configuration is invisible to the people who review the agent's work,
-so nobody notices when it goes stale, and the human contributors never get it at
-all.
+Write what a person needs (architecture, conventions, how to build and test, why
+things are the way they are) in the project's docs, not in `AGENTS.md`. A rule
+that exists only in agent configuration is invisible to the people who review
+the agent's work: nobody notices when it goes stale, and the human contributors
+never get it.
 
-Agent-specific files then fill the gaps that human documentation cannot:
-pointing at the right document at the right moment, loading the conventions of a
-layer when its files are edited, and wrapping a multi-step workflow into a
-command. `AGENTS.md`, skills, plugins, hooks, triggers and commands are delivery
-mechanisms for knowledge that already exists in the docs, plus the few things
-only an agent needs — never the only copy of a rule. This repository works that
-way: the guidelines are written for people, and the plugin's skills and hooks
-only decide when an agent reads them.
+`AGENTS.md`, skills, plugins, hooks and commands then deliver that
+documentation: they point at the right document at the right moment, load a
+layer's conventions when its files are edited, and wrap a multi-step workflow
+into a command. They also hold the few things only an agent needs, but never the
+only copy of a rule. This repository works that way: the guidelines are written
+for people, and the plugin's skills and hooks decide when an agent reads them.
 
-**Let the people who own an area set its conventions.** Whoever knows a layer
-best — storage, the CLI, the event schema, the CI pipeline — writes the
-conventions, guidelines and frameworks for it, and keeps them next to the code
-they govern. Everyone else, people and agents alike, follows them when a change
-touches that area, without having to rediscover them. A convention written once
-by a specialist and loaded when it applies scales better than review comments
-that repeat it on every pull request.
+**Let the people who own an area set its conventions.** Whoever knows an area
+best (storage, the CLI, the event schema, the CI pipeline) writes its
+conventions and frameworks, and keeps them next to the code they govern.
+Everyone else, person or agent, follows them when a change touches that area.
+That scales better than review comments repeated on every pull request.
 
 ### Invest in the harness, not in the instructions
 
-The gain is in the environment a change is made in, not in telling each
-contributor how to make it. Frameworks that make the right structure the easy
-one, conventions written by the people who own an area, policies enforced by
-automated checks, and tasks that answer in seconds: each is built once and then
-corrects every contributor, person or agent, on every change. An instruction,
-whether a review comment, a paragraph in a guide or a line in a prompt, has to
-be read, remembered and applied each time, and fails silently when it is not.
-So every mistake caught by hand, in review or after an agent's wrong turn, is a
-prompt to ask what would have caught it automatically: a check, a type, a
-framework, a convention loaded where it applies. Instructions are for what is
-left.
+Improve the environment a change is made in, rather than telling each
+contributor how to make it. A framework that makes the right structure the easy
+one, a convention loaded where it applies, a policy enforced by a check, a task
+that answers in seconds: each is built once and then corrects every contributor
+on every change. An instruction (a review comment, a paragraph in a guide, a
+line in a prompt) has to be read, remembered and applied each time, and fails
+silently when it is not. So for every mistake caught by hand, ask what would
+have caught it automatically. Instructions are for what is left.
 
 ### Practices that are good on their own and help agents
 
-The workflow and architecture in this document already serve agents, because
-they serve anyone who has to make a change without knowing everything. They are
-what the harness is made of:
+These practices serve anyone who has to make a change without knowing
+everything, agents included. They are what the harness is made of:
 
 - **Tight feedback loops**
   ([Shorten every feedback loop](#shorten-every-feedback-loop)). An agent
-  iterates by trying something and reading the result, so the time to a
-  trustworthy result limits how fast it can work, just as it does for a person.
-  A test suite that runs in seconds lets it check every step instead of
-  guessing.
+  iterates by trying something and reading the result. A test suite that runs in
+  seconds lets it check every step instead of guessing.
 - **Machine-checked rules over written ones**
   ([Automate the toil](#automate-the-toil),
   [Make the right thing easy and the wrong thing hard](#make-the-right-thing-easy-and-the-wrong-thing-hard)).
-  Compilers, type checkers, linters and enforced module boundaries reject a
-  mistake with a precise message at the moment it is made. A rule that a tool
-  can check should be checked by the tool; prose is for the rules that cannot
-  be. The checks reach from the language to the repository:
-  - *Types*: a statically typed language, or a type checker such as ty
-    over fully annotated code, with types that make illegal states
-    unrepresentable: an enum rather than a string, a frozen dataclass rather
-    than a dict, a distinct type for a value that has been validated.
+  A tool rejects a mistake with a precise message when it is made; prose is for
+  the rules no tool can check. The checks reach from the language to the
+  repository:
+  - *Types*: a statically typed language, or a type checker such as ty over
+    fully annotated code, with types that make illegal states unrepresentable:
+    an enum rather than a string, a frozen dataclass rather than a dict, a
+    distinct type for a validated value.
   - *Data at the boundary*: a schema, such as a pydantic model, that rejects a
     malformed config or input when it is read rather than when it is used.
   - *Linters and formatters*: ruff, shellcheck, rumdl and dprint, including
@@ -580,52 +486,47 @@ what the harness is made of:
     that fails on dead code.
   - *Derived files*: a lint that fails when a generated reference, a table of
     contents or a lock file no longer matches its source.
-  - *The repository*: branch and tag protection, as rulesets that refuse a
-    force-push or deletion of the default branch, any change that skips a pull
-    request, a merge before CI passes, and a release tag rewritten after the
-    fact; a validator for the Renovate config; a link checker.
+  - *The repository*: rulesets that refuse a force-push or deletion of the
+    default branch, a change that skips a pull request, a merge before CI
+    passes, and a release tag rewritten after the fact; a validator for the
+    Renovate config; a link checker.
 - **Structured errors and inspectable state**
   ([Errors as first-class values](#errors-as-first-class-values),
   [Make everything inspectable](#make-everything-inspectable)). An agent
-  debugging a failure has only what the system shows it, so an error kind with
-  its fields and a dump command do more for it than a stack trace and a binary
-  file.
+  debugging a failure has only what the system shows it. An error kind with its
+  fields and a dump command do more for it than a stack trace and a binary file.
 - **Architecture that grades risk.** Separating reads from writes
   ([Event-driven, append-only, replayable](#event-driven-append-only-replayable))
   also separates how much a change can break. A change to a read model can at
-  worst produce a wrong view, which is rebuilt by replaying the log; a change to
-  the write path decides which events are recorded permanently. Review effort
-  can then follow the risk: lighter scrutiny on the read side, the most on
-  commands, event schemas and anything destructive. Clear boundaries do the same
-  at a smaller scale: a change confined to one module behind a narrow interface
+  worst produce a wrong view, which a replay rebuilds; a change to the write
+  path decides which events are recorded permanently. Review effort follows the
+  risk: lighter on the read side, heaviest on commands, event schemas and
+  anything destructive. In the same way, a change confined to one module behind
+  a narrow interface
   ([High cohesion, low coupling](#high-cohesion-low-coupling--at-every-boundary))
   is cheaper to review than one that crosses five.
 - **Small, reviewable changes**
   ([Small, reviewable changes](#small-reviewable-changes)). Agents produce code
-  faster than people can review it, so a reviewer's attention runs out first.
-  One intent per change is what keeps the review meaningful.
+  faster than people can review it. One intent per change keeps the review
+  meaningful.
 
 ### What agents make affordable
 
-Agents also lower the cost of work that was always worth doing and rarely got
-done, because it was tedious or broad. The output still lands as something
-people use and review, never as knowledge only an agent holds:
+Agents lower the cost of work that was always worth doing but too tedious or
+broad to get done. Its output is still something people use and review, never
+knowledge only an agent holds:
 
-- **Building the harness.** A custom lint rule, a generator with its `--check`,
-  a script that verifies a lock file in a scratch copy: each used to cost more
-  than the mistakes it would catch. Cheaper to write, more of them clear the
-  bar, and more rules move from prose to a check
+- **Building the harness.** A custom lint rule, a generator with its `--check`
+  or a script that verifies a lock file used to cost more than the mistakes it
+  would catch. Now more rules can move from prose to a check
   ([Invest in the harness](#invest-in-the-harness-not-in-the-instructions)).
 - **Auditing against the guidelines.** Reading a whole codebase against every
-  rule is a job nobody schedules. An audit that does it on request finds where
-  the code drifted, and also where a guideline is unclear, duplicated or wrong,
-  so both the system and the rules improve from the same pass.
+  rule finds where the code drifted, and where a guideline is unclear,
+  duplicated or wrong.
 - **Keeping documentation true.** Finding every copy of a fact, every stale
-  link, every document that no longer matches the code, across files no single
-  person holds in their head.
+  link, and every document that no longer matches the code.
 - **Carrying a change across repositories.** Adopting a renamed task, a new
   check or a moved file in every project, one reviewable pull request each,
-  instead of letting projects drift apart until someone has the time.
+  before the projects drift apart.
 - **Checking before trusting.** Reading a dependency's source, the diff between
-  two releases, or the documentation a decision rests on, where a person would
-  have taken it on faith.
+  two releases, or the documentation a decision rests on.
