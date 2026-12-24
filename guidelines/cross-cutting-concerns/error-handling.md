@@ -45,8 +45,8 @@ What a failure is decides how it leaves a function:
 | A failed I/O or network operation | a timeout, a refused connection, a full disk | raised |
 
 **Why:** a returned error is in the signature, so the type checker makes the
-caller handle it. A bug halts rather than being handled. The caller of a
-failed I/O operation can only retry or give up.
+caller handle it. A bug needs fixing, not handling, and the caller of a failed
+I/O operation can only retry or give up.
 
 **Not checked:** judgement.
 
@@ -75,9 +75,8 @@ on (the path, the volume, the command with its exit status and stderr), the
 underlying cause, and how to fix it where that is known. An error that wraps
 another keeps the original as its cause.
 
-**Why:** the code that handles the error, the message the user reads and the
-person debugging it have only what the error carries. A dropped cause turns a
-precise failure into a guess.
+**Why:** whoever handles, reads or debugs the error has only what it carries. A
+dropped cause turns a precise failure into a guess.
 
 **Checked by:** `lint-ruff`. **Not checked:** judgement.
 

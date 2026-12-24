@@ -1,11 +1,10 @@
 # Security
 
-The security rules that reach every project, whatever file a change touches:
-how a secret is kept, and how a dependency is pinned. Read it before writing
-code that handles a secret (a password, a token, a key), and before adding a
-dependency of any kind or changing how one is pinned or updated. The
-repository's own protections, such as secret scanning and its rulesets, are in
-[repository.md](../project-setup/repository.md).
+How a secret is kept, and how a dependency is pinned, in every project. Read it
+before writing code that handles a secret (a password, a token, a key), and
+before adding a dependency of any kind or changing how one is pinned or updated.
+The repository's own protections, such as secret scanning and its rulesets, are
+in [repository.md](../project-setup/repository.md).
 
 <!-- toc -->
 **On this page**
@@ -58,10 +57,10 @@ needs it. It never appears in a log line, an error, command output, a trace, a
 test snapshot, a CI log, a commit, an issue or a pull request. Where code
 handles a value that may hold one, it redacts it before the value leaves.
 
-**Why:** logs and output are copied, kept and shared far more widely than the
-secret store: to a terminal scrollback, a CI log anyone with read access can
-open, a bug report, an agent's transcript. A secret that reaches one of them
-has leaked, and nothing fails when it does. See
+**Why:** logs and output are copied and shared far more widely than the secret
+store: a CI log anyone with read access can open, a bug report, an agent's
+transcript. A secret that reaches one of them has leaked, and nothing fails when
+it does. See
 [Security as a default](../philosophy.md#security-as-a-default-not-a-phase).
 Never acceptable.
 
@@ -100,10 +99,10 @@ install differs from the pin. A version range, a tag or a branch alone is not a
 pin.
 
 **Why:** a version, a tag or a branch names whatever the registry serves under
-it today. A compromised maintainer account, registry or tag can point it at new
-code, which then runs in every build with no diff to review. A hash names the
-bytes that were reviewed, and nothing can change them silently. Never
-acceptable for what CI or a release runs.
+it today. A compromised account, registry or tag can point it at new code, which
+then runs in every build with no diff to review. A hash names the bytes that
+were reviewed. Leaving a dependency unpinned is never acceptable for what CI or
+a release runs.
 [Rationale](#pin-every-dependency-to-its-content-and-have-ci-assert-the-pin-1)
 
 **Checked by:** `lint-github-actions`, `lint-lock-build`, `lint-lock-mise`,
@@ -153,8 +152,7 @@ in at once.
 
 **Why:** a malicious release is usually found and pulled within days of its
 publication, and a broken one fixed. Waiting lets the rest of the ecosystem find
-it first, at the cost of a fortnight's delay on features nobody urgently needs.
-[Rationale](#hold-every-update-until-its-release-is-14-days-old-1)
+it first. [Rationale](#hold-every-update-until-its-release-is-14-days-old-1)
 
 **Checked by:** `lint-setup`. **Not checked:** judgement.
 
@@ -194,7 +192,6 @@ lock asserted in CI keeps a runner from quietly resolving something newer.
 
 Most malicious releases are found within days, by scanners or by the projects
 that take updates at once, and the registry then removes them. A project that
-waits two weeks takes almost none of them. The hold costs little: an update
-that matters sooner is a security fix, which the exception covers, and a
-project that wants a feature earlier can make an exception for that one
-package, as the rules that implement the hold describe.
+waits two weeks takes almost none of them. The hold costs little: a security fix
+is exempt, and a project that needs a feature earlier can make an exception for
+that one package.
