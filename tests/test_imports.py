@@ -26,22 +26,22 @@ def _declared() -> set[str]:
 
 
 def _imported() -> dict[str, Path]:
-    found: dict[str, Path] = {}
-    for path in (ROOT / "src").rglob("*.py"):
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-            if isinstance(node, ast.Import):
-                modules = [alias.name for alias in node.names]
-            elif (
-                isinstance(node, ast.ImportFrom)
-                and node.level == 0
-                and node.module is not None
-            ):
-                modules = [node.module]
-            else:
-                continue
-            for module in modules:
-                found.setdefault(module.split(".")[0], path)
-    return found
+    return {
+        module.split(".")[0]: path
+        for path in (ROOT / "src").rglob("*.py")
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+        for module in _modules(node)
+    }
+
+
+def _modules(node: ast.AST) -> list[str]:
+    match node:
+        case ast.Import(names=names):
+            return [alias.name for alias in names]
+        case ast.ImportFrom(module=str(module), level=0):
+            return [module]
+        case _:
+            return []
 
 
 def test_src_imports_only_declared_packages() -> None:

@@ -234,19 +234,27 @@ def apply_settings(
     Return the repositories whose fixes GitHub refused, by name, with why. Applying
     again finishes one that failed partway: every fix sets a setting outright.
     """
-    failures: dict[str, str] = {}
-    for found in reviewed:
-        if not found.fixes:
-            continue
-        try:
-            settings.apply_fixes(github, found.fixes)
-        except GitHubError as error:
-            failures[found.repository.name] = error.detail
-            warn(marked(Mark.FAILED, f"{found.repository.name}: {error.detail}"))
-            continue
-        changed = ", ".join(_SETTING_LABELS[check.kind] for check in found.fixes)
-        say(marked(Mark.OK, f"{found.repository.name}: set {changed}"))
-    return failures
+    return {
+        found.repository.name: failure
+        for found in reviewed
+        if found.fixes and (failure := _apply_fixes(github, found)) is not None
+    }
+
+
+def _apply_fixes(
+    github: GitHub,
+    found: settings.RepositorySettings,
+) -> str | None:
+    """Apply one repository's fixes and say so; return why GitHub refused, if it did."""
+    name = found.repository.name
+    try:
+        settings.apply_fixes(github, found.fixes)
+    except GitHubError as error:
+        warn(marked(Mark.FAILED, f"{name}: {error.detail}"))
+        return error.detail
+    changed = ", ".join(_SETTING_LABELS[check.kind] for check in found.fixes)
+    say(marked(Mark.OK, f"{name}: set {changed}"))
+    return None
 
 
 def finish_settings(

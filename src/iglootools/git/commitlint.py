@@ -82,15 +82,12 @@ _RELEASE_TAG = re.compile(r"v(?P<major>\d+)\.\d+\.\d+$")
 
 def parse_log(output: str) -> list[Commit]:
     """Return the commits of `git log --name-only --format=LOG_FORMAT` *output*."""
-    commits: list[Commit] = []
-    for record in output.split("\x1e"):
-        fields = record.split("\x1f")
-        if len(fields) == _FIELDS:
-            sha, subject, body, files = fields
-            commits.append(
-                Commit(sha, subject, body.strip(), tuple(files.split())),
-            )
-    return commits
+    return [
+        Commit(sha, subject, body.strip(), tuple(files.split()))
+        for record in output.split("\x1e")
+        if len(fields := record.split("\x1f")) == _FIELDS
+        for sha, subject, body, files in [fields]
+    ]
 
 
 def is_stable(tags: Iterable[str]) -> bool:
@@ -120,28 +117,35 @@ def check_commits(
     project's product, such as a website's pages: a change to one is a `feat:` or a
     `fix:`, which the release workflow ships, and never a `docs:`, which it skips.
     """
-    findings: list[CommitFinding] = []
-    for commit in commits:
-        rules: list[CommitRule] = []
-        conventional = _CONVENTIONAL.match(commit.subject)
-        if _FIXUP.match(commit.subject):
-            rules.append(CommitRule.UNFOLDED_FIXUP)
-        elif conventional is None:
-            rules.append(CommitRule.CONVENTIONAL_COMMIT)
-        breaking = (
-            conventional is not None and conventional["breaking"] is not None
-        ) or _BREAKING_FOOTER.search(commit.body) is not None
-        if breaking and not stable:
-            rules.append(CommitRule.BREAKING_BEFORE_1)
-        if len(commit.subject) > SUBJECT_MAX_LENGTH:
-            rules.append(CommitRule.SUBJECT_LENGTH)
-        if commit.subject.endswith("."):
-            rules.append(CommitRule.SUBJECT_PERIOD)
-        if _DOCS.match(commit.subject) and any(
-            PurePosixPath(path).full_match(glob)
-            for path in commit.files
-            for glob in published
-        ):
-            rules.append(CommitRule.DOCS_PUBLISHED)
-        findings.extend(CommitFinding(commit.sha, commit.subject, r) for r in rules)
-    return findings
+    return [
+        CommitFinding(commit.sha, commit.subject, rule)
+        for commit in commits
+        for rule in _broken_rules(commit, stable=stable, published=published)
+    ]
+
+
+def _broken_rules(
+    commit: Commit,
+    *,
+    stable: bool,
+    published: Sequence[str],
+) -> list[CommitRule]:
+    conventional = _CONVENTIONAL.match(commit.subject)
+    fixup = _FIXUP.match(commit.subject) is not None
+    breaking = (
+        conventional is not None and conventional["breaking"] is not None
+    ) or _BREAKING_FOOTER.search(commit.body) is not None
+    docs_published = _DOCS.match(commit.subject) is not None and any(
+        PurePosixPath(path).full_match(glob)
+        for path in commit.files
+        for glob in published
+    )
+    broken = {
+        CommitRule.UNFOLDED_FIXUP: fixup,
+        CommitRule.CONVENTIONAL_COMMIT: conventional is None and not fixup,
+        CommitRule.BREAKING_BEFORE_1: breaking and not stable,
+        CommitRule.SUBJECT_LENGTH: len(commit.subject) > SUBJECT_MAX_LENGTH,
+        CommitRule.SUBJECT_PERIOD: commit.subject.endswith("."),
+        CommitRule.DOCS_PUBLISHED: docs_published,
+    }
+    return [rule for rule, is_broken in broken.items() if is_broken]
