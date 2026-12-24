@@ -67,7 +67,10 @@ to catch it.
    diff actually does.
 3. Every other guideline the change reached, as the
    [indexes](README.md) route it.
-4. [coding/git.md](coding/git.md), against the branch's commits, not only its
+4. The documents the change makes out of date, as the table in
+   [layout.md › Update every document a change reaches](documentation/layout.md#update-every-document-a-change-reaches)
+   lists them.
+5. [coding/git.md](coding/git.md), against the branch's commits, not only its
    diff.
 
 ## Documented Exceptions

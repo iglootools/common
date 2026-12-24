@@ -317,8 +317,8 @@ govern.
 
 - **Its sections, in this order and each only when it has content**:
   `## Area conventions`, `## Out of scope`, `## Exceptions`, `## Rules` and
-  `## Documentation` (the
-  [checklist](../layout.md#name-which-document-each-kind-of-change-updates)).
+  `## Documentation` (what a change updates beyond the
+  [shared table](../layout.md#update-every-document-a-change-reaches)).
 - **The tests' rules and the patch table are in `docs/guidelines/testing.md`**,
   indexed under `## Area conventions`, as [testing.md](testing.md) describes.
 - **Each exception** is a `###` heading stating what the project does, then

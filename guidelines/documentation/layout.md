@@ -24,7 +24,7 @@ particular document holds in its file under `documents/`, listed in the
   - [Generate references from the code, and check them](#generate-references-from-the-code-and-check-them)
   - [Give every document longer than two screens a generated table of contents](#give-every-document-longer-than-two-screens-a-generated-table-of-contents)
   - [Check the documents with `docs lint`](#check-the-documents-with-docs-lint)
-  - [Name which document each kind of change updates](#name-which-document-each-kind-of-change-updates)
+  - [Update every document a change reaches](#update-every-document-a-change-reaches)
 <!-- tocstop -->
 
 ## Where documentation lives
@@ -280,15 +280,35 @@ it at once, in files nobody opened.
   the end of its line or alone on the line above:
   `<!-- iglootools: ignore=rule-why it maps the workflows, not a rule -->`.
 
-### Name which document each kind of change updates
+### Update every document a change reaches
 
-The `## Documentation` section of `docs/guidelines.md` maps a kind of change to
-the documents it has to touch: a new config field updates `config-reference.md`
-(regenerate, then the prose the generator cannot derive) and `usage.md`; a
-change to an entity or invariant updates `domain.md`; a new module updates the
-layering rules in `architecture.md`.
+Before calling a change done, update the documents this table names for it, in
+the same pull request. Skip the ones the project does not have.
 
-**Why:** a change that does not say which documents it reaches leaves them to be
-noticed later, by a reader who finds them wrong.
+| A change to | Updates |
+|---|---|
+| a command, an option or its help text | `docs/cli-reference.md` (`mise run clidocs`); `docs/usage.md` when it changes how a task is done |
+| a configuration field, its default or a validation rule | `docs/config-reference.md` (`mise run configdocs`, then the prose the generator cannot derive); `docs/config-examples/`; `docs/usage.md` |
+| what the project can do | `docs/features.md`, and the README's summary of it |
+| a concept, an entity, an invariant or a naming convention | `docs/domain.md` |
+| a runtime behavior, a persisted format or an external command | `docs/internals.md` |
+| a module, what may depend on it, a framework, or where a new kind of code goes | `docs/architecture.md` (`mise run depgraph` for its graph) and the import-linter contracts |
+| a system requirement or an install step | `docs/installation.md` |
+| the toolchain, the editor or an environment variable of the development setup | `docs/setup-development-environment.md` |
+| a mise task | its `description`, then the task reference in `docs/building-and-testing.md` |
+| a workflow, or a GitHub setting | `docs/continuous-integration.md` |
+| how a release is cut or published | `docs/releasing-and-publishing.md` |
+| a test suite, a shared fake, a patch in a test, or a behaviour left untested | `docs/guidelines/testing.md` |
+| a choice worth arguing | a new entry in `docs/architecture-decision-record.md` |
+| a document's name or place | every file that points at it, as [above](#write-the-documents-the-projects-shape-calls-for-one-name-per-role) |
+
+**Why:** a document the change forgot is noticed later, by a reader who finds it
+wrong.
 
 **Not checked:** judgement.
+
+- **A project writes down only the rows this table cannot know**, such as the
+  files that adding a data source touches, under `## Documentation` in its
+  [entry file](documents/guidelines.md#hold-the-entry-file-to-rules-and-links-in-the-templates-order).
+  It leaves the section out when it has none, and never repeats a row from here:
+  the copies drift apart.

@@ -5,7 +5,7 @@ guidelines included.
 
 | File | Read it when |
 |---|---|
-| [layout.md](layout.md) | adding, renaming or restructuring `README.md`, `CONTRIBUTING.md`, `AGENTS.md` or anything under `docs/`, including `docs/guidelines.md` and a new area-conventions document |
+| [layout.md](layout.md) | adding, renaming or restructuring `README.md`, `CONTRIBUTING.md`, `AGENTS.md` or anything under `docs/`, including `docs/guidelines.md` and a new area-conventions document; or checking which documents a change must update |
 | [writing.md](writing.md) | writing a document, or reworking what one says, anywhere in the project; read it with `layout.md` when the document is new or moves |
 | [documents/readme.md](documents/readme.md) | writing a project's `README.md`, or adding a section to it |
 | [documents/agents-md.md](documents/agents-md.md) | writing a project's `AGENTS.md`, or adding a line to it |
