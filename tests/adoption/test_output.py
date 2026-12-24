@@ -5,6 +5,7 @@ from iglootools.adoption import adopt, output as adoption_output
 from iglootools.adoption.adopt import Outcome, OutcomeKind, Result
 from iglootools.adoption.adopt_all import ProblemKind, ProjectProblem, SkipKind, Skipped
 from iglootools.adoption.callers import AdditionKind
+from iglootools.build.locks import Lock
 from iglootools.git.worktree import FastForward, FastForwardAction
 from iglootools.github import merge
 from iglootools.github.client import GitHubError, GitHubErrorKind
@@ -73,7 +74,7 @@ def test_a_closed_pull_request_says_how_to_go_on() -> None:
 def test_a_moved_file_counts_its_pins_and_renamed_commands() -> None:
     event = adopt.FileChanged(Path("mise.toml"), 1, 2)
     assert adoption_output.format_adopt_event(event) == (
-        "Changed 1 pin(s) and 2 renamed command(s) in mise.toml"
+        "Changed 1 pin(s) and 2 old name(s) in mise.toml"
     )
 
 
@@ -100,9 +101,10 @@ def _change(workplace: adopt.Workplace) -> adopt.Preview:
         moves=(
             adopt.FileFixed(Path(".gitignore"), (SetupRule.GITIGNORE_ENTRY,)),
             adopt.FileFixed(Path("dprint.jsonc"), ()),
+            adopt.ConfigMoved(Path("old.yaml"), Path("new.yaml")),
             adopt.FileAdded(Path("mise.toml"), AdditionKind.MISE_TASKS),
         ),
-        locks=True,
+        locks=(Lock.UV,),
     )
 
 
@@ -114,6 +116,7 @@ def test_the_adopt_dry_run_says_each_step_in_order() -> None:
         ),
         "Would correct gitignore-entry in .gitignore",
         "Would correct what the other corrections need in dprint.jsonc",
+        "Would move old.yaml to new.yaml",
         "Would add the release's mise tasks for the checks in mise.toml",
         "Would regenerate uv.lock.",
         "Would commit what still differs, and push: chore: move to iglootools 1.33.1.",
@@ -158,3 +161,11 @@ def test_an_unreachable_origin_says_how_to_reach_it_without_a_prompt() -> None:
 def test_a_project_left_out_by_only_names_the_option() -> None:
     skipped = Skipped("photree", SkipKind.NOT_SELECTED)
     assert adoption_output.format_skipped(skipped) == "not in --only"
+
+
+def test_a_moved_config_and_a_lock_read_as_sentences() -> None:
+    moved = adopt.ConfigMoved(Path("old.yaml"), Path("new.yaml"))
+    assert adoption_output.format_adopt_event(moved) == "Moved old.yaml to new.yaml"
+    assert adoption_output.format_adopt_event(adopt.Locking(Lock.MISE)) == (
+        "Updating mise.lock"
+    )

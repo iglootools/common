@@ -122,6 +122,8 @@ def _event_pull(event: adoption.AdoptEvent) -> int | None:
             | events.Pushed()
             | adoption.FileChanged()
             | adoption.FileAdded()
+            | adoption.FileFixed()
+            | adoption.ConfigMoved()
             | adoption.Locking()
             | adoption.FastForwarded()
         ):

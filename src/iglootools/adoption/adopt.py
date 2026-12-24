@@ -8,7 +8,8 @@ from enum import StrEnum
 from pathlib import Path
 
 from iglootools import pins
-from iglootools.adoption import callers, renames
+from iglootools.adoption import callers, renames, toolrenames
+from iglootools.build.locks import FILES, Lock
 from iglootools.git import local, worktree
 from iglootools.github import merge, prune, pulls
 from iglootools.github.client import GitHub, GitHubError, Repository
@@ -29,21 +30,26 @@ class Plan:
     *files* holds the pin rewrites, *fixes* what the release's setup rules correct, and
     *additions* what else it writes: the workflows it generates, with the listing rows
     of new ones, and the rest callers.py describes. Each is made on the text the one
-    before leaves.
+    before leaves. *configs* are the renamed tools' configuration files, old path to
+    new, relative to the root, and *locks* the lock files to regenerate afterwards.
     """
 
     version: str
     sha: str
     files: dict[Path, pins.Rewrite]
     fixes: fixing.SetupFixPlan = field(default_factory=fixing.SetupFixPlan)
+    configs: Mapping[Path, Path] = field(default_factory=dict[Path, Path])
     additions: dict[Path, callers.Addition] = field(
         default_factory=dict[Path, callers.Addition],
     )
+    locks: tuple[Lock, ...] = ()
 
     @property
     def changed(self) -> bool:
         """Tell whether any file would change."""
-        return bool(self.files or self.fixes.changed or self.additions)
+        return bool(
+            self.files or self.fixes.changed or self.configs or self.additions,
+        )
 
 
 def plan(root: Path, version: str, sha: str, *, run: Run = capture) -> Plan:
@@ -56,12 +62,16 @@ def plan(root: Path, version: str, sha: str, *, run: Run = capture) -> Plan:
     are written as the release generates them.
     """
     paths = sorted(
-        {*pins.candidate_files(root, run=run), *renames.candidate_files(root, run=run)},
+        {
+            *pins.candidate_files(root, run=run),
+            *renames.candidate_files(root, run=run),
+            *toolrenames.candidate_files(root, run=run),
+        },
     )
     files = {
         path: rewritten
         for path in paths
-        for rewritten in [_rewrite(path.read_text(encoding="utf-8"), version, sha)]
+        for rewritten in [_rewrite(root, path, version, sha)]
         if rewritten.text != path.read_text(encoding="utf-8")
     }
     texts = {path: rewritten.text for path, rewritten in files.items()}
@@ -83,7 +93,23 @@ def plan(root: Path, version: str, sha: str, *, run: Run = capture) -> Plan:
         if tasks is not None and tasks.kind == callers.AdditionKind.MISE_TASKS
         else {}
     )
-    return Plan(version, sha, files, fixes, {**additions, **reference})
+    written = {**texts, **{path: addition.text for path, addition in additions.items()}}
+    return Plan(
+        version,
+        sha,
+        files,
+        fixes=fixes,
+        configs=toolrenames.moved_configs(root),
+        additions={**additions, **reference},
+        locks=(
+            *(
+                (Lock.MISE,)
+                if mise in written and toolrenames.needs_locking(root, written[mise])
+                else ()
+            ),
+            *((Lock.UV,) if (root / "uv.lock").is_file() else ()),
+        ),
+    )
 
 
 def pull_body(version: str, left: Sequence[SetupFinding]) -> str:
@@ -130,10 +156,15 @@ def plan_setup_fixes(
         return fixing.SetupFixPlan()
 
 
-def _rewrite(text: str, version: str, sha: str) -> pins.Rewrite:
-    moved = pins.rewrite(text, version, sha)
-    renamed, count = renames.rename(moved.text)
-    return pins.Rewrite(renamed, moved.changed, count)
+def _rewrite(root: Path, path: Path, version: str, sha: str) -> pins.Rewrite:
+    """Return *path*'s text with its pins moved, and its old names renamed."""
+    moved = pins.rewrite(path.read_text(encoding="utf-8"), version, sha)
+    renamed, commands = renames.rename(moved.text)
+    if path == root / toolrenames.MISE_TOML:
+        renamed, names = toolrenames.rename(renamed)
+        return pins.Rewrite(renamed, moved.changed, commands + names)
+    raised, count = toolrenames.raise_mise(renamed)
+    return pins.Rewrite(raised, moved.changed + count, commands)
 
 
 def newer_pin(root: Path, version: str, *, run: Run = capture) -> str | None:
@@ -227,7 +258,7 @@ IN_WORKTREE = Workplace()
 
 @dataclass(frozen=True)
 class FileChanged:
-    """A progress event: adopt moved *pins* pins and *renamed* commands in *path*."""
+    """A progress event: adopt moved *pins* pins and *renamed* old names in *path*."""
 
     path: Path
     pins: int
@@ -243,6 +274,14 @@ class FileAdded:
 
 
 @dataclass(frozen=True)
+class ConfigMoved:
+    """A progress event: adopt moved a renamed tool's configuration to *path*."""
+
+    old: Path
+    path: Path
+
+
+@dataclass(frozen=True)
 class FileFixed:
     """A progress event: adopt corrected what *rules* report in *path*."""
 
@@ -252,7 +291,9 @@ class FileFixed:
 
 @dataclass(frozen=True)
 class Locking:
-    """A progress event: adopt is regenerating uv.lock."""
+    """A progress event: adopt is regenerating *lock*."""
+
+    lock: Lock
 
 
 @dataclass(frozen=True)
@@ -270,6 +311,7 @@ type AdoptEvent = (
     | FileChanged
     | FileAdded
     | FileFixed
+    | ConfigMoved
     | Locking
     | FastForwarded
     | merge.Waiting
@@ -378,8 +420,8 @@ class Preview:
     The fields *kind* uses: *pull_number*, the pull request already there
     (ALREADY_MERGED, CLOSED_UNMERGED, RESUME); *newer*, the release already pinned
     (NEWER_PIN); and for CHANGE, *start*, where the branch would come from, *moves*, the
-    files it would change or add, as the events a run would report, and *locks*,
-    whether it would regenerate uv.lock. *merge_it*, *update_plugin* and *workplace*
+    files it would change or add, as the events a run would report, and *locks*, the
+    lock files it would regenerate. *merge_it*, *update_plugin* and *workplace*
     are what the run was asked to do once the pull request is open.
     """
 
@@ -392,8 +434,8 @@ class Preview:
     pull_number: int | None = None
     newer: str = ""
     start: Start = Start.NEW
-    moves: tuple[FileChanged | FileFixed | FileAdded, ...] = ()
-    locks: bool = False
+    moves: tuple[FileChanged | FileFixed | ConfigMoved | FileAdded, ...] = ()
+    locks: tuple[Lock, ...] = ()
 
 
 def preview(
@@ -448,6 +490,7 @@ def preview(
             for path, rewritten in found.files.items()
         ),
         *_fixed_files(found.fixes),
+        *(ConfigMoved(old, new) for old, new in found.configs.items()),
         *(
             FileAdded(path.relative_to(root), addition.kind)
             for path, addition in found.additions.items()
@@ -457,7 +500,7 @@ def preview(
         decided,
         start=start,
         moves=moves,
-        locks=(root / "uv.lock").is_file(),
+        locks=found.locks,
     )
 
 
@@ -647,7 +690,7 @@ def _switch(root: Path, branch: str, start: Start, *, run: Run) -> None:
 
 def _move_pins(root: Path, found: Plan, report: Report, *, run: Run) -> list[str]:
     """
-    Write the moved pins and what the release adds, then refresh uv.lock.
+    Write the moved pins and what the release adds, then regenerate the locks.
 
     Returns the paths to commit.
     """
@@ -659,6 +702,9 @@ def _move_pins(root: Path, found: Plan, report: Report, *, run: Run) -> list[str
     fixing.write_fixes(root, found.fixes)
     for event in _fixed_files(found.fixes):
         report(event)
+    for old, new in found.configs.items():
+        (root / old).rename(root / new)
+        report(ConfigMoved(old, new))
     for path, addition in found.additions.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(addition.text, encoding="utf-8")
@@ -667,33 +713,46 @@ def _move_pins(root: Path, found: Plan, report: Report, *, run: Run) -> list[str
         {
             *(str(path.relative_to(root)) for path in [*found.files, *found.additions]),
             *map(str, found.fixes.changed),
+            *map(str, [*found.configs.keys(), *found.configs.values()]),
         },
     )
-    if (root / "uv.lock").is_file():
-        report(Locking())
+    for lock in found.locks:
+        report(Locking(lock))
+        _regenerate(root, lock, run=run)
+    return [
+        *moved,
+        *(
+            name
+            for lock in found.locks
+            for name in FILES[lock].written
+            if (root / name).exists()
+        ),
+    ]
+
+
+def _regenerate(root: Path, lock: Lock, *, run: Run) -> None:
+    """Regenerate *lock* at *root*; raises GitStepError when its tool fails."""
+    command = [
+        "env",
+        # `mise lock` honours it, and would lock that Python, not the pinned one.
+        *(["-u", "MISE_PYTHON_VERSION"] if lock == Lock.MISE else []),
         # A worktree sits in a temporary directory mise has never been told to trust,
         # and mise refuses an untrusted mise.toml; this trusts it for the one command.
-        command = [
-            "env",
-            f"MISE_TRUSTED_CONFIG_PATHS={root}",
-            "mise",
-            "exec",
-            "--",
-            "uv",
-            "lock",
-            "--upgrade-package",
-            "iglootools",
-        ]
-        result = run(command, root)
-        if result.returncode != 0:
-            raise local.GitStepError(
-                local.GitStepFailureKind.COMMAND_FAILED,
-                command,
-                result.stderr.strip(),
-            )
-        return [*moved, "uv.lock"]
-    else:
-        return moved
+        f"MISE_TRUSTED_CONFIG_PATHS={root}",
+        "mise",
+        *(
+            ["lock"]
+            if lock == Lock.MISE
+            else ["exec", "--", "uv", "lock", "--upgrade-package", "iglootools"]
+        ),
+    ]
+    result = run(command, root)
+    if result.returncode != 0:
+        raise local.GitStepError(
+            local.GitStepFailureKind.COMMAND_FAILED,
+            command,
+            result.stderr.strip(),
+        )
 
 
 def _fixed_files(fixes: fixing.SetupFixPlan) -> list[FileFixed]:

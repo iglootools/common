@@ -382,22 +382,32 @@ need removing later; `iglootools build` is the one exception, kept hidden for
 one release because people and agents type it. A rename stays in the table while
 a project may still pin a release from before it.
 
+Tools are renamed the same way, from the table in
+`iglootools.adoption.toolrenames`: jactionlint became arbitre in 6.0.0, and each
+project's pin and configuration file were changed by hand. The table holds a
+version only where the old name's does not exist under the new one, since
+Renovate moves the version afterwards. It moves the mise version the workflows
+pin too, so adopting touches that one only below `MINIMUM_MISE`, which a
+release raises when it needs a newer mise.
+
 ### What adopting changes, in order
 
 Each step is planned on the text the one before leaves, so a file two of them
 change is written once, with both:
 
-1. the pins, and the commands the release renamed;
+1. the pins, the commands and tools the release renamed, and a mise version too
+   old for it;
 2. what `lint-setup --fix` corrects (`iglootools.projectsetup.fixing`), which
    adopting calls rather than repeats
    ([ADR-013](architecture-decision-record.md#adr-013--fix-in-every-adoption-what-has-one-right-result));
 3. the workflows and mise tasks the release generates, and the task reference
    that lists them.
 
-Then `uv.lock` is regenerated. The commit message names the setup rules it
-corrected, so a reviewer can tell a moved pin from a changed setting. The pull
-request's description lists the findings left, each of which needs a decision,
-so whoever finishes it starts from the list rather than from a failed check.
+Then `mise.lock` is regenerated when the tools changed, and `uv.lock` always.
+The commit message names the setup rules it corrected, so a reviewer can tell a
+moved pin from a changed setting. The pull request's description lists the
+findings left, each of which needs a decision, so whoever finishes it starts
+from the list rather than from a failed check.
 
 ## Adopting a release everywhere
 
