@@ -229,10 +229,14 @@ squash discards the steps for good.
 the last checkpoint and produces the correct result. This follows from an
 append-only, idempotent design.
 
-Further reading on stream processing, derived data and logs:
+Further reading on event sourcing, stream processing and derived data:
 
 - [Designing Data-Intensive Applications](https://dataintensive.net/) by Martin
   Kleppmann
+- [Versioning in an Event Sourced System](https://leanpub.com/esversioning) by
+  Greg Young, on event sourcing
+- [CQRS Documents](https://cqrs.wordpress.com/wp-content/uploads/2010/11/cqrs_documents.pdf)
+  by Greg Young, on CQRS, task-based interfaces and event sourcing
 - [I Heart Logs](https://www.oreilly.com/library/view/i-heart-logs/9781491909379/)
   by Jay Kreps
 - [The Log: What every software engineer should know about real-time data's unifying abstraction](https://web.archive.org/web/20260612105408/https://engineering.linkedin.com/distributed-systems/log-what-every-software-engineer-should-know-about-real-time-datas-unifying)

@@ -8,8 +8,7 @@ changes many items in one run.
 **On this page**
 
 - [Bound every network operation with a timeout, and retry only where the context calls for it](#bound-every-network-operation-with-a-timeout-and-retry-only-where-the-context-calls-for-it)
-- [Make operations idempotent, and leave state consistent when one fails partway](#make-operations-idempotent-and-leave-state-consistent-when-one-fails-partway)
-- [Mark a batch in progress, and offer the command that recovers it](#mark-a-batch-in-progress-and-offer-the-command-that-recovers-it)
+- [Make operations idempotent, and recoverable when one fails partway](#make-operations-idempotent-and-recoverable-when-one-fails-partway)
 <!-- tocstop -->
 
 ## Bound every network operation with a timeout, and retry only where the context calls for it
@@ -33,60 +32,30 @@ that is already failing. See
 - An interactive command may instead report the failure at once and let the
   user run it again.
 
-## Make operations idempotent, and leave state consistent when one fails partway
+## Make operations idempotent, and recoverable when one fails partway
 
 Write an operation so that running it twice, or again after it failed, gives the
-result of running it once. Order its steps so that a failure at any point leaves
-state consistent, or in a state that the next run brings back to consistent.
+result of running it once. Where a failure can leave the work half done, record
+what the operation set out to do before its first change, so that it can be
+carried to completion afterwards, or rolled back cleanly.
 
-**Why:** a failure partway through is the normal case, and an idempotent
-operation recovers by running again, with no cleanup by hand. See
-[Make processing idempotent](../philosophy.md#event-driven-append-only-replayable).
-
-**Not checked:** judgement.
-
-- Replace a file by writing a temporary file in the same directory and renaming
-  it over the original, never by rewriting it in place.
-- Create what is referred to before what refers to it, and delete in the
-  reverse order.
-- Where a step cannot be made idempotent, record that it ran before moving on,
-  and check the record on the next run.
-
-## Mark a batch in progress, and offer the command that recovers it
-
-Before a batch makes its first change, write a marker recording its plan, and
-remove the marker only once every change is in place. While a marker exists,
-every command that would take the half-done state for real refuses and names
-the command that recovers it, which completes the batch or reverts it.
-
-**Why:** a batch can still fail partway (a full disk, Ctrl-C, a crash) after
-[every check passed](../coding/cli.md#check-every-item-of-a-batch-before-changing-any).
-Without a marker, the next command cannot tell a half-done batch from a finished
-one, and acts on missing files as if the user had deleted them.
+**Why:** a failure partway through is the normal case. An idempotent operation
+recovers by running again, but only when something still knows what was asked:
+without a record of the intent, half-done work looks like finished work, and the
+next operation builds on it. See
+[Event-driven, append-only, replayable](../philosophy.md#event-driven-append-only-replayable).
 
 **Not checked:** judgement.
 
-- **The marker holds the plan**: the operation, its inputs and its steps, as the
-  core [decided them](../coding/general.md#decide-a-plan-then-carry-it-out).
-  Recovery needs the plan to finish or undo the work.
-- **It lives in the tool's own metadata directory**, such as photree's
-  `.photree/`, never among the user's files, and is written to a temporary file
-  renamed into place
-  ([above](#make-operations-idempotent-and-leave-state-consistent-when-one-fails-partway)),
-  so an interruption never leaves half a marker.
-- **Recovery completes the batch by default**, since that is what the user
-  asked for. It reverts instead when completing cannot work, such as when an
-  input is gone, or when the user asks it to with an option. It has `--dry-run`,
-  and an interrupted recovery runs again from the same marker.
-- **A batch that is idempotent** recovers by running again: the recovery
-  command can be the batch itself, and the marker still blocks the other
-  commands until it finishes.
-- **The refusal holds even with `--force`**: the files missing from a half-done
-  batch were never written, not deleted, and forcing a command through would
-  act on that difference.
-- **The check command lists unfinished batches**
-  ([cli.md](../coding/cli.md#provide-preflight-checks-and-troubleshooting-commands)).
-- photree does part of this: `album refresh` marks a directory incomplete in
-  `.photree/incomplete/` until every file is in place, and
-  `album fix --rm-upstream` refuses a marked one, even with `--force`. Its marks
-  hold no plan, because a refresh rebuilds the directory from scratch.
+- **Batches, long-running operations and transactions over several resources
+  need the most care**: the longer the work and the more it touches, the
+  likelier it stops in the middle.
+- **Many mechanisms fit, depending on the context**: an atomic replacement, a
+  database transaction, a journal, a command log, a saga, an event-sourced
+  design. Choose the simplest one that meets the project's needs.
+  [philosophy.md](../philosophy.md#event-driven-append-only-replayable)
+  gives the general approach for an application that is complex enough, or
+  distributed.
+- **Document the mechanism the project chose** in its `docs/internals.md` or
+  `docs/architecture.md`, and the rules for using it in the project's own
+  guidelines.
