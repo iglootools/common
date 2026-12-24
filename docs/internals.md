@@ -395,7 +395,9 @@ change is written once, with both:
    that lists them.
 
 Then `uv.lock` is regenerated. The commit message names the setup rules it
-corrected, so a reviewer can tell a moved pin from a changed setting.
+corrected, so a reviewer can tell a moved pin from a changed setting. The pull
+request's description lists the findings left, each of which needs a decision,
+so whoever finishes it starts from the list rather than from a failed check.
 
 ## Adopting a release everywhere
 

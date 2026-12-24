@@ -564,3 +564,22 @@ def test_a_fix_keeps_the_pins_adopting_moved(tmp_path: Path) -> None:
 def test_a_malformed_project_is_adopted_without_fixes(tmp_path: Path) -> None:
     (tmp_path / "mise.toml").write_text("[tools\n")
     assert adopt.plan_setup_fixes(tmp_path, {}, run=FakeTools()).changed == ()
+
+
+def test_the_pull_request_lists_what_adopting_could_not_correct(tmp_path: Path) -> None:
+    root = _project(tmp_path)
+    (root / "mise.toml").write_text(
+        '[tasks.typecheck]\nrun = "ty check"\n',
+    )
+    github = FakeGitHub()
+    _adopt(root, github, FakeTools(), [])
+    left = adopt.plan_setup_fixes(root, {}, run=FakeTools()).left
+    assert SetupRule.BARE_TOOL in {finding.rule for finding in left}
+    assert github.opened["body"] == adopt.pull_body("1.33.1", left)
+    assert "- [ ] `bare-tool` in `mise.toml:" in github.opened["body"]
+
+
+def test_the_pull_request_of_a_compliant_project_says_only_what_moved() -> None:
+    assert adopt.pull_body("1.33.1", []) == (
+        "Moves every pin on iglootools/common to 1.33.1."
+    )

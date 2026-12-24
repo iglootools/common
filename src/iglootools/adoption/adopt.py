@@ -17,7 +17,7 @@ from iglootools.github.merge import Outcome as MergeOutcome
 from iglootools.parallel import CancelledError
 from iglootools.process import Run, capture
 from iglootools.projectsetup import fixing
-from iglootools.projectsetup.rules import MISE_TOML, SetupRule
+from iglootools.projectsetup.rules import MISE_TOML, SetupFinding, SetupRule
 from iglootools.projectsetup.source import read_source
 
 
@@ -84,6 +84,28 @@ def plan(root: Path, version: str, sha: str, *, run: Run = capture) -> Plan:
         else {}
     )
     return Plan(version, sha, files, fixes, {**additions, **reference})
+
+
+def pull_body(version: str, left: Sequence[SetupFinding]) -> str:
+    """
+    Return the pull request's description: the move to *version*, and what is *left*.
+
+    *left* are the setup findings adopting could not correct, which whoever finishes
+    the pull request starts from.
+    """
+    moved = f"Moves every pin on iglootools/common to {version}."
+    if not left:
+        return moved
+    findings = "\n".join(
+        f"- [ ] `{found.rule}` in `{found.path}:{found.line}`: {found.subject}"
+        for found in left
+    )
+    return (
+        f"{moved}\n\n"
+        "The release's setup rules also report what follows, which has no single right"
+        " fix. Fix each one, or document an exception; `iglootools repo lint-setup`"
+        f" says what each asks for.\n\n{findings}"
+    )
 
 
 def plan_setup_fixes(
@@ -515,6 +537,7 @@ def adopt(
             keep=workplace.keep_worktree,
             run=run,
         )
+        left = plan_setup_fixes(work, {}, run=run).left
     if stopped is not None:
         return stopped
     number = pulls.open_pull(
@@ -523,7 +546,7 @@ def adopt(
         head=branch,
         base=base,
         title=f"chore: move to iglootools {version}",
-        body=f"Moves every pin on iglootools/common to {version}.",
+        body=pull_body(version, left),
     )
     report(Opened(repository, number))
     return _finish(
