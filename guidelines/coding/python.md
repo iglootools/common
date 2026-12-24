@@ -48,9 +48,12 @@ changes.
 
 Build lists from `[*(...), *(...)]` unpacking, conditional
 `[item] if cond else []` fragments, comprehensions and helpers that return
-lists, never an accumulator (`errors = []; errors.append(...)`).
+lists, not an accumulator (`errors = []; errors.append(...)`). When a step
+needs the result of the one before, use a fold. Keep a loop only for what a
+fold does badly, in a function of its own.
 
-**Why:** the result's shape is visible where it is defined.
+**Why:** the result's shape is visible where it is defined, and a loop then
+tells the reader that something in it needs one.
 
 **Checked by:** `lint-ruff`. **Not checked:** judgement.
 
@@ -60,6 +63,22 @@ lists, never an accumulator (`errors = []; errors.append(...)`).
   `**{k: v for k, v in {...}.items() if v is not None}`.
 - Filter with a comprehension or a built-in (`map`, `filter`) instead of a loop
   with `continue`.
+- **An item that can fail** goes through a function that returns its outcome,
+  the error included, and the comprehension calls that function:
+  `[_attempt(task) for task in tasks]`. A run that stops at the first failure
+  goes through one helper that returns how many items were done and the error.
+- **"Seen before" is usually a question about the whole input**: answer it with
+  a dict or a set built from it. `{f.inode: f.path for f in reversed(files)}`
+  gives the first path of each inode.
+- **Fold when the state is the result, or one running value**: `reduce` with a
+  named step function for the first, such as a greedy match that reads what is
+  taken from the matches so far; `itertools.accumulate` for the second, with
+  `takewhile` to stop, such as the highest position seen so far. State carried
+  in a tuple beside the result is harder to read than a loop.
+- **Loop for effects, an early exit or a large input**: writes that stop at the
+  first failure, pages fetched until the last, or a fold that would copy a
+  growing result at each of many items. The function takes and returns plain
+  values, so the mutation stays inside it.
 
 ### Prefer `match` and explicit branches over chains and early returns
 
