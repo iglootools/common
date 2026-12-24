@@ -4,7 +4,7 @@ from pathlib import Path
 from iglootools import jsonc
 from iglootools.projectsetup.check import check_project
 from iglootools.projectsetup.editor import formatters, recommendations, with_extensions
-from iglootools.projectsetup.rules import SetupRule, read_project
+from iglootools.projectsetup.rules import ProjectSource, SetupRule, read_project
 
 EXTENSIONS = (
     "{\n  // what VSCode offers to install\n"
@@ -36,7 +36,7 @@ def _rules(tmp_path: Path, **files: str) -> list[SetupRule]:
         path = tmp_path / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
-    project = read_project(tmp_path, list(contents))
+    project = read_project(ProjectSource(tmp_path, frozenset(contents)))
     editor_rules = {
         SetupRule.FORMATTER_RECOMMENDED,
         SetupRule.DEVCONTAINER_EXTENSIONS,
@@ -265,7 +265,7 @@ def _findings(tmp_path: Path, rule: SetupRule, **files: str) -> list[str]:
         path = tmp_path / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
-    project = read_project(tmp_path, list(files))
+    project = read_project(ProjectSource(tmp_path, frozenset(files)))
     return [f.subject for f in check_project(project) if f.rule == rule]
 
 

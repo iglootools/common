@@ -198,18 +198,21 @@ _MESSAGES: dict[SetupRule, str] = {
 }
 
 
-def lint_project(root: Path) -> list[SetupFinding]:
-    """Read the project at *root*, and return what it breaks."""
+def read_source(root: Path) -> rules.ProjectSource:
+    """Read what git tracks at *root*, for the rules."""
     staged = [
         line.split(maxsplit=3) for line in git(root, "ls-files", "-s").splitlines()
     ]
-    return check.check_project(
-        rules.read_project(
-            root,
-            [path for *_, path in staged],
-            [path for mode, *_, path in staged if mode == rules.EXECUTABLE_MODE],
-        ),
+    return rules.ProjectSource(
+        root,
+        frozenset(path for *_, path in staged),
+        frozenset(path for mode, *_, path in staged if mode == rules.EXECUTABLE_MODE),
     )
+
+
+def lint_project(root: Path) -> list[SetupFinding]:
+    """Read the project at *root*, and return what it breaks."""
+    return check.check_project(rules.read_project(read_source(root)))
 
 
 def format_finding(finding: SetupFinding) -> str:
