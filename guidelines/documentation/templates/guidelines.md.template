@@ -3,7 +3,7 @@
 What every change to nbkp must respect beyond the shared
 [iglootools guidelines](https://github.com/iglootools/common/blob/main/guidelines/README.md): where
 the conventions for particular areas live, which shared rules do not apply, where nbkp departs
-from them, the rules it adds, and which documents each kind of change updates. Read it before any change; it overrides the shared guidelines as
+from them, the rules it adds, and what its own kinds of change update. Read it before any change; it overrides the shared guidelines as
 [applying-the-guidelines.md › Precedence](https://github.com/iglootools/common/blob/main/guidelines/applying-the-guidelines.md#precedence)
 describes.
 
@@ -47,12 +47,9 @@ a bug in one of them.
 
 ## Documentation
 
+What a change updates beyond the shared table in
+[layout.md › Update every document a change reaches](https://github.com/iglootools/common/blob/main/guidelines/documentation/layout.md#update-every-document-a-change-reaches):
+
 | A change to | Updates |
 |---|---|
-| a command or option | `docs/cli-reference.md` (`mise run clidocs`), `features.md`, `usage.md` |
-| a config field | `docs/config-reference.md` (`mise run configdocs`, then the prose the generator cannot derive), `usage.md` |
-| an entity or an invariant | `domain.md` |
-| a runtime behavior, a persisted format or an external command | `internals.md` |
-| a module or the layering | `architecture.md` and the import-linter contracts; `mise run depgraph` |
-| a framework the code is built on, or where a new kind of code goes | `architecture.md` |
-| a test suite, a shared fake, a patch in a test, or a behaviour left untested | [testing.md](testing.md) |
+| <something only this project has, such as a data source> | <the files and documents it touches> |
