@@ -1,12 +1,11 @@
 # Development Workflow
 
-How a task moves from the request to `main`: which of the three workflows it
-follows, where its work happens, when its checks run, how its branches are
-cleaned up, and how a change to iglootools/common reaches every project. Read
-it at the start of every task, before committing or asking for review, after
-cutting a release of common, and when moving something several projects share
-into common. How commits and pull requests are shaped and written is in
-[git.md](git.md). What `preflight` and `preflight-quick` run is in
+How a task moves from the request to `main`, and how a change to
+iglootools/common reaches every project. Read it at the start of every task,
+before committing or asking for review, after cutting a release of common, and
+when moving something several projects share into common. How commits and pull
+requests are shaped and written is in [git.md](git.md). What `preflight` and
+`preflight-quick` run is in
 [mise.md](../project-setup/mise.md#name-tasks-by-family).
 
 <!-- toc -->
@@ -47,9 +46,8 @@ not told proposes one, says why, and waits for agreement before its first
 change. The person can switch workflows at any point, and the agent says which
 one it now follows.
 
-**Why:** how much review a change needs varies more than its size suggests.
-Naming the workflow up front settles what may be published without asking,
-instead of leaving it to be guessed change by change.
+**Why:** naming the workflow up front settles what may be published without
+asking, instead of leaving it to be guessed change by change.
 
 **Not checked:** process.
 
@@ -59,20 +57,17 @@ instead of leaving it to be guessed change by change.
 - **A task that changes kind changes workflow**: a mechanical change that
   meets a judgment call stops and asks, and may continue as PR-driven or
   interactive.
-- When each workflow applies is refined as they are used.
 
 ### Interactive: iterate in small steps, and publish only when asked
 
-Work in the main checkout of each repository involved, in small steps, with a
-lot of feedback and a lot of rework. Leave a change uncommitted, or make one or
-several commits, depending on how settled it is. Rework stays uncommitted until
-the person has reviewed it, then folds into the commit it belongs in. Push and
-open the pull request only at the end, once the person explicitly approves.
+Work in the main checkout of each repository involved, in small steps, with
+frequent feedback. Commit a change once it is settled. Rework stays uncommitted
+until the person has reviewed it, then folds into the commit it belongs in. Push
+and open the pull request only at the end, once the person explicitly approves.
 
-**Why:** most of the work is reworked before it is right, and every commit or
-pull request made too early is one more thing to rewrite. In the main checkout,
-the person reads, runs and edits each change as it is made, in the editor and
-terminal they already have open.
+**Why:** most of the work is reworked before it is right, and a commit or pull
+request made too early is one more thing to rewrite. In the main checkout, the
+person can read, run and edit each change as it is made.
 
 **Not checked:** process.
 
@@ -82,9 +77,8 @@ Work in worktrees of your own. Shape the commits, open the pull requests the
 change needs, and watch their checks until they pass. Then hand them to the
 person, who reviews each one and merges it, or approves the merge.
 
-**Why:** the change is clear enough to finish without discussion, but it still
-deserves a person reading it before it lands. A pull request whose checks fail
-is not ready for that reading.
+**Why:** the change is clear enough to finish without discussion, but a person
+should still read it before it lands.
 
 **Not checked:** process.
 
@@ -127,9 +121,9 @@ git fetch
 git worktree add -b <branch> <path> origin/main
 ```
 
-**Why:** the main checkout is where interactive work happens. A branch switched
-or a file changed under it disrupts that work, and its uncommitted changes would
-leak into a pull request they do not belong to.
+**Why:** switching a branch or changing a file in the main checkout disrupts the
+interactive work happening there, and its uncommitted changes would leak into a
+pull request they do not belong to.
 
 **Not checked:** outside the repository.
 
@@ -149,9 +143,8 @@ caused it, as
 [git.md › Fold rework into the commit it corrects](git.md#fold-rework-into-the-commit-it-corrects)
 describes.
 
-**Why:** a pull request is ready only when its checks pass. A failure left for
-the person to find costs them a round trip, and in autonomous work it stops
-everything queued behind it.
+**Why:** a failure left for the person to find costs them a round trip, and in
+autonomous work it stops everything queued behind it.
 
 **Not checked:** process.
 
@@ -196,10 +189,9 @@ check that every commit on it still passes:
 git rebase --exec 'mise run preflight-quick' <base>
 ```
 
-**Why:** it runs every lint and the fast tests, quickly enough to run every
-time, so a problem is caught in the commit that made it, while it is still
-fresh and cheap to fold. A commit that fails its checks also stops
-`git bisect` somewhere meaningless, as
+**Why:** it runs every lint and the fast tests, so a problem is caught in the
+commit that made it, while it is cheap to fold. A commit that fails its checks
+also stops `git bisect` somewhere meaningless, as
 [git.md › Keep refactoring apart from behaviour changes](git.md#keep-refactoring-apart-from-behaviour-changes)
 explains.
 
@@ -223,22 +215,17 @@ commits that caused it, as
 describes, then check every commit again with the `rebase --exec` above.
 
 **Why:** `preflight` is what CI runs, including the suites `preflight-quick`
-leaves out (Docker, a real filesystem, the network). A failure it would have
-caught locally otherwise costs a CI round trip, and interrupts the review it
-was meant to precede. Running it after every few commits buys little: most
-commits are mechanical or caught by `preflight-quick`, and squashing and
-reordering change what it checked anyway, so one run at the end covers them.
-An earlier run pays only when a break would otherwise be built on: found at the
-end, it means reworking every commit made on top of it.
+leaves out, so a failure caught locally saves a CI round trip. Running it more
+often buys little, since squashing and reordering change what it checked. An
+earlier run pays only when every commit made on top of a break would have to be
+reworked.
 
 **Not checked:** process.
 
 - **A change made in several projects at once is checked in all of them with one
   command**, from anywhere in the workspace:
   `uv run --no-sync iglootools workspace preflight` (or
-  `workspace preflight-quick`). It runs the task in each project's own
-  environment, writes each one's output to a log, and shows the end of a failing
-  one.
+  `workspace preflight-quick`).
 
 ## Sharing through Common
 
@@ -276,8 +263,8 @@ When something several projects share moves into common (a rule, a task, a
 workflow, a Renovate setting), add it to common, release it, adopt the release
 everywhere, and only then remove each project's copy.
 
-**Why:** every project has it at every moment. Removed first, a project goes
-without it until the adoption reaches it, and nothing fails to say so.
+**Why:** removed first, a project goes without it until the adoption reaches it,
+and nothing fails to say so.
 
 **Not checked:** process.
 
