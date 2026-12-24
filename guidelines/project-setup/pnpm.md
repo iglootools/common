@@ -30,5 +30,3 @@ asks.
   14 days old, then remove it on that date.
 - **A security update from Dependabot** for a release younger than 14 days
   fails to lock: add the exception on its branch, as above.
-- `iglootools repo lint-setup` checks the setting where `pnpm-lock.yaml` is
-  tracked (`release-age`).

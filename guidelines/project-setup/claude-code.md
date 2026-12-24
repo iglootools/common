@@ -28,10 +28,9 @@ claude plugin uninstall ty-lsp@iglootools-plugins --scope user  # once per machi
 ```
 
 **Why:** Claude then resolves symbols through the import graph instead of
-grepping for names, which matters wherever the same name appears in several
-modules. Installed at user scope instead, the plugin starts a language server
-in every session, Python or not, and hides a project that does not enable it:
-the project works on the machine that has the user install and nowhere else.
+grepping for names. At user scope, the plugin starts a language server in every
+session, Python or not, and hides a project that does not enable it, which then
+works only on that machine.
 
 **Checked by:** `lint-setup`.
 
@@ -39,12 +38,9 @@ the project works on the machine that has the user install and nowhere else.
   only to lock the `iglootools` command, or tracks a `.py` file. That is wider
   than a Python project as [python-tooling.md](python-tooling.md)'s opening
   defines it, which builds a package.
-- `iglootools repo lint-setup` fails such a project when its
-  `.claude/settings.json` does not enable it (`claude-plugin`), and
-  `iglootools repo adopt-common` adds it to one that does not, in the adopt pull
-  request, with common's marketplace under `extraKnownMarketplaces`.
-  lint-setup also reports a project that still enables pyright-lsp, and adopt
-  removes it.
+- `iglootools repo adopt-common` adds it to a project that lacks it, in the
+  adopt pull request, with common's marketplace under `extraKnownMarketplaces`,
+  and removes pyright-lsp.
 - `iglootools repo sync` and `workspace sync` install it for each project that
   enables it, and `workspace sync` for the workspace itself, at project scope,
   and warn when it is also installed at user scope, with the command that
@@ -63,12 +59,12 @@ the project works on the machine that has the user install and nowhere else.
   diagnostics, not the ones CI checks.
   [ADR-009](../../docs/architecture-decision-record.md#adr-009--type-check-with-ty-every-rule-an-error-instead-of-pyright)
   records the choice. Uninstall pyright-lsp where a machine has it.
-- Resolution stays per project in a session rooted outside the project, as
-  long as the project pins its venv as
+- Resolution stays per project in a session rooted outside the project, as long
+  as the project pins its venv as
   [ide.md](ide.md#pin-the-venv-for-ty-in-tooltyenvironment) describes:
-  `goToDefinition` from a parent directory reached a dependency in the
-  project's own `.venv`. Whether one server keeps several projects' venvs
-  apart is not yet confirmed.
+  `goToDefinition` from a parent directory reached a dependency in the project's
+  own `.venv`. Whether one server keeps several projects' venvs apart is
+  unconfirmed.
 
 ## Find a symbol with the language server, and text with grep
 
@@ -92,9 +88,8 @@ graph tells which one a reference means; a text match finds them all.
 `.claude/settings.json`. Commit it; only `.claude/settings.local.json` is
 ignored.
 
-**Why:** everyone who clones then gets the same plugins. The file is easy to
-leave untracked without noticing, since a user-scope install keeps the plugin
-working locally.
+**Why:** everyone who clones then gets the same plugins. An untracked file is
+easy to miss, since a user-scope install keeps the plugin working locally.
 
 **Checked by:** `lint-setup`.
 

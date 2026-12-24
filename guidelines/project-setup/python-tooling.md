@@ -9,10 +9,9 @@ naming in [mise.md](mise.md#name-tasks-by-family).
 
 A Python project is one that builds a package from Python code it tracks. A
 project whose only Python is the `pyproject.toml` that installs the `iglootools`
-command is not one. The guidelines for Python projects do not apply to it, and
-it needs no exception to leave them out: `coding/python.md`,
-`pypi-publishing.md`, everything in this file but [Mise and uv](#mise-and-uv),
-and
+command is not one. These guidelines do not apply to it, and it needs no
+exception to leave them out: `coding/python.md`, `pypi-publishing.md`,
+everything in this file but [Mise and uv](#mise-and-uv), and
 [ide.md › Pin the venv for ty](ide.md#pin-the-venv-for-ty-in-tooltyenvironment).
 [claude-code.md's ty-lsp rule](claude-code.md#install-ty-lsp-at-project-scope-wherever-there-is-python-never-at-user-scope)
 applies to it all the same.
@@ -78,9 +77,8 @@ How far back a project supports Python depends on who installs it:
   floor.
 
 **Why:** an older floor puts every newer feature off-limits, and has CI test a
-version nobody develops on. An application's users can get a current
-interpreter in one step, so it pays none of that cost. A library runs on its
-consumers' interpreter, so it has to meet the oldest one.
+version nobody develops on. An application's users can get a current interpreter
+in one step, while a library runs on its consumers' interpreter.
 [Rationale](#target-the-latest-stable-python-unless-others-install-the-package-1)
 
 - CI takes its interpreter from `mise.toml`, as a developer machine does, with
@@ -107,8 +105,8 @@ the settings that name the same version move together:
 | ruff `target-version` | `pyproject.toml` | the floor, `py3F` |
 
 **Why:** settings that disagree check the code against one version and run it on
-another. The upper bound keeps the package off a Python nobody has tested, so it
-is raised deliberately, with the others, never automatically.
+another. The upper bound keeps the package off a Python nobody has tested, so
+raise it deliberately, with the others.
 
 **Checked by:** `lint-setup`.
 
@@ -126,9 +124,9 @@ explicitly:
 uv sync --no-build --dry-run
 ```
 
-**Why:** `uv lock` resolves happily to a release that has only an sdist, and a
-developer machine with a compiler builds it without a word, so the gap shows up
-later as a failed install on a user's machine.
+**Why:** `uv lock` accepts a release that has only an sdist, and a developer
+machine with a compiler builds it silently, so the gap shows up later as a
+failed install on a user's machine.
 
 **Not checked:** process.
 
@@ -156,8 +154,7 @@ comment next to `requires-python` naming the dependency and the condition that
 retires it, usually "move when it publishes wheels for 3.x". Do not build the
 dependency from source to get ahead of it.
 
-**Why:** building from source trades a version number for a toolchain every
-user then needs.
+**Why:** every user would then need the toolchain to build it.
 
 **Not checked:** judgement.
 
@@ -244,8 +241,6 @@ asks.
 - The editable install `uv sync` makes is still checked by version only: uv
   reads hashes for build dependencies from a constraints file, which `uv sync`
   does not take.
-- `iglootools repo lint-setup` reports a Python project with build constraints
-  and no `build-constraints.txt` (`build-hashes`).
 
 ### Guard against a `0.0.0` release
 
@@ -264,9 +259,6 @@ succeeds as `0.0.0`, nothing else in the publish path catches it, and PyPI
 never accepts a version twice. [Rationale](#guard-against-a-000-release-1)
 
 **Checked by:** `lint-setup`.
-
-- `iglootools python verify-version` is described in
-  [iglootools-usage.md](../iglootools-usage.md).
 
 ### Tell hatchling what to package
 
@@ -321,8 +313,7 @@ commit.
 
 ## Mise and uv
 
-Common's [mise.toml](../../mise.toml) is a working example of these settings,
-each line citing the rule it follows rather than restating its reason.
+Common's [mise.toml](../../mise.toml) is a working example of these settings.
 
 These apply to every iglootools project, with Python or without, since each
 installs the `iglootools` command through uv
@@ -395,8 +386,8 @@ no environment, warns, and settles on another interpreter.
 Set `UV_LOCKED: 1` in the environment of every CI job that syncs, and give the
 project a `lint-lock-uv` task running `uv lock --check`.
 
-**Why:** without the assertion, a stale lockfile is papered over by an implicit
-re-resolve on the runner, and CI tests something nobody committed.
+**Why:** otherwise the runner silently re-resolves a stale lockfile, and CI
+tests something nobody committed.
 
 **Checked by:** `lint-github-actions`, `lint-lock-uv`.
 
@@ -426,8 +417,8 @@ asks.
 
 - **Take one release early** with a cutoff for that package alone, an RFC 3339
   time in UTC just after its upload, and a comment naming the reason and the
-  date it turns 14 days old. Remove the entry on that date, when
-  `iglootools repo lint-setup` starts reporting it (`release-age-exception`):
+  date it turns 14 days old. Remove the entry on that date, when `lint-setup`
+  starts reporting it (`release-age-exception`):
 
   ```toml
   # - typer 0.29.5, uploaded 2026-12-18, which the CLI is tested with: on 2027-01-02.
@@ -443,8 +434,6 @@ asks.
 - A lower bound in `dependencies` is raised only to a release the hold lets
   through, or with an exception: a bound on a younger release fails every
   project that locks against it.
-
-- `iglootools repo lint-setup` checks the setting (`release-age`).
 
 ### Invoke tools through `uv run --no-sync <tool>` in mise tasks, not bare
 
@@ -462,10 +451,8 @@ that project's copy.
 **Checked by:** `lint-setup`.
 
 - In an interactive shell where mise is activated, a person may call the tools
-  by name, bare (`ruff`, `dprint`), as long as no other project's virtualenv is
-  active there: mise does not remove a foreign `.venv/bin` from `PATH`. A
-  script, a mise task, a non-interactive run or an agent has no mise-activated
-  shell.
+  by name (`ruff`, `dprint`), as long as no other project's virtualenv is active
+  there.
 - `uv run` resolves the environment from the project root and ignores `PATH`.
   `--no-sync` leaves installing to `[deps.uv]` alone.
 - Tools mise itself installs, such as dprint and rumdl, are on mise's `PATH`
@@ -495,10 +482,9 @@ description = "Delete .venv and reinstall dependencies from scratch"
 run = "uv run --no-sync iglootools python reinstall"
 ```
 
-**Why:** `mise deps` is experimental, and delegating to it keeps reverting to a
-plain `uv sync` a one-line change in one place. `reinstall` covers the one case
-the hashing cannot see: a venv that is dirty rather than stale, after a
-`uv pip install` by hand.
+**Why:** `mise deps` is experimental, and reverting to a plain `uv sync` stays a
+one-line change. `reinstall` covers the one case the hashing cannot see: a venv
+changed by hand with `uv pip install`.
 
 **Checked by:** `lint-setup`.
 
@@ -532,12 +518,11 @@ lists: the rules a convention is against, or that fight the formatter. Copy
 common's `[tool.ruff.lint]` block, including its `INP001` exemption for
 `tmp-refactoring/`, where a
 [refactoring's script](../coding/git.md#commit-the-script-behind-a-scripted-change-then-remove-it)
-is a standalone file. `iglootools repo lint-setup` fails a block that differs
-from common's (`ruff-config`), and lets a project ignore more rules.
+is a standalone file. A project may ignore more rules.
 
 **Why:** a rule that is on rejects the mistake when it is made
 ([general.md](../coding/general.md#enforce-with-a-tool-what-a-tool-can-check)),
-and an ignore list with reasons makes each exception a deliberate choice.
+and an ignore list with reasons shows each exception was chosen.
 
 **Checked by:** `lint-fmt-ruff`, `lint-ruff`, `lint-setup`.
 
@@ -623,8 +608,8 @@ records why ty replaced pyright.
   with the package at the root, includes the package's directory instead of
   `src`; a directory of scripts imported by name goes into `extra-paths` there
   too.
-- `iglootools repo lint-setup` checks these settings (`ty-config`), and
-  `iglootools repo adopt-common` moves a project still on pyright to them.
+- `iglootools repo adopt-common` moves a project still on pyright to these
+  settings.
 
 ### Declare module boundaries as import-linter contracts
 
@@ -646,14 +631,13 @@ include_external_packages = true   # lets a contract name rich and typer
 **Checked by:** `lint-boundaries`, `lint-setup`.
 
 - `lint-boundaries` runs only where `[tool.importlinter]` is configured, so
-  `iglootools repo lint-setup` fails a Python project whose table names no root
-  package, leaves out `include_external_packages = true`, or declares no
-  contract (`boundaries-config`).
+  `lint-setup` fails a Python project that leaves the table out or incomplete
+  (`boundaries-config`).
 - The comment above the table names the task and the architecture section that
   explains the rules. Update it when either is renamed: nothing fails when it
   points at something that no longer exists.
-- The task is `lint-boundaries`, named for the property, not `lint-imports`,
-  which names the tool and is easily mistaken for its command.
+- The task is `lint-boundaries`, not `lint-imports`, which is easily mistaken
+  for the tool's command.
 - import-linter reads every import, including those inside functions, so a rule
   such as "the ML stack is imported lazily" is not a contract. Test it as
   [python.md › Import at module level](../coding/python.md#import-at-module-level-and-defer-with-lazy-import)
@@ -846,8 +830,7 @@ quick = true
 
 - Keep `-n` out of `addopts`, which applies to every invocation: one test run by
   hand, or under `--pdb`, would also start a worker per CPU, and under xdist a
-  debugger has no interactive terminal. `iglootools repo lint-setup` reports
-  it (`pytest-xdist`).
+  debugger has no interactive terminal.
 - A test that passes alone and fails under `-n auto` depends on state another
   test leaves behind, or on order. Fix the isolation rather than dropping
   `-n auto`.
@@ -873,8 +856,7 @@ and nothing reports it.
    fixture defined there overrides pytest's for every test below it. Not
    `-p no:monkeypatch` in `addopts`: pytest loads its built-in plugins before it
    reads `addopts` from `pyproject.toml`, so the flag works only on the command
-   line. `iglootools repo lint-setup` checks the fixture
-   (`patching-fixture`).
+   line.
 
 2. **Ban what is left with ruff.** `TID251` (`banned-api`) bans `unittest.mock`
    and `pytest.MonkeyPatch`, the only ways to patch once the fixture is gone,
@@ -951,9 +933,7 @@ worktree's config shares.
   repository, its index or its configuration (`GIT_DIR`, `GIT_WORK_TREE`,
   `GIT_INDEX_FILE`, `GIT_CONFIG_PARAMETERS`, …), as the installed git knows
   them, so the list never goes stale.
-- It is not patching: nothing is replaced for a test, and the suite simply does
-  not run inside the launcher's repository. It needs no `noqa` and no row in
-  the patch table.
+- It is not patching: it needs no `noqa` and no row in the patch table.
 - Give it a test that runs a test using the git fixtures in a child pytest with
   `GIT_DIR` set to a throwaway repository, and checks that repository is
   unchanged, as
@@ -964,11 +944,11 @@ worktree's config shares.
 
 ### Target the latest stable Python, unless others install the package
 
-Supporting an older Python costs more than it buys for these projects. Every
-feature newer than the floor is off-limits, a separate check (`vermin`) is
-needed to enforce that fully because ruff's and ty's targets miss cases,
-and CI has to test a version nobody develops on. Meanwhile the applications are
-installed by people who can get a current interpreter in one step:
+Supporting an older Python costs more than it is worth here. Every feature newer
+than the floor is off-limits, a separate check (`vermin`) is needed to enforce
+that fully because ruff's and ty's targets miss cases, and CI has to test a
+version nobody develops on. An application's users can get a current interpreter
+in one step:
 
 - `uv tool install <tool>` downloads a managed Python when the system has no
   matching one, so the distribution's `python3` does not matter.
@@ -978,11 +958,9 @@ installed by people who can get a current interpreter in one step:
 The system `python3` of an LTS distribution is therefore not a constraint, and
 the projects do not track it.
 
-A library has no such way out: it is imported by its consumers' interpreter,
-whichever version that is. Its floor follows the oldest consumer, and it pays
-the cost above only for the versions between that floor and the latest. For a
-library used only by iglootools projects that range is small, and the floor
-rises as the projects move.
+A library is imported by its consumers' interpreter, whichever version that is,
+so its floor follows the oldest consumer. For a library used only by iglootools
+projects that range is small, and the floor rises as the projects move.
 
 ### Pin the build backend explicitly
 

@@ -42,8 +42,7 @@ nbkp's
 [renovate.json](https://github.com/iglootools/nbkp/blob/main/renovate.json) is a
 working example.
 
-**Why:** the rules every project needs then live once, and a fix reaches every
-project by moving a pin.
+**Why:** a fix then reaches every project by moving a pin.
 
 **Checked by:** `lint-setup`.
 
@@ -63,10 +62,9 @@ Renovate does routine version updates, grouped into one PR and held 14 days
 (`minimumReleaseAge`, set by the `base` preset). Dependabot does security
 updates only, at once. Never let both do version updates.
 
-**Why:** the hold is a supply-chain measure that works by waiting, which
-protects against a broken or malicious release and is exactly wrong for a
-published advisory. Version updates from Dependabot would duplicate Renovate's
-PRs and ignore the hold.
+**Why:** waiting protects against a broken or malicious release, and is wrong
+for a published advisory. Version updates from Dependabot would duplicate
+Renovate's PRs and ignore the hold.
 
 **Checked by:** `lint-setup`.
 
@@ -96,10 +94,6 @@ PRs and ignore the hold.
   Dependabot updates `uv.lock`; the alerts that start a security update come
   from the dependency graph, which
   [the project submits itself](shared-workflows.md#submit-a-uv-projects-dependency-graph-through-the-shared-workflow).
-
-- `iglootools repo lint-setup` checks both: `dependabot-uv` fails a project with
-  a `uv.lock` whose `.github/dependabot.yml` lists no `uv` entry, and
-  `dependabot-version-updates` an entry without `open-pull-requests-limit: 0`.
 
 ## Confirm Renovate has run, from the Dependency Dashboard
 
@@ -161,8 +155,7 @@ tracked; presets of the project's own are listed in
   keeps dprint off it.
 - **Keep `allow_builds = ["re2"]`**: without its native module Renovate falls
   back to JavaScript's regex engine, and the validator accepts custom-manager
-  patterns Renovate itself rejects. `iglootools repo lint-setup` checks it
-  wherever `renovate.json` is tracked (`renovate-tool`).
+  patterns Renovate itself rejects.
 - **Exempt a release from mise's trust check by exact version, after review.**
   iglootools/common's [mise.toml](../../mise.toml) records the one exemption
   (`trust_policy_excludes`), its review and the condition that retires it. Never
@@ -188,10 +181,6 @@ next.
   on turns the graph on too.
 - A uv project also has to
   [submit its own dependency graph](shared-workflows.md#submit-a-uv-projects-dependency-graph-through-the-shared-workflow).
-  With that and
-  [Renovate's first run](#confirm-renovate-has-run-from-the-dependency-dashboard),
-  three independent switches must be on, none of which reports anything when
-  off.
 
 ## Give every copy of a pin the same datasource
 

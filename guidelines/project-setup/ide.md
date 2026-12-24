@@ -45,9 +45,7 @@ the project's own `.venv`.
 - It is for a Python project, as [python-tooling.md](python-tooling.md)'s
   opening defines it.
 
-- The setting serves every consumer at once: ty's VSCode extension, the
-  Claude Code ty server, the CLI and CI. It is relative to the project root,
-  wherever ty runs from.
+- The path is relative to the project root, wherever ty runs from.
 
 - The Python version is not set here: ty reads `requires-python`'s floor, as
   [python-tooling.md](python-tooling.md#name-the-version-in-the-three-places-that-pin-it)
@@ -86,13 +84,6 @@ listed.
 | `dprint.dprint` | projects with a `dprint.json` ([formatting.md](formatting.md)) | format-on-save stops for JSON, TOML and YAML |
 | `rvben.rumdl` | projects with a `.rumdl.toml` | no Markdown lint findings in the editor, and format-on-save stops for Markdown |
 
-- `iglootools repo lint-setup` fails a formatter `.vscode/settings.json` names,
-  as `editor.defaultFormatter` in any language block, that
-  `.vscode/extensions.json` does not recommend (`formatter-recommended`), and a
-  `.vscode/extensions.json` missing `hverlin.mise-vscode`, `tombi-toml.tombi`,
-  `dprint.dprint`, `rvben.rumdl` or `charliermarsh.ruff` where the table above
-  needs it (`extension-recommended`).
-
 ### Recommend ty's extension, and turn Pylance off
 
 A Python project recommends `astral-sh.ty`, not `ms-python.vscode-pylance`, and
@@ -120,8 +111,7 @@ report every error twice. The committed value wins over the user's.
   (`ty.importStrategy` `fromEnvironment`), so the editor uses the version
   `uv.lock` pins. It falls back to `PATH`, then to the one it bundles, before
   `.venv` exists.
-- `iglootools repo lint-setup` checks both files (`ty-extension`), and
-  `iglootools repo adopt-common` moves a project from Pylance to ty.
+- `iglootools repo adopt-common` moves a project from Pylance to ty.
 
 ### Install the recommended extensions in the dev container
 
@@ -151,10 +141,9 @@ drift from it.
 - `iglootools repo adopt-common` rewrites the list in the adopt pull request
   where it differs, in place: it adds each missing recommendation after the last
   entry, removes what nobody recommends, and keeps the file's comments.
-- `iglootools repo lint-setup` checks both (`devcontainer-extensions`,
-  `devcontainer-settings`). An extension only the container needs, or a setting
-  only it can carry, takes a `// iglootools: ignore=<rule> <reason>` comment on
-  its line or the line above.
+- An extension only the container needs (`devcontainer-extensions`), or a
+  setting only it can carry (`devcontainer-settings`), takes a
+  `// iglootools: ignore=<rule> <reason>` comment on its line or the line above.
 
 ### Format on save with the tools the tasks run
 
@@ -170,10 +159,8 @@ Without `formatOnSave` they run only on **Format Document**.
 
 - tombi stays for validation, which dprint does not do.
 
-- `iglootools repo lint-setup` fails a language whose files the `fmt` task
-  formats with another formatter, or without `formatOnSave`
-  (`format-on-save`): JSON, JSONC, TOML, YAML and Dockerfiles with dprint,
-  Markdown with rumdl, and Python with ruff.
+- JSON, JSONC, TOML, YAML and Dockerfiles use dprint, Markdown rumdl, and Python
+  ruff.
 
 - **Where another tool formats the code, turn `formatOnSave` on per language.**
   In a Nuxt project ESLint's stylistic rules own `.vue` and `.ts`, and a global
@@ -259,12 +246,9 @@ one person's home directory.
   `.git/info/exclude`, as
   [repository.md › the committed `.gitignore`](repository.md#ignore-os-and-editor-cruft-and-generated-iglootools-output-in-the-committed-gitignore)
   describes: the symlinks are per machine, and the extension's documentation
-  makes this a condition of sharing the settings file. `iglootools repo
-  lint-setup` checks it (`gitignore-entry`).
+  makes this a condition of sharing the settings file.
 - **A tool the project installs with uv**, such as ruff or ty, needs no
   setting: its extension finds it in the selected interpreter's environment.
-- `iglootools repo lint-setup` fails a `.vscode/settings.json` without the
-  `false` (`mise-writes-settings`).
 
 ### Restart ty's server after changing the interpreter or `[tool.ty]`
 
@@ -296,8 +280,6 @@ folder.
 
 **Not checked:** outside the repository.
 
-- The workspace file is a view onto projects, not a place for any one project's
-  toolchain.
 - A folder's own symlinks are not created in a multi-root window, since
   `configureExtensionsUseSymLinks` is window-scoped too: a setting pointing at
   one works when the project is opened on its own.

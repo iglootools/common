@@ -40,8 +40,8 @@ The pieces, as `nbkp` and `photree` lay them out:
 A cast is the terminal's output stream with timings, not pictures of it.
 
 **Why:** the README embed plays it back as text, so a reader can pause it and
-copy a command out of it. It stays small, and it is the real output of the real
-commands, so it cannot show a screen the tool does not produce.
+copy a command out of it. It is small, and shows the real output of the real
+commands.
 
 **Not checked:** not written yet.
 
@@ -69,14 +69,13 @@ pe "nbkp config show --config $CFG"
 pause 3
 ```
 
-**Why:** a hand-recorded demo is recorded once, with whatever typos and stale
-state that session had, and nobody can re-record it the same way after the next
+**Why:** nobody can re-record a hand-recorded demo the same way after the next
 release.
 
 **Not checked:** judgement.
 
-Make the session deterministic, since anything that varies between runs shows up
-as noise in the recording and as a failure that only reproduces sometimes:
+Make the session deterministic, since what varies between runs causes noise in
+the recording and intermittent failures:
 
 - Work in a fixed directory (`DEMO_DIR="/tmp/<tool>-demo"`) and `rm -rf` it
   first, so the paths on screen are the same on every recording and no earlier
@@ -104,8 +103,6 @@ asks.
 
 **Not checked:** not written yet.
 
-- Being part of the CLI, it is in `docs/cli-reference.md` like any other
-  command.
 - Build the seed from the same testkit fixtures the tests use, so the demo data
   stays valid when the model changes.
 - Its sibling, `<tool> demo output`, renders every output function with fake
@@ -156,9 +153,9 @@ asks.
 
 `demo/demo.cast` and `demo/demo.gif` are in `.gitignore`.
 
-**Why:** a recording is a build output, one per release, and committing it adds
-a few hundred KB to the history at every refresh for no reader: the README
-embeds the copy on asciinema.org, and CI keeps the one it recorded.
+**Why:** committing a recording adds a few hundred KB to the history at every
+refresh, for no reader: the README embeds the copy on asciinema.org, and CI
+keeps the one it recorded.
 
 **Checked by:** `lint-setup`.
 
@@ -170,7 +167,7 @@ Its triggers, guards and artifact are in
 [reusable-demo.yml](../../.github/workflows/reusable-demo.yml).
 
 **Why:** every release then has a recording made from its own tagged commit,
-ready to publish, without anyone remembering to make one.
+ready to publish.
 
 **Checked by:** `lint-workflows`.
 

@@ -1,11 +1,10 @@
 # Repository Conventions
 
-What every iglootools repository carries regardless of language: the committed
-`.gitignore`, the GitHub settings every repository shares and the command that
-applies them, the merge method, the rulesets on the default branch and release
-tags, the workflow token, and the organization's code of conduct and security
-policy. Read it when creating a repository, editing `.gitignore`, changing a
-ruleset or a repository setting, or changing `iglootools repo github-settings`.
+What every iglootools repository carries, whatever its language: the committed
+`.gitignore`, the shared GitHub settings, the rulesets, and the organization's
+code of conduct and security policy. Read it when creating a repository, editing
+`.gitignore`, changing a ruleset or a repository setting, or changing
+`iglootools repo github-settings`.
 
 <!-- toc -->
 **On this page**
@@ -49,10 +48,9 @@ uv run --no-sync iglootools repo github-settings      # set it
 ```
 
 **Why:** these settings live in no file, so nothing reviews them, and commands
-copied into each project's docs are run once and then drift unnoticed:
-alberta-hiking-resources recorded a read-only workflow token that the
-repository did not have. Defined once in `iglootools`, the settings are the
-same everywhere, and a check says when one has drifted.
+copied into each project's docs are run once and then drift unnoticed. Defined
+once in `iglootools`, the settings are the same everywhere, and a check says
+when one has drifted.
 
 **Not checked:** outside the repository.
 
@@ -76,9 +74,8 @@ same everywhere, and a check says when one has drifted.
   Applying a change before it merges undoes it, so the command warns when a fix
   would stop protecting a branch or tag.
 - **`--audit` prints the `gh api` commands the fixes are**, in order, and
-  changes nothing, as `-n` does. Use it to read exactly what applying would
-  send, or to run the commands yourself, one at a time, where the command must
-  not change anything itself.
+  changes nothing, as `-n` does. Use it to read what applying would send, or to
+  run the commands yourself.
 - **It needs admin on the repository.**
   `iglootools workspace github-settings` does every repository of the
   organization, reading them all before changing any.
@@ -96,8 +93,8 @@ The default-branch ruleset allows only merge commits
 (`allowed_merge_methods: ["merge"]`). The reasons are in
 [git.md › Merge with a merge commit, not a squash merge or a rebase merge](../coding/git.md#merge-with-a-merge-commit-not-a-squash-merge-or-a-rebase-merge).
 
-**Why:** set on the ruleset, the choice is made once per repository rather than
-by whoever merges each pull request.
+**Why:** the ruleset makes the choice once per repository, not whoever merges
+each pull request.
 
 **Not checked:** outside the repository.
 
