@@ -4,6 +4,7 @@ from collections.abc import Sequence
 
 from iglootools.adoption.adopt import (
     AdoptEvent,
+    ConfigMoved,
     FastForwarded,
     FileAdded,
     FileChanged,
@@ -15,7 +16,9 @@ from iglootools.adoption.adopt import (
     Preview as AdoptPreview,
     PreviewKind,
     Result,
+    RunningTask,
     Start,
+    TaskFailed,
 )
 from iglootools.adoption.adopt_all import (
     RENOVATE_CONFIG,
@@ -26,6 +29,7 @@ from iglootools.adoption.adopt_all import (
     Skipped,
 )
 from iglootools.adoption.callers import AdditionKind
+from iglootools.build.locks import FILES
 from iglootools.claude.output import format_plugin_error
 from iglootools.claude.plugin import PluginError
 from iglootools.git.local import GitStepError
@@ -45,11 +49,11 @@ from iglootools.workspace.output import format_clone_failure
 
 
 def format_counts(pins: int, renamed: int) -> str:
-    """Return what changed in a file: "1 pin(s)", "2 renamed command(s)", or both."""
+    """Return what changed in a file: "1 pin(s)", "2 old name(s)", or both."""
     return " and ".join(
         [
             *([f"{pins} pin(s)"] if pins else []),
-            *([f"{renamed} renamed command(s)"] if renamed else []),
+            *([f"{renamed} old name(s)"] if renamed else []),
         ],
     )
 
@@ -65,8 +69,14 @@ def format_adopt_event(event: AdoptEvent) -> str:
             return f"Added {format_addition(event.kind)} in {event.path}"
         case FileFixed():
             return f"Corrected {format_rules(event.rules)} in {event.path}"
+        case ConfigMoved():
+            return f"Moved {event.old} to {event.path}"
         case Locking():
-            return "Updating uv.lock"
+            return f"Updating {FILES[event.lock].written[0]}"
+        case RunningTask():
+            return f"Running mise run {event.task}"
+        case TaskFailed():
+            return f"mise run {event.task} failed, going on without it: {event.said}"
         case FastForwarded():
             said = format_fast_forward(event.base, event.result)
             return said[0].upper() + said[1:]
@@ -198,7 +208,8 @@ def _change_lines(found: AdoptPreview) -> list[str]:
     return [
         opening + ", in a temporary worktree.",
         *(_move_line(move) for move in found.moves),
-        *(["Would regenerate uv.lock."] if found.locks else []),
+        *(f"Would regenerate {FILES[lock].written[0]}." for lock in found.locks),
+        *(f"Would run mise run {task}." for task in found.tasks),
         (
             "Would commit what still differs, and push: "
             f"chore: move to iglootools {found.version}."
@@ -209,7 +220,7 @@ def _change_lines(found: AdoptPreview) -> list[str]:
     ]
 
 
-def _move_line(move: FileChanged | FileFixed | FileAdded) -> str:
+def _move_line(move: FileChanged | FileFixed | ConfigMoved | FileAdded) -> str:
     match move:
         case FileChanged():
             return (
@@ -217,6 +228,8 @@ def _move_line(move: FileChanged | FileFixed | FileAdded) -> str:
             )
         case FileFixed():
             return f"Would correct {format_rules(move.rules)} in {move.path}"
+        case ConfigMoved():
+            return f"Would move {move.old} to {move.path}"
         case FileAdded():
             return f"Would add {format_addition(move.kind)} in {move.path}"
 

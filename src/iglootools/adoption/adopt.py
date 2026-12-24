@@ -8,7 +8,8 @@ from enum import StrEnum
 from pathlib import Path
 
 from iglootools import pins
-from iglootools.adoption import callers, renames
+from iglootools.adoption import callers, renames, toolrenames
+from iglootools.build.locks import FILES, Lock
 from iglootools.git import local, worktree
 from iglootools.github import merge, prune, pulls
 from iglootools.github.client import GitHub, GitHubError, Repository
@@ -29,21 +30,28 @@ class Plan:
     *files* holds the pin rewrites, *fixes* what the release's setup rules correct, and
     *additions* what else it writes: the workflows it generates, with the listing rows
     of new ones, and the rest callers.py describes. Each is made on the text the one
-    before leaves.
+    before leaves. *configs* are the renamed tools' configuration files, old path to
+    new, relative to the root, *locks* the lock files to regenerate afterwards, and
+    *tasks* the project's mise tasks to run last.
     """
 
     version: str
     sha: str
     files: dict[Path, pins.Rewrite]
     fixes: fixing.SetupFixPlan = field(default_factory=fixing.SetupFixPlan)
+    configs: Mapping[Path, Path] = field(default_factory=dict[Path, Path])
     additions: dict[Path, callers.Addition] = field(
         default_factory=dict[Path, callers.Addition],
     )
+    locks: tuple[Lock, ...] = ()
+    tasks: tuple[str, ...] = ()
 
     @property
     def changed(self) -> bool:
         """Tell whether any file would change."""
-        return bool(self.files or self.fixes.changed or self.additions)
+        return bool(
+            self.files or self.fixes.changed or self.configs or self.additions,
+        )
 
 
 def plan(root: Path, version: str, sha: str, *, run: Run = capture) -> Plan:
@@ -56,12 +64,16 @@ def plan(root: Path, version: str, sha: str, *, run: Run = capture) -> Plan:
     are written as the release generates them.
     """
     paths = sorted(
-        {*pins.candidate_files(root, run=run), *renames.candidate_files(root, run=run)},
+        {
+            *pins.candidate_files(root, run=run),
+            *renames.candidate_files(root, run=run),
+            *toolrenames.candidate_files(root, run=run),
+        },
     )
     files = {
         path: rewritten
         for path in paths
-        for rewritten in [_rewrite(path.read_text(encoding="utf-8"), version, sha)]
+        for rewritten in [_rewrite(root, path, version, sha)]
         if rewritten.text != path.read_text(encoding="utf-8")
     }
     texts = {path: rewritten.text for path, rewritten in files.items()}
@@ -83,17 +95,60 @@ def plan(root: Path, version: str, sha: str, *, run: Run = capture) -> Plan:
         if tasks is not None and tasks.kind == callers.AdditionKind.MISE_TASKS
         else {}
     )
-    return Plan(version, sha, files, fixes, {**additions, **reference})
+    written = {**texts, **{path: addition.text for path, addition in additions.items()}}
+    return Plan(
+        version,
+        sha,
+        files,
+        fixes=fixes,
+        configs=toolrenames.moved_configs(root),
+        additions={**additions, **reference},
+        locks=(
+            *(
+                (Lock.MISE,)
+                if mise in written and toolrenames.needs_locking(root, written[mise])
+                else ()
+            ),
+            *((Lock.UV,) if (root / "uv.lock").is_file() else ()),
+        ),
+        tasks=_finishing_tasks(root, written),
+    )
 
 
-def pull_body(version: str, left: Sequence[SetupFinding]) -> str:
+def _finishing_tasks(root: Path, texts: Mapping[Path, str]) -> tuple[str, ...]:
+    """Return which of FINISHING_TASKS the project defines, once *texts* are written."""
+    mise = root / MISE_TOML
+    if not mise.is_file():
+        return ()
+    try:
+        text = texts.get(mise) or mise.read_text(encoding="utf-8")
+        defined = tomllib.loads(text).get("tasks", {})
+    except tomllib.TOMLDecodeError:
+        return ()
+    return tuple(task for task in FINISHING_TASKS if task in defined)
+
+
+def pull_body(
+    version: str,
+    left: Sequence[SetupFinding],
+    failed: Sequence[str] = (),
+) -> str:
     """
     Return the pull request's description: the move to *version*, and what is *left*.
 
-    *left* are the setup findings adopting could not correct, which whoever finishes
-    the pull request starts from.
+    *left* are the setup findings adopting could not correct, and *failed* the mise
+    tasks that failed, which whoever finishes the pull request starts from.
     """
-    moved = f"Moves every pin on iglootools/common to {version}."
+    moved = "\n\n".join(
+        [
+            f"Moves every pin on iglootools/common to {version}.",
+            *(
+                f"`mise run {task}` failed while adopting: run it on this branch, and"
+                " commit what it changes."
+                for task in failed
+            ),
+        ],
+    )
     if not left:
         return moved
     findings = "\n".join(
@@ -130,10 +185,15 @@ def plan_setup_fixes(
         return fixing.SetupFixPlan()
 
 
-def _rewrite(text: str, version: str, sha: str) -> pins.Rewrite:
-    moved = pins.rewrite(text, version, sha)
-    renamed, count = renames.rename(moved.text)
-    return pins.Rewrite(renamed, moved.changed, count)
+def _rewrite(root: Path, path: Path, version: str, sha: str) -> pins.Rewrite:
+    """Return *path*'s text with its pins moved, and its old names renamed."""
+    moved = pins.rewrite(path.read_text(encoding="utf-8"), version, sha)
+    renamed, commands = renames.rename(moved.text)
+    if path == root / toolrenames.MISE_TOML:
+        renamed, names = toolrenames.rename(renamed)
+        return pins.Rewrite(renamed, moved.changed, commands + names)
+    raised, count = toolrenames.raise_mise(renamed)
+    return pins.Rewrite(raised, moved.changed + count, commands)
 
 
 def newer_pin(root: Path, version: str, *, run: Run = capture) -> str | None:
@@ -224,10 +284,15 @@ class Workplace:
 
 IN_WORKTREE = Workplace()
 
+FINISHING_TASKS = ("gen", "fmt")
+"""The mise tasks adopting ends with, for what the release generates or formats anew."""
+TASK_TAIL_LINES = 5
+"""How much of a failed task's output is reported."""
+
 
 @dataclass(frozen=True)
 class FileChanged:
-    """A progress event: adopt moved *pins* pins and *renamed* commands in *path*."""
+    """A progress event: adopt moved *pins* pins and *renamed* old names in *path*."""
 
     path: Path
     pins: int
@@ -243,6 +308,14 @@ class FileAdded:
 
 
 @dataclass(frozen=True)
+class ConfigMoved:
+    """A progress event: adopt moved a renamed tool's configuration to *path*."""
+
+    old: Path
+    path: Path
+
+
+@dataclass(frozen=True)
 class FileFixed:
     """A progress event: adopt corrected what *rules* report in *path*."""
 
@@ -252,7 +325,24 @@ class FileFixed:
 
 @dataclass(frozen=True)
 class Locking:
-    """A progress event: adopt is regenerating uv.lock."""
+    """A progress event: adopt is regenerating *lock*."""
+
+    lock: Lock
+
+
+@dataclass(frozen=True)
+class RunningTask:
+    """A progress event: adopt is running the project's mise *task*."""
+
+    task: str
+
+
+@dataclass(frozen=True)
+class TaskFailed:
+    """A progress event: the project's mise *task* failed, its last lines *said*."""
+
+    task: str
+    said: str
 
 
 @dataclass(frozen=True)
@@ -270,7 +360,10 @@ type AdoptEvent = (
     | FileChanged
     | FileAdded
     | FileFixed
+    | ConfigMoved
     | Locking
+    | RunningTask
+    | TaskFailed
     | FastForwarded
     | merge.Waiting
 )
@@ -378,9 +471,10 @@ class Preview:
     The fields *kind* uses: *pull_number*, the pull request already there
     (ALREADY_MERGED, CLOSED_UNMERGED, RESUME); *newer*, the release already pinned
     (NEWER_PIN); and for CHANGE, *start*, where the branch would come from, *moves*, the
-    files it would change or add, as the events a run would report, and *locks*,
-    whether it would regenerate uv.lock. *merge_it*, *update_plugin* and *workplace*
-    are what the run was asked to do once the pull request is open.
+    files it would change or add, as the events a run would report, *locks*, the lock
+    files it would regenerate, and *tasks*, the mise tasks it would run. *merge_it*,
+    *update_plugin* and *workplace* are what the run was asked to do once the pull
+    request is open.
     """
 
     kind: PreviewKind
@@ -392,8 +486,9 @@ class Preview:
     pull_number: int | None = None
     newer: str = ""
     start: Start = Start.NEW
-    moves: tuple[FileChanged | FileFixed | FileAdded, ...] = ()
-    locks: bool = False
+    moves: tuple[FileChanged | FileFixed | ConfigMoved | FileAdded, ...] = ()
+    locks: tuple[Lock, ...] = ()
+    tasks: tuple[str, ...] = ()
 
 
 def preview(
@@ -448,6 +543,7 @@ def preview(
             for path, rewritten in found.files.items()
         ),
         *_fixed_files(found.fixes),
+        *(ConfigMoved(old, new) for old, new in found.configs.items()),
         *(
             FileAdded(path.relative_to(root), addition.kind)
             for path, addition in found.additions.items()
@@ -457,7 +553,8 @@ def preview(
         decided,
         start=start,
         moves=moves,
-        locks=(root / "uv.lock").is_file(),
+        locks=found.locks,
+        tasks=found.tasks,
     )
 
 
@@ -473,6 +570,7 @@ def adopt(
     sleep: Callable[[float], None],
     now: Callable[[], float],
     run: Run = capture,
+    run_task: Run = capture,
     push_guard: AbstractContextManager[object] | None = None,
     workplace: Workplace = IN_WORKTREE,
     make_dir_fn: worktree.MakeDirFn = worktree.make_temporary_dir,
@@ -486,9 +584,10 @@ def adopt(
     branch an earlier run left, commits only what still differs, and does nothing once
     the release is merged or already in place. A pull request for the release that was
     closed without merging is refused, since someone closed it on purpose. *push_guard*
-    serialises pushes when several projects run at once. Raises GitStepError when a git
-    or uv step fails, GitHubError when GitHub does; with *keep_worktree*, a failure in
-    the worktree is raised as a KeptWorktreeError saying where it was kept.
+    serialises pushes when several projects run at once. *run_task* runs the project's
+    own mise tasks, in an environment free of this process's. Raises GitStepError when a
+    git or uv step fails, GitHubError when GitHub does; with *keep_worktree*, a failure
+    in the worktree is raised as a KeptWorktreeError saying where it was kept.
     """
     branch = branch_name(version)
     state, number = prune.latest_pull(github, repository, branch)
@@ -521,7 +620,14 @@ def adopt(
             )
         case prune.PullState.OPEN | prune.PullState.NONE:
             pass  # nothing to resume: open one below
-    change = _Change(version, sha, branch, report, push_guard or nullcontext())
+    change = _Change(
+        version,
+        sha,
+        branch,
+        report,
+        push_guard or nullcontext(),
+        run_task,
+    )
     local.git(root, "fetch", "-q", "origin", base, run=run)
     with worktree.temporary_worktree(
         root,
@@ -531,22 +637,22 @@ def adopt(
         run=run,
         make_dir_fn=make_dir_fn,
     ) as work:
-        stopped = _push_change_keeping(
+        pushed = _push_change_keeping(
             work,
             change,
             keep=workplace.keep_worktree,
             run=run,
         )
         left = plan_setup_fixes(work, {}, run=run).left
-    if stopped is not None:
-        return stopped
+    if isinstance(pushed, Outcome):
+        return pushed
     number = pulls.open_pull(
         github,
         repository,
         head=branch,
         base=base,
         title=f"chore: move to iglootools {version}",
-        body=pull_body(version, left),
+        body=pull_body(version, left, pushed.failed),
     )
     report(Opened(repository, number))
     return _finish(
@@ -574,6 +680,14 @@ class _Change:
     branch: str
     report: Report
     push_guard: AbstractContextManager[object]
+    run_task: Run
+
+
+@dataclass(frozen=True)
+class _PushedChange:
+    """The change is on GitHub; *failed* are the mise tasks that failed on the way."""
+
+    failed: tuple[str, ...]
 
 
 def _push_change_keeping(
@@ -582,7 +696,7 @@ def _push_change_keeping(
     *,
     keep: bool,
     run: Run,
-) -> Outcome | None:
+) -> Outcome | _PushedChange:
     """Push the change from *work*; when *keep*, a failure says the worktree stays."""
     try:
         return _push_change(work, change, run=run)
@@ -592,11 +706,11 @@ def _push_change_keeping(
         raise
 
 
-def _push_change(work: Path, change: _Change, *, run: Run) -> Outcome | None:
+def _push_change(work: Path, change: _Change, *, run: Run) -> Outcome | _PushedChange:
     """
     In the checkout or worktree at *work*, on its default branch, push the change.
 
-    Return how the adopt ends when there is nothing to push, None once pushed.
+    Return how the adopt ends when there is nothing to push.
     """
     newer = newer_pin(work, change.version, run=run)
     if newer is not None:
@@ -617,7 +731,12 @@ def _push_change(work: Path, change: _Change, *, run: Run) -> Outcome | None:
     _switch(work, change.branch, start, run=run)
     change.report(Branched(change.branch))
     found = plan(work, change.version, change.sha, run=run)
-    paths = _move_pins(work, found, change.report, run=run)
+    written = _move_pins(work, found, change.report, run=run)
+    failed = _run_tasks(work, found.tasks, change)
+    # Only what git tracks already, or adopting wrote: a file a task left behind, in a
+    # project that does not ignore it, must not reach a pull request that merges alone.
+    changed = local.git(work, "diff", "--name-only", "-z", run=run).split("\0")
+    paths = sorted({*written, *filter(None, changed)})
     with change.push_guard:
         local.commit_and_push(
             work,
@@ -631,7 +750,36 @@ def _push_change(work: Path, change: _Change, *, run: Run) -> Outcome | None:
             run=run,
         )
     change.report(Pushed(change.branch))
-    return None
+    return _PushedChange(failed)
+
+
+def _run_tasks(root: Path, tasks: Sequence[str], change: _Change) -> tuple[str, ...]:
+    """
+    Run each of the project's mise *tasks* at *root*, and return those that failed.
+
+    A failure does not stop the adopt: the pull request's checks report what the task
+    would have written, and its description says to run it.
+    """
+    failed: list[str] = []
+    for task in tasks:
+        change.report(RunningTask(task))
+        command = [*_trusting(root), "mise", "run", task]
+        result = change.run_task(command, root)
+        if result.returncode != 0:
+            said = (result.stderr.strip() or result.stdout.strip()).splitlines()
+            change.report(TaskFailed(task, "\n".join(said[-TASK_TAIL_LINES:])))
+            failed.append(task)
+    return tuple(failed)
+
+
+def _trusting(root: Path) -> list[str]:
+    """
+    Return what starts a command that has mise trust the configuration at *root*.
+
+    A worktree sits in a temporary directory mise has never been told to trust, and
+    mise refuses an untrusted mise.toml; this trusts it for the one command.
+    """
+    return ["env", f"MISE_TRUSTED_CONFIG_PATHS={root}"]
 
 
 def _switch(root: Path, branch: str, start: Start, *, run: Run) -> None:
@@ -647,7 +795,7 @@ def _switch(root: Path, branch: str, start: Start, *, run: Run) -> None:
 
 def _move_pins(root: Path, found: Plan, report: Report, *, run: Run) -> list[str]:
     """
-    Write the moved pins and what the release adds, then refresh uv.lock.
+    Write the moved pins and what the release adds, then regenerate the locks.
 
     Returns the paths to commit.
     """
@@ -659,6 +807,9 @@ def _move_pins(root: Path, found: Plan, report: Report, *, run: Run) -> list[str
     fixing.write_fixes(root, found.fixes)
     for event in _fixed_files(found.fixes):
         report(event)
+    for old, new in found.configs.items():
+        (root / old).rename(root / new)
+        report(ConfigMoved(old, new))
     for path, addition in found.additions.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(addition.text, encoding="utf-8")
@@ -667,33 +818,43 @@ def _move_pins(root: Path, found: Plan, report: Report, *, run: Run) -> list[str
         {
             *(str(path.relative_to(root)) for path in [*found.files, *found.additions]),
             *map(str, found.fixes.changed),
+            *map(str, [*found.configs.keys(), *found.configs.values()]),
         },
     )
-    if (root / "uv.lock").is_file():
-        report(Locking())
-        # A worktree sits in a temporary directory mise has never been told to trust,
-        # and mise refuses an untrusted mise.toml; this trusts it for the one command.
-        command = [
-            "env",
-            f"MISE_TRUSTED_CONFIG_PATHS={root}",
-            "mise",
-            "exec",
-            "--",
-            "uv",
-            "lock",
-            "--upgrade-package",
-            "iglootools",
-        ]
-        result = run(command, root)
-        if result.returncode != 0:
-            raise local.GitStepError(
-                local.GitStepFailureKind.COMMAND_FAILED,
-                command,
-                result.stderr.strip(),
-            )
-        return [*moved, "uv.lock"]
-    else:
-        return moved
+    for lock in found.locks:
+        report(Locking(lock))
+        _regenerate(root, lock, run=run)
+    return [
+        *moved,
+        *(
+            name
+            for lock in found.locks
+            for name in FILES[lock].written
+            if (root / name).exists()
+        ),
+    ]
+
+
+def _regenerate(root: Path, lock: Lock, *, run: Run) -> None:
+    """Regenerate *lock* at *root*; raises GitStepError when its tool fails."""
+    command = [
+        *_trusting(root),
+        # `mise lock` honours it, and would lock that Python, not the pinned one.
+        *(["env", "-u", "MISE_PYTHON_VERSION"] if lock == Lock.MISE else []),
+        "mise",
+        *(
+            ["lock"]
+            if lock == Lock.MISE
+            else ["exec", "--", "uv", "lock", "--upgrade-package", "iglootools"]
+        ),
+    ]
+    result = run(command, root)
+    if result.returncode != 0:
+        raise local.GitStepError(
+            local.GitStepFailureKind.COMMAND_FAILED,
+            command,
+            result.stderr.strip(),
+        )
 
 
 def _fixed_files(fixes: fixing.SetupFixPlan) -> list[FileFixed]:

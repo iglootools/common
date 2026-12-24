@@ -1,5 +1,6 @@
 """The `iglootools workspace adopt-common` command, and its live board."""
 
+import os
 import threading
 import time
 from collections.abc import Callable, Sequence
@@ -40,6 +41,7 @@ from iglootools.github import (
 from iglootools.github.client import GitHub, GitHubError
 from iglootools.github.repositories import DEFAULT_MAX_AGE
 from iglootools.preflight import requirements
+from iglootools.workspace import run as workspace_run
 from iglootools.workspace.cli.app import app
 from iglootools.workspace.cli.options import (
     CACHE_TTL_OPTION,
@@ -122,7 +124,11 @@ def _event_pull(event: adoption.AdoptEvent) -> int | None:
             | events.Pushed()
             | adoption.FileChanged()
             | adoption.FileAdded()
+            | adoption.FileFixed()
+            | adoption.ConfigMoved()
             | adoption.Locking()
+            | adoption.RunningTask()
+            | adoption.TaskFailed()
             | adoption.FastForwarded()
         ):
             return None
@@ -411,6 +417,9 @@ def _run_everywhere(
             report=report,
             sleep=sleep,
             now=time.monotonic,
+            run_task=workspace_run.captured(
+                workspace_run.child_environment(os.environ),
+            ),
             push_guard=push_guard,
             workplace=workplace,
         )

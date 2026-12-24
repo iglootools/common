@@ -8,6 +8,8 @@ import pytest
 from iglootools.adoption import adopt
 from iglootools.adoption.adopt import OutcomeKind, Result, Start
 from iglootools.adoption.callers import AdditionKind
+from iglootools.adoption.toolrenames import MINIMUM_MISE
+from iglootools.build.locks import Lock
 from iglootools.git.local import GitStepError, GitStepFailureKind
 from iglootools.git.worktree import FastForward, FastForwardAction
 from iglootools.github.client import GitHub, Repository
@@ -76,7 +78,11 @@ class FakeTools:
         local_branch: bool = False,
         remote_branch: bool = False,
         hijacked: str | None = None,
+        rewritten: str = "",
+        failing: Sequence[str] = (),
     ) -> None:
+        self.rewritten = rewritten
+        self.failing = failing
         self.status = status
         self.local_branch = local_branch
         self.remote_branch = remote_branch
@@ -124,6 +130,10 @@ class FakeTools:
                 return subprocess.CompletedProcess(command, 0, "\0".join(names), "")
             case ["git", "diff", "--cached", "--quiet"]:
                 return subprocess.CompletedProcess(command, 1, "", "")
+            case ["git", "diff", "--name-only", "-z"]:
+                return subprocess.CompletedProcess(command, 0, self.rewritten, "")
+            case [*_, "mise", "run", task] if task in self.failing:
+                return subprocess.CompletedProcess(command, 1, "", "no such file\n")
             case _:
                 return subprocess.CompletedProcess(command, 0, "", "")
 
@@ -161,6 +171,7 @@ def _adopt(
         sleep=lambda _seconds: None,
         now=lambda: 0.0,
         run=tools,
+        run_task=tools,
         workplace=workplace,
         make_dir_fn=make_dir,
     )
@@ -179,7 +190,7 @@ def test_a_first_run_branches_moves_locks_pushes_and_opens(tmp_path: Path) -> No
             Path(".github/workflows/uv-dependency-submission.yml"),
             AdditionKind.GENERATED_WORKFLOW,
         ),
-        adopt.Locking(),
+        adopt.Locking(Lock.UV),
         Pushed(BRANCH),
         Opened(REPO, 42),
     ]
@@ -404,7 +415,7 @@ def test_the_preview_plans_a_new_branch_with_each_file_it_would_change(
                 AdditionKind.GENERATED_WORKFLOW,
             ),
         ),
-        locks=True,
+        locks=(Lock.UV,),
     )
 
 
@@ -583,3 +594,96 @@ def test_the_pull_request_of_a_compliant_project_says_only_what_moved() -> None:
     assert adopt.pull_body("1.33.1", []) == (
         "Moves every pin on iglootools/common to 1.33.1."
     )
+
+
+def test_adopting_carries_a_renamed_tool_with_its_config_and_lock(
+    tmp_path: Path,
+) -> None:
+    root = _project(tmp_path)
+    (root / "mise.toml").write_text(
+        '[tools]\njactionlint = "2.6.0"\n\n[settings]\nlockfile = true\n',
+    )
+    (root / "mise.lock").write_text("lock")
+    (root / ".github").mkdir()
+    (root / ".github/jactionlint.yaml").write_text("ignores: []\n")
+    tools, events = FakeTools(), list[adopt.AdoptEvent]()
+    old, new = Path(".github/jactionlint.yaml"), Path(".github/arbitre.yaml")
+    found = adopt.plan(root, "1.33.1", SHA, run=tools)
+    planned = adopt.preview(
+        root,
+        GitHub("t", transport=FakeGitHub()),
+        REPO,
+        found,
+        merge_it=False,
+        update_plugin=False,
+        run=tools,
+    )
+    assert planned.locks == (Lock.MISE, Lock.UV)
+    assert adopt.ConfigMoved(old, new) in planned.moves
+
+    _adopt(root, FakeGitHub(), tools, events)
+    assert 'arbitre = "3.1.0"' in (root / "mise.toml").read_text()
+    assert (root / new).read_text() == "ignores: []\n"
+    assert not (root / old).exists()
+    assert events.index(adopt.Locking(Lock.MISE)) < events.index(
+        adopt.Locking(Lock.UV),
+    )
+    [add] = [c for c in tools.commands if c[:2] == ["git", "add"]]
+    assert {str(old), str(new), "mise.toml", "mise.lock", "uv.lock"} <= set(add)
+    [locking] = [c for c in tools.commands if c[-2:] == ["mise", "lock"]]
+    assert "MISE_PYTHON_VERSION" in locking
+
+
+def test_adopting_raises_only_a_mise_pin_the_release_cannot_use(
+    tmp_path: Path,
+) -> None:
+    root = _project(tmp_path)
+    marker = "# renovate: datasource=github-releases depName=jdx/mise"
+    workflow = root / ".github/workflows/preflight.yml"
+    workflow.parent.mkdir(parents=True)
+    workflow.write_text(f"with:\n  {marker}\n  version: 2026.9.0\n")
+    found = adopt.plan(root, "1.33.1", SHA, run=FakeTools())
+    assert found.files[workflow].changed == 1
+    assert f"version: {MINIMUM_MISE}\n" in found.files[workflow].text
+
+
+GENERATING = '[tasks.fmt]\nrun = "true"\n\n[tasks.gen]\nrun = "true"\n'
+
+
+def test_adopting_ends_with_the_project_s_generators_and_formatters(
+    tmp_path: Path,
+) -> None:
+    root = _project(tmp_path)
+    (root / "mise.toml").write_text(GENERATING)
+    tools = FakeTools(rewritten="docs/cli.md\0README.md\0")
+    events: list[adopt.AdoptEvent] = []
+    _adopt(root, FakeGitHub(), tools, events)
+    trust = ["env", f"MISE_TRUSTED_CONFIG_PATHS={root}"]
+    gen, fmt = ([*trust, "mise", "run", task] for task in ("gen", "fmt"))
+    [locking] = [c for c in tools.commands if "--upgrade-package" in c]
+    ran = [tools.commands.index(command) for command in (locking, gen, fmt)]
+    assert ran == sorted(ran)
+    assert events.index(adopt.Locking(Lock.UV)) < events.index(adopt.RunningTask("gen"))
+    [add] = [c for c in tools.commands if c[:2] == ["git", "add"]]
+    assert {"docs/cli.md", "README.md", "renovate.json"} <= set(add)
+
+
+def test_a_failed_generator_is_told_and_does_not_stop_the_adopt(
+    tmp_path: Path,
+) -> None:
+    root = _project(tmp_path)
+    (root / "mise.toml").write_text(GENERATING)
+    github, events = FakeGitHub(), list[adopt.AdoptEvent]()
+    outcome = _adopt(root, github, FakeTools(failing=["gen"]), events)
+    assert outcome.result == Result.OPENED
+    assert adopt.TaskFailed("gen", "no such file") in events
+    assert adopt.RunningTask("fmt") in events
+    assert "`mise run gen` failed" in github.opened["body"]
+    assert "`mise run fmt` failed" not in github.opened["body"]
+
+
+def test_a_project_without_readable_tasks_runs_none(tmp_path: Path) -> None:
+    root = _project(tmp_path)
+    assert adopt.plan(root, "1.33.1", SHA, run=FakeTools()).tasks == ()
+    (root / "mise.toml").write_text("[tasks\n")
+    assert adopt.plan(root, "1.33.1", SHA, run=FakeTools()).tasks == ()
