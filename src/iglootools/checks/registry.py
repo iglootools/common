@@ -13,6 +13,7 @@ import re
 import tomllib
 from dataclasses import dataclass, field, replace
 from enum import StrEnum
+from itertools import accumulate
 from pathlib import Path
 from typing import Any
 
@@ -1200,24 +1201,22 @@ def _rules_of(check: Check) -> tuple[Rule, ...]:
 
 def own(context: Context) -> list[Check]:
     """Return the project's own mise tasks, as checks of the families they extend."""
-    found: list[Check] = []
-    for key, tasks in context.settings.tasks:
-        family = Family.TEST if key == "test-quick" else Family(key)
-        for task in tasks:
-            prefix = f"{family}-"
-            name = task.removeprefix(prefix) if task.startswith(prefix) else task
-            found.append(
-                Check(
-                    family,
-                    name,
-                    f"Run the project's own mise task {task}",
-                    Kind.MISE_TASK,
-                    (task,),
-                    quick=key != "test",
-                    own=True,
-                ),
-            )
-    return found
+    return [
+        _own_check(key, task) for key, tasks in context.settings.tasks for task in tasks
+    ]
+
+
+def _own_check(key: str, task: str) -> Check:
+    family = Family.TEST if key == "test-quick" else Family(key)
+    return Check(
+        family,
+        task.removeprefix(f"{family}-"),
+        f"Run the project's own mise task {task}",
+        Kind.MISE_TASK,
+        (task,),
+        quick=key != "test",
+        own=True,
+    )
 
 
 def available(context: Context) -> list[Check]:
@@ -1232,15 +1231,18 @@ def groups(checks: list[Check], family: Family) -> dict[str, list[Check]]:
     `fmt` groups `fmt-ruff` and `fmt-dprint`, so `lint fmt` runs both.
     """
     members = [check for check in checks if check.family == family and not check.own]
-    found: dict[str, list[Check]] = {}
-    for check in members:
-        parts = check.name.split("-")
-        for end in range(1, len(parts)):
-            prefix = "-".join(parts[:end])
-            found.setdefault(prefix, []).append(check)
     names = {check.name for check in members}
-    return {
-        prefix: grouped
-        for prefix, grouped in found.items()
-        if len(grouped) > 1 and prefix not in names
+    prefixes = dict.fromkeys(
+        prefix for check in members for prefix in _prefixes(check.name)
+    )
+    found = {
+        prefix: [check for check in members if prefix in _prefixes(check.name)]
+        for prefix in prefixes
+        if prefix not in names
     }
+    return {prefix: grouped for prefix, grouped in found.items() if len(grouped) > 1}
+
+
+def _prefixes(name: str) -> list[str]:
+    """Return what *name* starts with, dash by dash: `a` and `a-b` for `a-b-c`."""
+    return list(accumulate(name.split("-")[:-1], "{}-{}".format))

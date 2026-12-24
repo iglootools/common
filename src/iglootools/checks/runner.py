@@ -50,23 +50,37 @@ def select(
     for `fmt-ruff` and `fmt-dprint`). With *quick*, only the quick tests. Raises
     UnknownCheckError for a name that is neither.
     """
-    members = [check for check in checks if check.family == family]
-    if quick:
-        members = [check for check in members if check.quick]
+    members = [
+        check
+        for check in checks
+        if check.family == family and (check.quick or not quick)
+    ]
     if not names:
         return members
     grouped = groups(list(checks), family)
-    chosen: list[Check] = []
-    for name in names:
-        exact = [check for check in members if name in {check.name, check.task}]
-        if exact:
-            chosen.extend(exact)
-        elif name in grouped:
-            chosen.extend(check for check in grouped[name] if check in members)
-        else:
-            known = [*(check.name for check in members), *grouped]
-            raise UnknownCheckError(family, name, sorted(set(known)))
-    return list(dict.fromkeys(chosen))
+    return list(
+        dict.fromkeys(
+            check
+            for name in names
+            for check in _designated(name, family, members, grouped)
+        ),
+    )
+
+
+def _designated(
+    name: str,
+    family: Family,
+    members: Sequence[Check],
+    grouped: Mapping[str, Sequence[Check]],
+) -> list[Check]:
+    """Return the *members* that *name* designates; raises UnknownCheckError."""
+    exact = [check for check in members if name in {check.name, check.task}]
+    if exact:
+        return exact
+    if name in grouped:
+        return [check for check in grouped[name] if check in members]
+    known = {*(check.name for check in members), *grouped}
+    raise UnknownCheckError(family, name, sorted(known))
 
 
 def preflight(checks: Sequence[Check], *, quick: bool) -> list[Check]:
