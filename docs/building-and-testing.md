@@ -4,6 +4,7 @@
 **On this page**
 
 - [Lints and tests](#lints-and-tests)
+- [Run the latest code from any folder](#run-the-latest-code-from-any-folder)
 - [Task reference](#task-reference)
 <!-- tocstop -->
 
@@ -44,6 +45,31 @@ rather than editing the expected values.
 
 What CI runs, and the GitHub settings the repository depends on, are in
 [continuous-integration.md](continuous-integration.md).
+
+## Run the latest code from any folder
+
+To try unreleased code on real data, define this in your shell, with the path
+of your checkout:
+
+```bash
+iglootools() { uv run --project ~/Workspace/iglootools/common iglootools "$@"; }
+
+iglootools --help
+```
+
+In that shell, `iglootools` then runs whatever branch the checkout has,
+uncommitted changes included, in the folder you call it from. It keeps the
+command's own name so that the commands iglootools suggests can be pasted as
+they are. For the latest merged code, switch the checkout to `main` and pull
+first.
+
+`command iglootools` still runs the installed version, and `unset -f iglootools`
+goes back to it.
+
+To run a project's own checks against the checkout, layer it over that project's
+environment instead, as
+[iglootools-cli.md](../guidelines/project-setup/iglootools-cli.md#try-a-change-from-a-local-checkout-before-releasing-it)
+describes.
 
 ## Task reference
 
