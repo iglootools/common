@@ -27,6 +27,7 @@ from iglootools.docs import (
 )
 from iglootools.git.local import GitStepError, git
 from iglootools.github.client import GitHubError, origin_repository
+from iglootools.kebab import kebab
 from iglootools.preflight import requirements
 from iglootools.process import capture
 from iglootools.project import Project
@@ -359,7 +360,9 @@ def format_doc_finding(finding: doclint.DocFinding) -> str:
         subject=finding.subject,
         expected=finding.expected,
     )
-    return f"{finding.path.as_posix()}:{finding.line}: {message} [{finding.rule}]"
+    return (
+        f"{finding.path.as_posix()}:{finding.line}: {message} [{kebab(finding.rule)}]"
+    )
 
 
 def _default_branch_adr(root: Path) -> str | None:

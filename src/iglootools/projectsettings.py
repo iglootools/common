@@ -31,7 +31,7 @@ class SettingType(StrEnum):
     """The TOML type a setting takes."""
 
     STRING = "string"
-    STRINGS = "list of strings"
+    STRINGS = "strings"
     BOOLEAN = "boolean"
 
 

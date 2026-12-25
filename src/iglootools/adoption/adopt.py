@@ -15,6 +15,7 @@ from iglootools.github import merge, prune, pulls
 from iglootools.github.client import GitHub, GitHubError, Repository
 from iglootools.github.events import Branched, Opened, Pushed
 from iglootools.github.merge import Outcome as MergeOutcome
+from iglootools.kebab import kebab
 from iglootools.parallel import CancelledError
 from iglootools.process import Run, capture
 from iglootools.projectsetup import fixing
@@ -152,7 +153,7 @@ def pull_body(
     if not left:
         return moved
     findings = "\n".join(
-        f"- [ ] `{found.rule}` in `{found.path}:{found.line}`: {found.subject}"
+        f"- [ ] `{kebab(found.rule)}` in `{found.path}:{found.line}`: {found.subject}"
         for found in left
     )
     return (
@@ -236,7 +237,7 @@ def commit_message(
     version: str,
     *,
     added: bool = False,
-    fixed: Sequence[str] = (),
+    fixed: Sequence[SetupRule] = (),
 ) -> str:
     """
     Return the message of the commit that moves the pins to *version*.
@@ -258,7 +259,7 @@ def commit_message(
         + (
             "\n\nSettings the release's setup rules have one right value for are\n"
             "corrected, as `iglootools repo lint-setup --fix` does:\n"
-            + "\n".join(f"- {rule}" for rule in fixed)
+            + "\n".join(f"- {kebab(rule)}" for rule in fixed)
             if fixed
             else ""
         )

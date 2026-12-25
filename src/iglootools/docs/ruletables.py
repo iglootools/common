@@ -11,6 +11,7 @@ from collections.abc import Iterable
 from pathlib import PurePosixPath
 
 from iglootools.docs.usage import rule_target
+from iglootools.kebab import kebab
 from iglootools.rules import CodeRow
 
 BEGIN_MARKER = (
@@ -45,7 +46,7 @@ def format_rule_table(
 
 
 def _row(row: CodeRow, document: PurePosixPath) -> str:
-    codes = ", ".join(f"`{code}`" for code in row.codes)
+    codes = ", ".join(f"`{kebab(code)}`" for code in row.codes)
     return f"| {codes} | {format_note(row, document)} |"
 
 

@@ -17,6 +17,7 @@ from iglootools.cliwiring import (
     warn,
 )
 from iglootools.git.local import git
+from iglootools.kebab import kebab
 from iglootools.python import codelint, devversion, environment, verifyversion
 
 app = typer.Typer(
@@ -182,7 +183,9 @@ def format_code_finding(finding: codelint.CodeFinding) -> str:
         subject=finding.subject,
         expected=finding.expected,
     )
-    return f"{finding.path.as_posix()}:{finding.line}: {message} [{finding.rule}]"
+    return (
+        f"{finding.path.as_posix()}:{finding.line}: {message} [{kebab(finding.rule)}]"
+    )
 
 
 @app.command("lint", epilog=rules_epilog(rules.PYTHON_LINT))

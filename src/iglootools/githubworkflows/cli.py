@@ -41,6 +41,7 @@ from iglootools.githubworkflows.actions import (
     append_outputs,
     format_annotation,
 )
+from iglootools.kebab import kebab
 from iglootools.preflight import requirements
 
 app = typer.Typer(
@@ -567,4 +568,4 @@ def format_finding(finding: workflowrules.WorkflowFinding, root: Path) -> str:
         marker=workflowrules.MISE_VERSION_MARKER,
     )
     location = f"{relative_path(root / finding.path, root)}:{finding.line}"
-    return f"{location}: {message} [{finding.rule}]"
+    return f"{location}: {message} [{kebab(finding.rule)}]"

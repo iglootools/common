@@ -16,6 +16,9 @@ nothing and is itself a finding, so a departure never goes unexplained.
 import re
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
+from enum import StrEnum
+
+from iglootools.kebab import kebab
 
 _IGNORE = re.compile(
     r"(?:#|<!--|//)\s*iglootools:\s*ignore=(?P<rule>[\w-]+)(?P<reason>.*?)\s*(?:-->)?\s*$",
@@ -47,24 +50,24 @@ def find(lines: Sequence[str]) -> list[Ignore]:
     ]
 
 
-def is_valid(ignore: Ignore, rules: Collection[str]) -> bool:
+def is_valid(ignore: Ignore, rules: Collection[StrEnum]) -> bool:
     """Whether *ignore* names one of *rules* and gives a reason."""
-    return ignore.rule in rules and bool(ignore.reason)
+    return ignore.rule in map(kebab, rules) and bool(ignore.reason)
 
 
 def silences(
     ignores: Sequence[Ignore],
-    rule: str,
+    rule: StrEnum,
     line: int,
-    rules: Collection[str],
+    rules: Collection[StrEnum],
 ) -> bool:
     """Whether a valid comment among *ignores* silences *rule* at *line*."""
     return any(
-        is_valid(ignore, rules) and ignore.rule == rule and ignore.covers == line
+        is_valid(ignore, rules) and ignore.rule == kebab(rule) and ignore.covers == line
         for ignore in ignores
     )
 
 
-def invalid(ignores: Sequence[Ignore], rules: Collection[str]) -> list[Ignore]:
+def invalid(ignores: Sequence[Ignore], rules: Collection[StrEnum]) -> list[Ignore]:
     """Return the comments among *ignores* that name no rule, or give no reason."""
     return [ignore for ignore in ignores if not is_valid(ignore, rules)]

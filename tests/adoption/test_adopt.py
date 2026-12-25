@@ -14,6 +14,7 @@ from iglootools.git.local import GitStepError, GitStepFailureKind
 from iglootools.git.worktree import FastForward, FastForwardAction
 from iglootools.github.client import GitHub, Repository
 from iglootools.github.events import Branched, Opened, Pushed
+from iglootools.kebab import kebab
 from iglootools.projectsetup.rules import SetupRule
 from tests.conftest import UnexpectedCallError, commit, git
 
@@ -558,7 +559,7 @@ def test_adopting_makes_the_fixes_of_the_setup_rules(tmp_path: Path) -> None:
     [add] = [c for c in tools.commands if c[:2] == ["git", "add"]]
     assert ".gitignore" in add
     [message] = [c[-1] for c in tools.commands if c[:2] == ["git", "commit"]]
-    assert f"- {SetupRule.GITIGNORE_ENTRY}" in message
+    assert f"- {kebab(SetupRule.GITIGNORE_ENTRY)}" in message
 
 
 def test_a_fix_keeps_the_pins_adopting_moved(tmp_path: Path) -> None:

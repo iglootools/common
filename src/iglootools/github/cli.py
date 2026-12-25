@@ -23,6 +23,7 @@ from iglootools.cliwiring import (
 from iglootools.github import settings
 from iglootools.github.client import GitHub, GitHubError
 from iglootools.github.output import format_read_error
+from iglootools.kebab import kebab
 
 AUDIT_OPTION = typer.Option(
     "--audit",
@@ -63,7 +64,7 @@ _UNAVAILABLE_REASONS = {
 
 _ORGANIZATION_LABELS = {
     settings.OrganizationCheckKind.RENOVATE_APP: "Renovate app",
-    settings.OrganizationCheckKind.LOCK_APP: f"{settings.LOCK_APP} app",
+    settings.OrganizationCheckKind.RENOVATE_LOCK_APP: f"{settings.LOCK_APP} app",
 }
 
 
@@ -169,8 +170,8 @@ def settings_json(
                     "apply_failure": failures.get(found.repository.name, ""),
                     "settings": [
                         {
-                            "setting": str(check.kind),
-                            "state": str(check.state),
+                            "setting": kebab(check.kind),
+                            "state": kebab(check.state),
                             "differences": list(check.differences),
                             "unprotected": list(check.unprotected),
                             "fix": [
@@ -189,7 +190,7 @@ def settings_json(
             ],
             "organization": [
                 {
-                    "check": str(check.kind),
+                    "check": kebab(check.kind),
                     "passed": check.passed,
                     "wrong": list(check.wrong),
                     "error": (

@@ -115,7 +115,7 @@ class OrganizationCheckKind(StrEnum):
     """One organization-wide fact the shared workflows rely on."""
 
     RENOVATE_APP = "renovate-app"
-    LOCK_APP = "renovate-lock-app"
+    RENOVATE_LOCK_APP = "renovate-lock-app"
 
 
 @dataclass(frozen=True)
@@ -585,7 +585,7 @@ def check_organization(github: GitHub, organization: str) -> list[OrganizationCh
     """
     kinds = (
         (OrganizationCheckKind.RENOVATE_APP, RENOVATE_APP),
-        (OrganizationCheckKind.LOCK_APP, LOCK_APP),
+        (OrganizationCheckKind.RENOVATE_LOCK_APP, LOCK_APP),
     )
     try:
         installations = github.get(f"/orgs/{organization}/installations")
