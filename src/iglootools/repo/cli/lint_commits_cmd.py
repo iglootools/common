@@ -17,6 +17,7 @@ from iglootools.cliwiring import (
 )
 from iglootools.git import commitlint, local
 from iglootools.git.local import GitStepError
+from iglootools.kebab import kebab
 from iglootools.preflight import requirements
 from iglootools.repo.cli.app import app
 
@@ -52,7 +53,7 @@ def format_commit_finding(finding: commitlint.CommitFinding) -> str:
     """Return the line reporting *finding*, as `sha: subject message [rule]`."""
     return (
         f"{finding.sha[:SHORT_SHA]}: {finding.subject!r}"
-        f" {_COMMIT_MESSAGES[finding.rule]} [{finding.rule}]"
+        f" {_COMMIT_MESSAGES[finding.rule]} [{kebab(finding.rule)}]"
     )
 
 

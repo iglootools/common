@@ -9,7 +9,7 @@ what a release triggers from its tag", gives the reasons.
 
 import re
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import StrEnum, auto
 from pathlib import Path
 
 from iglootools.process import Run, capture
@@ -23,10 +23,10 @@ _RELEASE_TAG = re.compile(r"^v\d")
 class CheckoutAction(StrEnum):
     """What a run does about the release it was started for."""
 
-    CHECKOUT = "checkout"
-    SKIP = "skip"
-    USE_HEAD = "use-head"
-    REFUSE = "refuse"
+    CHECKOUT = auto()
+    SKIP = auto()
+    USE_HEAD = auto()
+    REFUSE = auto()
 
 
 @dataclass(frozen=True)

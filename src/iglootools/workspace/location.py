@@ -10,7 +10,7 @@ directory also holds what the workspace commands keep between runs, under cache/
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import StrEnum, auto
 from pathlib import Path
 
 ENVIRONMENT_VARIABLE = "IGLOOTOOLS_WORKSPACE"
@@ -21,8 +21,8 @@ CACHE = "cache"
 class WorkspaceSource(StrEnum):
     """What named the workspace."""
 
-    ENVIRONMENT = "environment"
-    SENTINEL = "sentinel"
+    ENVIRONMENT = auto()
+    SENTINEL = auto()
 
 
 @dataclass(frozen=True)
@@ -36,9 +36,9 @@ class Workspace:
 class WorkspaceErrorKind(StrEnum):
     """Why no workspace could be found."""
 
-    NOT_FOUND = "not-found"
-    RELATIVE = "relative"
-    NOT_A_DIRECTORY = "not-a-directory"
+    NOT_FOUND = auto()
+    RELATIVE = auto()
+    NOT_A_DIRECTORY = auto()
 
 
 class WorkspaceError(Exception):

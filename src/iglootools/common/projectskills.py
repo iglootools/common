@@ -13,7 +13,7 @@ is gone is found.
 import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import StrEnum, auto
 from pathlib import Path
 
 PLUGIN_SKILLS = Path("skills")
@@ -31,9 +31,9 @@ _LEFTOVER = re.compile(r"CLAUDE_PLUGIN_ROOT|" + re.escape(NAMESPACE) + r"[\w-]+"
 class SkillsErrorKind(StrEnum):
     """Why the copies cannot be generated."""
 
-    LEFTOVER = "leftover"
+    LEFTOVER = auto()
     """A copy would still name something only the plugin has."""
-    TAKEN = "taken"
+    TAKEN = auto()
     """A file common wrote by hand is where a copy would go."""
 
 

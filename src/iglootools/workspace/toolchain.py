@@ -23,7 +23,7 @@ import re
 import tomllib
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from enum import StrEnum
+from enum import StrEnum, auto
 from pathlib import Path
 from textwrap import dedent
 from typing import cast
@@ -71,9 +71,9 @@ _BARE_KEY = re.compile(r"[A-Za-z0-9_-]+")
 class ToolchainErrorKind(StrEnum):
     """Why common's newest release gives no toolchain."""
 
-    NO_RELEASE = "no-release"
-    NO_FILE = "no-file"
-    MISSING_PIN = "missing-pin"
+    NO_RELEASE = auto()
+    NO_FILE = auto()
+    MISSING_PIN = auto()
 
 
 class ToolchainError(ValueError):
@@ -291,9 +291,9 @@ def render_claude_settings() -> str:
 class SetupStepKind(StrEnum):
     """What setting the workspace up does: write a file, or install iglootools."""
 
-    CREATE = "create"
-    WRITE = "write"
-    INSTALL = "install"
+    CREATE = auto()
+    WRITE = auto()
+    INSTALL = auto()
 
 
 @dataclass(frozen=True)

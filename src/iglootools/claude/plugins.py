@@ -13,7 +13,7 @@ marketplace serves, once Claude Code is restarted or its plugins reloaded there.
 import json
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
-from enum import StrEnum
+from enum import StrEnum, auto
 from pathlib import Path
 from typing import Any
 
@@ -30,16 +30,16 @@ from iglootools.process import Run, capture
 class PluginAction(StrEnum):
     """What a project's plugin needed: an update, or a first install."""
 
-    UPDATE = "update"
-    INSTALL = "install"
+    UPDATE = auto()
+    INSTALL = auto()
 
 
 class PluginStepProblemKind(StrEnum):
     """Why one plugin of one project did not end up installed and enabled."""
 
-    COMMAND_FAILED = "command-failed"
-    NOT_LISTED = "not-listed"
-    NOT_ENABLED = "not-enabled"
+    COMMAND_FAILED = auto()
+    NOT_LISTED = auto()
+    NOT_ENABLED = auto()
 
 
 @dataclass(frozen=True)
@@ -74,11 +74,11 @@ class PluginStep:
 class PluginSyncProblemKind(StrEnum):
     """What went wrong in syncing the plugins, beyond any one plugin."""
 
-    NO_CLAUDE = "no-claude"
-    UNREADABLE_SETTINGS = "unreadable-settings"
-    UNDECLARED_MARKETPLACE = "undeclared-marketplace"
-    MARKETPLACE_NOT_ADDED = "marketplace-not-added"
-    MARKETPLACE_NOT_REFRESHED = "marketplace-not-refreshed"
+    NO_CLAUDE = auto()
+    UNREADABLE_SETTINGS = auto()
+    UNDECLARED_MARKETPLACE = auto()
+    MARKETPLACE_NOT_ADDED = auto()
+    MARKETPLACE_NOT_REFRESHED = auto()
 
 
 @dataclass(frozen=True)

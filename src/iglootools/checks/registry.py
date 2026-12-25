@@ -12,7 +12,7 @@ import json
 import re
 import tomllib
 from dataclasses import dataclass, field, replace
-from enum import StrEnum
+from enum import StrEnum, auto
 from itertools import accumulate
 from pathlib import Path
 from typing import Any
@@ -31,23 +31,23 @@ COMMON_PROJECT = "iglootools"
 class Family(StrEnum):
     """A kind of check, and the command and task prefix that runs its members."""
 
-    LINT = "lint"
-    FMT = "fmt"
-    GEN = "gen"
-    LOCK = "lock"
-    TEST = "test"
-    PREFLIGHT = "preflight"
+    LINT = auto()
+    FMT = auto()
+    GEN = auto()
+    LOCK = auto()
+    TEST = auto()
+    PREFLIGHT = auto()
     """Only the project's own tasks, which the full preflight runs after the tests."""
 
 
 class Kind(StrEnum):
     """How a check runs."""
 
-    COMMAND = "command"
+    COMMAND = auto()
     """A program, by its argv."""
-    IGLOOTOOLS = "iglootools"
+    IGLOOTOOLS = auto()
     """An iglootools command, in the same process, by its arguments."""
-    MISE_TASK = "mise-task"
+    MISE_TASK = auto()
     """One of the project's own mise tasks, by name."""
 
 
@@ -62,13 +62,13 @@ NEEDS = {"docker": requirements.DOCKER}
 class Finder(StrEnum):
     """How the files a check reads are found among the tracked files."""
 
-    GLOBS = "globs"
+    GLOBS = auto()
     """The files its globs match, less those its excludes match."""
-    SHELL = "shell"
+    SHELL = auto()
     """The scripts `shell lint` finds: by suffix or shebang, less vendored ones."""
-    DPRINT = "dprint"
+    DPRINT = auto()
     """The extensions dprint.json's plugins format, less its excludes."""
-    RUMDL = "rumdl"
+    RUMDL = auto()
     """Its globs, less the exclude of .rumdl.toml."""
 
 

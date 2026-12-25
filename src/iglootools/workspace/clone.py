@@ -8,7 +8,7 @@ directory there that is not a checkout, is reported rather than touched.
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import StrEnum, auto
 from pathlib import Path
 
 from iglootools.github.client import GitHubError, Repository, origin_repository
@@ -19,8 +19,8 @@ from iglootools.process import Run, capture
 class CloneProtocol(StrEnum):
     """How a missing repository is cloned."""
 
-    SSH = "ssh"
-    HTTPS = "https"
+    SSH = auto()
+    HTTPS = auto()
 
 
 def infer_protocol(origins: Sequence[str]) -> CloneProtocol:
@@ -37,20 +37,20 @@ def infer_protocol(origins: Sequence[str]) -> CloneProtocol:
 class CloneAction(StrEnum):
     """What clone did to a repository, or would do in a dry run."""
 
-    CLONED = "cloned"
-    FETCHED = "fetched"
-    PRESENT = "present"
-    FAILED = "failed"
+    CLONED = auto()
+    FETCHED = auto()
+    PRESENT = auto()
+    FAILED = auto()
 
 
 class CloneFailureKind(StrEnum):
     """Why clone could not clone or fetch a repository."""
 
-    NOT_A_CHECKOUT = "not-a-checkout"
-    ORIGIN_NOT_ON_GITHUB = "origin-not-on-github"
-    OTHER_ORIGIN = "other-origin"
-    FETCH_FAILED = "fetch-failed"
-    CLONE_FAILED = "clone-failed"
+    NOT_A_CHECKOUT = auto()
+    ORIGIN_NOT_ON_GITHUB = auto()
+    OTHER_ORIGIN = auto()
+    FETCH_FAILED = auto()
+    CLONE_FAILED = auto()
 
 
 @dataclass(frozen=True)

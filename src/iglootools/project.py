@@ -11,7 +11,7 @@ load_settings what the checks run, which a project that builds no package has to
 import re
 import tomllib
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import StrEnum, auto
 from pathlib import Path
 from typing import Any, TypeIs, cast
 
@@ -25,10 +25,10 @@ from iglootools.projectsettings import (
 class ProjectErrorKind(StrEnum):
     """Why the tools cannot work from a pyproject.toml."""
 
-    NO_PYPROJECT = "no-pyproject"
-    NO_PROJECT_NAME = "no-project-name"
-    INVALID_SETTING = "invalid-setting"
-    UNKNOWN_SETTING = "unknown-setting"
+    NO_PYPROJECT = auto()
+    NO_PROJECT_NAME = auto()
+    INVALID_SETTING = auto()
+    UNKNOWN_SETTING = auto()
 
 
 class ProjectError(ValueError):

@@ -11,6 +11,7 @@ from pathlib import Path
 import typer
 
 from iglootools.cliwiring import warn
+from iglootools.kebab import kebab
 from iglootools.projectsetup import check, fixability, fixing, rules
 from iglootools.projectsetup.fixability import ManualReason
 from iglootools.projectsetup.rules import SetupFinding, SetupRule
@@ -294,4 +295,6 @@ def format_finding(finding: SetupFinding) -> str:
         subject=finding.subject,
         expected=finding.expected,
     )
-    return f"{finding.path.as_posix()}:{finding.line}: {message} [{finding.rule}]"
+    return (
+        f"{finding.path.as_posix()}:{finding.line}: {message} [{kebab(finding.rule)}]"
+    )

@@ -11,7 +11,7 @@ import shutil
 import subprocess
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import StrEnum, auto
 from pathlib import Path
 from typing import cast
 
@@ -26,10 +26,10 @@ TOKEN_VARIABLES = ("GH_TOKEN", "GITHUB_TOKEN")
 class Kind(StrEnum):
     """How a requirement is checked: a program on PATH, or a GitHub token."""
 
-    PROGRAM = "program"
-    GITHUB_TOKEN = "github-token"  # noqa: S105 - a requirement kind, not a secret
-    MISE_TOOLS = "mise-tools"
-    DEPENDENCIES = "dependencies"
+    PROGRAM = auto()
+    GITHUB_TOKEN = auto()
+    MISE_TOOLS = auto()
+    DEPENDENCIES = auto()
 
 
 @dataclass(frozen=True)
@@ -125,18 +125,18 @@ def needed_by(requirement: Requirement) -> list[str]:
 class Status(StrEnum):
     """What checking a requirement found: how it is met, or why it is missing."""
 
-    FOUND = "found"
-    NOT_ON_PATH = "not-on-path"
-    MISE_NOT_ON_PATH = "mise-not-on-path"
-    COMMAND_FAILED = "command-failed"
-    TOOLS_INSTALLED = "tools-installed"
-    TOOLS_MISSING = "tools-missing"
-    DEPENDENCIES_UP_TO_DATE = "dependencies-up-to-date"
-    DEPENDENCIES_STALE = "dependencies-stale"
-    TOKEN_FROM_VARIABLE = "token-from-variable"  # noqa: S105 - a status, not a secret
-    TOKEN_FROM_GH = "token-from-gh"  # noqa: S105 - a status, not a secret
-    NO_TOKEN_NOR_GH = "no-token-nor-gh"  # noqa: S105 - a status, not a secret
-    GH_NOT_LOGGED_IN = "gh-not-logged-in"
+    FOUND = auto()
+    NOT_ON_PATH = auto()
+    MISE_NOT_ON_PATH = auto()
+    COMMAND_FAILED = auto()
+    TOOLS_INSTALLED = auto()
+    TOOLS_MISSING = auto()
+    DEPENDENCIES_UP_TO_DATE = auto()
+    DEPENDENCIES_STALE = auto()
+    TOKEN_FROM_VARIABLE = auto()
+    TOKEN_FROM_GH = auto()
+    NO_TOKEN_NOR_GH = auto()
+    GH_NOT_LOGGED_IN = auto()
 
 
 MET = frozenset(

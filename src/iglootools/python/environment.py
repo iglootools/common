@@ -3,7 +3,7 @@
 import shutil
 import subprocess
 from collections.abc import Callable, Iterator, Sequence
-from enum import StrEnum
+from enum import StrEnum, auto
 from pathlib import Path
 
 type Run = Callable[[Sequence[str], Path], int]
@@ -18,7 +18,7 @@ BUILD_CONSTRAINTS = "build-constraints.txt"
 class EnvironmentErrorKind(StrEnum):
     """How an environment command failed."""
 
-    COMMAND_FAILED = "command-failed"
+    COMMAND_FAILED = auto()
 
 
 class EnvironmentCommandError(RuntimeError):

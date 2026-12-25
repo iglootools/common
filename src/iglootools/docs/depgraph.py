@@ -12,7 +12,7 @@ import subprocess
 import sys
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import StrEnum, auto
 from importlib.metadata import packages_distributions
 from importlib.util import find_spec
 from pathlib import Path
@@ -35,10 +35,10 @@ type Run = Callable[[Sequence[str]], subprocess.CompletedProcess[str]]
 class DepgraphErrorKind(StrEnum):
     """Why the module graph could not be drawn or written."""
 
-    GRAPHVIZ_MISSING = "graphviz-missing"
-    PACKAGE_NOT_FOUND = "package-not-found"
-    PYDEPS_FAILED = "pydeps-failed"
-    MARKERS_MISSING = "markers-missing"
+    GRAPHVIZ_MISSING = auto()
+    PACKAGE_NOT_FOUND = auto()
+    PYDEPS_FAILED = auto()
+    MARKERS_MISSING = auto()
 
 
 class DepgraphError(RuntimeError):

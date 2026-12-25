@@ -20,7 +20,7 @@ import re
 import subprocess
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import StrEnum, auto
 from importlib import resources
 from pathlib import Path
 
@@ -176,13 +176,13 @@ def _version_key(version: str) -> tuple[int, ...]:
 class GenerateErrorKind(StrEnum):
     """Why a workflow cannot be generated."""
 
-    NO_MISE_VERSION = "no-mise-version"
+    NO_MISE_VERSION = auto()
     """The template pins mise, and no workflow of the project pins a version."""
-    UNKNOWN_HAND_WRITTEN = "unknown-hand-written"
+    UNKNOWN_HAND_WRITTEN = auto()
     """`hand-written` names a workflow common does not generate."""
-    UNSET_APT_PACKAGES = "unset-apt-packages"
+    UNSET_APT_PACKAGES = auto()
     """demo.yml passes apt-packages, and `[tool.iglootools.demo]` does not say which."""
-    NO_PIN = "no-pin"
+    NO_PIN = auto()
     """uv.lock does not lock the iglootools command, whose release the callers pin."""
 
 

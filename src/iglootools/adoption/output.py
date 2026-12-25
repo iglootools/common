@@ -42,6 +42,7 @@ from iglootools.github.output import (
     format_git_step_error,
     format_merge_outcome,
 )
+from iglootools.kebab import kebab
 from iglootools.parallel import CancelledError
 from iglootools.pins import COMMON
 from iglootools.projectsetup.rules import SetupRule
@@ -84,7 +85,7 @@ def format_adopt_event(event: AdoptEvent) -> str:
 
 def format_rules(fixed: Sequence[SetupRule]) -> str:
     """Return the setup rules a file was corrected for, or what they led to."""
-    return ", ".join(fixed) or "what the other corrections need"
+    return ", ".join(map(kebab, fixed)) or "what the other corrections need"
 
 
 def format_adopt_result(result: Result) -> str:

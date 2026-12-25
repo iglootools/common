@@ -9,7 +9,7 @@ default fits most projects, and when to write one, is in that guideline.
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import StrEnum, auto
 from pathlib import PurePosixPath
 from typing import Any, cast
 
@@ -30,9 +30,9 @@ ANY_NAME = "<name>"
 class SettingType(StrEnum):
     """The TOML type a setting takes."""
 
-    STRING = "string"
-    STRINGS = "list of strings"
-    BOOLEAN = "boolean"
+    STRING = auto()
+    STRINGS = auto()
+    BOOLEAN = auto()
 
 
 @dataclass(frozen=True)
@@ -297,9 +297,9 @@ SETTINGS: tuple[Setting, ...] = (
 class KeyProblemKind(StrEnum):
     """What is wrong with a key under `[tool.iglootools]`."""
 
-    UNKNOWN = "unknown"
+    UNKNOWN = auto()
     """No setting has this key, nor starts with it."""
-    NOT_A_TABLE = "not-a-table"
+    NOT_A_TABLE = auto()
     """Settings start with this key, so it holds a table, but it holds a value."""
 
 

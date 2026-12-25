@@ -460,7 +460,7 @@ class TestCheckOrganization:
         }
         assert wrong == {
             OrganizationCheckKind.RENOVATE_APP: ("selected",),
-            OrganizationCheckKind.LOCK_APP: ("missing",),
+            OrganizationCheckKind.RENOVATE_LOCK_APP: ("missing",),
         }
 
     def test_a_refused_read_fails_both_with_why(self) -> None:

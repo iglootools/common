@@ -11,7 +11,7 @@ import tempfile
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import StrEnum, auto
 from pathlib import Path
 
 from iglootools.git import local
@@ -73,11 +73,11 @@ def remove(root: Path, path: Path, *, run: Run = capture) -> None:
 class FastForwardAction(StrEnum):
     """What fast-forwarding the default branch does, or why it leaves it alone."""
 
-    UP_TO_DATE = "up-to-date"
-    MOVE_REF = "move-ref"
-    MERGE = "merge"
-    DIVERGED = "diverged"
-    HAS_CHANGES = "has-changes"
+    UP_TO_DATE = auto()
+    MOVE_REF = auto()
+    MERGE = auto()
+    DIVERGED = auto()
+    HAS_CHANGES = auto()
 
 
 def plan_fast_forward(

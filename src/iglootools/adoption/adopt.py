@@ -4,7 +4,7 @@ import tomllib
 from collections.abc import Callable, Mapping, Sequence
 from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass, field, replace
-from enum import StrEnum
+from enum import StrEnum, auto
 from pathlib import Path
 
 from iglootools import pins
@@ -15,6 +15,7 @@ from iglootools.github import merge, prune, pulls
 from iglootools.github.client import GitHub, GitHubError, Repository
 from iglootools.github.events import Branched, Opened, Pushed
 from iglootools.github.merge import Outcome as MergeOutcome
+from iglootools.kebab import kebab
 from iglootools.parallel import CancelledError
 from iglootools.process import Run, capture
 from iglootools.projectsetup import fixing
@@ -152,7 +153,7 @@ def pull_body(
     if not left:
         return moved
     findings = "\n".join(
-        f"- [ ] `{found.rule}` in `{found.path}:{found.line}`: {found.subject}"
+        f"- [ ] `{kebab(found.rule)}` in `{found.path}:{found.line}`: {found.subject}"
         for found in left
     )
     return (
@@ -218,9 +219,9 @@ def branch_name(version: str) -> str:
 class Start(StrEnum):
     """Where an adopt with no pull request yet picks up."""
 
-    NEW = "new"
-    LOCAL = "local"
-    REMOTE = "remote"
+    NEW = auto()
+    LOCAL = auto()
+    REMOTE = auto()
 
 
 def where_to_start(*, local_branch: bool, remote_branch: bool) -> Start:
@@ -236,7 +237,7 @@ def commit_message(
     version: str,
     *,
     added: bool = False,
-    fixed: Sequence[str] = (),
+    fixed: Sequence[SetupRule] = (),
 ) -> str:
     """
     Return the message of the commit that moves the pins to *version*.
@@ -258,7 +259,7 @@ def commit_message(
         + (
             "\n\nSettings the release's setup rules have one right value for are\n"
             "corrected, as `iglootools repo lint-setup --fix` does:\n"
-            + "\n".join(f"- {rule}" for rule in fixed)
+            + "\n".join(f"- {kebab(rule)}" for rule in fixed)
             if fixed
             else ""
         )
@@ -376,23 +377,23 @@ type Report = Callable[[AdoptEvent], None]
 class Result(StrEnum):
     """How an adopt ended."""
 
-    MERGED = "merged"
-    UP_TO_DATE = "up-to-date"
-    OPENED = "opened"
-    REFUSED = "refused"
+    MERGED = auto()
+    UP_TO_DATE = auto()
+    OPENED = auto()
+    REFUSED = auto()
 
 
 class OutcomeKind(StrEnum):
     """Why an adopt ended as it did."""
 
-    ALREADY_MERGED = "already-merged"
-    CLOSED_UNMERGED = "closed-unmerged"
-    NEWER_PIN = "newer-pin"
-    ALREADY_ON_RELEASE = "already-on-release"
-    NOT_MERGED = "not-merged"
-    MERGE_ENDED = "merge-ended"
-    INTERRUPTED = "interrupted"
-    FAILED = "failed"
+    ALREADY_MERGED = auto()
+    CLOSED_UNMERGED = auto()
+    NEWER_PIN = auto()
+    ALREADY_ON_RELEASE = auto()
+    NOT_MERGED = auto()
+    MERGE_ENDED = auto()
+    INTERRUPTED = auto()
+    FAILED = auto()
 
 
 class KeptWorktreeError(RuntimeError):
@@ -455,12 +456,12 @@ class Outcome:
 class PreviewKind(StrEnum):
     """Where an adopt would start from, which decides what it would do."""
 
-    ALREADY_MERGED = "already-merged"
-    CLOSED_UNMERGED = "closed-unmerged"
-    RESUME = "resume"
-    NEWER_PIN = "newer-pin"
-    ALREADY_ON_RELEASE = "already-on-release"
-    CHANGE = "change"
+    ALREADY_MERGED = auto()
+    CLOSED_UNMERGED = auto()
+    RESUME = auto()
+    NEWER_PIN = auto()
+    ALREADY_ON_RELEASE = auto()
+    CHANGE = auto()
 
 
 @dataclass(frozen=True)

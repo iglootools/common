@@ -15,7 +15,7 @@ import subprocess
 import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from enum import StrEnum
+from enum import StrEnum, auto
 from pathlib import Path
 
 from iglootools.build import tasks
@@ -32,18 +32,18 @@ type RunLogged = Callable[[Sequence[str], Path, Path], int]
 class RunOutcome(StrEnum):
     """How a task ended in one repository."""
 
-    PASSED = "passed"
-    FAILED = "failed"
-    SKIPPED = "skipped"
+    PASSED = auto()
+    FAILED = auto()
+    SKIPPED = auto()
 
 
 class RunReasonKind(StrEnum):
     """Why a task was skipped, or failed, in one repository."""
 
-    NOT_CLONED = "not-cloned"
-    NO_SUCH_TASK = "no-such-task"
-    TASKS_UNLISTED = "tasks-unlisted"
-    EXITED = "exited"
+    NOT_CLONED = auto()
+    NO_SUCH_TASK = auto()
+    TASKS_UNLISTED = auto()
+    EXITED = auto()
 
 
 @dataclass(frozen=True)

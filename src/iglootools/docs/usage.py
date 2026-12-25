@@ -11,7 +11,7 @@ too, so every command leads to the guideline it applies.
 import posixpath
 from collections.abc import Iterable
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import StrEnum, auto
 from pathlib import PurePosixPath
 
 from iglootools.docs.toc import slug
@@ -44,7 +44,7 @@ class CommandRow:
 class UsageTableErrorKind(StrEnum):
     """Why the command table could not be written."""
 
-    MARKERS_MISSING = "markers-missing"
+    MARKERS_MISSING = auto()
 
 
 class UsageTableError(ValueError):

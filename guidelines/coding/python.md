@@ -182,10 +182,19 @@ A package takes the domain's own noun (`disks/`, `album/`). Layers inside it:
   volume, an invalid config), `<Subject>FailureKind` for how an operation that
   ran went wrong (`MountFailureKind`), and `<Subject>WarningKind` for one that
   does not stop it. The exception carries that kind ([Errors](#errors)).
-- Enums subclass `StrEnum`, not `(str, Enum)`. Their values are stable tokens,
-  kebab-case or one lowercase word (`"no-metadata"`, `"mounted"`), never prose:
-  scripts match on the value, and the sentence a user reads is rendered in the
+- Enums subclass `StrEnum`, not `(str, Enum)`, and each member's value is
+  `auto()`, its name in lower case: `NO_METADATA = auto()` is `"no_metadata"`.
+  Spell a value out only when another program defines it, such as GitHub's
+  annotation levels. A value is a stable token, never prose: the sentence a
+  user reads is rendered in the
   [external interface](general.md#the-core-and-its-external-interfaces).
+- An enum value is written in kebab-case wherever it leaves the process: an
+  option's value, a configuration file, saved metadata, JSON output, a rule's
+  name in a finding. The code that reads or writes there converts it, with one
+  `kebab(member)` helper per project and its inverse where values are read, so
+  `NO_METADATA` is `"no-metadata"` to a script. A value written without the
+  helper comes out as `no_metadata`, and nothing fails: test each place that
+  writes one with a member of several words.
 - A `typing.Protocol` is named by its role (`VolumeCommandRunner`,
   `ConvertFile`); a callable type alias ends in `Fn` (`PromptFn`, `WhichFn`).
   Write aliases with `type X = ...`.

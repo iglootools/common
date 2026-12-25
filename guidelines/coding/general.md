@@ -301,7 +301,8 @@ See [Name things precisely](../philosophy.md#name-things-precisely).
 **Not checked:** judgement.
 
 - **kebab-case on every surface a user types**: commands, sub-commands, long
-  options, configuration keys, user-defined slugs, mise tasks, files in `docs/`.
+  options, the fixed values of options and configuration keys, the keys
+  themselves, user-defined slugs, mise tasks, files in `docs/`.
 - **A duration** uses the language's duration type, or ends with its unit
   (`timeout_seconds`).
 - **Abbreviate only what the domain abbreviates**, listed in the project's

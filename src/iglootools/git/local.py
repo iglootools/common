@@ -2,7 +2,7 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import StrEnum, auto
 from pathlib import Path
 from typing import override
 
@@ -12,10 +12,10 @@ from iglootools.process import Run, capture
 class LeaveAction(StrEnum):
     """How tidying the checkout left the merged branch."""
 
-    NOT_ON_BRANCH = "not-on-branch"
-    SWITCHED = "switched"
-    DETACHED = "detached"
-    FAILED = "failed"
+    NOT_ON_BRANCH = auto()
+    SWITCHED = auto()
+    DETACHED = auto()
+    FAILED = auto()
 
 
 @dataclass(frozen=True)
@@ -145,8 +145,8 @@ class GitStepFailureKind(StrEnum):
     branch while the step was working on its own.
     """
 
-    COMMAND_FAILED = "command-failed"
-    SWITCHED_BRANCH = "switched-branch"
+    COMMAND_FAILED = auto()
+    SWITCHED_BRANCH = auto()
 
 
 class GitStepError(RuntimeError):

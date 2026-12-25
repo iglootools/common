@@ -15,15 +15,15 @@ the resolved version into the sdist's PKG-INFO and reads it back.
 
 import zipfile
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import StrEnum, auto
 from pathlib import Path
 
 
 class VerifyVersionErrorKind(StrEnum):
     """Why a wheel's version could not be read."""
 
-    NO_METADATA = "no-metadata"
-    NO_VERSION_FIELD = "no-version-field"
+    NO_METADATA = auto()
+    NO_VERSION_FIELD = auto()
 
 
 class VerifyVersionError(ValueError):

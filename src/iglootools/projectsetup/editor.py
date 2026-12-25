@@ -15,6 +15,7 @@ from pathlib import PurePosixPath
 from typing import cast
 
 from iglootools import jsonc
+from iglootools.kebab import kebab
 from iglootools.projectsetup.fixes import (
     AddItem,
     Fix,
@@ -405,7 +406,7 @@ _TOKEN = re.compile(
 """What a bracket or a comma may sit in without being JSON's own."""
 
 _SILENCED = re.compile(
-    rf"//\s*iglootools:\s*ignore={SetupRule.DEVCONTAINER_EXTENSIONS}\s+\S",
+    rf"//\s*iglootools:\s*ignore={kebab(SetupRule.DEVCONTAINER_EXTENSIONS)}\s+\S",
 )
 
 

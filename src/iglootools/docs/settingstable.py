@@ -12,7 +12,7 @@ from collections.abc import Iterable
 from pathlib import PurePosixPath
 
 from iglootools.docs.usage import format_rule_link
-from iglootools.projectsettings import Setting
+from iglootools.projectsettings import Setting, SettingType
 
 SETTINGS_DOCUMENT = PurePosixPath("guidelines/project-setup/iglootools-cli.md")
 
@@ -38,8 +38,15 @@ def format_table(settings: Iterable[Setting]) -> str:
     )
 
 
+_TYPES = {
+    SettingType.STRING: "string",
+    SettingType.STRINGS: "list of strings",
+    SettingType.BOOLEAN: "boolean",
+}
+
+
 def _row(setting: Setting) -> str:
     return (
-        f"| `{setting.key}` | {setting.type} | {setting.default} | {setting.effect} "
-        f"| {format_rule_link(setting.rule, SETTINGS_DOCUMENT)} |"
+        f"| `{setting.key}` | {_TYPES[setting.type]} | {setting.default}"
+        f" | {setting.effect} | {format_rule_link(setting.rule, SETTINGS_DOCUMENT)} |"
     )

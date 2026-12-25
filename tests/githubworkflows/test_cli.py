@@ -6,6 +6,7 @@ from typer.testing import CliRunner
 from iglootools.cli import app
 from iglootools.githubworkflows.cli import format_finding
 from iglootools.githubworkflows.workflowrules import WorkflowFinding, WorkflowRule
+from iglootools.kebab import kebab
 from tests.conftest import track
 
 ROOT = Path("/repo")
@@ -18,7 +19,7 @@ def test_every_rule_has_a_message_naming_it(rule: WorkflowRule) -> None:
     finding = WorkflowFinding(Path("ci.yml"), 3, rule, "subject", "expected")
     line = format_finding(finding, ROOT)
     assert line.startswith("ci.yml:3: ")
-    assert line.endswith(f" [{rule}]")
+    assert line.endswith(f" [{kebab(rule)}]")
 
 
 def test_finding_reads_as_path_line_message_rule() -> None:
