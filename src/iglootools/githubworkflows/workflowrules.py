@@ -16,7 +16,7 @@ it.
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import StrEnum, auto
 from pathlib import Path, PurePosixPath
 
 from iglootools import ignorecomments
@@ -26,30 +26,30 @@ from iglootools.githubworkflows.workflowfacts import Input, Job, Step, Workflow
 class WorkflowRule(StrEnum):
     """A rule a workflow, or the list of workflows, breaks."""
 
-    WORKFLOW_NAME = "workflow-name"
-    WORKFLOW_DESCRIPTION = "workflow-description"
-    WORKFLOW_UNLISTED = "workflow-unlisted"
-    LISTED_WORKFLOW_MISSING = "listed-workflow-missing"
-    CI_SECTION_MISSING = "ci-section-missing"
-    MANUAL_DISPATCH = "manual-dispatch"
-    DISPATCH_HINT = "dispatch-hint"
-    JOB_NAME = "job-name"
-    ONE_CI_TASK = "one-ci-task"
-    MISE_VERSION_PIN = "mise-version-pin"
-    MISE_INSTALL_ENV = "mise-install-env"
-    CONCURRENCY_MAIN = "concurrency-main"
-    REUSABLE_CONCURRENCY = "reusable-concurrency"
-    VERSION_INPUT = "version-input"
-    UV_LOCKED = "uv-locked"
-    RELEASE_QUEUE = "release-queue"
-    RELEASE_DRY_RUN = "release-dry-run"
-    TRUSTED_PUBLISHING = "trusted-publishing"
-    RELEASE_CHECKOUT = "release-checkout"
-    SHARED_WORKFLOW_TAG = "shared-workflow-tag"
-    SHARED_WORKFLOW_USED = "shared-workflow-used"
-    DEPENDENCY_SUBMISSION = "dependency-submission"
-    PATH_FILTER = "path-filter"
-    INVALID_IGNORE = "invalid-ignore"
+    WORKFLOW_NAME = auto()
+    WORKFLOW_DESCRIPTION = auto()
+    WORKFLOW_UNLISTED = auto()
+    LISTED_WORKFLOW_MISSING = auto()
+    CI_SECTION_MISSING = auto()
+    MANUAL_DISPATCH = auto()
+    DISPATCH_HINT = auto()
+    JOB_NAME = auto()
+    ONE_CI_TASK = auto()
+    MISE_VERSION_PIN = auto()
+    MISE_INSTALL_ENV = auto()
+    CONCURRENCY_MAIN = auto()
+    REUSABLE_CONCURRENCY = auto()
+    VERSION_INPUT = auto()
+    UV_LOCKED = auto()
+    RELEASE_QUEUE = auto()
+    RELEASE_DRY_RUN = auto()
+    TRUSTED_PUBLISHING = auto()
+    RELEASE_CHECKOUT = auto()
+    SHARED_WORKFLOW_TAG = auto()
+    SHARED_WORKFLOW_USED = auto()
+    DEPENDENCY_SUBMISSION = auto()
+    PATH_FILTER = auto()
+    INVALID_IGNORE = auto()
 
 
 @dataclass(frozen=True)

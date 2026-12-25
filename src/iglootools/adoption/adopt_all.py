@@ -18,7 +18,7 @@ import threading
 from collections.abc import Callable, Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import StrEnum, auto
 from pathlib import Path
 
 from iglootools import parallel, pins
@@ -43,12 +43,12 @@ class Project:
 class SkipKind(StrEnum):
     """Why a directory or project is left out of the run."""
 
-    ARCHIVED = "archived"
-    OTHER_ORIGIN = "other-origin"
-    PINS_NOTHING = "pins-nothing"
-    EXCLUDED = "excluded"
-    NOT_SELECTED = "not-selected"
-    NOT_CHECKED_OUT = "not-checked-out"
+    ARCHIVED = auto()
+    OTHER_ORIGIN = auto()
+    PINS_NOTHING = auto()
+    EXCLUDED = auto()
+    NOT_SELECTED = auto()
+    NOT_CHECKED_OUT = auto()
 
 
 @dataclass(frozen=True)
@@ -212,7 +212,7 @@ def _renovate_config(github: GitHub, name: str) -> str | None:
 class ProblemKind(StrEnum):
     """What stops a project from being adopted."""
 
-    ORIGIN_UNREACHABLE = "origin-unreachable"
+    ORIGIN_UNREACHABLE = auto()
 
 
 @dataclass(frozen=True)

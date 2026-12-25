@@ -6,7 +6,7 @@ Everything with one right result is fixed, and the rest is left to a person
 one of the two tables below, so a new rule comes with that decision made.
 """
 
-from enum import StrEnum
+from enum import StrEnum, auto
 
 from iglootools.projectsetup.rules import SetupRule
 
@@ -14,15 +14,15 @@ from iglootools.projectsetup.rules import SetupRule
 class ManualReason(StrEnum):
     """Why a finding has no fix: what a person has to decide or do."""
 
-    PROJECT_DESIGN = "project-design"
+    PROJECT_DESIGN = auto()
     """The right result depends on what the project does or how it is built."""
-    WRITTEN_REASON = "written-reason"
+    WRITTEN_REASON = auto()
     """The rule asks for an explanation, which only a person can give."""
-    NEW_PIN = "new-pin"
+    NEW_PIN = auto()
     """Something has to be pinned: which release, tag or digest is looked up."""
-    LOSES_CONTENT = "loses-content"
+    LOSES_CONTENT = auto()
     """The fix deletes text, settings or files someone wrote."""
-    GENERATED = "generated"
+    GENERATED = auto()
     """Another command writes it."""
 
 

@@ -30,7 +30,7 @@ import subprocess
 import tempfile
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import StrEnum, auto
 from pathlib import Path
 
 DEPENDENCY_LOCKS = ".mise/locks"
@@ -46,8 +46,8 @@ type Run = Callable[
 class LockCheckErrorKind(StrEnum):
     """Why the lock could not be checked."""
 
-    NOT_STAGED = "not-staged"
-    MISE_LOCK_FAILED = "mise-lock-failed"
+    NOT_STAGED = auto()
+    MISE_LOCK_FAILED = auto()
 
 
 class LockCheckError(RuntimeError):

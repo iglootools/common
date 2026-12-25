@@ -12,7 +12,7 @@ omission.
 import json
 import tempfile
 from collections.abc import Mapping
-from enum import StrEnum
+from enum import StrEnum, auto
 from pathlib import Path
 from typing import cast
 
@@ -41,9 +41,9 @@ WIRED_IN_PROJECT: Mapping[str, bool] = {
 class HooksErrorKind(StrEnum):
     """Why the project's hooks could not be generated."""
 
-    UNREADABLE = "unreadable"
-    NOT_A_SCRIPT = "not-a-script"
-    UNDECLARED_SCRIPT = "undeclared-script"
+    UNREADABLE = auto()
+    NOT_A_SCRIPT = auto()
+    UNDECLARED_SCRIPT = auto()
 
 
 class HooksError(ValueError):

@@ -11,7 +11,7 @@ iglootools.projectsetup.fixing's.
 import re
 import tomllib
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import StrEnum, auto
 from pathlib import Path
 from typing import cast
 
@@ -27,10 +27,10 @@ _WORKFLOWS_HEADING = re.compile(r"^## Workflows\s*$")
 class AdditionKind(StrEnum):
     """What adopting adds to a project's file."""
 
-    MISE_TASKS = "mise-tasks"
-    TASK_REFERENCE = "task-reference"
-    GENERATED_WORKFLOW = "generated-workflow"
-    WORKFLOW_ROW = "workflow-row"
+    MISE_TASKS = auto()
+    TASK_REFERENCE = auto()
+    GENERATED_WORKFLOW = auto()
+    WORKFLOW_ROW = auto()
 
 
 @dataclass(frozen=True)

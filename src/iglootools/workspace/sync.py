@@ -12,7 +12,7 @@ nothing unmerged.
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
-from enum import StrEnum
+from enum import StrEnum, auto
 from pathlib import Path
 
 from iglootools.git import local, worktree
@@ -28,10 +28,10 @@ from iglootools.workspace.clone import CloneFailure
 class SyncStepKind(StrEnum):
     """What sync did to a checkout, or would do in a dry run."""
 
-    STASHED = "stashed"
-    SWITCHED = "switched"
-    FAST_FORWARDED = "fast-forwarded"
-    INSTALLED = "installed"
+    STASHED = auto()
+    SWITCHED = auto()
+    FAST_FORWARDED = auto()
+    INSTALLED = auto()
 
 
 @dataclass(frozen=True)
@@ -62,9 +62,9 @@ MISE_STEPS = (("mise", "install"), ("mise", "deps", "install"))
 class SyncWarningKind(StrEnum):
     """What sync left alone on purpose, though it is not as sync would leave it."""
 
-    SWITCHED_FROM_UNMERGED = "switched-from-unmerged"
-    STASHED = "stashed"
-    UNCOMMITTED_ON_MERGED = "uncommitted-on-merged"
+    SWITCHED_FROM_UNMERGED = auto()
+    STASHED = auto()
+    UNCOMMITTED_ON_MERGED = auto()
 
 
 @dataclass(frozen=True)
@@ -89,11 +89,11 @@ class SyncWarning:
 class SyncProblemKind(StrEnum):
     """What sync could not bring in line, and needs a person."""
 
-    UNCOMMITTED_CHANGES = "uncommitted-changes"
-    DIVERGED = "diverged"
-    BASE_HAS_CHANGES = "base-has-changes"
-    DIFFERS_FROM_ORIGIN = "differs-from-origin"
-    INSTALL_FAILED = "install-failed"
+    UNCOMMITTED_CHANGES = auto()
+    DIVERGED = auto()
+    BASE_HAS_CHANGES = auto()
+    DIFFERS_FROM_ORIGIN = auto()
+    INSTALL_FAILED = auto()
 
 
 @dataclass(frozen=True)

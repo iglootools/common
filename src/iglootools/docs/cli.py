@@ -1,6 +1,6 @@
 """The `iglootools docs` commands: generated references, the TOCs, the docs lint."""
 
-from enum import StrEnum
+from enum import StrEnum, auto
 from pathlib import Path
 from typing import Annotated
 
@@ -154,8 +154,8 @@ def toc(
 class GraphFormat(StrEnum):
     """How `docs depgraph` prints the module graph."""
 
-    MERMAID = "mermaid"
-    ASCII = "ascii"
+    MERMAID = auto()
+    ASCII = auto()
 
 
 def _describe_depgraph_error(error: depgraphs.DepgraphError, document: Path) -> str:

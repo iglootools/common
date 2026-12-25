@@ -11,7 +11,7 @@ import re
 import subprocess
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import StrEnum, auto
 from itertools import accumulate, count, islice
 from pathlib import Path, PurePosixPath
 
@@ -137,7 +137,7 @@ def with_toc(markdown: str) -> str:
 class TocErrorKind(StrEnum):
     """Why a table of contents cannot be generated for a file."""
 
-    NO_SECTIONS = "no-sections"
+    NO_SECTIONS = auto()
 
 
 class TocError(ValueError):

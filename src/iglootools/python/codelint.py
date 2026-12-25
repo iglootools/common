@@ -15,7 +15,7 @@ import io
 import tokenize
 from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import StrEnum, auto
 from pathlib import Path
 
 from iglootools import ignorecomments
@@ -24,12 +24,12 @@ from iglootools import ignorecomments
 class CodeRule(StrEnum):
     """A rule of the coding guidelines a Python file breaks."""
 
-    FROZEN_DATACLASS = "frozen-dataclass"
-    EXIT_CODE = "exit-code"
-    NETWORK_TIMEOUT = "network-timeout"
-    OUTPUT_OPTION = "output-option"
-    INVALID_IGNORE = "invalid-ignore"
-    SYNTAX_ERROR = "syntax-error"
+    FROZEN_DATACLASS = auto()
+    EXIT_CODE = auto()
+    NETWORK_TIMEOUT = auto()
+    OUTPUT_OPTION = auto()
+    INVALID_IGNORE = auto()
+    SYNTAX_ERROR = auto()
 
 
 @dataclass(frozen=True)

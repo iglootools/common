@@ -12,7 +12,7 @@ import re
 import subprocess
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import StrEnum, auto
 from pathlib import Path
 
 from iglootools.project import DemoSettings
@@ -33,11 +33,11 @@ _RECORDING_URL = re.compile(r"https?://\S+?/a/[A-Za-z0-9]+")
 class DemoErrorKind(StrEnum):
     """What went wrong while fetching or publishing the demo."""
 
-    TOOL_MISSING = "tool-missing"
-    COMMAND_FAILED = "command-failed"
-    NO_SUCCESSFUL_RUN = "no-successful-run"
-    NO_CAST_IN_ARTIFACT = "no-cast-in-artifact"
-    UPLOAD_FAILED = "upload-failed"
+    TOOL_MISSING = auto()
+    COMMAND_FAILED = auto()
+    NO_SUCCESSFUL_RUN = auto()
+    NO_CAST_IN_ARTIFACT = auto()
+    UPLOAD_FAILED = auto()
 
 
 class DemoError(RuntimeError):

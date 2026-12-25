@@ -24,7 +24,7 @@ import tomllib
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
-from enum import StrEnum
+from enum import StrEnum, auto
 from functools import reduce
 from itertools import accumulate
 from pathlib import Path
@@ -46,53 +46,53 @@ from iglootools.projectsetup.fixes import (
 class SetupRule(StrEnum):
     """A rule of the project-setup guidelines a project breaks."""
 
-    TASK_MISSING = "task-missing"
-    TASK_UNREACHED = "task-unreached"
-    TASK_NAME = "task-name"
-    MULTI_LINE_TASK = "multi-line-task"
-    BARE_TOOL = "bare-tool"
-    PYTHON_VERSION = "python-version"
-    BUILD_CONSTRAINTS = "build-constraints"
-    BUILD_HASHES = "build-hashes"
-    TY_CONFIG = "ty-config"
-    PATCHING_BAN = "patching-ban"
-    IGNORE_IMPORTS_REASON = "ignore-imports-reason"
-    GITIGNORE_ENTRY = "gitignore-entry"
-    RENOVATE_PRESET = "renovate-preset"
-    CLAUDE_PLUGIN = "claude-plugin"
-    INVALID_IGNORE = "invalid-ignore"
-    UV_INTERPRETER = "uv-interpreter"
-    DEPS_UV = "deps-uv"
-    INSTALL_TASKS = "install-tasks"
-    PYTEST_XDIST = "pytest-xdist"
-    PYTEST_OPEN_RESOURCES = "pytest-open-resources"
-    FORMAT_TOOLS = "format-tools"
-    VERSIONING = "versioning"
-    PACKAGING = "packaging"
-    GIT_ENVIRONMENT = "git-environment"
-    COMMUNITY_FILE = "community-file"
-    DEMO_CAST = "demo-cast"
-    IGLOOTOOLS_PIN = "iglootools-pin"
-    DEPENDABOT_UV = "dependabot-uv"
-    DEPENDABOT_VERSION_UPDATES = "dependabot-version-updates"
-    FORMATTER_RECOMMENDED = "formatter-recommended"
-    DEVCONTAINER_EXTENSIONS = "devcontainer-extensions"
-    DEVCONTAINER_SETTINGS = "devcontainer-settings"
-    MISE_WRITES_SETTINGS = "mise-writes-settings"
-    RUFF_CONFIG = "ruff-config"
-    PATCHING_FIXTURE = "patching-fixture"
-    BOUNDARIES_CONFIG = "boundaries-config"
-    DPRINT_CONFIG = "dprint-config"
-    RUMDL_CONFIG = "rumdl-config"
-    MISE_LOCKFILE = "mise-lockfile"
-    RELEASE_AGE = "release-age"
-    RELEASE_AGE_EXCEPTION = "release-age-exception"
-    IMAGE_DIGEST = "image-digest"
-    FILE_TASK = "file-task"
-    RENOVATE_TOOL = "renovate-tool"
-    EXTENSION_RECOMMENDED = "extension-recommended"
-    FORMAT_ON_SAVE = "format-on-save"
-    TY_EXTENSION = "ty-extension"
+    TASK_MISSING = auto()
+    TASK_UNREACHED = auto()
+    TASK_NAME = auto()
+    MULTI_LINE_TASK = auto()
+    BARE_TOOL = auto()
+    PYTHON_VERSION = auto()
+    BUILD_CONSTRAINTS = auto()
+    BUILD_HASHES = auto()
+    TY_CONFIG = auto()
+    PATCHING_BAN = auto()
+    IGNORE_IMPORTS_REASON = auto()
+    GITIGNORE_ENTRY = auto()
+    RENOVATE_PRESET = auto()
+    CLAUDE_PLUGIN = auto()
+    INVALID_IGNORE = auto()
+    UV_INTERPRETER = auto()
+    DEPS_UV = auto()
+    INSTALL_TASKS = auto()
+    PYTEST_XDIST = auto()
+    PYTEST_OPEN_RESOURCES = auto()
+    FORMAT_TOOLS = auto()
+    VERSIONING = auto()
+    PACKAGING = auto()
+    GIT_ENVIRONMENT = auto()
+    COMMUNITY_FILE = auto()
+    DEMO_CAST = auto()
+    IGLOOTOOLS_PIN = auto()
+    DEPENDABOT_UV = auto()
+    DEPENDABOT_VERSION_UPDATES = auto()
+    FORMATTER_RECOMMENDED = auto()
+    DEVCONTAINER_EXTENSIONS = auto()
+    DEVCONTAINER_SETTINGS = auto()
+    MISE_WRITES_SETTINGS = auto()
+    RUFF_CONFIG = auto()
+    PATCHING_FIXTURE = auto()
+    BOUNDARIES_CONFIG = auto()
+    DPRINT_CONFIG = auto()
+    RUMDL_CONFIG = auto()
+    MISE_LOCKFILE = auto()
+    RELEASE_AGE = auto()
+    RELEASE_AGE_EXCEPTION = auto()
+    IMAGE_DIGEST = auto()
+    FILE_TASK = auto()
+    RENOVATE_TOOL = auto()
+    EXTENSION_RECOMMENDED = auto()
+    FORMAT_ON_SAVE = auto()
+    TY_EXTENSION = auto()
 
 
 @dataclass(frozen=True)

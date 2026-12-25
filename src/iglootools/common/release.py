@@ -17,7 +17,7 @@ import json
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import StrEnum, auto
 from http import HTTPStatus
 from pathlib import Path
 
@@ -80,22 +80,22 @@ def bump(text: str, version: str) -> str:
 class Stage(StrEnum):
     """A step of a release: the version bump, then each of the two tags."""
 
-    BUMP = "bump"
-    PLUGIN_TAG = "plugin-tag"
-    PLAIN_TAG = "plain-tag"
+    BUMP = auto()
+    PLUGIN_TAG = auto()
+    PLAIN_TAG = auto()
 
 
 class PlanKind(StrEnum):
     """Where a release stands, which decides the stages left to run."""
 
-    FULL = "full"
-    RESUME_AFTER_BUMP = "resume-after-bump"
-    RESUME_AFTER_PLUGIN_TAG = "resume-after-plugin-tag"
-    ALREADY_RELEASED = "already-released"
-    INVALID_VERSION = "invalid-version"
-    PLAIN_TAG_ALONE = "plain-tag-alone"
-    NOT_NEWER = "not-newer"
-    TAG_WITHOUT_BUMP = "tag-without-bump"
+    FULL = auto()
+    RESUME_AFTER_BUMP = auto()
+    RESUME_AFTER_PLUGIN_TAG = auto()
+    ALREADY_RELEASED = auto()
+    INVALID_VERSION = auto()
+    PLAIN_TAG_ALONE = auto()
+    NOT_NEWER = auto()
+    TAG_WITHOUT_BUMP = auto()
 
 
 REFUSALS = frozenset(

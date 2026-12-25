@@ -12,19 +12,19 @@ whether a commit is one step, or its body the why, is left to the reviewer.
 import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import StrEnum, auto
 from pathlib import PurePosixPath
 
 
 class CommitRule(StrEnum):
     """A rule of git.md a commit message breaks."""
 
-    CONVENTIONAL_COMMIT = "conventional-commit"
-    UNFOLDED_FIXUP = "unfolded-fixup"
-    BREAKING_BEFORE_1 = "breaking-before-1"
-    DOCS_PUBLISHED = "docs-published"
-    SUBJECT_LENGTH = "subject-length"
-    SUBJECT_PERIOD = "subject-period"
+    CONVENTIONAL_COMMIT = auto()
+    UNFOLDED_FIXUP = auto()
+    BREAKING_BEFORE_1 = auto()
+    DOCS_PUBLISHED = auto()
+    SUBJECT_LENGTH = auto()
+    SUBJECT_PERIOD = auto()
 
 
 @dataclass(frozen=True)

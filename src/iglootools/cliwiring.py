@@ -6,7 +6,7 @@ import threading
 from collections.abc import Callable, Generator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import StrEnum, auto
 from pathlib import Path, PurePosixPath
 from typing import Annotated
 
@@ -56,8 +56,8 @@ console = Console(highlight=False)
 class OutputFormat(StrEnum):
     """What a command that prints a result prints it as."""
 
-    HUMAN = "human"
-    JSON = "json"
+    HUMAN = auto()
+    JSON = auto()
 
 
 OUTPUT_OPTION = Annotated[
@@ -149,10 +149,10 @@ _drawing = threading.Event()
 class Mark(StrEnum):
     """How one item of a batch ended, as the coloured symbol before its line."""
 
-    OK = "ok"
-    WARNING = "warning"
-    FAILED = "failed"
-    SKIPPED = "skipped"
+    OK = auto()
+    WARNING = auto()
+    FAILED = auto()
+    SKIPPED = auto()
 
 
 _NAMES_SHOWN = 3

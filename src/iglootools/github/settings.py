@@ -20,7 +20,7 @@ import shlex
 import tomllib
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import StrEnum, auto
 from http import HTTPStatus
 from pathlib import Path
 from typing import cast
@@ -49,25 +49,25 @@ LOCK_APP = "iglootools-renovate-lock"
 class SettingKind(StrEnum):
     """One shared setting of a repository, in the order they are applied."""
 
-    MAIN_RULESET = "main-ruleset"
-    RELEASE_TAG_RULESET = "release-tag-ruleset"
-    VULNERABILITY_ALERTS = "vulnerability-alerts"
-    SECURITY_UPDATES = "security-updates"
-    PRIVATE_VULNERABILITY_REPORTING = "private-vulnerability-reporting"
-    SECRET_SCANNING = "secret-scanning"  # noqa: S105 - a setting's name, not a secret
-    WORKFLOW_TOKEN = "workflow-token"  # noqa: S105 - a setting's name, not a secret
-    RENOVATE_LOCK_SECRETS = "renovate-lock-secrets"
+    MAIN_RULESET = auto()
+    RELEASE_TAG_RULESET = auto()
+    VULNERABILITY_ALERTS = auto()
+    SECURITY_UPDATES = auto()
+    PRIVATE_VULNERABILITY_REPORTING = auto()
+    SECRET_SCANNING = auto()
+    WORKFLOW_TOKEN = auto()
+    RENOVATE_LOCK_SECRETS = auto()
 
 
 class SettingState(StrEnum):
     """How a repository's setting compares with the shared one."""
 
-    OK = "ok"
-    DRIFT = "drift"
+    OK = auto()
+    DRIFT = auto()
     """Differs, or is missing; the check's requests, when it has any, fix it."""
-    UNAVAILABLE = "unavailable"
+    UNAVAILABLE = auto()
     """GitHub offers it nowhere this repository can have it; nothing to do."""
-    NOT_USED = "not-used"
+    NOT_USED = auto()
     """The repository has nothing that needs it."""
 
 
@@ -114,8 +114,8 @@ class RepositoryFacts:
 class OrganizationCheckKind(StrEnum):
     """One organization-wide fact the shared workflows rely on."""
 
-    RENOVATE_APP = "renovate-app"
-    RENOVATE_LOCK_APP = "renovate-lock-app"
+    RENOVATE_APP = auto()
+    RENOVATE_LOCK_APP = auto()
 
 
 @dataclass(frozen=True)

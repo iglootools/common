@@ -14,7 +14,7 @@ import urllib.error
 import urllib.request
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import StrEnum, auto
 from http import HTTPStatus
 from pathlib import Path
 from typing import Any
@@ -40,9 +40,9 @@ type Transport = Callable[
 class GitHubErrorKind(StrEnum):
     """Why a GitHub call could not be made or failed."""
 
-    NO_TOKEN = "no-token"  # noqa: S105 - an error kind, not a secret
-    NO_REPOSITORY = "no-repository"
-    REQUEST_FAILED = "request-failed"
+    NO_TOKEN = auto()
+    NO_REPOSITORY = auto()
+    REQUEST_FAILED = auto()
 
 
 class GitHubError(RuntimeError):

@@ -22,7 +22,7 @@ import subprocess
 import tomllib
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import StrEnum, auto
 from pathlib import Path
 
 BUILD_CONSTRAINTS = "build-constraints.txt"
@@ -34,10 +34,10 @@ DEPENDENCY_LOCKS = ".mise/locks"
 class Lock(StrEnum):
     """A lock file a project can have, by the tool that writes it."""
 
-    MISE = "mise"
-    UV = "uv"
-    BUILD = "build"
-    PNPM = "pnpm"
+    MISE = auto()
+    UV = auto()
+    BUILD = auto()
+    PNPM = auto()
 
 
 @dataclass(frozen=True)

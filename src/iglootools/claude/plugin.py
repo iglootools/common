@@ -9,7 +9,7 @@ them. After an adopt, the iglootools plugin is classified against the adopted re
 import json
 from collections.abc import Sequence
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import StrEnum, auto
 from pathlib import Path
 from typing import cast, override
 
@@ -42,10 +42,10 @@ registers, so pyright-lsp would hide ty-lsp.
 class PluginFailureKind(StrEnum):
     """How reading the project's settings or running `claude plugin` went wrong."""
 
-    UNREADABLE_SETTINGS = "unreadable-settings"
-    INVALID_SETTINGS = "invalid-settings"
-    COMMAND_FAILED = "command-failed"
-    INVALID_OUTPUT = "invalid-output"
+    UNREADABLE_SETTINGS = auto()
+    INVALID_SETTINGS = auto()
+    COMMAND_FAILED = auto()
+    INVALID_OUTPUT = auto()
 
 
 class PluginError(RuntimeError):
@@ -85,9 +85,9 @@ class PluginError(RuntimeError):
 class Sync(StrEnum):
     """Where an update left the plugin, measured against the adopted release."""
 
-    CURRENT = "current"
-    OTHER_VERSION = "other-version"
-    NOT_INSTALLED = "not-installed"
+    CURRENT = auto()
+    OTHER_VERSION = auto()
+    NOT_INSTALLED = auto()
 
 
 @dataclass(frozen=True)

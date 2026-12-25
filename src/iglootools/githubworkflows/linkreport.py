@@ -9,7 +9,7 @@ left a stack of identical reports, of which only the newest was current.
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import StrEnum, auto
 
 from iglootools.github.client import GitHub, Repository
 
@@ -20,9 +20,9 @@ BODY_LIMIT = 65536
 class LinkCheckOutcome(StrEnum):
     """What a lychee report says about the run that wrote it."""
 
-    BROKEN = "broken"
-    CLEAN = "clean"
-    NOT_RAN = "not-ran"
+    BROKEN = auto()
+    CLEAN = auto()
+    NOT_RAN = auto()
 
 
 def classify_report(report: str | None) -> LinkCheckOutcome:
@@ -49,10 +49,10 @@ def classify_report(report: str | None) -> LinkCheckOutcome:
 class ReportAction(StrEnum):
     """What to do about the issue, once lychee has run."""
 
-    CREATE = "create"
-    UPDATE = "update"
-    CLOSE = "close"
-    NOTHING = "nothing"
+    CREATE = auto()
+    UPDATE = auto()
+    CLOSE = auto()
+    NOTHING = auto()
 
 
 def plan_report(*, broken: bool, open_report: int | None) -> ReportAction:

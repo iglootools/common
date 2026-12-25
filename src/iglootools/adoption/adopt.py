@@ -4,7 +4,7 @@ import tomllib
 from collections.abc import Callable, Mapping, Sequence
 from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass, field, replace
-from enum import StrEnum
+from enum import StrEnum, auto
 from pathlib import Path
 
 from iglootools import pins
@@ -219,9 +219,9 @@ def branch_name(version: str) -> str:
 class Start(StrEnum):
     """Where an adopt with no pull request yet picks up."""
 
-    NEW = "new"
-    LOCAL = "local"
-    REMOTE = "remote"
+    NEW = auto()
+    LOCAL = auto()
+    REMOTE = auto()
 
 
 def where_to_start(*, local_branch: bool, remote_branch: bool) -> Start:
@@ -377,23 +377,23 @@ type Report = Callable[[AdoptEvent], None]
 class Result(StrEnum):
     """How an adopt ended."""
 
-    MERGED = "merged"
-    UP_TO_DATE = "up-to-date"
-    OPENED = "opened"
-    REFUSED = "refused"
+    MERGED = auto()
+    UP_TO_DATE = auto()
+    OPENED = auto()
+    REFUSED = auto()
 
 
 class OutcomeKind(StrEnum):
     """Why an adopt ended as it did."""
 
-    ALREADY_MERGED = "already-merged"
-    CLOSED_UNMERGED = "closed-unmerged"
-    NEWER_PIN = "newer-pin"
-    ALREADY_ON_RELEASE = "already-on-release"
-    NOT_MERGED = "not-merged"
-    MERGE_ENDED = "merge-ended"
-    INTERRUPTED = "interrupted"
-    FAILED = "failed"
+    ALREADY_MERGED = auto()
+    CLOSED_UNMERGED = auto()
+    NEWER_PIN = auto()
+    ALREADY_ON_RELEASE = auto()
+    NOT_MERGED = auto()
+    MERGE_ENDED = auto()
+    INTERRUPTED = auto()
+    FAILED = auto()
 
 
 class KeptWorktreeError(RuntimeError):
@@ -456,12 +456,12 @@ class Outcome:
 class PreviewKind(StrEnum):
     """Where an adopt would start from, which decides what it would do."""
 
-    ALREADY_MERGED = "already-merged"
-    CLOSED_UNMERGED = "closed-unmerged"
-    RESUME = "resume"
-    NEWER_PIN = "newer-pin"
-    ALREADY_ON_RELEASE = "already-on-release"
-    CHANGE = "change"
+    ALREADY_MERGED = auto()
+    CLOSED_UNMERGED = auto()
+    RESUME = auto()
+    NEWER_PIN = auto()
+    ALREADY_ON_RELEASE = auto()
+    CHANGE = auto()
 
 
 @dataclass(frozen=True)

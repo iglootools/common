@@ -27,7 +27,7 @@ The decision is a pure function of what GitHub reports (`assess`); the loop arou
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import StrEnum, auto
 
 from iglootools.github.client import GitHub, GitHubError, Json, Repository
 
@@ -78,30 +78,30 @@ class PullRequest:
 class Action(StrEnum):
     """What merge_when_green does next: wait, merge, stop as done, or refuse."""
 
-    WAIT = "wait"
-    MERGE = "merge"
-    DONE = "done"
-    REFUSE = "refuse"
+    WAIT = auto()
+    MERGE = auto()
+    DONE = auto()
+    REFUSE = auto()
 
 
 class VerdictKind(StrEnum):
     """Why merge_when_green takes the action it does."""
 
-    ALREADY_MERGED = "already-merged"
-    CLOSED = "closed"
-    DRAFT = "draft"
-    STALE_HEAD = "stale-head"
-    CHECKS_FAILED = "checks-failed"
-    CHECKS_NOT_STARTED = "checks-not-started"
-    CHECKS_PENDING = "checks-pending"
-    NO_CHECKS_YET = "no-checks-yet"
-    CHECKS_PASSED = "checks-passed"
-    MERGEABILITY_UNKNOWN = "mergeability-unknown"
-    CLEARING_BLOCK = "clearing-block"
-    BLOCKED = "blocked"
-    BEHIND = "behind"
-    CONFLICTS = "conflicts"
-    NOT_MERGEABLE = "not-mergeable"
+    ALREADY_MERGED = auto()
+    CLOSED = auto()
+    DRAFT = auto()
+    STALE_HEAD = auto()
+    CHECKS_FAILED = auto()
+    CHECKS_NOT_STARTED = auto()
+    CHECKS_PENDING = auto()
+    NO_CHECKS_YET = auto()
+    CHECKS_PASSED = auto()
+    MERGEABILITY_UNKNOWN = auto()
+    CLEARING_BLOCK = auto()
+    BLOCKED = auto()
+    BEHIND = auto()
+    CONFLICTS = auto()
+    NOT_MERGEABLE = auto()
 
 
 @dataclass(frozen=True)
@@ -288,11 +288,11 @@ def fetch_required(
 class OutcomeKind(StrEnum):
     """How merge_when_green ended."""
 
-    MERGED = "merged"
-    ALREADY_MERGED = "already-merged"
-    REFUSED = "refused"
-    NOT_REPORTED_MERGED = "not-reported-merged"
-    TIMED_OUT = "timed-out"
+    MERGED = auto()
+    ALREADY_MERGED = auto()
+    REFUSED = auto()
+    NOT_REPORTED_MERGED = auto()
+    TIMED_OUT = auto()
 
 
 @dataclass(frozen=True)

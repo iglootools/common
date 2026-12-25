@@ -17,7 +17,7 @@ import posixpath
 import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import StrEnum, auto
 from itertools import accumulate, pairwise
 from pathlib import Path, PurePosixPath
 from urllib.parse import unquote
@@ -29,21 +29,21 @@ from iglootools.docs.toc import headings, outside_fences
 class DocRule(StrEnum):
     """A rule of the documentation guidelines a project's Markdown breaks."""
 
-    REQUIRED_DOC = "required-doc"
-    GUIDELINES_FORM = "guidelines-form"
-    TEMPLATE_SECTIONS = "template-sections"
-    EXCEPTION_SHAPE = "exception-shape"
-    AGENTS_MD_SIZE = "agents-md-size"
-    AGENTS_MD_IMPORT = "agents-md-import"
-    DOC_TRIO = "doc-trio"
-    ADR_SHAPE = "adr-shape"
-    ADR_APPEND_ONLY = "adr-append-only"
-    RULE_WHY = "rule-why"
-    RULE_CHECKED = "rule-checked"
-    BROKEN_LINK = "broken-link"
-    SELF_LINK = "self-link"
-    PLAIN_WORDS = "plain-words"
-    INVALID_IGNORE = "invalid-ignore"
+    REQUIRED_DOC = auto()
+    GUIDELINES_FORM = auto()
+    TEMPLATE_SECTIONS = auto()
+    EXCEPTION_SHAPE = auto()
+    AGENTS_MD_SIZE = auto()
+    AGENTS_MD_IMPORT = auto()
+    DOC_TRIO = auto()
+    ADR_SHAPE = auto()
+    ADR_APPEND_ONLY = auto()
+    RULE_WHY = auto()
+    RULE_CHECKED = auto()
+    BROKEN_LINK = auto()
+    SELF_LINK = auto()
+    PLAIN_WORDS = auto()
+    INVALID_IGNORE = auto()
 
 
 @dataclass(frozen=True)

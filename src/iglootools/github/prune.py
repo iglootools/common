@@ -18,7 +18,7 @@ nothing in it is uncommitted.
 
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
-from enum import StrEnum
+from enum import StrEnum, auto
 from pathlib import Path
 from urllib.parse import quote
 
@@ -36,10 +36,10 @@ CLAUDE_BRANCH_PREFIX = "worktree-"
 class PullState(StrEnum):
     """The state of a branch's latest pull request, NONE when it has none."""
 
-    NONE = "none"
-    OPEN = "open"
-    MERGED = "merged"
-    CLOSED = "closed"
+    NONE = auto()
+    OPEN = auto()
+    MERGED = auto()
+    CLOSED = auto()
 
 
 @dataclass(frozen=True)
@@ -85,15 +85,15 @@ class Branch:
 class DecisionReason(StrEnum):
     """Why prune deletes a branch, or keeps it."""
 
-    DEFAULT_BRANCH = "default-branch"
-    PROTECTED = "protected"
-    PUSHED_AFTER_MERGE = "pushed-after-merge"
-    MERGED = "merged"
-    OPEN = "open"
-    CLOSED = "closed"
-    UNMERGED_AGENT_WORK = "unmerged-agent-work"
-    MERGED_AGENT_WORK = "merged-agent-work"
-    NO_PULL = "no-pull"
+    DEFAULT_BRANCH = auto()
+    PROTECTED = auto()
+    PUSHED_AFTER_MERGE = auto()
+    MERGED = auto()
+    OPEN = auto()
+    CLOSED = auto()
+    UNMERGED_AGENT_WORK = auto()
+    MERGED_AGENT_WORK = auto()
+    NO_PULL = auto()
 
 
 @dataclass(frozen=True)
@@ -223,8 +223,8 @@ def delete_remote(github: GitHub, repository: Repository, branch: str) -> None:
 class LocalKeepKind(StrEnum):
     """Why the local copy of a branch prune deletes was kept."""
 
-    CHECKED_OUT = "checked-out"
-    REFUSED = "refused"
+    CHECKED_OUT = auto()
+    REFUSED = auto()
 
 
 @dataclass(frozen=True)
@@ -393,10 +393,10 @@ class AgentWorktree:
 class WorktreeReason(StrEnum):
     """Why prune removes an agent's worktree, or keeps it."""
 
-    LOCKED = "locked"
-    UNCOMMITTED = "uncommitted"
-    UNMERGED = "unmerged"
-    MERGED = "merged"
+    LOCKED = auto()
+    UNCOMMITTED = auto()
+    UNMERGED = auto()
+    MERGED = auto()
 
 
 @dataclass(frozen=True)
