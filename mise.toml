@@ -13,7 +13,7 @@ rumdl = "0.4.1"
 # the attested 3.2.1. Drop the exclusion once Renovate no longer resolves to 3.2.2.
 # allow_builds: guidelines/project-setup/dependency-automation.md › Validate and preview the
 # config with Renovate itself.
-"npm:renovate" = { version = "45.28.0", trust_policy_excludes = ["@yarnpkg/libzip@3.2.2"], allow_builds = ["re2"] }
+"npm:renovate" = { version = "45.28.3", trust_policy_excludes = ["@yarnpkg/libzip@3.2.2"], allow_builds = ["re2"] }
 node = "26.15.0"
 jq = "1.8.2"
 
