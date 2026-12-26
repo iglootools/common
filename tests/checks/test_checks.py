@@ -373,6 +373,14 @@ class TestMiseTasks:
         checks = registry.available(_context(settings=settings))
         assert "toc" not in [alias.name for alias in misetasks.aliases(checks)]
 
+    def test_the_renovate_report_needs_a_renovate_config(self) -> None:
+        tracked = TRACKED | {"renovate.json"}
+        assert [a.name for a in misetasks.reports(_context(tracked=tracked))] == [
+            "renovate-dry-run",
+        ]
+        without = _context(tracked=TRACKED - {"renovate.json"})
+        assert misetasks.reports(without) == []
+
     def test_the_hand_written_tasks_are_replaced(self) -> None:
         document = (
             '[tools]\nuv = "1"\n\n'

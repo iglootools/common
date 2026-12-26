@@ -196,6 +196,7 @@ What each command does:
 | `run <task>` | ✓ | ✓ | Runs one mise task, such as `preflight`, in each project's own environment. |
 | `preflight`, `preflight-quick` | ✓ | ✓ | Runs that mise task: `run preflight` and `run preflight-quick`, with the same options. |
 | `renovate` | ✓ | ✓ | Lists the open Renovate and Dependabot pull requests, the dependencies each updates (the first few; `-o json` gives them all) and what merge-when-green would do with each; `--merge` merges the ones it would not refuse. |
+| `renovate-dry-run` | | ✓ | Lists the updates Renovate would propose from this checkout, `renovate.json` as edited, writing nothing. `workspace run renovate-dry-run` does so in every project. |
 | `adopt-common` | ✓ | ✓ | Moves each project's pins on iglootools/common to a release, with the fixes and generated files it brings, through a pull request merged once green. |
 | `github-settings` | ✓ | ✓ | Sets the GitHub settings every repository shares (rulesets, Dependabot, private vulnerability reporting, a read-only workflow token) where they differ, and checks the Renovate apps and secrets; `-n` only reports, failing if anything differs, and `--audit` also prints the `gh api` commands that would set them, to read or run yourself. Needs admin. |
 | `prune-branches` | ✓ | ✓ | Deletes the branches whose pull request merged, on GitHub and locally, and the worktrees Claude Code's agents left with nothing unmerged: what `sync` does to branches, without fast-forwarding, cloning or plugins. |

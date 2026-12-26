@@ -83,6 +83,12 @@ DOCKER = Requirement(
     "install Docker and start it: https://docs.docker.com/get-started/get-docker/",
 )
 
+RENOVATE = Requirement(
+    "renovate",
+    "looks up the updates of the project's dependencies",
+    "pin `npm:renovate` in mise.toml, and run `mise run renovate-dry-run`",
+)
+
 GITHUB = (GIT, GITHUB_TOKEN)
 """What every command that calls GitHub needs."""
 COMMON = (GIT, GITHUB_TOKEN, MISE, CLAUDE)

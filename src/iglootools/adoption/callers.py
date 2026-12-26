@@ -97,7 +97,7 @@ def mise_tasks(
         checks = registry.available(context)
     except ProjectError, registry.UnknownNeedError:
         return {}
-    generated = misetasks.aliases(checks)
+    generated = [*misetasks.aliases(checks), *misetasks.reports(context)]
     current = texts.get(path) or path.read_text(encoding="utf-8")
     updated = misetasks.splice(
         current,
