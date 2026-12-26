@@ -216,9 +216,11 @@ forbidden_modules = [
   "iglootools.cli",
   "iglootools.*.cli",
   "iglootools.cliwiring",
+  "iglootools.api", # for the projects' own commands: nothing here imports it
 ]
 ignore_imports = [
   # The presentation layers themselves.
+  "iglootools.api -> **",
   "iglootools.cli -> **",
   "iglootools.*.cli -> **",
   "iglootools.*.cli.** -> **",
@@ -229,7 +231,12 @@ ignore_imports = [
 name = "Only the CLI modules use Typer and Rich"
 type = "protected"
 protected_modules = ["typer", "rich"]
-allowed_importers = ["iglootools.cli", "iglootools.cliwiring", "iglootools.*.cli"]
+allowed_importers = [
+  "iglootools.api",
+  "iglootools.cli",
+  "iglootools.cliwiring",
+  "iglootools.*.cli",
+]
 
 [[tool.importlinter.contracts]]
 name = "Only presentation code imports output modules"
@@ -243,10 +250,10 @@ allowed_importers = [
 ]
 
 [[tool.importlinter.contracts]]
-name = "Only the CLI modules use the shared CLI wiring"
+name = "Only the CLI modules and the projects' interface use the shared CLI wiring"
 type = "protected"
 protected_modules = ["iglootools.cliwiring"]
-allowed_importers = ["iglootools.cli", "iglootools.*.cli"]
+allowed_importers = ["iglootools.api", "iglootools.cli", "iglootools.*.cli"]
 
 # The standard "only the root app imports a CLI sub-app" and "CLI sub-apps do not import
 # each other" become one contract here: `repo` and `workspace` are composed from other
@@ -267,7 +274,8 @@ type = "acyclic_siblings"
 ancestors = ["iglootools"]
 ignore_imports = [
   # The CLI: the root app and the composed repo and workspace apps import every group's
-  # commands, and cliwiring the workspace's location.
+  # commands, and cliwiring the workspace's location. `api` is for the projects' commands.
+  "iglootools.api -> **",
   "iglootools.cli -> **",
   "iglootools.*.cli -> **",
   "iglootools.*.cli.** -> **",

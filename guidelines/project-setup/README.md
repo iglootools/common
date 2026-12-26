@@ -17,7 +17,7 @@ written ([../coding/](../coding/README.md)).
 | [containers.md](containers.md) | a `Dockerfile` or `Containerfile`, the dev container's `image`, or a workflow's `container:` or `services:` image |
 | [ide.md](ide.md) | `.vscode/`, a `*.code-workspace`, ty's VSCode extension, or `[tool.ty.environment]` in `pyproject.toml` |
 | [claude-code.md](claude-code.md) | `.claude/settings.json`, which Claude Code plugins the project enables, or searching the code for a symbol's definition, references or callers |
-| [iglootools-cli.md](iglootools-cli.md) | `[tool.iglootools]` in `pyproject.toml`, the `iglootools` dependency or its pin, a mise task that calls `iglootools`, or a bug found in one of its commands, which is fixed in iglootools/common rather than worked around in the project |
+| [iglootools-cli.md](iglootools-cli.md) | `[tool.iglootools]` in `pyproject.toml`, the `iglootools` dependency or its pin, a mise task that calls `iglootools`, a project's own development commands (`tools/iglootools-<project>/`, or a Python script that a task runs) and what they import from `iglootools`, or a bug found in one of its commands, which is fixed in iglootools/common rather than worked around in the project |
 | [cli-demo.md](cli-demo.md) | a CLI project's asciinema demo: `demo/`, `.github/workflows/demo.yml`, the `demo-*` tasks, or the README's embed |
 | [../documentation/layout.md](../documentation/layout.md#generate-references-from-the-code-and-check-them) | a CLI project's generated reference, and the `clidocs`/`lint-clidocs` tasks |
 

@@ -46,6 +46,7 @@ applies to it all the same.
   - [Start from the standard contracts for the CLI and the core](#start-from-the-standard-contracts-for-the-cli-and-the-core)
   - [Prefer contracts whose coverage follows the code](#prefer-contracts-whose-coverage-follows-the-code)
   - [Give every `ignore_imports` entry its reason](#give-every-ignore_imports-entry-its-reason)
+  - [Import only what the published package declares](#import-only-what-the-published-package-declares)
   - [Find unused code with deadcode](#find-unused-code-with-deadcode)
   - [Check what ruff cannot with `python lint`](#check-what-ruff-cannot-with-python-lint)
 - [Tests](#tests)
@@ -744,6 +745,28 @@ lingering as an exemption for code that has moved.
 
 **Checked by:** `lint-setup`.
 
+### Import only what the published package declares
+
+The package a project publishes imports only the standard library, itself, and
+what its `[project]` `dependencies` and extras name. Declare a package the code
+imports directly, even when another dependency already installs it.
+
+**Why:** the project's own environment also has the development dependencies,
+the project's
+[development commands](iglootools-cli.md#put-a-projects-own-development-commands-in-iglootools-project)
+and every dependency's dependencies. An import of one of those passes every
+test, and fails for users.
+
+**Checked by:** `lint-python`.
+
+- **It reads the environment** to know which package provides a module
+  (`yaml` is PyYAML's), so install every extra, as `uv sync --all-extras` does.
+- **An import for the type checker alone** goes under `if TYPE_CHECKING:`,
+  which the check leaves out.
+- **It does not see a missing extra:** a module that only an extra installs
+  counts as declared. Keep those behind an import contract, as nbkp does for
+  PyGithub.
+
 ### Find unused code with deadcode
 
 Add `deadcode>=2.7.0,<3.0` to the dev dependency group, run it as
@@ -784,8 +807,8 @@ reports commented-out code, which
 The `lint-python` check runs [`iglootools python lint`](../iglootools-usage.md)
 in every Python project, as part of `lint`.
 
-**Why:** ruff has no rule for these coding guidelines, and each break is easy
-to miss in review: one `@dataclass` among frozen ones, an exit code of 3, a
+**Why:** ruff has no rule for these guidelines, and each break is easy to miss
+in review: one `@dataclass` among frozen ones, an exit code of 3, a
 `urlopen` without a timeout that hangs only when the network does.
 
 **Checked by:** `lint-python`.
@@ -800,6 +823,7 @@ to miss in review: one `@dataclass` among frozen ones, an exit code of 3, a
   | `exit-code` | [Exit with 0, 1 or 2](../coding/cli.md#exit-with-0-1-or-2), for a literal code given to `typer.Exit`, `sys.exit` or `SystemExit` |
   | `network-timeout` | [Bound every network operation with a timeout](../cross-cutting-concerns/resilience.md#bound-every-network-operation-with-a-timeout-and-retry-only-where-the-context-calls-for-it), for `urlopen`, `socket.create_connection` and `http.client`'s connections; ruff's `S113` covers `requests` |
   | `output-option` | [Select the output format with `-o/--output`](../coding/cli.md#select-the-output-format-with--o--output-and-write-a-file-with--f--file), for an `Option` declaring `--output` or `--file` |
+  | `undeclared-import` | [Import only what the published package declares](#import-only-what-the-published-package-declares), for the package's own files, except under `if TYPE_CHECKING` |
 
   <!-- END RULES -->
 

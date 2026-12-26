@@ -61,4 +61,17 @@ CODE_RULE_ROWS: tuple[CodeRow, ...] = (
             "declaring `--output` or `--file`"
         ),
     ),
+    CodeRow(
+        (CodeRule.UNDECLARED_IMPORT,),
+        (
+            section(
+                "guidelines/project-setup/python-tooling.md",
+                "Import only what the published package declares",
+            ),
+        ),
+        (
+            "[Import only what the published package declares]({0}), for the package's "
+            "own files, except under `if TYPE_CHECKING`"
+        ),
+    ),
 )
