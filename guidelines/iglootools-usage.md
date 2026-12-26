@@ -30,6 +30,7 @@ command applies, which say what it assumes of a project and why:
 
 | Command | What it does | Rules |
 |---|---|---|
+| `iglootools clean` | Delete what development leaves behind: build artifacts, caches and bytecode. | [Clean up after development with `iglootools clean`](project-setup/iglootools-cli.md#clean-up-after-development-with-iglootools-clean) |
 | `iglootools common check-indexes` | Fail when a shared guideline is missing from its directory's index (in common only). | [Register a new or renamed guideline in its directory's index](documentation/documents/guidelines.md#register-a-new-or-renamed-guideline-in-its-directorys-index) |
 | `iglootools common checked-by` | Name the checks enforcing each rule of common's guidelines (in common only). | [Say which check enforces the rule, or why none does](documentation/documents/guidelines.md#say-which-check-enforces-the-rule-or-why-none-does) |
 | `iglootools common project-hooks` | Wire the plugin's hooks into common's .claude/settings.json (in common only). | [How common applies its own guidelines](../docs/internals.md#how-common-applies-its-own-guidelines) |
@@ -52,7 +53,6 @@ command applies, which say what it assumes of a project and why:
 | `iglootools mise lock-check` | Fail if the staged mise.lock is not what `mise lock` makes of the staged mise.toml. | [Check `mise.lock` in a scratch copy](project-setup/mise.md#check-miselock-in-a-scratch-copy) |
 | `iglootools preflight` | Check that every program and credential the iglootools commands use is there. | [Check that your machine has what the commands need](../docs/usage.md#check-that-your-machine-has-what-the-commands-need) |
 | `iglootools python build` | Build the sdist and wheel into an emptied dist/. | [Build in CI, and verify before uploading](project-setup/pypi-publishing.md#build-in-ci-and-verify-before-uploading) |
-| `iglootools python clean` | Delete build/, dist/, \*.egg-info and Python bytecode outside .venv. | [Build in CI, and verify before uploading](project-setup/pypi-publishing.md#build-in-ci-and-verify-before-uploading) |
 | `iglootools python dev-version` | Print a throwaway version for a Test PyPI rehearsal: \<last release\>.dev\<UTC time\>. | [Rehearse on Test PyPI with a throwaway version](project-setup/pypi-publishing.md#rehearse-on-test-pypi-with-a-throwaway-version) |
 | `iglootools python lint` | Check the tracked Python files for what the coding guidelines ask and ruff cannot. | [Check what ruff cannot with `python lint`](project-setup/python-tooling.md#check-what-ruff-cannot-with-python-lint) |
 | `iglootools python reinstall` | Delete .venv and reinstall the locked dependencies from scratch. | [Keep `install` and `reinstall` as tasks over `mise deps`](project-setup/python-tooling.md#keep-install-and-reinstall-as-tasks-over-mise-deps) |

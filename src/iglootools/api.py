@@ -12,8 +12,17 @@ from pathlib import Path
 
 import typer
 
-from iglootools.cliwiring import describe_section_error, say, warn, write_or_check
+from iglootools.clean.leftovers import disk_usage
+from iglootools.cliwiring import (
+    Mark,
+    describe_section_error,
+    marked,
+    say,
+    warn,
+    write_or_check,
+)
 from iglootools.docs.sections import SectionError, markers, splice
+from iglootools.git.local import worktrees
 from iglootools.project import (
     ProjectError,
     Runtime,
@@ -21,16 +30,22 @@ from iglootools.project import (
     Suite,
     load_settings,
 )
+from iglootools.sizes import format_size
 
 __all__ = [
+    "Mark",
     "ProjectError",
     "Runtime",
     "Settings",
     "Suite",
+    "disk_usage",
+    "format_size",
     "load_settings",
+    "marked",
     "regenerate_sections",
     "say",
     "warn",
+    "worktrees",
 ]
 
 

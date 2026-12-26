@@ -1,3 +1,4 @@
+import shutil
 import subprocess
 from collections.abc import Sequence
 from pathlib import Path
@@ -209,3 +210,14 @@ class TestCleanLocalInAWorktree:
         assert cleanup.left == local.LeaveAction.DETACHED
         assert not cleanup.deleted
         assert "not fully merged" in cleanup.stderr
+
+
+def test_worktrees_are_every_checkout_still_there(clone: Path) -> None:
+    kept, gone = (clone.parent / name for name in ("kept", "gone"))
+    for path in (kept, gone):
+        git(clone, "worktree", "add", "-q", "--detach", str(path))
+    shutil.rmtree(gone)
+    assert [path.resolve() for path in local.worktrees(clone)] == [
+        clone.resolve(),
+        kept.resolve(),
+    ]

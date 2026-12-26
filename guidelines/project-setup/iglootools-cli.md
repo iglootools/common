@@ -23,6 +23,7 @@ enforces, and the rules within `lint-setup` are in
 - [Put a project's own development commands in `iglootools-<project>`](#put-a-projects-own-development-commands-in-iglootools-project)
   - [Set the package up as a uv workspace member](#set-the-package-up-as-a-uv-workspace-member)
   - [Import only `iglootools.api`](#import-only-iglootoolsapi)
+- [Clean up after development with `iglootools clean`](#clean-up-after-development-with-iglootools-clean)
 - [Try a change from a local checkout before releasing it](#try-a-change-from-a-local-checkout-before-releasing-it)
 <!-- tocstop -->
 
@@ -245,6 +246,7 @@ These are every setting, each with the rule that says when to write it.
 | `tasks.test` | list of strings | none | Own tasks `repo test` runs after the suites, and so `preflight`. | [Run the checks through iglootools](mise.md#run-the-checks-through-iglootools) |
 | `tasks.test-quick` | list of strings | none | Own tasks run with the quick tests, so in both preflights. | [Run the checks through iglootools](mise.md#run-the-checks-through-iglootools) |
 | `tasks.preflight` | list of strings | none | Own tasks only the full `preflight` runs, after the rest. | [Run the checks through iglootools](mise.md#run-the-checks-through-iglootools) |
+| `tasks.clean` | list of strings | none | Own tasks `iglootools clean --everything` runs, with `--dry-run`, then with `--yes`. | [Clean up after development with `iglootools clean`](#clean-up-after-development-with-iglootools-clean) |
 | `workflows.hand-written` | list of strings | none | Workflows common generates that the project writes by hand, which `github-workflows generate` then leaves alone. | [Generate the callers, and never edit one by hand](shared-workflows.md#generate-the-callers-and-never-edit-one-by-hand) |
 | `demo.script` | string | `demo/demo.sh` | The script `demo record` runs; a project that tracks it gets `demo.yml`. | [Script the session; do not record it by hand](cli-demo.md#script-the-session-do-not-record-it-by-hand) |
 | `demo.recording` | string | `demo/demo.cast` | Where `demo record` writes the cast. | [Record through mise tasks, with the tools pinned](cli-demo.md#record-through-mise-tasks-with-the-tools-pinned) |
@@ -397,6 +399,9 @@ module of `iglootools`:
 | Name | What it is for |
 |---|---|
 | `regenerate_sections` | write generated sections into a document between their markers, or compare them with `--check`, with the messages and exit code of iglootools' own generators |
+| `disk_usage`, `format_size` | measure what a file or directory takes on the disk, and write a size in bytes |
+| `marked`, `Mark` | start a line with the symbol of its outcome, as iglootools' own commands do |
+| `worktrees` | list the checkouts of a repository |
 | `load_settings`, `Settings`, `Suite`, `Runtime`, `ProjectError` | read `[tool.iglootools]` of a project |
 | `say`, `warn` | print a line, to standard output or to standard error, without reading it as markup or wrapping it |
 
@@ -422,6 +427,40 @@ are an interface that a release of common keeps, like the command line.
 - **The markers** are those of
   [layout.md](../documentation/layout.md#generate-references-from-the-code-and-check-them).
   A marker that is missing or repeated is an error, and nothing is written.
+
+## Clean up after development with `iglootools clean`
+
+`iglootools clean` deletes what comes back by itself in this checkout: build
+artifacts, the caches of the tools, bytecode, and the directories that only
+bytecode keeps. `--everything` covers the project's other worktrees too, and
+what the project left on the computer, such as virtual machines and container
+images. Only the project knows about those, so it names a mise task that deletes
+them:
+
+```toml
+[tool.iglootools.tasks]
+clean = ["clean-computer"]
+```
+
+**Why:** nothing else removes these, and each takes knowing that it exists and
+which command deletes it. nbkp's took about 48 GB after
+two days of work.
+
+**Not checked:** judgement.
+
+`iglootools clean --everything` runs the task twice, first with `--dry-run`,
+then, once the person agreed, with `--yes`. So the task:
+
+- **Takes `--dry-run` and `--yes`**, and lists what it would delete, with the
+  space that frees, before it deletes anything.
+- **Leaves alone whatever is running.** Every checkout and worktree on the
+  computer shares it, so it may be another test run's. Say what was left, and
+  how to stop it.
+- **Deletes only what is the project's**, by name, or by label for what has no
+  name, such as untagged container images. Never prune everything unused, nor a
+  cache that other projects share.
+- **Fetches the tools it needs** with mise's `tools` on the task, as few
+  machines have them all.
 
 ## Try a change from a local checkout before releasing it
 

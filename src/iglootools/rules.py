@@ -174,6 +174,7 @@ THE_WORKSPACE = Rule(
     PurePosixPath("docs/setup-development-environment.md"),
     "The iglootools workspace",
 )
+CLEAN = Rule(_IGLOOTOOLS_CLI, "Clean up after development with `iglootools clean`")
 MACHINE_REQUIREMENTS = Rule(
     PurePosixPath("docs/usage.md"),
     "Check that your machine has what the commands need",
