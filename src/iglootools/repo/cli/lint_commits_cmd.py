@@ -91,7 +91,7 @@ def lint_commits_cmd(
             help="Treat the files matching GLOB, relative to the project root, as what"
             " the project publishes to its users, such as a website's pages"
             " (`content/**`): a `docs:` commit changing one fails. Repeat for several;"
-            " [tool.iglootools.git] published lists the project's own.",
+            " tool.iglootools.git.published lists the project's own.",
         ),
     ] = None,
 ) -> None:

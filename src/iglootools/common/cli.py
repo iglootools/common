@@ -388,7 +388,7 @@ def settings_table_cmd(
     """
     Regenerate the settings table in iglootools-cli.md (in common only).
 
-    One row per [tool.iglootools] key, from the list the commands refuse any other key
+    One row per tool.iglootools key, from the list the commands refuse any other key
     against, so the table names every setting a project can write.
     """
     _regenerate_section(

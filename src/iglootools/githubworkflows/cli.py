@@ -293,7 +293,7 @@ def generate_cmd(
     everywhere, renovate-mise-lock.yml with a mise.lock, uv-dependency-submission.yml
     with a uv.lock, release.yml in a Python package, demo.yml with a demo script. Each
     calls common at the release uv.lock resolved the iglootools command to, and keeps
-    the mise version the file pins. `[tool.iglootools.workflows] hand-written` lists
+    the mise version the file pins. `tool.iglootools.workflows.hand-written` lists
     those the project writes itself, which are left alone.
     """
     root = invocation(ctx).root
