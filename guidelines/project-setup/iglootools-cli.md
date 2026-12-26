@@ -246,7 +246,7 @@ These are every setting, each with the rule that says when to write it.
 | `tasks.test` | list of strings | none | Own tasks `repo test` runs after the suites, and so `preflight`. | [Run the checks through iglootools](mise.md#run-the-checks-through-iglootools) |
 | `tasks.test-quick` | list of strings | none | Own tasks run with the quick tests, so in both preflights. | [Run the checks through iglootools](mise.md#run-the-checks-through-iglootools) |
 | `tasks.preflight` | list of strings | none | Own tasks only the full `preflight` runs, after the rest. | [Run the checks through iglootools](mise.md#run-the-checks-through-iglootools) |
-| `tasks.clean` | list of strings | none | Own tasks `iglootools clean --everything` runs, with `--dry-run`, then with `--yes`. | [Clean up after development with `iglootools clean`](#clean-up-after-development-with-iglootools-clean) |
+| `tasks.clean` | list of strings | none | Own tasks `iglootools clean --everything` runs, passing on its `--dry-run`. | [Clean up after development with `iglootools clean`](#clean-up-after-development-with-iglootools-clean) |
 | `workflows.hand-written` | list of strings | none | Workflows common generates that the project writes by hand, which `github-workflows generate` then leaves alone. | [Generate the callers, and never edit one by hand](shared-workflows.md#generate-the-callers-and-never-edit-one-by-hand) |
 | `demo.script` | string | `demo/demo.sh` | The script `demo record` runs; a project that tracks it gets `demo.yml`. | [Script the session; do not record it by hand](cli-demo.md#script-the-session-do-not-record-it-by-hand) |
 | `demo.recording` | string | `demo/demo.cast` | Where `demo record` writes the cast. | [Record through mise tasks, with the tools pinned](cli-demo.md#record-through-mise-tasks-with-the-tools-pinned) |
@@ -448,11 +448,14 @@ two days of work.
 
 **Not checked:** judgement.
 
-`iglootools clean --everything` runs the task twice, first with `--dry-run`,
-then, once the person agreed, with `--yes`. So the task:
+`iglootools clean --everything` runs the task without asking first, and passes
+it `--dry-run` when it was given that. So the task:
 
-- **Takes `--dry-run` and `--yes`**, and lists what it would delete, with the
-  space that frees, before it deletes anything.
+- **Never asks**: what it deletes can be created again, and `--dry-run` is there
+  to look first. A prompt would also fail, as mise gives a task no terminal to
+  read the answer from.
+- **Takes `--dry-run`**, and either way lists what it deletes, with the space
+  that frees.
 - **Leaves alone whatever is running.** Every checkout and worktree on the
   computer shares it, so it may be another test run's. Say what was left, and
   how to stop it.

@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 from pathlib import Path
 
-from iglootools.clean.owntasks import LIST, run_own_tasks
+from iglootools.clean.owntasks import run_own_tasks
 
 
 def test_every_task_runs_and_those_that_failed_are_returned(tmp_path: Path) -> None:
@@ -11,8 +11,14 @@ def test_every_task_runs_and_those_that_failed_are_returned(tmp_path: Path) -> N
         calls.append(command)
         return 1 if "a" in command else 0
 
-    assert run_own_tasks(tmp_path, ["a", "b"], LIST, delegate=delegate) == ["a"]
+    def run(*, dry_run: bool) -> list[str]:
+        return run_own_tasks(tmp_path, ["a", "b"], dry_run=dry_run, delegate=delegate)
+
+    assert run(dry_run=True) == ["a"]
+    assert run(dry_run=False) == ["a"]
     assert calls == [
         ["mise", "run", "a", "--dry-run"],
         ["mise", "run", "b", "--dry-run"],
+        ["mise", "run", "a"],
+        ["mise", "run", "b"],
     ]

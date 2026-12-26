@@ -6,12 +6,8 @@ from iglootools.cli import app
 from tests.conftest import git
 
 
-def _clean(root: Path, *options: str, answer: str = "") -> tuple[int, str]:
-    result = CliRunner().invoke(
-        app,
-        ["--root", str(root), "clean", *options],
-        input=answer,
-    )
+def _clean(root: Path, *options: str) -> tuple[int, str]:
+    result = CliRunner().invoke(app, ["--root", str(root), "clean", *options])
     return result.exit_code, result.output
 
 
@@ -37,21 +33,15 @@ def test_a_dry_run_lists_and_deletes_nothing(clone: Path) -> None:
     assert cache.exists()
 
 
-def test_only_this_checkout_is_cleaned_without_asking(clone: Path) -> None:
+def test_only_this_checkout_is_cleaned(clone: Path) -> None:
     here, there = _cache(clone), _cache(_worktree(clone))
     assert _clean(clone)[0] == 0
     assert (here.exists(), there.exists()) == (False, True)
 
 
-def test_everything_covers_the_worktrees_once_confirmed(clone: Path) -> None:
+def test_everything_covers_the_worktrees_without_asking(clone: Path) -> None:
     here, there = _cache(clone), _cache(_worktree(clone))
-    assert _clean(clone, "--everything", answer="n\n")[0] == 1
+    assert _clean(clone, "--everything", "--dry-run")[0] == 0
     assert (here.exists(), there.exists()) == (True, True)
-    assert _clean(clone, "--everything", answer="y\n")[0] == 0
+    assert _clean(clone, "--everything")[0] == 0
     assert (here.exists(), there.exists()) == (False, False)
-
-
-def test_everything_does_not_ask_with_yes(clone: Path) -> None:
-    there = _cache(_worktree(clone))
-    assert _clean(clone, "--everything", "--yes")[0] == 0
-    assert not there.exists()

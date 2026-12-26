@@ -8,7 +8,7 @@ import typer
 
 from iglootools.clean import leftovers as core
 from iglootools.clean.output import format_leftovers
-from iglootools.clean.owntasks import DELETE, LIST, run_own_tasks
+from iglootools.clean.owntasks import run_own_tasks
 from iglootools.cliwiring import (
     Mark,
     ensure,
@@ -36,10 +36,6 @@ def clean(
             " on this computer, which can be slow to get back.",
         ),
     ] = False,
-    yes: Annotated[
-        bool,
-        typer.Option("--yes", "-y", help="Do not ask before --everything deletes."),
-    ] = False,
     dry_run: Annotated[
         bool,
         typer.Option(
@@ -58,8 +54,8 @@ def clean(
 
     With --everything, does the same in every worktree of the project, then runs the
     project's own tasks listed under tool.iglootools.tasks.clean, for what only the
-    project knows about, such as virtual machines and container images. Lists it all,
-    and asks, before deleting anything.
+    project knows about, such as virtual machines and container images. Nothing asks
+    first: --dry-run lists what would go.
 
     Leaves .venv, which `iglootools python reinstall` recreates, and merged branches
     and their worktrees, which `iglootools repo prune-branches` deletes.
@@ -70,15 +66,10 @@ def clean(
         ensure(ctx, requirements.BUILD)
     found = _find(root, everything=everything)
     _print_found(found, root, dry_run=dry_run)
-    if not _run_own_tasks(root, tasks, LIST):
-        raise typer.Exit(1)
-    if dry_run:
-        return
-    if everything and not yes:
-        typer.confirm("Delete all of this?", abort=True, err=True)
     # The project's tasks first: running them compiles bytecode again.
-    own_deleted = _run_own_tasks(root, tasks, DELETE)
-    if not (_delete(found, root) and own_deleted):
+    own_passed = _run_own_tasks(root, tasks, dry_run=dry_run)
+    deleted = dry_run or _delete(found, root)
+    if not (deleted and own_passed):
         raise typer.Exit(1)
 
 
@@ -111,11 +102,11 @@ def _print_found(
             say(indent("\n".join(format_leftovers(checkout, leftovers)), "    "))
 
 
-def _run_own_tasks(root: Path, tasks: tuple[str, ...], option: str) -> bool:
-    """Run each of the project's own *tasks* with *option*; tell whether all passed."""
-    failed = run_own_tasks(root, tasks, option)
+def _run_own_tasks(root: Path, tasks: tuple[str, ...], *, dry_run: bool) -> bool:
+    """Run each of the project's own *tasks*, and tell whether all passed."""
+    failed = run_own_tasks(root, tasks, dry_run=dry_run)
     for task in failed:
-        warn(marked(Mark.FAILED, f"mise run {task} {option} failed."))
+        warn(marked(Mark.FAILED, f"mise run {task} failed."))
     return not failed
 
 

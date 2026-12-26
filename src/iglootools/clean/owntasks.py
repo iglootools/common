@@ -5,20 +5,20 @@ from pathlib import Path
 
 from iglootools.build.tasks import Delegate, passthrough, run_task
 
-LIST = "--dry-run"
-"""The option with which an own task lists what it would delete."""
-DELETE = "--yes"
-"""The option with which it deletes, without asking again."""
-
 
 def run_own_tasks(
     root: Path,
     tasks: Sequence[str],
-    option: str,
     *,
+    dry_run: bool,
     delegate: Delegate = passthrough,
 ) -> list[str]:
-    """Run each of *tasks* with *option*, every one, and return those that failed."""
+    """
+    Run every one of *tasks*, and return those that failed.
+
+    With *dry_run*, each gets `--dry-run`, and only lists what it would delete.
+    """
+    options = ["--dry-run"] if dry_run else []
     return [
-        task for task in tasks if run_task(root, task, [option], delegate=delegate) != 0
+        task for task in tasks if run_task(root, task, options, delegate=delegate) != 0
     ]
