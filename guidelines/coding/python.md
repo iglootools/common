@@ -418,19 +418,21 @@ module-boundary contracts keep applying.
 ### Print through Rich, escaping interpolated text exactly once
 
 Print through [Rich](https://github.com/textualize/rich), which
-[Typer](https://typer.tiangolo.com/) bundles. Escape user text with
-`rich.markup.escape` where it meets intentional markup, print with
-`markup=False` when the line has none, or wrap the text in `rich.text.Text` or
-`Text.assemble`, which keeps it apart from markup. A formatter that escapes what
-it embeds is printed with markup on, not escaped again.
+[Typer](https://typer.tiangolo.com/) bundles. Wrap text the program did not
+author (an exception message, a command's stderr, a path, a config value) in
+`rich.text.Text`, or `Text.assemble` when part of the line is styled, which
+keeps it apart from markup. Print a line without any styling with
+`markup=False`. Escape with `rich.markup.escape` only in a formatter that
+returns a markup string, which is then printed with markup on, not escaped
+again.
 
 **Why:** Rich silently drops square-bracket tags it does not recognize, so
 `Hiking [private]` prints as `Hiking `; escaping twice prints the backslashes.
+A `Text` needs no escaping, and `str(text)` is the plain content that a non-Rich
+output, such as JSON, needs.
 
 **Checked by:** `lint-ruff`. **Not checked:** judgement.
 
-- Prefer `Text` when the same value also feeds a non-Rich output, such as JSON:
-  the value stays unescaped, and only its styling is Rich's.
 - Indent at the call site with `textwrap.indent`, or a small helper built on it
   ([general.md](general.md#return-data-from-the-core-and-render-it-in-the-external-interface)).
 - Print through two consoles, created once and imported: one on standard
