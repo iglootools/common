@@ -8,6 +8,7 @@ import typer
 
 from iglootools import rules
 from iglootools.cliwiring import (
+    describe_section_error,
     ensure,
     invocation,
     project,
@@ -16,6 +17,7 @@ from iglootools.cliwiring import (
     say,
     tool_settings,
     warn,
+    write_or_check,
 )
 from iglootools.docs import (
     clidocs,
@@ -23,8 +25,8 @@ from iglootools.docs import (
     doclint,
     taskdocs,
     toc as tocs,
-    usage,
 )
+from iglootools.docs.sections import SectionError, splice
 from iglootools.git.local import GitStepError, git
 from iglootools.github.client import GitHubError, origin_repository
 from iglootools.kebab import kebab
@@ -417,30 +419,24 @@ def task_reference(
         raise typer.Exit(1)
     document = path.read_text(encoding="utf-8")
     try:
-        wanted = usage.splice(
+        wanted = splice(
             document,
             taskdocs.format_table(rows),
             begin_marker=taskdocs.BEGIN_MARKER,
             end_marker=taskdocs.END_MARKER,
         )
-    except usage.UsageTableError:
-        warn(
-            f"{taskdocs.TASK_DOCUMENT} lacks the markers the reference goes between:"
-            f" add {taskdocs.BEGIN_MARKER} and {taskdocs.END_MARKER} where it goes.",
-        )
+    except SectionError as error:
+        warn(describe_section_error(error, taskdocs.TASK_DOCUMENT, "task reference"))
         raise typer.Exit(1) from None
-    match check, wanted == document:
-        case _, True:
-            say(f"The task reference in {taskdocs.TASK_DOCUMENT} is up to date.")
-        case True, False:
-            warn(
-                f"The task reference in {taskdocs.TASK_DOCUMENT} is out of date."
-                " Run `mise run taskdocs` to regenerate it.",
-            )
-            raise typer.Exit(1)
-        case False, False:
-            path.write_text(wanted, encoding="utf-8")
-            say(f"Updated the task reference in {taskdocs.TASK_DOCUMENT}.")
+    write_or_check(
+        path,
+        document,
+        wanted,
+        name="task reference",
+        task="taskdocs",
+        check=check,
+        shown=taskdocs.TASK_DOCUMENT,
+    )
 
 
 @app.command("lint", epilog=rules_epilog(rules.DOCS_LINT))

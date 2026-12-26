@@ -20,6 +20,9 @@ enforces, and the rules within `lint-setup` are in
 - [Check the project's setup with `lint-setup`](#check-the-projects-setup-with-lint-setup)
 - [Configure it in `[tool.iglootools]`, only where the defaults do not fit](#configure-it-in-tooliglootools-only-where-the-defaults-do-not-fit)
 - [Teach iglootools a project's difference instead of working around it](#teach-iglootools-a-projects-difference-instead-of-working-around-it)
+- [Put a project's own development commands in `iglootools-<project>`](#put-a-projects-own-development-commands-in-iglootools-project)
+  - [Set the package up as a uv workspace member](#set-the-package-up-as-a-uv-workspace-member)
+  - [Import only `iglootools.api`](#import-only-iglootoolsapi)
 - [Try a change from a local checkout before releasing it](#try-a-change-from-a-local-checkout-before-releasing-it)
 <!-- tocstop -->
 
@@ -293,6 +296,131 @@ command without anything failing.
 - **Fix the command in common**, then release and adopt it, as
   [workflow.md › Add to common before removing the projects' copies](../coding/workflow.md#add-to-common-before-removing-the-projects-copies)
   orders the steps.
+
+## Put a project's own development commands in `iglootools-<project>`
+
+A command that a project's developers run, such as a generator or the setup of
+its test machines, goes in one of three places:
+
+| Who needs it | Where |
+|---|---|
+| Several projects | `iglootools`, in common |
+| One project | `iglootools-<project>`, a Python package in that project's `tools/iglootools-<project>/` |
+| One project, and it is a few lines of shell | [a file task](mise.md#put-a-multi-line-task-body-in-a-file-task-under-mise-tasks) in `mise-tasks/` |
+
+**Why:** a command that the project's own package declared would be installed
+for its users, with the dependencies it needs. A long script in `mise-tasks/`,
+or a Python file on its own, has no types, tests or `--help` to hold it.
+
+**Not checked:** judgement.
+
+- **Move a shell script to Python** once it has functions, keeps state between
+  runs, or needs a test.
+- **Move a command to common** once a second project needs it, as
+  [workflow.md](../coding/workflow.md#add-to-common-before-removing-the-projects-copies)
+  describes. What differs between them stays in each project:
+  `configdocs` renders the project's own config models, and only writing the
+  result into the document is shared.
+- **Call it from mise tasks**, like `iglootools` itself:
+  `run = "uv run --no-sync iglootools-<project> docs test-matrix"`. List a
+  `gen` or `lint-*` task under `[tool.iglootools.tasks]`.
+- **Say what each command is for** in the project's
+  `docs/building-and-testing.md`, and link to this section for the reasons.
+
+### Set the package up as a uv workspace member
+
+`tools/iglootools-<project>/pyproject.toml` declares the command:
+
+```toml
+[project]
+name = "iglootools-<project>"
+version = "0"
+description = "Development commands specific to <project>"
+requires-python = ">=3.15,<3.16"
+dependencies = []
+classifiers = ["Private :: Do Not Upload"]
+
+[project.scripts]
+iglootools-<project> = "iglootools_<project>.cli:app"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+```
+
+The project's own `pyproject.toml` installs it, and has every check read it:
+
+```toml
+[dependency-groups]
+dev = ["iglootools-<project>"]
+
+[tool.uv.workspace]
+members = ["tools/*"]
+
+[tool.uv.sources]
+iglootools-<project> = { workspace = true }
+
+[tool.ty.environment]
+extra-paths = ["tools/iglootools-<project>"]
+
+[tool.ty.src]
+include = ["<package>", "tests", "tools"]
+
+[tool.importlinter]
+root_packages = ["<package>", "iglootools_<project>"]
+
+[tool.iglootools.python]
+dead-code-paths = ["<package>", "tests", "tools"]
+```
+
+**Why:** only `uv sync` in a checkout installs it, so no user gets it. A check
+that does not know the folder passes without reading it.
+
+**Not checked:** not written yet.
+
+- **Add an import contract** that forbids the project's package to import
+  `iglootools_<project>`, which its users do not have.
+- **Put a fault in the new package** once, for each check, and see that the
+  check fails.
+- **Test it** in `tests/iglootools_<project>/`, like the rest of the code. It
+  may import the project's `tests` package, as it only runs in a checkout.
+- **`dependencies` stays empty** while the project's development dependencies
+  already have what it imports.
+- **nbkp's `tools/iglootools-nbkp/`** is a working example.
+
+### Import only `iglootools.api`
+
+A project's own commands and tests may import `iglootools.api`, and no other
+module of `iglootools`:
+
+| Name | What it is for |
+|---|---|
+| `regenerate_sections` | write generated sections into a document between their markers, or compare them with `--check`, with the messages and exit code of iglootools' own generators |
+| `load_settings`, `Settings`, `Suite`, `Runtime`, `ProjectError` | read `[tool.iglootools]` of a project |
+| `say`, `warn` | print a line, to standard output or to standard error, without reading it as markup or wrapping it |
+
+```python
+from iglootools.api import regenerate_sections
+
+regenerate_sections(
+    Path("docs/config-reference.md"),
+    {"CONFIGREF:VOLUMES": volumes_table()},
+    name="config reference",
+    task="configdocs",
+    check=check,
+)
+```
+
+**Why:** the other modules change in any release, without notice. These names
+are an interface that a release of common keeps, like the command line.
+
+**Not checked:** not written yet.
+
+- **When something is missing, add it to `iglootools.api`** with its test,
+  rather than importing the module behind it.
+- **The markers** are those of
+  [layout.md](../documentation/layout.md#generate-references-from-the-code-and-check-them).
+  A marker that is missing or repeated is an error, and nothing is written.
 
 ## Try a change from a local checkout before releasing it
 

@@ -179,7 +179,7 @@ generated one with a check cannot.
 | Generated | From | Tasks | Command |
 |---|---|---|---|
 | `docs/cli-reference.md` — the whole file | the Typer app | `clidocs` / `lint-clidocs` | `iglootools docs cli` |
-| the field tables in `docs/config-reference.md` | the config models | `configdocs` / `lint-configdocs` | the project's own script, since the models are its own |
+| the field tables in `docs/config-reference.md` | the config models | `configdocs` / `lint-configdocs` | [the project's own command](../project-setup/iglootools-cli.md#put-a-projects-own-development-commands-in-iglootools-project), since the models are its own |
 | the Module Overview in `docs/architecture.md` | the import graph | `depgraph` / `lint-depgraph` | `iglootools docs depgraph` |
 | the "On this page" list in each long document | its `##` and `###` headings | `toc` / `lint-toc` | `iglootools docs toc` |
 

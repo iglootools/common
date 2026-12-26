@@ -11,6 +11,7 @@ from typer.core import TyperArgument, TyperCommand, TyperGroup
 from iglootools import pins, projectsettings, rules
 from iglootools.checks import enforcers
 from iglootools.cliwiring import (
+    describe_section_error,
     ensure,
     github_session,
     invocation,
@@ -18,6 +19,7 @@ from iglootools.cliwiring import (
     rules_epilog,
     say,
     warn,
+    write_or_check,
 )
 from iglootools.common import (
     hooks,
@@ -28,6 +30,7 @@ from iglootools.common import (
 )
 from iglootools.docs import checkedby, doclint, ruletables, settingstable, usage
 from iglootools.docs.ruletable import DOC_RULE_ROWS
+from iglootools.docs.sections import SectionError, splice
 from iglootools.git.local import GitStepError, git
 from iglootools.git.ruletable import COMMIT_RULE_ROWS
 from iglootools.github.client import GitHub, GitHubError, Repository
@@ -487,33 +490,24 @@ def _regenerate_section(
         raise typer.Exit(2)
     document = path.read_text(encoding="utf-8")
     try:
-        wanted = usage.splice(
+        wanted = splice(
             document,
             content,
             begin_marker=section.begin_marker,
             end_marker=section.end_marker,
         )
-    except usage.UsageTableError as error:
-        match error.kind:
-            case usage.UsageTableErrorKind.MARKERS_MISSING:
-                warn(
-                    f"{document_path} lacks the markers the {section.name} goes "
-                    f"between: add {section.begin_marker} and {section.end_marker} "
-                    "where it goes.",
-                )
+    except SectionError as error:
+        warn(describe_section_error(error, document_path, section.name))
         raise typer.Exit(1) from None
-    match check, wanted == document:
-        case _, True:
-            say(f"The {section.name} in {document_path} is up to date.")
-        case True, False:
-            warn(
-                f"The {section.name} in {document_path} is out of date. "
-                f"Run `mise run {section.task}` to regenerate it.",
-            )
-            raise typer.Exit(1)
-        case False, False:
-            path.write_text(wanted, encoding="utf-8")
-            say(f"Updated the {section.name} in {document_path}.")
+    write_or_check(
+        path,
+        document,
+        wanted,
+        name=section.name,
+        task=section.task,
+        check=check,
+        shown=document_path,
+    )
 
 
 def command_rows(

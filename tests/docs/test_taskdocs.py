@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from iglootools.docs import usage
+from iglootools.docs.sections import splice
 from iglootools.docs.taskdocs import (
     BEGIN_MARKER,
     END_MARKER,
@@ -66,7 +66,7 @@ def test_the_table_is_sorted_and_escapes_markdown_outside_code() -> None:
 def test_the_table_replaces_what_lies_between_its_own_markers() -> None:
     document = f"# Building\n\n{BEGIN_MARKER}\nold\n{END_MARKER}\n\nMore.\n"
     table = format_table([TaskRow("lint", "Run every lint")])
-    spliced = usage.splice(
+    spliced = splice(
         document,
         table,
         begin_marker=BEGIN_MARKER,

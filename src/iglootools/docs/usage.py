@@ -11,7 +11,6 @@ too, so every command leads to the guideline it applies.
 import posixpath
 from collections.abc import Iterable
 from dataclasses import dataclass
-from enum import StrEnum, auto
 from pathlib import PurePosixPath
 
 from iglootools.docs.toc import slug
@@ -39,21 +38,6 @@ class CommandRow:
     words: tuple[str, ...]
     summary: str
     rules: tuple[Rule, ...]
-
-
-class UsageTableErrorKind(StrEnum):
-    """Why the command table could not be written."""
-
-    MARKERS_MISSING = auto()
-
-
-class UsageTableError(ValueError):
-    """The document lacks the markers the command table goes between."""
-
-    def __init__(self, kind: UsageTableErrorKind) -> None:
-        """Build the error from its kind."""
-        super().__init__(kind)
-        self.kind = kind
 
 
 class RulesMissingError(ValueError):
@@ -105,28 +89,6 @@ def _command(row: CommandRow) -> str:
 
 def _rule_links(rules: tuple[Rule, ...]) -> str:
     return ", ".join(format_rule_link(rule, USAGE_DOCUMENT) for rule in rules)
-
-
-def splice(
-    document: str,
-    table: str,
-    *,
-    begin_marker: str = BEGIN_MARKER,
-    end_marker: str = END_MARKER,
-) -> str:
-    """
-    Replace everything from *begin_marker* to *end_marker* in *document* with *table*.
-
-    The markers default to the command table's; the task reference passes its own.
-
-    Raises UsageTableError(MARKERS_MISSING) when either marker is missing, or they are
-    out of order.
-    """
-    begin = document.find(begin_marker)
-    end = document.find(end_marker)
-    if begin == -1 or end < begin:
-        raise UsageTableError(UsageTableErrorKind.MARKERS_MISSING)
-    return document[:begin] + table + document[end + len(end_marker) :]
 
 
 _MARKDOWN_SPECIALS = "\\*_<>[]|"
