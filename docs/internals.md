@@ -279,9 +279,10 @@ have, through the helpers in `cliwiring.py`. What several packages share and no
 domain owns is a top-level module: the project a command works on (`project.py`,
 `projectsettings.py`), the sections of common's documents that settings and
 commands cite (`rules.py`), the pins on common (`pins.py`), running work in
-parallel (`parallel.py`), running a command (`process.py`), and reading files
-(`jsonc.py`, `ignorecomments.py`). No package imports another that imports it
-back, nor a module a sibling that imports it back, outside the CLI: the
+parallel (`parallel.py`), running a command (`process.py`), reading files
+(`jsonc.py`, `ignorecomments.py`), and finding which import names a package
+provides (`distributions.py`). No package imports another that imports it back,
+nor a module a sibling that imports it back, outside the CLI: the
 `acyclic_siblings` contract fails on a cycle. The layout is flat, so the layers
 of [cli.md › Layers](../guidelines/coding/cli.md#layers) are modules, not
 packages:

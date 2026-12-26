@@ -1,10 +1,11 @@
 """
-The rules of the coding guidelines that ruff has no check for, read from the AST.
+The rules of the guidelines that ruff has no check for, read from the AST.
 
 Each rule parses a tracked Python file and returns findings as values, worded by the
 CLI: a data class left mutable (python.md), a network call with no timeout
-(general.md), an exit code outside 0, 1 and 2, and an output or file option without
-its short form (cli.md). A finding is silenced by a comment naming the rule and the
+(general.md), an exit code outside 0, 1 and 2, an output or file option without its
+short form (cli.md), and an import that a published package does not declare
+(python-tooling.md). A finding is silenced by a comment naming the rule and the
 reason, on its line or the line above (iglootools.ignorecomments):
 
     @dataclass  # iglootools: ignore=frozen-dataclass <reason>
@@ -19,15 +20,17 @@ from enum import StrEnum, auto
 from pathlib import Path
 
 from iglootools import ignorecomments
+from iglootools.python.declaredimports import PublishedPackage, undeclared_imports
 
 
 class CodeRule(StrEnum):
-    """A rule of the coding guidelines a Python file breaks."""
+    """A rule of the guidelines a Python file breaks."""
 
     FROZEN_DATACLASS = auto()
     EXIT_CODE = auto()
     NETWORK_TIMEOUT = auto()
     OUTPUT_OPTION = auto()
+    UNDECLARED_IMPORT = auto()
     INVALID_IGNORE = auto()
     SYNTAX_ERROR = auto()
 
@@ -63,16 +66,27 @@ SHORT_OPTIONS = {"--output": "-o", "--file": "-f"}
 _ERROR_SUFFIXES = ("Error", "Exception", "Exit", "Warning")
 
 
-def check_files(files: Mapping[Path, str]) -> list[CodeFinding]:
-    """Return what *files*, each path to its source, break, less what is silenced."""
+def check_files(
+    files: Mapping[Path, str],
+    published: PublishedPackage | None = None,
+) -> list[CodeFinding]:
+    """
+    Return what *files*, each path to its source, break, less what is silenced.
+
+    The imports of the *published* package are checked too, when it is given.
+    """
     return [
         finding
         for path, source in files.items()
-        for finding in _check_file(path, source)
+        for finding in _check_file(path, source, published)
     ]
 
 
-def _check_file(path: Path, source: str) -> list[CodeFinding]:
+def _check_file(
+    path: Path,
+    source: str,
+    published: PublishedPackage | None,
+) -> list[CodeFinding]:
     known = set(CodeRule)
     ignores = ignorecomments.find(comment_lines(source))
     try:
@@ -82,7 +96,7 @@ def _check_file(path: Path, source: str) -> list[CodeFinding]:
     return [
         *(
             finding
-            for finding in check_tree(path, tree)
+            for finding in check_tree(path, tree, published)
             if not ignorecomments.silences(ignores, finding.rule, finding.line, known)
         ),
         *(
@@ -114,8 +128,15 @@ def comment_lines(source: str) -> list[str]:
     return [comments.get(row, "") for row in rows]
 
 
-def check_tree(path: Path, tree: ast.AST) -> Iterator[CodeFinding]:
+def check_tree(
+    path: Path,
+    tree: ast.AST,
+    published: PublishedPackage | None = None,
+) -> Iterator[CodeFinding]:
     """Yield what the parsed module *tree*, read from *path*, breaks."""
+    if published is not None:
+        for line, module in undeclared_imports(path, tree, published):
+            yield CodeFinding(path, line, CodeRule.UNDECLARED_IMPORT, module)
     for node in ast.walk(tree):
         match node:
             case ast.ClassDef():

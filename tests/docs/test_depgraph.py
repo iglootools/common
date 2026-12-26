@@ -57,21 +57,6 @@ def test_splice_without_markers_is_an_error() -> None:
     assert raised.value.kind == depgraph.DepgraphErrorKind.MARKERS_MISSING
 
 
-def test_third_party_imports_maps_requirements_to_import_names() -> None:
-    distributions = {
-        "yaml": ["PyYAML"],
-        "typer": ["typer"],
-        "rich": ["rich"],
-        "_cffi_backend": ["cffi"],
-    }
-    requirements = ["pyyaml>=6.0,<7.0", "typer[all]>=0.27", "Rich ; python_version>'3'"]
-    assert depgraph.third_party_imports(requirements, distributions) == [
-        "rich",
-        "typer",
-        "yaml",
-    ]
-
-
 def test_pydeps_command_excludes_only_when_given_something() -> None:
     command = depgraph.pydeps_command(Path("/src/pkg"), [], python="py")
     assert command[:4] == ["py", "-m", "pydeps", "/src/pkg"]

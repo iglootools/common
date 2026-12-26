@@ -378,8 +378,9 @@ that does not know the folder passes without reading it.
 
 **Not checked:** not written yet.
 
-- **Add an import contract** that forbids the project's package to import
-  `iglootools_<project>`, which its users do not have.
+- **The project's package cannot import it**, as its users do not have it:
+  `lint-python` fails
+  ([python-tooling.md](python-tooling.md#import-only-what-the-published-package-declares)).
 - **Put a fault in the new package** once, for each check, and see that the
   check fails.
 - **Test it** in `tests/iglootools_<project>/`, like the rest of the code. It

@@ -19,6 +19,7 @@ from iglootools.cliwiring import (
     warn,
     write_or_check,
 )
+from iglootools.distributions import third_party_imports
 from iglootools.docs import (
     clidocs,
     depgraph as depgraphs,
@@ -243,7 +244,7 @@ def _module_graph(proj: Project) -> str:
     package_dir = depgraphs.package_directory(proj.package)
     excludes = [
         *proj.docs.depgraph_exclude,
-        *depgraphs.third_party_imports(proj.requirements),
+        *third_party_imports(proj.requirements),
     ]
     dot = depgraphs.run_pydeps(depgraphs.pydeps_command(package_dir, excludes))
     return depgraphs.to_mermaid(
