@@ -232,6 +232,9 @@ These are every setting, each with the rule that says when to write it.
 | `test.suites.<name>.workers` | string | `auto` | pytest-xdist's `-n`; `0` runs the suite in one process. | [Run test suites in parallel with pytest-xdist](python-tooling.md#run-test-suites-in-parallel-with-pytest-xdist) |
 | `test.suites.<name>.quick` | boolean | `false` | Whether `preflight-quick` runs the suite, not only `preflight`. | [Run the checks through iglootools](mise.md#run-the-checks-through-iglootools) |
 | `test.suites.<name>.needs` | list of strings | none | What the suite needs beyond the toolchain, such as `docker`, checked before any test runs. | [Run the checks through iglootools](mise.md#run-the-checks-through-iglootools) |
+| `test.suites.<name>.on-runtime` | boolean | `false` | Whether the suite runs against a test runtime, which pytest is then told with `--test-runtime`. | [Declare what the tests can run against as test runtimes](mise.md#declare-what-the-tests-can-run-against-as-test-runtimes) |
+| `test.runtimes.<name>.needs` | list of strings | none | What a suite needs to run on this test runtime, as a suite's `needs`. An empty table declares a runtime that needs nothing more. | [Declare what the tests can run against as test runtimes](mise.md#declare-what-the-tests-can-run-against-as-test-runtimes) |
+| `test.default-runtime` | string | none; required with `test.runtimes` | The test runtime to use when `--test-runtime` names none. | [Declare what the tests can run against as test runtimes](mise.md#declare-what-the-tests-can-run-against-as-test-runtimes) |
 | `tasks.lint` | list of strings | none | Own tasks `repo lint` runs after iglootools' lints, and so `preflight`. | [Run the checks through iglootools](mise.md#run-the-checks-through-iglootools) |
 | `tasks.fmt` | list of strings | none | Own tasks `repo fmt` runs after iglootools' formatters. | [Run the checks through iglootools](mise.md#run-the-checks-through-iglootools) |
 | `tasks.gen` | list of strings | none | Own tasks `repo gen` runs after iglootools' generators. | [Run the checks through iglootools](mise.md#run-the-checks-through-iglootools) |
@@ -257,8 +260,8 @@ These are every setting, each with the rule that says when to write it.
   is regenerated. A key that list lacks fails every command and names the key,
   so a setting cannot be read without being listed here, and a typo is not
   silently ignored.
-- A setting of the wrong type fails the command and names the key, rather than
-  falling back to the default.
+- A setting of a wrong type or value fails the command and names the key, rather
+  than falling back to the default.
 - `[tool.iglootools.workflows] hand-written`, `[tool.iglootools.demo]
   apt-packages` and `[tool.iglootools.links] paths` shape the generated
   workflows, as

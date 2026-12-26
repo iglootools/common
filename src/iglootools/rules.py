@@ -59,6 +59,10 @@ _WORKFLOW = _guideline("coding/workflow.md")
 # every heading is in its document.
 
 RUN_THE_CHECKS = Rule(_MISE, "Run the checks through iglootools")
+TEST_RUNTIMES = Rule(
+    _MISE,
+    "Declare what the tests can run against as test runtimes",
+)
 REGENERATE_LOCKS = Rule(_MISE, "Regenerate every lock with the `lock` tasks")
 TASK_REFERENCE = Rule(_MISE, "Generate the task reference from the task descriptions")
 MISE_LOCK_CHECK = Rule(_MISE, "Check `mise.lock` in a scratch copy")

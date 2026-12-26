@@ -1,11 +1,22 @@
+import subprocess
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from typer.testing import CliRunner, Result
 
+from iglootools import cli
 from iglootools.checks import misetasks, registry, runner
 from iglootools.checks.registry import Context, Family
 from iglootools.preflight import requirements
-from iglootools.project import ProjectError, Settings, Suite, load_settings
+from iglootools.project import (
+    ProjectError,
+    Runtime,
+    Runtimes,
+    Settings,
+    Suite,
+    load_settings,
+)
 
 PYTHON: dict[str, object] = {
     "project": {"name": "demo"},
@@ -171,6 +182,106 @@ def test_an_unknown_need_is_an_error() -> None:
         registry.available(_context(settings=settings))
 
 
+class TestRuntimes:
+    docker = Runtime("docker", ("docker",))
+    machine = Runtime("machine", ())
+    settings = Settings(
+        suites=(
+            Suite("unit", (), (), "auto", quick=True, needs=()),
+            Suite("e2e", (), (), "auto", quick=False, needs=(), on_runtime=True),
+        ),
+        runtimes=Runtimes(docker, (docker, machine)),
+    )
+
+    def _suites(self, runtime: str | None) -> list[registry.Check]:
+        context = replace(_context(settings=self.settings), runtime=runtime)
+        return runner.select(registry.available(context), Family.TEST)
+
+    @pytest.mark.parametrize(
+        ("asked", "given", "needs_docker"),
+        [(None, "docker", True), ("machine", "machine", False)],
+    )
+    def test_only_a_suite_on_a_runtime_is_told_which(
+        self,
+        asked: str | None,
+        given: str,
+        needs_docker: bool,  # noqa: FBT001
+    ) -> None:
+        unit, e2e = self._suites(asked)
+        assert e2e.argv[-2:] == ("--test-runtime", given)
+        assert (requirements.DOCKER in e2e.needs) == needs_docker
+        assert "--test-runtime" not in unit.argv
+        assert requirements.DOCKER not in unit.needs
+
+    def test_an_undeclared_runtime_is_an_error_naming_the_declared(self) -> None:
+        with pytest.raises(registry.UnknownRuntimeError) as raised:
+            self._suites("podman")
+        assert raised.value.known == ("docker", "machine")
+
+    def test_a_project_without_runtimes_has_none_to_ask_for(self) -> None:
+        with pytest.raises(registry.UnknownRuntimeError) as raised:
+            registry.available(replace(_context(), runtime="docker"))
+        assert raised.value.known == ()
+
+    def test_an_unknown_need_of_the_runtime_is_an_error(self) -> None:
+        gpu = Runtime("gpu", ("gpu",))
+        settings = replace(self.settings, runtimes=Runtimes(gpu, (gpu,)))
+        with pytest.raises(registry.UnknownNeedError, match="runtime 'gpu'"):
+            registry.available(_context(settings=settings))
+
+
+class TestRuntimeOption:
+    @staticmethod
+    def _run(root: Path, *args: str) -> Result:
+        (root / "pyproject.toml").write_text(
+            '[build-system]\nrequires = ["hatchling"]\n'
+            '[tool.iglootools.test]\ndefault-runtime = "docker"\n'
+            "[tool.iglootools.test.runtimes.docker]\n"
+            "[tool.iglootools.test.runtimes.machine]\n"
+            "[tool.iglootools.test.suites.unit]\nquick = true\n"
+            "[tool.iglootools.test.suites.e2e]\non-runtime = true\n",
+            encoding="utf-8",
+        )
+        (root / "tests").mkdir()
+        (root / "tests" / "test_x.py").touch()
+        for command in (["init", "-q"], ["add", "."]):
+            subprocess.run(["git", *command], cwd=root, check=True)
+        return CliRunner().invoke(
+            cli.app,
+            ["--root", str(root), "repo", *args],
+            env={runner.GUARD: None},  # set when a preflight runs these tests
+        )
+
+    @pytest.mark.parametrize("command", [["preflight"], ["test"], ["test", "e2e"]])
+    def test_the_named_runtime_reaches_pytest(
+        self,
+        tmp_path: Path,
+        command: list[str],
+    ) -> None:
+        result = self._run(tmp_path, *command, "--test-runtime", "machine", "-n")
+        assert result.exit_code == 0
+        assert "-v --test-runtime machine" in result.output
+
+    @pytest.mark.parametrize(
+        ("command", "said"),
+        [
+            (["test", "--test-runtime", "podman"], "docker, machine"),
+            (["test", "unit", "--test-runtime", "machine"], "Nothing to run"),
+            (["preflight", "--quick", "--test-runtime", "machine"], "Nothing to run"),
+        ],
+        ids=["undeclared", "suite-on-none", "quick-suites-on-none"],
+    )
+    def test_a_runtime_that_would_change_nothing_is_an_error(
+        self,
+        tmp_path: Path,
+        command: list[str],
+        said: str,
+    ) -> None:
+        result = self._run(tmp_path, *command, "-n")
+        assert result.exit_code == 2
+        assert said in result.output
+
+
 def test_own_tasks_join_their_family() -> None:
     settings = Settings(
         tasks=(("lint", ("lint-configdocs",)), ("preflight", ("build",))),
@@ -316,6 +427,49 @@ class TestSettings:
             Suite("unit", ("tests/",), (), "auto", quick=True, needs=()),
         )
         assert settings.tasks == (("lint", ("lint-x",)),)
+
+    def test_the_test_runtimes_are_read(self, tmp_path: Path) -> None:
+        (tmp_path / "pyproject.toml").write_text(
+            '[tool.iglootools.test]\ndefault-runtime = "docker-systemd"\n'
+            "[tool.iglootools.test.runtimes.machine]\n"
+            '[tool.iglootools.test.runtimes.docker-systemd]\nneeds = ["docker"]\n'
+            "[tool.iglootools.test.suites.e2e]\non-runtime = true\n",
+            encoding="utf-8",
+        )
+        settings = load_settings(tmp_path)
+        docker = Runtime("docker-systemd", ("docker",))
+        assert settings.runtimes == Runtimes(docker, (Runtime("machine", ()), docker))
+        assert settings.suites is not None
+        assert settings.suites[0].on_runtime
+
+    @pytest.mark.parametrize(
+        "test",
+        [
+            "runtimes.docker = {}",
+            'runtimes.docker = {}\ndefault-runtime = "machine"',
+            'default-runtime = "docker"',
+            'runtimes.Docker_1 = {}\ndefault-runtime = "Docker_1"',
+            "suites.e2e = { on-runtime = true }",
+        ],
+        ids=[
+            "no-default",
+            "undeclared-default",
+            "default-of-none",
+            "not-a-slug",
+            "suite-without-runtimes",
+        ],
+    )
+    def test_runtimes_that_do_not_fit_together_are_an_error(
+        self,
+        tmp_path: Path,
+        test: str,
+    ) -> None:
+        (tmp_path / "pyproject.toml").write_text(
+            f"[tool.iglootools.test]\n{test}\n",
+            encoding="utf-8",
+        )
+        with pytest.raises(ProjectError):
+            load_settings(tmp_path)
 
     def test_apt_packages_left_out_mean_the_shared_default(
         self,

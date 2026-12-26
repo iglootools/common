@@ -11,6 +11,7 @@ describes, and how CI installs mise is in [workflows.md](workflows.md).
 **On this page**
 
 - [Run the checks through iglootools](#run-the-checks-through-iglootools)
+- [Declare what the tests can run against as test runtimes](#declare-what-the-tests-can-run-against-as-test-runtimes)
 - [Name tasks by family](#name-tasks-by-family)
 - [Regenerate every lock with the `lock` tasks](#regenerate-every-lock-with-the-lock-tasks)
 - [Generate the task reference from the task descriptions](#generate-the-task-reference-from-the-task-descriptions)
@@ -132,6 +133,53 @@ run starts, each check runs once.
 
 - **`iglootools workspace lint|fmt|gen|lock|test [check]`** runs the task in
   every project, each through the iglootools release it pins.
+
+## Declare what the tests can run against as test runtimes
+
+Where the same tests can run against several things, such as containers with and
+without systemd, or a virtual machine, name each one a test runtime in
+pyproject.toml, and mark the suites that need one:
+
+```toml
+[tool.iglootools.test]
+default-runtime = "docker"
+
+[tool.iglootools.test.runtimes.docker]
+needs = ["docker"]
+
+[tool.iglootools.test.runtimes.machine]
+
+[tool.iglootools.test.suites.e2e]
+paths = ["tests/e2e/"]
+on-runtime = true
+```
+
+`--test-runtime` then selects one, for the preflight or for some suites. mise
+passes it on, so no task is needed for each runtime:
+
+```bash
+mise run preflight                               # on docker, the default
+mise run preflight --test-runtime machine
+mise run test-e2e --test-runtime machine
+```
+
+**Why:** the task's name says what runs, and the option says against what. An
+environment variable would hide the choice, and one with a typo, or left set in
+the shell, would change what a run covers without a word.
+
+**Not checked:** judgement.
+
+- **The names are the project's**, in lower case with dashes. iglootools knows
+  none, and refuses one the project does not declare, naming those it does.
+- **pytest is told with the same option**, `--test-runtime <name>`, in the
+  suites marked `on-runtime` only. The project's `tests/conftest.py` defines it
+  in `pytest_addoption`, and its fixtures start what it names.
+- **A runtime's `needs` are checked before any test runs**, with the suite's: a
+  run on `machine` above does not ask for Docker.
+- **Naming a runtime when no selected suite runs on one is an error**, as in
+  `preflight --quick --test-runtime machine` when no quick suite does.
+- **On CI, one `ci-*` task takes the runtime as an argument**, and a job matrix
+  gives it.
 
 ## Name tasks by family
 
