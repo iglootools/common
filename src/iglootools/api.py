@@ -1,0 +1,78 @@
+"""
+What a project's own development commands may import from iglootools.
+
+Every other module may change in any release. These names are an interface that the
+projects pin, like the command line: renaming one, or changing what it does, is a
+breaking release (iglootools-cli.md › Import only `iglootools.api`).
+"""
+
+from collections.abc import Mapping
+from functools import reduce
+from pathlib import Path
+
+import typer
+
+from iglootools.cliwiring import describe_section_error, say, warn, write_or_check
+from iglootools.docs.sections import SectionError, markers, splice
+from iglootools.project import (
+    ProjectError,
+    Runtime,
+    Settings,
+    Suite,
+    load_settings,
+)
+
+__all__ = [
+    "ProjectError",
+    "Runtime",
+    "Settings",
+    "Suite",
+    "load_settings",
+    "regenerate_sections",
+    "say",
+    "warn",
+]
+
+
+def regenerate_sections(
+    document: Path,
+    sections: Mapping[str, str],
+    *,
+    name: str,
+    task: str,
+    check: bool,
+) -> None:
+    """
+    Write *sections* into *document*, or with *check* only compare, and say so.
+
+    *sections* maps the name in a section's markers (`CONFIGREF:VOLUMES`) to its
+    Markdown. *name* is what the messages call them together ("config reference"), and
+    *task* the mise task that regenerates them, which the markers name too.
+
+    Raises typer.Exit(1), having written nothing, when the document is missing or lacks
+    the markers, and with *check* when a section is out of date.
+    """
+    if not document.is_file():
+        warn(f"{document} not found.")
+        raise typer.Exit(1)
+    current = document.read_text(encoding="utf-8")
+    try:
+        wanted = reduce(
+            lambda text, section: _splice_section(text, *section, task),
+            sections.items(),
+            current,
+        )
+    except SectionError as error:
+        warn(describe_section_error(error, document, name))
+        raise typer.Exit(1) from None
+    write_or_check(document, current, wanted, name=name, task=task, check=check)
+
+
+def _splice_section(document: str, section: str, body: str, task: str) -> str:
+    begin, end = markers(section, task)
+    return splice(
+        document,
+        f"{begin}\n\n{body.strip('\n')}\n\n{end}",
+        begin_marker=begin,
+        end_marker=end,
+    )

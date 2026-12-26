@@ -117,21 +117,6 @@ class TestFormatTable:
         assert r"Print \<last\> for lint-\*, test-\*, as `a|b*` says." in table
 
 
-class TestSplice:
-    def test_the_table_replaces_what_was_between_the_markers(self) -> None:
-        document = f"Intro\n\n{usage.BEGIN_MARKER}\nold\n{usage.END_MARKER}\n\nOutro\n"
-        assert usage.splice(document, "NEW") == "Intro\n\nNEW\n\nOutro\n"
-
-    @pytest.mark.parametrize(
-        "document",
-        ["no markers", usage.END_MARKER + "\n" + usage.BEGIN_MARKER],
-    )
-    def test_missing_or_misordered_markers_are_an_error(self, document: str) -> None:
-        with pytest.raises(usage.UsageTableError) as raised:
-            usage.splice(document, "NEW")
-        assert raised.value.kind == usage.UsageTableErrorKind.MARKERS_MISSING
-
-
 def test_the_summary_is_the_first_paragraph_on_one_line() -> None:
     assert usage.summary_of("  First line\n  continued.\n\n  More.\n") == (
         "First line continued."

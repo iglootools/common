@@ -49,7 +49,8 @@ silent.
 
 Like the shared workflows, it is an interface other repositories pin: its
 command and option names, the `[tool.iglootools]` settings and their defaults,
-and the markers and headers it writes into generated files. Renaming any of them
+the names in `iglootools.api` that the projects' own commands import, and the
+markers and headers it writes into generated files. Renaming any of them
 breaks every project still on the old pin, and a changed marker rewrites their
 generated documents. Change them deliberately, and document the consumer side in
 `guidelines/project-setup/iglootools-cli.md` in the same change.
