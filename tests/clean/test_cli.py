@@ -39,9 +39,9 @@ def test_only_this_checkout_is_cleaned(clone: Path) -> None:
     assert (here.exists(), there.exists()) == (False, True)
 
 
-def test_everything_covers_the_worktrees_without_asking(clone: Path) -> None:
+def test_computer_covers_the_worktrees_without_asking(clone: Path) -> None:
     here, there = _cache(clone), _cache(_worktree(clone))
-    assert _clean(clone, "--everything", "--dry-run")[0] == 0
+    assert _clean(clone, "--computer", "--dry-run")[0] == 0
     assert (here.exists(), there.exists()) == (True, True)
-    assert _clean(clone, "--everything")[0] == 0
+    assert _clean(clone, "--computer")[0] == 0
     assert (here.exists(), there.exists()) == (False, False)

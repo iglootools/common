@@ -246,7 +246,7 @@ These are every setting, each with the rule that says when to write it.
 | `tasks.test` | list of strings | none | Own tasks `repo test` runs after the suites, and so `preflight`. | [Run the checks through iglootools](mise.md#run-the-checks-through-iglootools) |
 | `tasks.test-quick` | list of strings | none | Own tasks run with the quick tests, so in both preflights. | [Run the checks through iglootools](mise.md#run-the-checks-through-iglootools) |
 | `tasks.preflight` | list of strings | none | Own tasks only the full `preflight` runs, after the rest. | [Run the checks through iglootools](mise.md#run-the-checks-through-iglootools) |
-| `tasks.clean` | list of strings | none | Own tasks `iglootools clean --everything` runs, passing on its `--dry-run`. | [Clean up after development with `iglootools clean`](#clean-up-after-development-with-iglootools-clean) |
+| `tasks.clean` | list of strings | none | Own tasks `iglootools clean --computer` runs, passing on its `--dry-run`. | [Clean up after development with `iglootools clean`](#clean-up-after-development-with-iglootools-clean) |
 | `workflows.hand-written` | list of strings | none | Workflows common generates that the project writes by hand, which `github-workflows generate` then leaves alone. | [Generate the callers, and never edit one by hand](shared-workflows.md#generate-the-callers-and-never-edit-one-by-hand) |
 | `demo.script` | string | `demo/demo.sh` | The script `demo record` runs; a project that tracks it gets `demo.yml`. | [Script the session; do not record it by hand](cli-demo.md#script-the-session-do-not-record-it-by-hand) |
 | `demo.recording` | string | `demo/demo.cast` | Where `demo record` writes the cast. | [Record through mise tasks, with the tools pinned](cli-demo.md#record-through-mise-tasks-with-the-tools-pinned) |
@@ -432,7 +432,7 @@ are an interface that a release of common keeps, like the command line.
 
 `iglootools clean` deletes what comes back by itself in this checkout: build
 artifacts, the caches of the tools, bytecode, and the directories that only
-bytecode keeps. `--everything` covers the project's other worktrees too, and
+bytecode keeps. `--computer` covers the project's other worktrees too, and
 what the project left on the computer, such as virtual machines and container
 images. Only the project knows about those, so it names a mise task that deletes
 them:
@@ -448,7 +448,7 @@ two days of work.
 
 **Not checked:** judgement.
 
-`iglootools clean --everything` runs the task without asking first, and passes
+`iglootools clean --computer` runs the task without asking first, and passes
 it `--dry-run` when it was given that. So the task:
 
 - **Never asks**: what it deletes can be created again, and `--dry-run` is there
