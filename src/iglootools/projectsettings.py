@@ -248,8 +248,7 @@ SETTINGS: tuple[Setting, ...] = (
         "tasks.clean",
         SettingType.STRINGS,
         "none",
-        "Own tasks `iglootools clean --everything` runs, with `--dry-run`, then with"
-        " `--yes`.",
+        "Own tasks `iglootools clean --everything` runs, passing on its `--dry-run`.",
         Rule(
             PurePosixPath("guidelines/project-setup/iglootools-cli.md"),
             "Clean up after development with `iglootools clean`",
