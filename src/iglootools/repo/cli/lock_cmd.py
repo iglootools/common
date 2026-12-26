@@ -88,7 +88,7 @@ def lock_uv_cmd(ctx: typer.Context) -> None:
     """
     Regenerate uv.lock from pyproject.toml, on mise's Python.
 
-    Runs mise's uv by its path, so mise's [deps] auto-sync installs nothing, with
+    Runs mise's uv by its path, so mise's `deps` auto-sync installs nothing, with
     UV_PYTHON set to mise's Python unless the environment sets it, and downloads
     turned off. Arguments after the command go to `uv lock`, such as
     `--upgrade-package <name>`.
@@ -102,7 +102,7 @@ def lock_build_cmd(ctx: typer.Context) -> None:
     Regenerate build-constraints.txt from build-constraint-dependencies, with hashes.
 
     Runs mise's uv by its path, as lock-uv does, compiling the pins in pyproject.toml's
-    `[tool.uv] build-constraint-dependencies` with the hash of every file each one
+    `tool.uv.build-constraint-dependencies` with the hash of every file each one
     publishes, which `iglootools python build` then requires. Arguments after the
     command go to `uv pip compile`.
     """

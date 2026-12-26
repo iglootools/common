@@ -44,7 +44,7 @@ def github_settings_cmd(
     they differ; and checks, without changing them, the Renovate lock secrets and the
     organization's Renovate apps. What differs between repositories is read from the
     default branch: the jobs preflight.yml requires, and the release tag prefixes in
-    pyproject.toml's [tool.iglootools.github]. Needs admin on the repository. With
+    pyproject.toml's tool.iglootools.github. Needs admin on the repository. With
     --dry-run, changes nothing and fails if anything differs, which makes it the check
     that the settings are in place. --audit also prints the gh commands that would
     apply the fixes, for applying them yourself.

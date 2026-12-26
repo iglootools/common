@@ -246,8 +246,8 @@ def lint(
     """
     Run the project's lints, every one or those named, each once.
 
-    Which apply follows from the project's files and [tool.iglootools]; the project's
-    own tasks listed under [tool.iglootools.tasks] lint run after. What they need is
+    Which apply follows from the project's files and tool.iglootools; the project's
+    own tasks listed under tool.iglootools.tasks.lint run after. What they need is
     checked once first; every lint runs, and the failures are listed at the end.
     """
     _family(
@@ -337,7 +337,7 @@ def run_tests(
     fail_fast: Annotated[bool, FAIL_FAST_OPTION] = False,
 ) -> None:
     """
-    Run the project's tests: every suite of [tool.iglootools.test.suites], or some.
+    Run the project's tests: every suite of tool.iglootools.test.suites, or some.
 
     A suite's `needs`, such as docker, is checked once with the rest, before any runs.
     """
@@ -377,7 +377,7 @@ def preflight(
     """
     Run every lint and test, what CI runs, each check once; --quick before a commit.
 
-    The project's own [tool.iglootools.tasks] preflight tasks run last, in the full run
+    The project's own tool.iglootools.tasks.preflight tasks run last, in the full run
     only. With --fix, the formatters run first, and the files they rewrote are listed.
     """
     checks = _available(ctx, test_runtime)

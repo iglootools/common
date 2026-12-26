@@ -46,7 +46,7 @@ def verify_version(
     """
     Fail if a built wheel carries the dynamic-versioning fallback version.
 
-    The fallback is [tool.uv-dynamic-versioning] fallback-version in pyproject.toml. A
+    The fallback is tool.uv-dynamic-versioning.fallback-version in pyproject.toml. A
     wheel that carries it was built without git history or tags.
     """
     proj = project(ctx)

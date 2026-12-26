@@ -80,7 +80,7 @@ def toc(
             "--exclude",
             metavar="GLOB",
             help="Let files matching GLOB, relative to the project root, go without a "
-            "table of contents (`content/**`), beside [tool.iglootools.docs]"
+            "table of contents (`content/**`), beside tool.iglootools.docs"
             " toc-exclude. Repeat for several globs.",
         ),
     ] = None,
@@ -454,7 +454,7 @@ def lint_docs(
             metavar="GLOB",
             help="Leave the Markdown files matching GLOB, relative to the project root,"
             " unchecked, such as a site's pages (`content/**`), beside"
-            " [tool.iglootools.docs] lint-exclude. Repeat for several.",
+            " tool.iglootools.docs.lint-exclude. Repeat for several.",
         ),
     ] = None,
 ) -> None:
