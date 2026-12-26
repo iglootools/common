@@ -121,7 +121,7 @@ Pin Renovate in mise; the project then has two tasks:
 | Task | Runs | Family |
 |---|---|---|
 | `lint-renovate-config` | `renovate-config-validator --strict`, which validates `renovate.json` as repository config | a lint, generated: `lint` runs it, since it takes about a second |
-| `renovate-dry-run` | Renovate's local platform in lookup mode, printing the updates it would propose from this checkout | a report |
+| `renovate-dry-run` | Renovate's local platform in lookup mode, printing the updates it would propose from this checkout | a report, generated with the lints |
 
 ```toml
 [tools]
@@ -136,10 +136,11 @@ tracked; presets of the project's own are listed in
 
 **Checked by:** `lint-renovate-config`, `lint-renovate-presets`, `lint-setup`.
 
-- **`renovate-dry-run` is a file task**: copy `mise-tasks/renovate-dry-run`
-  from iglootools/common. It needs `node` and `jq` in `[tools]`, a GitHub token
-  (`GITHUB_COM_TOKEN`, or a `gh` that is logged in) and `column`, which macOS
-  and Linux ship, and runs in a project without Python.
+- **`renovate-dry-run` runs `iglootools repo renovate-dry-run`**, and
+  `mise run mise-tasks` generates it wherever `renovate.json` is tracked. It
+  needs `node` in `[tools]` and a GitHub token (`GITHUB_COM_TOKEN`, or the one
+  `gh` uses). It fails when Renovate rejects the config, which Renovate itself
+  reports as a success that found no update.
 - **Pass `--strict`.** Without it, a config with a renamed or restructured
   option passes with a warning, and Renovate migrates it in memory on every run
   without telling anyone. Strict mode makes the migration land as a commit.

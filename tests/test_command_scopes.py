@@ -27,6 +27,11 @@ ONE_SCOPE_ONLY: dict[str, str] = {
         "generates the mise tasks of the checkout at hand; `workspace gen mise-tasks`"
         " runs it, as the mise task of the same name, in every project"
     ),
+    "renovate-dry-run": (
+        "previews what the renovate.json of the checkout at hand proposes; `workspace"
+        " run renovate-dry-run` runs it, as the mise task of the same name, in every"
+        " project"
+    ),
     "clone": (
         "clones the organization's repositories into the workspace; a single"
         " repository is cloned with git, before any repo command can run in it"

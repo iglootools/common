@@ -418,8 +418,9 @@ def mise_tasks(
     """
     Generate the mise tasks that run the checks, between markers in mise.toml.
 
-    One task per check, group and family, each running the iglootools command, so the
-    tasks are the same in every project and follow each release. Without the markers,
+    One task per check, group and family, and renovate-dry-run where there is a
+    renovate.json, each running the iglootools command, so the tasks are the same in
+    every project and follow each release. Without the markers,
     the hand-written tasks they replace are removed and the block is added at the end.
     """
     root = invocation(ctx).root
@@ -427,7 +428,10 @@ def mise_tasks(
     if not path.is_file():
         warn(f"No mise.toml at {root}.")
         raise typer.Exit(2)
-    generated = misetasks.aliases(_available(ctx))
+    generated = [
+        *misetasks.aliases(_available(ctx)),
+        *misetasks.reports(_context(ctx)),
+    ]
     current = path.read_text(encoding="utf-8")
     updated = misetasks.splice(
         current,

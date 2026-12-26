@@ -15,7 +15,6 @@ rumdl = "0.4.2"
 # config with Renovate itself.
 "npm:renovate" = { version = "45.30.9", trust_policy_excludes = ["@yarnpkg/libzip@3.2.2"], allow_builds = ["re2"] }
 node = "26.15.0"
-jq = "1.8.2"
 
 [env]
 # guidelines/project-setup/python-tooling.md › Pin uv to mise's interpreter by absolute path.
@@ -298,5 +297,9 @@ run = "uv run --no-sync iglootools repo test"
 [tasks.test-pytest]
 description = "Run the pytest tests: every test"
 run = "uv run --no-sync iglootools repo test pytest"
+
+[tasks.renovate-dry-run]
+description = "List the updates Renovate would propose, from this checkout, without writing anything"
+run = "uv run --no-sync iglootools repo renovate-dry-run"
 
 # END IGLOOTOOLS TASKS

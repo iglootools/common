@@ -5,8 +5,9 @@ Each is the one-repository form of a workspace command, on the same core and opt
 `repo adopt-common` of `workspace adopt-common`, `repo sync` of `workspace sync`, and
 likewise status, renovate, run, prune-branches and github-settings. The workspace
 commands run them on every repository of the organization at once. `merge-when-green`
-has no workspace form: it merges one pull request, then tidies this checkout; nor has
-`lint-commits`, which checks the branch checked out.
+has no workspace form: it merges one pull request, then tidies this checkout; nor have
+`lint-commits`, which checks the branch checked out, and `renovate-dry-run`, which
+previews the configuration in this checkout.
 """
 
 # isort: skip_file
@@ -24,6 +25,7 @@ from iglootools.repo.cli import (
     sync_cmd as sync_cmd,
     status_cmd as status_cmd,
     renovate_cmd as renovate_cmd,
+    renovate_dry_run_cmd as renovate_dry_run_cmd,
     github_settings_cmd as github_settings_cmd,
     prune_branches_cmd as prune_branches_cmd,
     merge_when_green_cmd as merge_when_green_cmd,

@@ -2,6 +2,7 @@
 
 from collections.abc import Sequence
 
+from iglootools.dependencies.lookup import ProposedUpdate, RenovateFailureKind
 from iglootools.dependencies.updates import Update
 
 
@@ -26,3 +27,39 @@ def format_updates(updates: Sequence[Update], *, limit: int) -> list[str]:
         *(format_update(update) for update in shown),
         f"… and {len(updates) - len(shown)} more",
     ]
+
+
+def format_proposed(updates: Sequence[ProposedUpdate]) -> str:
+    """Return a line per update Renovate would propose, in aligned columns."""
+    if not updates:
+        return "No updates."
+    rows = [
+        (
+            update.manager,
+            update.package_file,
+            update.dependency,
+            update.current_version,
+            ", ".join(update.proposed_versions),
+        )
+        for update in updates
+    ]
+    widths = [max(map(len, column)) for column in zip(*rows, strict=True)]
+    return "\n".join(
+        "  ".join(
+            cell.ljust(width) for cell, width in zip(row, widths, strict=True)
+        ).rstrip()
+        for row in rows
+    )
+
+
+def format_failure(kind: RenovateFailureKind) -> str:
+    """Return why Renovate could not look the updates up, and what to do."""
+    match kind:
+        case RenovateFailureKind.COMMAND_FAILED:
+            return "Renovate failed; its output is above."
+        case RenovateFailureKind.NO_PACKAGE_FILE:
+            return (
+                "Renovate read no package file, as when it rejects renovate.json."
+                " Run `mise run lint-renovate-config`, or this again with"
+                " LOG_LEVEL=debug."
+            )
