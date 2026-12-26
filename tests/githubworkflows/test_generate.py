@@ -25,14 +25,14 @@ runner = CliRunner()
 
 def _facts(
     *tracked: str,
-    is_python: bool = False,
+    builds_package: bool = False,
     is_common: bool = False,
     apt_packages: tuple[str, ...] | None = None,
     hand_written: tuple[str, ...] = (),
 ) -> Facts:
     return Facts(
         tracked=frozenset(tracked),
-        is_python=is_python,
+        builds_package=builds_package,
         is_common=is_common,
         demo_script="demo/demo.sh",
         demo_apt_packages=apt_packages,
@@ -50,7 +50,7 @@ def _names(facts: Facts) -> list[str]:
 
 class TestWanted:
     def test_a_python_cli_with_a_demo_gets_every_caller(self) -> None:
-        facts = _facts("uv.lock", "mise.lock", "demo/demo.sh", is_python=True)
+        facts = _facts("uv.lock", "mise.lock", "demo/demo.sh", builds_package=True)
         assert _names(facts) == [
             "check-links.yml",
             "renovate-mise-lock.yml",
@@ -60,7 +60,7 @@ class TestWanted:
         ]
 
     def test_common_cuts_its_own_releases(self) -> None:
-        facts = _facts("uv.lock", "mise.lock", is_python=True, is_common=True)
+        facts = _facts("uv.lock", "mise.lock", builds_package=True, is_common=True)
         assert "release.yml" not in _names(facts)
 
     def test_a_project_without_a_package_gets_no_release(self) -> None:

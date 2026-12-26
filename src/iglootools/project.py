@@ -10,6 +10,7 @@ load_settings what the checks run, which a project that builds no package has to
 
 import re
 import tomllib
+from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum, auto
 from pathlib import Path
@@ -20,6 +21,21 @@ from iglootools.projectsettings import (
     KeyProblemKind,
     find_key_problems,
 )
+
+
+def builds_package(pyproject: Mapping[str, object]) -> bool:
+    """Whether the project itself is a package, which it can version and publish."""
+    return "build-system" in pyproject
+
+
+def has_python_package(pyproject: Mapping[str, object]) -> bool:
+    """
+    Whether the project builds a package from Python it tracks (python-tooling.md).
+
+    Its own, or a member of its uv workspace, such as `tools/iglootools-<project>/`.
+    """
+    tool = cast("Mapping[str, Mapping[str, object]]", pyproject.get("tool", {}))
+    return builds_package(pyproject) or "workspace" in tool.get("uv", {})
 
 
 class ProjectErrorKind(StrEnum):

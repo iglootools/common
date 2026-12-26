@@ -7,10 +7,19 @@ before changing any of them, or the Python version. The language itself is in
 [python.md](../coding/python.md), the editor in [ide.md](ide.md), and task
 naming in [mise.md](mise.md#name-tasks-by-family).
 
-A Python project is one that builds a package from Python code it tracks. A
-project whose only Python is the `pyproject.toml` that installs the `iglootools`
-command is not one. These guidelines do not apply to it, and it needs no
-exception to leave them out: `coding/python.md`, `pypi-publishing.md`,
+A Python project is one that builds a package from Python code it tracks: its
+own, declared by a `[build-system]` in its `pyproject.toml`, or a member of its
+uv workspace, such as
+[its development commands](iglootools-cli.md#put-a-projects-own-development-commands-in-iglootools-project).
+A project with only the second publishes nothing, so
+`pypi-publishing.md` and, under [Build and Packaging](#build-and-packaging),
+everything but
+[Pin the build backend explicitly](#pin-the-build-backend-explicitly) do not
+apply to it.
+
+A project whose only Python is the `pyproject.toml` that installs the
+`iglootools` command is not one. These guidelines do not apply to it, and it
+needs no exception to leave them out: `coding/python.md`, `pypi-publishing.md`,
 everything in this file but [Mise and uv](#mise-and-uv), and
 [ide.md › Pin the venv for ty](ide.md#pin-the-venv-for-ty-in-tooltyenvironment).
 [claude-code.md's ty-lsp rule](claude-code.md#install-ty-lsp-at-project-scope-wherever-there-is-python-never-at-user-scope)

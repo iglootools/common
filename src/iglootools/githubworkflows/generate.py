@@ -57,7 +57,7 @@ class Facts:
 
     tracked: frozenset[str]
     """The files git tracks, relative to the root."""
-    is_python: bool
+    builds_package: bool
     """Whether pyproject.toml builds a package, which the shared workflow releases."""
     is_common: bool
     """Whether the project is iglootools/common, which calls its own copies."""
@@ -112,7 +112,7 @@ TEMPLATES = (
     ),
     Template(
         "release.yml",
-        lambda facts: facts.is_python and not facts.is_common,
+        lambda facts: facts.builds_package and not facts.is_common,
         "| `release.yml` | dispatched by hand | the shared `reusable-release.yml`,"
         " which tags the next version from the conventional commits and creates the"
         " GitHub release |",
