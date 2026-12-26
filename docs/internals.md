@@ -290,6 +290,9 @@ packages:
   words its results, `cliwiring.py` with the helpers every command shares (the
   consoles, the marks, the GitHub session), and the root app, `cli.py`. Only
   presentation imports Rich, Typer or an `output` module.
+- **`api.py` is for the projects' own commands**
+  ([iglootools-cli.md](../guidelines/project-setup/iglootools-cli.md#import-only-iglootoolsapi)):
+  it gathers what they may import, and nothing here imports it.
 - **`repo` and `workspace` are composed** from other packages' commands and
   options (`repo lint` is `checks`'), so they are the only `cli` modules that
   import another package's; `adoption`, `build`, `checks`, `dependencies`,

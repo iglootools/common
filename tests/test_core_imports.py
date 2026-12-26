@@ -23,7 +23,7 @@ import iglootools
 
 PRESENTATION_MODULES = ["rich", "typer"]
 
-NON_CORE_MODULES = {"cli", "cliwiring"}
+NON_CORE_MODULES = {"api", "cli", "cliwiring"}
 """Top-level modules that are presentation, not core."""
 
 NON_CORE_PARTS = {"cli", "output"}

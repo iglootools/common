@@ -17,6 +17,7 @@ from typing import cast
 
 from iglootools.checks import misetasks, registry
 from iglootools.docs import taskdocs, usage
+from iglootools.docs.sections import splice
 from iglootools.githubworkflows import generate, lint
 from iglootools.process import Run, capture
 from iglootools.project import ProjectError, load_settings
@@ -133,7 +134,7 @@ def task_reference(
     if not cells:
         return {}
     kept = {name: text for name, text in cells.items() if name not in old}
-    updated = usage.splice(
+    updated = splice(
         current,
         taskdocs.format_cells(
             {**kept, **{name: usage.cell(text) for name, text in new.items()}},
