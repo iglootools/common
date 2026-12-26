@@ -2,6 +2,7 @@ import json
 from collections.abc import Mapping
 from pathlib import Path
 from textwrap import dedent
+from typing import ClassVar
 
 import pytest
 
@@ -349,6 +350,78 @@ class TestTasks:
 )
 def test_bare_tools_are_found_in_every_command(command: str, bare: list[str]) -> None:
     assert bare_tools(command, {"ruff", "pytest", "ty"}) == bare
+
+
+PUBLISHING = """\
+[build-system]
+requires = ["hatchling", "uv-dynamic-versioning"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+source = "uv-dynamic-versioning"
+
+[tool.uv-dynamic-versioning]
+fallback-version = "0.0.0"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/demo"]
+
+[tool.hatch.build.targets.sdist]
+only-include = ["src/demo"]
+
+[tool.hatch.build]
+exclude = [".DS_Store"]
+"""
+
+CACHE_KEYS = (
+    'cache-keys = [{ file = "pyproject.toml" }, { git = { commit = true, tags = true'
+    " } }]\n"
+)
+
+WORKSPACE = """\
+[tool.uv.workspace]
+members = ["tools/*"]
+"""
+
+
+class TestWorkspaceOfUnpublishedPackages:
+    """A project that is no package, with one in its uv workspace."""
+
+    files: ClassVar[dict[str, str | None]] = {
+        "mise.toml": MISE.replace("[tasks.build-verify]", "[tasks.other]"),
+        "pyproject.toml": PYPROJECT.replace(PUBLISHING, WORKSPACE).replace(
+            CACHE_KEYS,
+            "",
+        ),
+        "build-constraints.txt": None,
+    }
+
+    def _lint(self, tmp_path: Path, old: str, new: str) -> list[SetupRule]:
+        pyproject = self.files["pyproject.toml"] or ""
+        assert old in pyproject
+        files = {**self.files, "pyproject.toml": pyproject.replace(old, new)}
+        return lint_project_files(tmp_path, files)
+
+    def test_no_publishing_rule_applies(self, tmp_path: Path) -> None:
+        assert lint_project_files(tmp_path, self.files) == []
+
+    @pytest.mark.parametrize(
+        ("old", "new", "rule"),
+        [
+            ('all = "error"', 'all = "warn"', SetupRule.TY_CONFIG),
+            ('select = ["ALL"]', "select = []", SetupRule.RUFF_CONFIG),
+            ('["hatchling==1.33.0"]', "[]", SetupRule.BUILD_CONSTRAINTS),
+            ('"pytest-xdist>=3.5.0,<4.0",', "", SetupRule.PYTEST_XDIST),
+        ],
+    )
+    def test_the_rules_for_python_code_apply(
+        self,
+        tmp_path: Path,
+        old: str,
+        new: str,
+        rule: SetupRule,
+    ) -> None:
+        assert self._lint(tmp_path, old, new) == [rule]
 
 
 class TestPython:

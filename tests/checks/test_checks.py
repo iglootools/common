@@ -61,6 +61,21 @@ def test_a_python_project_gets_the_python_checks() -> None:
     assert _names(_context(), Family.TEST) == ["pytest"]
 
 
+def test_a_workspace_member_gets_the_python_checks_and_no_release() -> None:
+    context = _context(
+        pyproject={
+            "project": {"name": "infra"},
+            "tool": {"uv": {"workspace": {"members": ["tools/*"]}}, "importlinter": {}},
+        },
+    )
+    lints = _names(context, Family.LINT)
+    for name in ("fmt-ruff", "ruff", "types", "boundaries", "dead-code", "python"):
+        assert name in lints
+    assert "ruff" in _names(context, Family.FMT)
+    assert _names(context, Family.TEST) == ["pytest"]
+    assert not registry.workflow_facts(context).builds_package
+
+
 def test_a_committed_build_lock_is_regenerated_and_checked() -> None:
     context = _context(tracked=TRACKED | {"build-constraints.txt"})
     assert _names(context, Family.LOCK) == ["mise", "uv", "build"]

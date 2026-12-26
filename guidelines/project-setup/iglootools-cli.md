@@ -170,8 +170,9 @@ checks the code against one version and runs it on another.
   <!-- END RULES -->
 
 - The Python rules apply to a Python project only, one whose `pyproject.toml`
-  has a `[build-system]`. The rules of workflow files are
-  `github-workflows lint`'s
+  has a `[build-system]` or a uv workspace. Those about publishing
+  (`versioning`, `packaging`, `build-hashes`) need the `[build-system]`. The
+  rules of workflow files are `github-workflows lint`'s
   ([workflows.md](workflows.md#lint-every-workflow-with-arbitre-and-the-iglootools-rules)).
 
 - Silence a finding in `mise.toml`, `pyproject.toml`, `.gitignore`,
@@ -380,6 +381,11 @@ that does not know the folder passes without reading it.
 
 **Not checked:** not written yet.
 
+- **A project with no package of its own**, such as network-infra, keeps
+  `package = false` and declares the workspace all the same: the Python checks
+  then run on the member. It leaves `<package>` out of the lists above, and pins
+  the member's build backend as
+  [python-tooling.md](python-tooling.md#pin-the-build-backend-explicitly) says.
 - **The project's package cannot import it**, as its users do not have it:
   `lint-python` fails
   ([python-tooling.md](python-tooling.md#import-only-what-the-published-package-declares)).

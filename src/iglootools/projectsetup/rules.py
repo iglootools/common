@@ -13,8 +13,9 @@ A finding in a file with `#` comments is silenced as a workflow's is
     run = "ruff check ."  # iglootools: ignore=bare-tool <reason>
 
 What differs between projects is read from the project, never configured: a Python
-project, which builds a package, is one whose `pyproject.toml` has a `[build-system]`;
-common is the one whose package is `iglootools`.
+project is one whose `pyproject.toml` has a `[build-system]`, or a uv workspace, whose
+members are packages; only the first can publish one; common is the one whose package
+is `iglootools`.
 """
 
 import json
@@ -32,6 +33,7 @@ from typing import cast
 
 from iglootools import jsonc
 from iglootools.claude.plugin import PROJECT_PLUGINS, RETIRED_PLUGINS
+from iglootools.project import builds_package, has_python_package
 from iglootools.projectsetup.fixes import (
     AddItem,
     AddLine,
@@ -254,8 +256,13 @@ class Project:
 
     @property
     def is_python(self) -> bool:
-        """Whether the project builds a package (python-tooling.md's opening)."""
-        return self.pyproject is not None and "build-system" in self.pyproject
+        """Whether it builds a package or has one as a member (python-tooling.md)."""
+        return has_python_package(self.pyproject or {})
+
+    @property
+    def builds_package(self) -> bool:
+        """Whether the project itself is a package, which it can publish."""
+        return builds_package(self.pyproject or {})
 
     @property
     def generated(self) -> frozenset[str]:
@@ -726,7 +733,7 @@ def check_python(project: Project) -> list[SetupFinding]:
     return [
         *check_python_version(project),
         *check_build_constraints(project),
-        *check_build_hashes(project),
+        *(check_build_hashes(project) if project.builds_package else []),
         *check_ty(project),
         *check_patching_ban(project),
         *check_ignore_imports(project),
@@ -793,9 +800,22 @@ def check_python_version(project: Project) -> list[SetupFinding]:
     ]
 
 
+MEMBER_BACKEND = "hatchling.build"
+"""What builds a workspace member (iglootools-cli.md › Set the package up)."""
+
+
 def check_build_constraints(project: Project) -> list[SetupFinding]:
-    """Check that the build backend is pinned in `build-constraint-dependencies`."""
-    backend = str(table(project.pyproject, "build-system").get("build-backend", ""))
+    """
+    Check that the build backend is pinned in `build-constraint-dependencies`.
+
+    Without a package of its own, the project's workspace members have one, built with
+    the backend that iglootools-cli.md gives them.
+    """
+    backend = str(
+        table(project.pyproject, "build-system").get("build-backend", "")
+        if project.builds_package
+        else MEMBER_BACKEND,
+    )
     name = backend.split(".", maxsplit=1)[0]
     pins = cast(
         "list[str]",

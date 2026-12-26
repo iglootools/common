@@ -218,11 +218,18 @@ def check_format_tools(project: Project) -> list[SetupFinding]:
 
 
 def check_python_package(project: Project) -> list[SetupFinding]:
-    """Check the test runner's parallelism, the version and the package's contents."""
+    """
+    Check the test runner's parallelism, the version and the package's contents.
+
+    The last two only of the project's own package: a workspace member is not published.
+    """
     return [
         *check_pytest_xdist(project),
-        *check_versioning(project),
-        *check_packaging(project),
+        *(
+            [*check_versioning(project), *check_packaging(project)]
+            if project.builds_package
+            else []
+        ),
     ]
 
 

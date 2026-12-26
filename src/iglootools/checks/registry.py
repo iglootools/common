@@ -22,7 +22,14 @@ from iglootools import rules
 from iglootools.githubworkflows import generate, lint as workflowlint
 from iglootools.preflight import requirements
 from iglootools.preflight.requirements import Requirement
-from iglootools.project import Runtime, Runtimes, Settings, Suite
+from iglootools.project import (
+    Runtime,
+    Runtimes,
+    Settings,
+    Suite,
+    builds_package,
+    has_python_package,
+)
 from iglootools.rules import Rule
 
 COMMON_PROJECT = "iglootools"
@@ -168,8 +175,13 @@ class Context:
 
     @property
     def is_python(self) -> bool:
-        """Whether the project builds a Python package (python-tooling.md)."""
-        return "build-system" in self.pyproject
+        """Whether the project has Python of its own to check (python-tooling.md)."""
+        return has_python_package(self.pyproject)
+
+    @property
+    def builds_package(self) -> bool:
+        """Whether the project itself is a package, not only its workspace members."""
+        return builds_package(self.pyproject)
 
     @property
     def is_common(self) -> bool:
@@ -246,7 +258,7 @@ def workflow_facts(context: Context) -> generate.Facts:
     """Return what decides which workflows the project generates from common's."""
     return generate.Facts(
         tracked=context.tracked,
-        is_python=context.is_python,
+        builds_package=context.builds_package,
         is_common=context.is_common,
         demo_script=context.settings.demo_script,
         demo_apt_packages=context.settings.demo_apt_packages,
@@ -300,7 +312,7 @@ def _generators(context: Context) -> list[tuple[str, str, tuple[str, ...], Files
                     Files((cli_reference,)),
                 ),
             ]
-            if context.is_python and (context.root / cli_reference).is_file()
+            if context.builds_package and (context.root / cli_reference).is_file()
             else []
         ),
         *(
@@ -312,7 +324,7 @@ def _generators(context: Context) -> list[tuple[str, str, tuple[str, ...], Files
                     Files(("docs/architecture.md",)),
                 ),
             ]
-            if context.is_python
+            if context.builds_package
             and architecture.is_file()
             and "<!-- BEGIN MODULE OVERVIEW" in architecture.read_text(encoding="utf-8")
             else []

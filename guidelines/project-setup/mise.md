@@ -54,13 +54,14 @@ run starts, each check runs once.
 **Checked by:** `lint-mise-tasks`, `lint-setup`.
 
 - **Which checks apply follows from the project's files**: the Python checks
-  where pyproject.toml has a `[build-system]`, `boundaries` where it configures
-  import-linter, a lint and a lock per lock file, `eslint`, `typecheck` and a
-  `pnpm` test where `package.json` has those scripts, `clidocs` and `depgraph`
-  where their documents exist. `iglootools repo lint --list` (or `fmt`, `gen`,
-  `lock`, `test`) lists them. `iglootools repo checks` lists every family's,
-  with the guideline sections each one enforces and the tracked files it reads,
-  then the tracked files none reads.
+  where pyproject.toml has a `[build-system]` or a uv workspace, `boundaries`
+  where it configures import-linter, a lint and a lock per lock file, `eslint`,
+  `typecheck` and a `pnpm` test where `package.json` has those scripts,
+  `clidocs` and `depgraph` where their documents exist.
+  `iglootools repo lint --list` (or `fmt`, `gen`, `lock`, `test`) lists them.
+  `iglootools repo checks` lists every family's, with the guideline sections
+  each one enforces and the tracked files it reads, then the tracked files none
+  reads.
 
 - **What a check would take as a flag is a setting** under `[tool.iglootools]`
   in pyproject.toml, which the command reads itself, so `iglootools docs toc`
