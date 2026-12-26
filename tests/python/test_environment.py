@@ -13,33 +13,6 @@ def touch(root: Path, *names: str) -> None:
         path.touch()
 
 
-def test_build_artifacts_skip_the_environment_and_git(tmp_path: Path) -> None:
-    touch(
-        tmp_path,
-        "dist/pkg-1.0.whl",
-        "build/lib/pkg.py",
-        "pkg.egg-info/PKG-INFO",
-        "pkg/__pycache__/mod.cpython-314.pyc",
-        "pkg/stray.pyc",
-        ".venv/lib/__pycache__/x.pyc",
-        ".git/hooks/__pycache__/y.pyc",
-        "pkg/module.py",
-    )
-    assert environment.build_artifacts(tmp_path) == [
-        tmp_path / "build",
-        tmp_path / "dist",
-        tmp_path / "pkg.egg-info",
-        tmp_path / "pkg/__pycache__",
-        tmp_path / "pkg/stray.pyc",
-    ]
-
-
-def test_remove_deletes_directories_and_files(tmp_path: Path) -> None:
-    touch(tmp_path, "dist/a.whl", "pkg/stray.pyc", "pkg/module.py")
-    environment.remove([tmp_path / "dist", tmp_path / "pkg/stray.pyc"])
-    assert sorted(p.name for p in tmp_path.rglob("*")) == ["module.py", "pkg"]
-
-
 class Recorder:
     def __init__(self, status: int = 0, writes: str | None = None) -> None:
         self.calls: list[tuple[tuple[str, ...], Path]] = []

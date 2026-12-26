@@ -17,7 +17,7 @@ from iglootools.rules import Rule
 
 TASK_FAMILIES = ("lint", "fmt", "gen", "lock", "test", "test-quick", "preflight")
 """
-The keys of `[tool.iglootools.tasks]`: the families a project's own mise tasks extend.
+The families of checks a project's own mise tasks extend, in `[tool.iglootools.tasks]`.
 
 `test-quick` tasks run with the quick tests, so in both preflights; `preflight` tasks
 in the full preflight only.
@@ -243,6 +243,17 @@ SETTINGS: tuple[Setting, ...] = (
             _CHECKS,
         )
         for family in TASK_FAMILIES
+    ),
+    Setting(
+        "tasks.clean",
+        SettingType.STRINGS,
+        "none",
+        "Own tasks `iglootools clean --everything` runs, with `--dry-run`, then with"
+        " `--yes`.",
+        Rule(
+            PurePosixPath("guidelines/project-setup/iglootools-cli.md"),
+            "Clean up after development with `iglootools clean`",
+        ),
     ),
     Setting(
         "workflows.hand-written",

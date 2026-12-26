@@ -1,16 +1,14 @@
-"""Building, cleaning and reinstalling a uv project."""
+"""Building and reinstalling a uv project."""
 
 import shutil
 import subprocess
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Sequence
 from enum import StrEnum, auto
 from pathlib import Path
 
 type Run = Callable[[Sequence[str], Path], int]
 """Runs a command in a directory, output going to the terminal; returns its status."""
 
-# Directories that belong to the environment or to git, never to the build.
-_SKIPPED = frozenset({".venv", ".git"})
 BUILD_CONSTRAINTS = "build-constraints.txt"
 """The build constraints with their hashes, which `repo lock-build` writes."""
 
@@ -61,39 +59,6 @@ def build(root: Path, run: Run = run_in) -> list[Path]:
     )
     _check(["uv", "build", "--sdist", "--wheel", *hashes], root, run)
     return sorted(dist.iterdir()) if dist.exists() else []
-
-
-def build_artifacts(root: Path) -> list[Path]:
-    """
-    List what `clean` deletes: build/, dist/, *.egg-info, and bytecode outside .venv.
-
-    The bytecode inside .venv belongs to the environment.
-    """
-    return [
-        *(p for p in (root / "build", root / "dist") if p.exists()),
-        *sorted(root.glob("*.egg-info")),
-        *_bytecode(root),
-    ]
-
-
-def _bytecode(root: Path) -> Iterator[Path]:
-    for directory, subdirectories, files in root.walk():
-        caches = [d for d in subdirectories if d == "__pycache__"]
-        # Pruned in place: Path.walk does not descend into what is removed here.
-        subdirectories[:] = [
-            d for d in subdirectories if d not in _SKIPPED and d != "__pycache__"
-        ]
-        yield from (directory / c for c in caches)
-        yield from (directory / f for f in files if f.endswith(".pyc"))
-
-
-def remove(paths: Sequence[Path]) -> None:
-    """Delete each of *paths*, a directory with its contents; a missing file is fine."""
-    for path in paths:
-        if path.is_dir():
-            shutil.rmtree(path)
-        else:
-            path.unlink(missing_ok=True)
 
 
 def reinstall(root: Path, run: Run = run_in) -> None:

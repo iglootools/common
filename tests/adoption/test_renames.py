@@ -35,6 +35,7 @@ from tests.conftest import track
         ("iglootools github prune-branches -n", "iglootools repo prune-branches -n"),
         ("iglootools github-workflows lint", "iglootools github-workflows lint"),
         ("iglootools python build", "iglootools python build"),
+        ("iglootools python clean", "iglootools clean"),
         ("iglootools common release 2.5.0", "iglootools common release 2.5.0"),
         ("iglootools common adoption", "iglootools common adoption"),
     ],

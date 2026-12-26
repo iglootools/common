@@ -1,4 +1,4 @@
-"""The `iglootools python` commands: build, clean, reinstall, versions."""
+"""The `iglootools python` commands: build, reinstall, versions."""
 
 from datetime import UTC, datetime
 from pathlib import Path
@@ -115,15 +115,6 @@ def build(ctx: typer.Context) -> None:
         raise _failed(error) from None
     for path in built:
         say(f"Built {relative_path(path, proj.root)}")
-
-
-@app.command(epilog=rules_epilog(rules.BUILD_AND_VERIFY))
-def clean(ctx: typer.Context) -> None:
-    """Delete build/, dist/, *.egg-info and Python bytecode outside .venv."""
-    root = project(ctx).root
-    artifacts = environment.build_artifacts(root)
-    environment.remove(artifacts)
-    say(f"Removed {len(artifacts)} build artifact(s).")
 
 
 @app.command(epilog=rules_epilog(rules.INSTALL_TASKS))

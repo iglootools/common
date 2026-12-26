@@ -208,6 +208,23 @@ def checkout_of(root: Path, branch: str, *, run: Run = capture) -> Path | None:
     )
 
 
+def worktrees(root: Path, *, run: Run = capture) -> list[Path]:
+    """
+    List the checkouts of *root*'s repository: the main one, then the linked ones.
+
+    Leaves out a bare repository, and a worktree whose directory is gone. Raises
+    GitStepError when git cannot list them.
+    """
+    entries = git(root, "worktree", "list", "--porcelain", run=run).split("\n\n")
+    return [
+        path
+        for lines in map(str.splitlines, entries)
+        if lines and "bare" not in lines
+        for path in (Path(lines[0].removeprefix("worktree ")),)
+        if path.is_dir()
+    ]
+
+
 def sync(root: Path, base: str, *, run: Run = capture) -> None:
     """Switch to *base* and bring it up to date with the remote, fast-forward only."""
     for command in update_commands(base):

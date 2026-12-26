@@ -28,6 +28,7 @@ RENAMED: tuple[tuple[re.Pattern[str], str], ...] = (
         "iglootools repo lint-common-pins",
     ),
     (re.compile(r"\biglootools build(?![\w-])"), "iglootools repo run"),
+    (re.compile(r"\biglootools python clean(?![\w-])"), "iglootools clean"),
     *(
         (
             re.compile(rf"\biglootools github {command}(?![\w-])"),

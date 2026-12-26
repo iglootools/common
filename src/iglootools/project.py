@@ -214,6 +214,8 @@ class Settings:
     """None: no suite runs against a test runtime."""
     tasks: tuple[tuple[str, tuple[str, ...]], ...] = ()
     """The project's own mise tasks, by the family they extend, in TASK_FAMILIES."""
+    clean_tasks: tuple[str, ...] = ()
+    """The project's own mise tasks that `clean --everything` runs."""
     hand_written_workflows: tuple[str, ...] = ()
     """The workflows common generates that the project writes by hand, by file name."""
     demo_script: str = DEFAULT_DEMO_SCRIPT
@@ -263,6 +265,7 @@ def load_settings(root: Path) -> Settings:
             for family in TASK_FAMILIES
             if family in tasks
         ),
+        clean_tasks=_strings(tasks, "clean", path),
         hand_written_workflows=_strings(
             table.get("workflows", {}),
             "hand-written",
