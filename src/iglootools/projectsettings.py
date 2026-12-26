@@ -58,6 +58,7 @@ _SHARED_WORKFLOWS = PurePosixPath("guidelines/project-setup/shared-workflows.md"
 
 _REFERENCES = Rule(_LAYOUT, "Generate references from the code, and check them")
 _CHECKS = Rule(_MISE, "Run the checks through iglootools")
+_RUNTIMES = Rule(_MISE, "Declare what the tests can run against as test runtimes")
 
 _FAMILY_EFFECTS = {
     "lint": "Own tasks `repo lint` runs after iglootools' lints, and so `preflight`.",
@@ -209,6 +210,29 @@ SETTINGS: tuple[Setting, ...] = (
         "What the suite needs beyond the toolchain, such as `docker`, checked before"
         " any test runs.",
         _CHECKS,
+    ),
+    Setting(
+        f"test.suites.{ANY_NAME}.on-runtime",
+        SettingType.BOOLEAN,
+        "`false`",
+        "Whether the suite runs against a test runtime, which pytest is then told with"
+        " `--test-runtime`.",
+        _RUNTIMES,
+    ),
+    Setting(
+        f"test.runtimes.{ANY_NAME}.needs",
+        SettingType.STRINGS,
+        "none",
+        "What a suite needs to run on this test runtime, as a suite's `needs`. An"
+        " empty table declares a runtime that needs nothing more.",
+        _RUNTIMES,
+    ),
+    Setting(
+        "test.default-runtime",
+        SettingType.STRING,
+        "none; required with `test.runtimes`",
+        "The test runtime to use when `--test-runtime` names none.",
+        _RUNTIMES,
     ),
     *(
         Setting(

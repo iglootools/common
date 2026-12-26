@@ -64,7 +64,7 @@ def test_a_wrong_setting_names_it() -> None:
         "github",
     )
     assert format_read_error(error) == (
-        "pyproject.toml: github in [tool.iglootools] has the wrong type"
+        "pyproject.toml: github in [tool.iglootools] has a wrong type or value"
     )
 
 

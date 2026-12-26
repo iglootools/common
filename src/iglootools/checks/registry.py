@@ -11,6 +11,7 @@ tasks per family (mise.md › Run the checks through iglootools).
 import json
 import re
 import tomllib
+from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from enum import StrEnum, auto
 from itertools import accumulate
@@ -21,7 +22,7 @@ from iglootools import rules
 from iglootools.githubworkflows import generate, lint as workflowlint
 from iglootools.preflight import requirements
 from iglootools.preflight.requirements import Requirement
-from iglootools.project import Settings, Suite
+from iglootools.project import Runtime, Runtimes, Settings, Suite
 from iglootools.rules import Rule
 
 COMMON_PROJECT = "iglootools"
@@ -56,7 +57,12 @@ TOOLCHAIN = requirements.TASKS
 LOCKING = (requirements.GIT, requirements.MISE)
 """What regenerating a lock needs: not the dependencies, which it is how to fix."""
 NEEDS = {"docker": requirements.DOCKER}
-"""What a test suite can name in `needs`, beyond the toolchain."""
+"""What a test suite or runtime can name in `needs`, beyond the toolchain."""
+RUNTIME_OPTION = "--test-runtime"
+"""
+Selects the test runtime, by its name: of `repo test` and `preflight`, and of pytest,
+where the project's conftest.py defines it.
+"""
 
 
 class Finder(StrEnum):
@@ -127,6 +133,8 @@ class Check:
     quick: bool = True
     own: bool = False
     """Whether it is one of the project's own mise tasks, not iglootools'."""
+    on_runtime: bool = False
+    """Whether it is a test suite that runs against a test runtime."""
     files: Files | None = None
     """The files it reads; None when they are no fixed set, as for a test suite."""
     rules: tuple[Rule, ...] = ()
@@ -155,6 +163,8 @@ class Context:
     scripts: frozenset[str]
     """The scripts package.json defines."""
     settings: Settings = field(default_factory=Settings)
+    runtime: str | None = None
+    """The test runtime asked for, by name; None for the project's default."""
 
     @property
     def is_python(self) -> bool:
@@ -482,15 +492,45 @@ def suites(context: Context) -> tuple[Suite, ...]:
     )
 
 
-def _suite(suite: Suite) -> Check:
-    unknown = [need for need in suite.needs if need not in NEEDS]
+def _runtime(context: Context) -> Runtime | None:
+    """
+    Return the test runtime asked for, or the default; None if the project has none.
+
+    Raises UnknownRuntimeError for a name the project does not declare.
+    """
+    match context.settings.runtimes, context.runtime:
+        case None, None:
+            return None
+        case Runtimes(default=default), None:
+            return default
+        case runtimes, name:
+            known = runtimes.all if runtimes is not None else ()
+            for runtime in known:
+                if runtime.name == name:
+                    return runtime
+            raise UnknownRuntimeError(name, [runtime.name for runtime in known])
+
+
+def _requirements(owner: str, needs: tuple[str, ...]) -> tuple[Requirement, ...]:
+    """Return what *needs* name; raises UnknownNeedError, naming their *owner*."""
+    unknown = [need for need in needs if need not in NEEDS]
     if unknown:
-        raise UnknownNeedError(suite.name, unknown[0])
+        raise UnknownNeedError(owner, unknown[0])
+    return tuple(NEEDS[need] for need in needs)
+
+
+def _suite(suite: Suite, runtime: Runtime | None) -> Check:
+    """Return the check of *suite*, on *runtime* if it is one that runs on any."""
+    on = runtime if suite.on_runtime else None
+    needs = _requirements(f"suite {suite.name!r}", suite.needs)
+    if on is not None:
+        needs += _requirements(f"runtime {on.name!r}", on.needs)
     paths = " and ".join(suite.paths) or "every test"
+    where = f" (on {on.name}, or {RUNTIME_OPTION})" if on is not None else ""
     return Check(
         Family.TEST,
         suite.name,
-        f"Run the {suite.name} tests: {paths}",
+        f"Run the {suite.name} tests: {paths}{where}",
         Kind.COMMAND,
         _uv(
             "pytest",
@@ -499,20 +539,32 @@ def _suite(suite: Suite) -> Check:
             "-n",
             suite.workers,
             "-v",
+            *((RUNTIME_OPTION, on.name) if on is not None else ()),
         ),
-        (*TOOLCHAIN, *(NEEDS[need] for need in suite.needs)),
+        (*TOOLCHAIN, *needs),
         quick=suite.quick,
+        on_runtime=on is not None,
     )
 
 
 class UnknownNeedError(ValueError):
-    """A test suite names, in `needs`, what no requirement checks."""
+    """A test suite or runtime names, in `needs`, what no requirement checks."""
 
-    def __init__(self, suite: str, need: str) -> None:
-        """Build the error from the suite and what it needs."""
-        super().__init__(f"suite {suite!r} needs {need!r}, one of: {', '.join(NEEDS)}")
-        self.suite = suite
+    def __init__(self, owner: str, need: str) -> None:
+        """Build the error from the suite or runtime, and what it needs."""
+        super().__init__(f"{owner} needs {need!r}, not one of: {', '.join(NEEDS)}")
+        self.owner = owner
         self.need = need
+
+
+class UnknownRuntimeError(ValueError):
+    """A test runtime the project does not declare was asked for."""
+
+    def __init__(self, name: str | None, known: Sequence[str]) -> None:
+        """Build the error from the name asked for and those the project declares."""
+        super().__init__(f"no test runtime {name!r}")
+        self.name = name
+        self.known = tuple(known)
 
 
 def built_in(context: Context) -> list[Check]:
@@ -521,6 +573,7 @@ def built_in(context: Context) -> list[Check]:
     scripts = context.scripts
     gens = _generators(context)
     locks = _locks(context)
+    runtime = _runtime(context)
     lint = [
         *(
             [
@@ -844,7 +897,7 @@ def built_in(context: Context) -> list[Check]:
         for name, lockfile, manifest in locks
     ]
     test = [
-        *(_suite(suite) for suite in suites(context)),
+        *(_suite(suite, runtime) for suite in suites(context)),
         *(
             [
                 _command(

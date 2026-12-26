@@ -10,6 +10,7 @@ import os
 import shlex
 import subprocess
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 from typing import Annotated
 
@@ -51,6 +52,12 @@ FAIL_FAST_OPTION = typer.Option(
     help="Stop at the first failure, rather than run every check and report.",
 )
 QUICK_OPTION = typer.Option("--quick", help="Run only the quick tests.")
+TEST_RUNTIME_OPTION = typer.Option(
+    registry.RUNTIME_OPTION,
+    help="Run the suites that need a test runtime on this one, of those"
+    " pyproject.toml declares; on its default without.",
+    show_default=False,
+)
 FILES_OPTION = typer.Option("--files", help="Name the files each check reads.")
 
 
@@ -69,12 +76,28 @@ def _project_context(root: Path, settings: Settings) -> registry.Context:
     return registry.read_context(root, frozenset(listed.stdout.splitlines()), settings)
 
 
-def _available(ctx: typer.Context) -> list[Check]:
+def _available(ctx: typer.Context, runtime: str | None = None) -> list[Check]:
     try:
-        return registry.available(_context(ctx))
+        return registry.available(replace(_context(ctx), runtime=runtime))
     except registry.UnknownNeedError as error:
-        warn(f"[tool.iglootools.test.suites] {error}.")
+        warn(f"[tool.iglootools.test] {error}.")
         raise typer.Exit(1) from None
+    except registry.UnknownRuntimeError as error:
+        known = ", ".join(error.known) or (
+            "the project declares none under [tool.iglootools.test.runtimes]"
+        )
+        warn(f"No test runtime {error.name!r}: {known}.")
+        raise typer.Exit(2) from None
+
+
+def _ensure_runtime_used(checks: Sequence[Check], runtime: str | None) -> None:
+    """Exit with 2 if a *runtime* was asked for and none of *checks* runs on one."""
+    if runtime is not None and not any(check.on_runtime for check in checks):
+        warn(
+            f"Nothing to run on {runtime}: none of these checks runs on a test"
+            " runtime.",
+        )
+        raise typer.Exit(2)
 
 
 def invoke(root: Path, args: Sequence[str]) -> int:
@@ -192,8 +215,9 @@ def _family(
     dry_run: bool,
     fail_fast: bool,
     quick: bool = False,
+    runtime: str | None = None,
 ) -> None:
-    checks = _available(ctx)
+    checks = _available(ctx, runtime)
     if listing:
         members = [check for check in checks if check.family == family]
         for check in members:
@@ -207,6 +231,7 @@ def _family(
     except runner.UnknownCheckError as error:
         warn(f"No {family} check or group {error.name!r}: {', '.join(error.known)}.")
         raise typer.Exit(2) from None
+    _ensure_runtime_used(selected, runtime)
     run_checks(ctx, selected, dry_run=dry_run, fail_fast=fail_fast)
 
 
@@ -306,6 +331,7 @@ def run_tests(
     names: Annotated[list[str] | None, NAMES_ARGUMENT] = None,
     *,
     quick: Annotated[bool, QUICK_OPTION] = False,
+    test_runtime: Annotated[str | None, TEST_RUNTIME_OPTION] = None,
     listing: Annotated[bool, LIST_OPTION] = False,
     dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
     fail_fast: Annotated[bool, FAIL_FAST_OPTION] = False,
@@ -323,6 +349,7 @@ def run_tests(
         dry_run=dry_run,
         fail_fast=fail_fast,
         quick=quick,
+        runtime=test_runtime,
     )
 
 
@@ -343,6 +370,7 @@ def preflight(
             help="Format first, so formatting alone never fails the run.",
         ),
     ] = False,
+    test_runtime: Annotated[str | None, TEST_RUNTIME_OPTION] = None,
     dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
     fail_fast: Annotated[bool, FAIL_FAST_OPTION] = False,
 ) -> None:
@@ -352,7 +380,9 @@ def preflight(
     The project's own [tool.iglootools.tasks] preflight tasks run last, in the full run
     only. With --fix, the formatters run first, and the files they rewrote are listed.
     """
-    checks = _available(ctx)
+    checks = _available(ctx, test_runtime)
+    chosen = runner.preflight(checks, quick=quick)
+    _ensure_runtime_used(chosen, test_runtime)
     if fix and not dry_run:
         root = invocation(ctx).root
         before = tasks.snapshot(root)
@@ -368,7 +398,7 @@ def preflight(
                 warn(f"Reformatted {os.path.relpath(path, root)}; commit it.")
     run_checks(
         ctx,
-        runner.preflight(checks, quick=quick),
+        chosen,
         dry_run=dry_run,
         fail_fast=fail_fast,
     )
@@ -465,7 +495,7 @@ def format_coverage_error(
     """Return the message for an error coverage_of() raised."""
     match error:
         case registry.UnknownNeedError():
-            return f"[tool.iglootools.test.suites] {error}."
+            return f"[tool.iglootools.test] {error}."
         case coverage.ToolConfigError():
             cause = error.__cause__ or "not a JSON object"
             return f"Cannot read {error.path}, to list the files it covers: {cause}."

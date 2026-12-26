@@ -53,7 +53,8 @@ def _format_project_error(error: ProjectError) -> str:
             return f"{error.path} has no [project] name"
         case ProjectErrorKind.INVALID_SETTING:
             return (
-                f"{error.path}: {error.setting} in [tool.iglootools] has the wrong type"
+                f"{error.path}: {error.setting} in [tool.iglootools] has a wrong type"
+                " or value"
             )
         case ProjectErrorKind.UNKNOWN_SETTING:
             return f"{error.path}: [tool.iglootools] has no setting {error.setting}"

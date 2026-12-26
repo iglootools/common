@@ -20,7 +20,7 @@ from iglootools.projectsettings import (
 )
 
 _VALID = {
-    SettingType.STRING: '"x"',
+    SettingType.STRING: '"unit"',  # as default-runtime, the runtime _key() names
     SettingType.STRINGS: '["x"]',
     SettingType.BOOLEAN: "true",
 }

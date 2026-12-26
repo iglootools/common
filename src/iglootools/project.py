@@ -177,6 +177,25 @@ class Suite:
     """Whether preflight-quick runs it, not only preflight."""
     needs: tuple[str, ...]
     """What it needs beyond the toolchain, such as `docker`, checked before it runs."""
+    on_runtime: bool = False
+    """Whether it runs against a test runtime, which pytest is then told."""
+
+
+@dataclass(frozen=True)
+class Runtime:
+    """`[tool.iglootools.test.runtimes.<name>]`: what test suites can run against."""
+
+    name: str
+    needs: tuple[str, ...]
+    """What a suite needs to run on it, as Suite.needs, checked with the suite's."""
+
+
+@dataclass(frozen=True)
+class Runtimes:
+    """The project's test runtimes, and the one that runs unless another is named."""
+
+    default: Runtime
+    all: tuple[Runtime, ...]
 
 
 @dataclass(frozen=True)
@@ -191,6 +210,8 @@ class Settings:
     renovate_presets: tuple[str, ...] = ()
     suites: tuple[Suite, ...] | None = None
     """None: one suite, `pytest`, running every test, quick."""
+    runtimes: Runtimes | None = None
+    """None: no suite runs against a test runtime."""
     tasks: tuple[tuple[str, tuple[str, ...]], ...] = ()
     """The project's own mise tasks, by the family they extend, in TASK_FAMILIES."""
     hand_written_workflows: tuple[str, ...] = ()
@@ -219,7 +240,9 @@ def load_settings(root: Path) -> Settings:
     table = _iglootools_table(tool, path)
     docs: dict[str, Any] = table.get("docs", {})
     python: dict[str, Any] = table.get("python", {})
-    suites: dict[str, Any] = table.get("test", {}).get("suites", {})
+    test: dict[str, Any] = table.get("test", {})
+    suites: dict[str, Any] = test.get("suites", {})
+    runtimes = _runtimes(test, path)
     tasks: dict[str, Any] = table.get("tasks", {})
     demo: dict[str, Any] = table.get("demo", {})
     links: dict[str, Any] = table.get("links", {})
@@ -229,8 +252,12 @@ def load_settings(root: Path) -> Settings:
         published=_strings(table.get("git", {}), "published", path),
         dead_code_paths=_strings(python, "dead-code-paths", path) or None,
         renovate_presets=_strings(table.get("renovate", {}), "presets", path),
-        suites=tuple(_suite(name, suite, path) for name, suite in suites.items())
+        suites=tuple(
+            _suite(name, suite, path, has_runtimes=runtimes is not None)
+            for name, suite in suites.items()
+        )
         or None,
+        runtimes=runtimes,
         tasks=tuple(
             (family, _strings(tasks, family, path))
             for family in TASK_FAMILIES
@@ -273,20 +300,48 @@ def _error_kind(kind: KeyProblemKind) -> ProjectErrorKind:
             return ProjectErrorKind.INVALID_SETTING
 
 
-def _suite(name: str, table: object, path: Path) -> Suite:
+_SLUG = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
+
+
+def _runtimes(test: dict[str, Any], path: Path) -> Runtimes | None:
+    """
+    Return the test runtimes of `[tool.iglootools.test]`, None when it has none.
+
+    Which exist is the project's business. Raises ProjectError(INVALID_SETTING) for a
+    name that is no slug, since it is given on the command line, and for a
+    `default-runtime` that is missing or not among them.
+    """
+    tables: dict[str, Any] = test.get("runtimes", {})
+    if not tables and "default-runtime" not in test:
+        return None
+    runtimes = {name: _runtime(name, table, path) for name, table in tables.items()}
+    default = runtimes.get(_string(test, "default-runtime", path, ""))
+    if default is None:
+        raise ProjectError(ProjectErrorKind.INVALID_SETTING, path, "default-runtime")
+    return Runtimes(default, tuple(runtimes.values()))
+
+
+def _runtime(name: str, table: object, path: Path) -> Runtime:
+    if not isinstance(table, dict) or _SLUG.fullmatch(name) is None:
+        raise ProjectError(ProjectErrorKind.INVALID_SETTING, path, f"runtimes.{name}")
+    return Runtime(name, _strings(cast("dict[str, Any]", table), "needs", path))
+
+
+def _suite(name: str, table: object, path: Path, *, has_runtimes: bool) -> Suite:
     if not isinstance(table, dict):
         raise ProjectError(ProjectErrorKind.INVALID_SETTING, path, f"suites.{name}")
     suite = cast("dict[str, Any]", table)
-    quick = suite.get("quick", False)
-    if not isinstance(quick, bool):
-        raise ProjectError(ProjectErrorKind.INVALID_SETTING, path, "quick")
+    on_runtime = _boolean(suite, "on-runtime", path)
+    if on_runtime and not has_runtimes:
+        raise ProjectError(ProjectErrorKind.INVALID_SETTING, path, "on-runtime")
     return Suite(
         name=name,
         paths=_strings(suite, "paths", path),
         ignore=_strings(suite, "ignore", path),
         workers=_string(suite, "workers", path, "auto"),
-        quick=quick,
+        quick=_boolean(suite, "quick", path),
         needs=_strings(suite, "needs", path),
+        on_runtime=on_runtime,
     )
 
 
@@ -339,6 +394,14 @@ def _string[D: str | None](
             return value
         case None if default is None:
             return default
+        case _:
+            raise ProjectError(ProjectErrorKind.INVALID_SETTING, path, key)
+
+
+def _boolean(table: dict[str, Any], key: str, path: Path) -> bool:
+    match table.get(key, False):
+        case bool(value):
+            return value
         case _:
             raise ProjectError(ProjectErrorKind.INVALID_SETTING, path, key)
 

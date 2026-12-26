@@ -326,7 +326,11 @@ def _describe_project_error(error: ProjectError, root: Path) -> str:
                 "import name of the project's package."
             )
         case ProjectErrorKind.INVALID_SETTING:
-            return f"{where}: {error.setting} in [tool.iglootools] has the wrong type."
+            return (
+                f"{where}: {error.setting} in [tool.iglootools] has a wrong type or"
+                " value. What each setting takes is in iglootools/common's"
+                " guidelines/project-setup/iglootools-cli.md."
+            )
         case ProjectErrorKind.UNKNOWN_SETTING:
             return (
                 f"{where}: [tool.iglootools] has no setting {error.setting}. Every "
