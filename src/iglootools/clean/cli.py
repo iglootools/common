@@ -28,10 +28,10 @@ from iglootools.sizes import format_size
 def clean(
     ctx: typer.Context,
     *,
-    everything: Annotated[
+    computer: Annotated[
         bool,
         typer.Option(
-            "--everything",
+            "--computer",
             help="Also clean the project's other worktrees, and what the project left"
             " on this computer, which can be slow to get back.",
         ),
@@ -52,7 +52,7 @@ def clean(
     Python bytecode, and the directories that only bytecode keeps since their package
     was renamed or removed. All of it comes back by itself. Files git tracks stay.
 
-    With --everything, does the same in every worktree of the project, then runs the
+    With --computer, does the same in every worktree of the project, then runs the
     project's own tasks listed under tool.iglootools.tasks.clean, for what only the
     project knows about, such as virtual machines and container images. Nothing asks
     first: --dry-run lists what would go.
@@ -61,10 +61,10 @@ def clean(
     and their worktrees, which `iglootools repo prune-branches` deletes.
     """
     root = invocation(ctx).root
-    tasks = tool_settings(ctx).clean_tasks if everything else ()
+    tasks = tool_settings(ctx).clean_tasks if computer else ()
     if tasks:
         ensure(ctx, requirements.BUILD)
-    found = _find(root, everything=everything)
+    found = _find(root, computer=computer)
     _print_found(found, root, dry_run=dry_run)
     # The project's tasks first: running them compiles bytecode again.
     own_passed = _run_own_tasks(root, tasks, dry_run=dry_run)
@@ -73,9 +73,9 @@ def clean(
         raise typer.Exit(1)
 
 
-def _find(root: Path, *, everything: bool) -> dict[Path, list[core.Leftover]]:
+def _find(root: Path, *, computer: bool) -> dict[Path, list[core.Leftover]]:
     try:
-        checkouts = worktrees(root) if everything else [root]
+        checkouts = worktrees(root) if computer else [root]
         with spinning("Looking for what to delete"):
             return {checkout: core.find_leftovers(checkout) for checkout in checkouts}
     except GitStepError as error:

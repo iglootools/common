@@ -215,7 +215,7 @@ class Settings:
     tasks: tuple[tuple[str, tuple[str, ...]], ...] = ()
     """The project's own mise tasks, by the family they extend, in TASK_FAMILIES."""
     clean_tasks: tuple[str, ...] = ()
-    """The project's own mise tasks that `clean --everything` runs."""
+    """The project's own mise tasks that `clean --computer` runs."""
     hand_written_workflows: tuple[str, ...] = ()
     """The workflows common generates that the project writes by hand, by file name."""
     demo_script: str = DEFAULT_DEMO_SCRIPT
