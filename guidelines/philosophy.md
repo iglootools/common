@@ -203,7 +203,9 @@ migrating existing state.
 **Separate reads from writes.** Follow CQRS: the path that accepts commands and
 produces events is distinct from the path that serves queries. Write models
 optimize for consistency and validation, read models for the queries callers
-need. Each side stays simple and scales on its own.
+need. Each side stays simple and scales on its own. The price is that the read
+side lags behind, so
+[tell callers when a write shows, and let them check](cross-cutting-concerns/resilience.md#state-when-a-write-becomes-visible-to-reads-and-let-the-caller-check-that-it-has).
 
 **Append-only over in-place mutation.** Append new entries rather than updating
 or deleting existing ones, as write-ahead logs, event logs and immutable files
