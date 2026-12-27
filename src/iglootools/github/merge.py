@@ -10,6 +10,10 @@ The decision is a pure function of what GitHub reports (`assess`); the loop arou
   none, the first check is waited for during a settling period.
 - Every check run on the head commit counts, not only the latest per name. Reopening a
   pull request starts a second run of the same workflow, and the ruleset waits for it.
+- A workflow run that was cancelled for a newer one does not count. GitHub sometimes
+  starts two runs for one push, and the workflow's concurrency group cancels the first.
+  Its jobs then read as cancelled, and a job that sums them up as failed, whatever the
+  second run finds. A cancelled run that nothing replaced still counts as failed.
 - "Blocked" with every check green is waited on for a grace period before it counts.
   GitHub recomputes the merge state a few seconds after the last required check passes,
   so a poll in between still reads the block the missing check caused. Only a block that
@@ -52,6 +56,26 @@ class Check:
     name: str
     done: bool
     failed: bool
+
+
+@dataclass(frozen=True)
+class WorkflowRun:
+    """A run of a GitHub Actions workflow, and the check suite that holds its jobs."""
+
+    suite: int
+    workflow: int
+    event: str
+    branch: str
+    number: int
+    done: bool
+    cancelled: bool
+
+    def replaces(self, other: WorkflowRun) -> bool:
+        """Tell whether this is a newer run of the same workflow, for the same event."""
+        return self.number > other.number and (
+            (self.workflow, self.event, self.branch)
+            == (other.workflow, other.event, other.branch)
+        )
 
 
 @dataclass(frozen=True)
@@ -220,15 +244,43 @@ def parse_pull(data: Json) -> PullRequest:
     )
 
 
-def parse_checks(check_runs: Json, combined_status: Json) -> list[Check]:
-    """Parse a commit's check runs and its combined status into one list of checks."""
-    runs = [
-        Check(
-            name=run["name"],
+def parse_workflow_runs(data: Json) -> list[WorkflowRun]:
+    """Parse GitHub's JSON for the workflow runs of a commit."""
+    return [
+        WorkflowRun(
+            suite=run["check_suite_id"],
+            workflow=run["workflow_id"],
+            event=run["event"],
+            branch=run.get("head_branch") or "",
+            number=run["run_number"],
             done=run["status"] == "completed",
-            failed=run.get("conclusion") in FAILED_CONCLUSIONS,
+            cancelled=run.get("conclusion") == "cancelled",
         )
+        for run in data.get("workflow_runs", [])
+    ]
+
+
+def parse_checks(
+    check_runs: Json,
+    combined_status: Json,
+    workflow_runs: Sequence[WorkflowRun] = (),
+) -> list[Check]:
+    """
+    Parse a commit's check runs and its combined status into one list of checks.
+
+    Leaves out the jobs of each of *workflow_runs* that was cancelled for a newer one.
+    The failed jobs of a replaced run that has not ended count as pending: only its end
+    says whether they failed or the run was being cancelled.
+    """
+    replaced = {
+        run.suite: run
+        for run in workflow_runs
+        if any(other.replaces(run) for other in workflow_runs)
+    }
+    runs = [
+        _parse_check_run(run, replaced.get(suite))
         for run in check_runs.get("check_runs", [])
+        if (suite := _suite_of(run)) not in replaced or not replaced[suite].cancelled
     ]
     statuses = [
         Check(
@@ -239,6 +291,26 @@ def parse_checks(check_runs: Json, combined_status: Json) -> list[Check]:
         for status in combined_status.get("statuses", [])
     ]
     return runs + statuses
+
+
+def _parse_check_run(data: Json, replaced: WorkflowRun | None) -> Check:
+    """Parse a check run, a job of the *replaced* workflow run if there is one."""
+    failed = data.get("conclusion") in FAILED_CONCLUSIONS
+    undecided = failed and replaced is not None and not replaced.done
+    return Check(
+        name=data["name"],
+        done=data["status"] == "completed" and not undecided,
+        failed=failed and not undecided,
+    )
+
+
+def _suite_of(check_run: Json) -> int | None:
+    """Return the ID of a check run's suite, None when GitHub names none."""
+    match check_run:
+        case {"check_suite": {"id": int(suite)}}:
+            return suite
+        case _:
+            return None
 
 
 def parse_required(rules: Json) -> frozenset[str]:
@@ -257,12 +329,22 @@ def fetch_pull(github: GitHub, repository: Repository, number: int) -> PullReque
 
 
 def fetch_checks(github: GitHub, repository: Repository, sha: str) -> list[Check]:
-    """Fetch every check run and commit status on commit *sha*."""
+    """
+    Fetch every check run and commit status on commit *sha*.
+
+    Fetches its workflow runs too, but only when a check failed: they decide nothing
+    else, and each request counts against the rate limit.
+    """
     base = f"/repos/{repository.slug}/commits/{sha}"
-    return parse_checks(
-        github.get(f"{base}/check-runs?per_page=100"),
-        github.get(f"{base}/status"),
+    check_runs = github.get(f"{base}/check-runs?per_page=100")
+    status = github.get(f"{base}/status")
+    checks = parse_checks(check_runs, status)
+    if not any(check.failed for check in checks):
+        return checks
+    workflow_runs = github.get(
+        f"/repos/{repository.slug}/actions/runs?head_sha={sha}&per_page=100",
     )
+    return parse_checks(check_runs, status, parse_workflow_runs(workflow_runs))
 
 
 def fetch_required(
