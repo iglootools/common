@@ -173,6 +173,100 @@ def test_check_runs_and_commit_statuses_both_count() -> None:
     ]
 
 
+def _workflow_run(
+    suite: int,
+    conclusion: str | None,
+    **changes: object,
+) -> dict[str, object]:
+    """Return a run whose number is that of its suite, so that a later one is newer."""
+    return {
+        "check_suite_id": suite,
+        "workflow_id": 1,
+        "event": "pull_request",
+        "head_branch": "docs/x",
+        "run_number": suite,
+        "status": "completed" if conclusion is not None else "in_progress",
+        "conclusion": conclusion,
+        **changes,
+    }
+
+
+def _job(suite: int, name: str, conclusion: str) -> dict[str, object]:
+    return {
+        "name": name,
+        "status": "completed",
+        "conclusion": conclusion,
+        "check_suite": {"id": suite},
+    }
+
+
+# What a cancelled run leaves: the job that sums up the others has failed.
+CANCELLED_JOBS = [_job(1, "build", "cancelled"), _job(1, "preflight", "failure")]
+PASSED_JOBS = [_job(2, "build", "success"), _job(2, "preflight", "success")]
+
+
+def _checks_of(
+    jobs: list[dict[str, object]],
+    *workflow_runs: dict[str, object],
+) -> list[Check]:
+    return merge.parse_checks(
+        {"check_runs": jobs},
+        {},
+        merge.parse_workflow_runs({"workflow_runs": list(workflow_runs)}),
+    )
+
+
+def test_a_run_cancelled_for_a_newer_one_does_not_count() -> None:
+    checks = _checks_of(
+        CANCELLED_JOBS + PASSED_JOBS,
+        _workflow_run(2, "success"),
+        _workflow_run(1, "cancelled"),
+    )
+    assert checks == [Check("build", done=True, failed=False), GREEN]
+
+
+@pytest.mark.parametrize(
+    "other",
+    [
+        _workflow_run(2, "success", workflow_id=2),
+        _workflow_run(2, "success", event="push"),
+        _workflow_run(2, "success", head_branch="docs/y"),
+        _workflow_run(2, "success", run_number=0),
+    ],
+)
+def test_a_cancelled_run_that_nothing_replaced_counts(other: dict[str, object]) -> None:
+    checks = _checks_of(CANCELLED_JOBS, _workflow_run(1, "cancelled"), other)
+    assert [check.failed for check in checks] == [True, True]
+
+
+def test_a_newer_run_does_not_excuse_a_failure() -> None:
+    checks = _checks_of(
+        [_job(1, "preflight", "failure"), *PASSED_JOBS],
+        _workflow_run(1, "failure"),
+        _workflow_run(2, "success"),
+    )
+    assert RED in checks
+
+
+def test_the_newest_run_counts_when_it_is_cancelled_too() -> None:
+    checks = _checks_of(
+        [*CANCELLED_JOBS, _job(2, "preflight", "failure")],
+        _workflow_run(1, "cancelled"),
+        _workflow_run(2, "cancelled"),
+    )
+    assert checks == [RED]
+
+
+def test_a_replaced_run_is_judged_once_it_has_ended() -> None:
+    # Its jobs are cancelled a moment before the run itself reads as cancelled.
+    checks = _checks_of(
+        CANCELLED_JOBS,
+        _workflow_run(1, None),
+        _workflow_run(2, None),
+    )
+    assert checks == [Check("build", done=False, failed=False), RUNNING]
+
+
 def test_required_checks_come_from_the_rulesets() -> None:
     rules = [
         {"type": "deletion"},
@@ -205,11 +299,13 @@ class FakeGitHub:
 
     def __init__(
         self,
-        check_states: list[list[dict[str, str]]],
+        check_states: list[list[dict[str, object]]],
         rules_status: int = 200,
         merge_states: list[str] | None = None,
         head_repository: str = OPEN.head_repository,
+        workflow_runs: list[dict[str, object]] | None = None,
     ) -> None:
+        self.workflow_runs = workflow_runs or []
         self.head_repository = head_repository
         self.check_states = check_states
         self.rules_status = rules_status
@@ -267,6 +363,11 @@ class FakeGitHub:
                 return 200, json.dumps({"check_runs": state}).encode()
             case "GET", "/repos/iglootools/common/commits/abc123/status":
                 return 200, json.dumps({"statuses": []}).encode()
+            case (
+                "GET",
+                "/repos/iglootools/common/actions/runs?head_sha=abc123&per_page=100",
+            ):
+                return 200, json.dumps({"workflow_runs": self.workflow_runs}).encode()
             case "PUT", "/repos/iglootools/common/pulls/7/merge":
                 self.merged = True
                 return 200, b'{"merged": true}'
@@ -289,9 +390,17 @@ class Clock:
         self.time += seconds
 
 
-RUN_PENDING = {"name": "preflight", "status": "in_progress"}
-RUN_PASSED = {"name": "preflight", "status": "completed", "conclusion": "success"}
-RUN_FAILED = {"name": "preflight", "status": "completed", "conclusion": "failure"}
+RUN_PENDING: dict[str, object] = {"name": "preflight", "status": "in_progress"}
+RUN_PASSED: dict[str, object] = {
+    "name": "preflight",
+    "status": "completed",
+    "conclusion": "success",
+}
+RUN_FAILED: dict[str, object] = {
+    "name": "preflight",
+    "status": "completed",
+    "conclusion": "failure",
+}
 
 
 class _Options(TypedDict, total=False):
@@ -349,6 +458,21 @@ def test_a_failed_check_is_never_merged() -> None:
         ("preflight",),
     )
     assert not [call for call in fake.calls if call[0] in ("PUT", "DELETE")]
+
+
+def test_a_duplicate_run_that_was_cancelled_does_not_stop_the_merge() -> None:
+    # What GitHub reported for nbkp#588: two runs of one push, the first cancelled.
+    fake = FakeGitHub(
+        [CANCELLED_JOBS + PASSED_JOBS],
+        workflow_runs=[_workflow_run(2, "success"), _workflow_run(1, "cancelled")],
+    )
+    assert _run(fake, Clock()).merged
+
+
+def test_workflow_runs_are_fetched_only_after_a_failure() -> None:
+    fake = FakeGitHub([[RUN_PENDING], [RUN_PASSED]])
+    _run(fake, Clock())
+    assert not [path for _, path, _ in fake.calls if "/actions/runs" in path]
 
 
 def test_an_older_head_failing_is_refused_only_after_the_settling_period() -> None:
