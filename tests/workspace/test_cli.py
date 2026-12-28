@@ -12,6 +12,7 @@ from iglootools.claude.plugins import (
 )
 from iglootools.cli import app
 from iglootools.github.client import GitHubError, GitHubErrorKind
+from iglootools.versions import parse_version
 from iglootools.workspace.cli import (
     status_cmd as workspace_status,
     sync_cmd as workspace_sync,
@@ -123,7 +124,7 @@ class TestPrintSync:
 
         ok = workspace_sync.print_sync(
             SetupResult(
-                done=[SetupStep(SetupStepKind.INSTALL, version="4.1.0")],
+                done=[SetupStep(SetupStepKind.INSTALL, version=parse_version("4.1.0"))],
             ),
             [CloneResult("new", CloneAction.CLONED)],
             synced,

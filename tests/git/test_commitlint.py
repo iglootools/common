@@ -12,6 +12,7 @@ from iglootools.git.commitlint import (
     is_stable,
     parse_log,
 )
+from iglootools.versions import CommitSha
 from tests.conftest import git
 
 
@@ -23,7 +24,7 @@ def _rules(
     files: tuple[str, ...] = (),
     published: tuple[str, ...] = (),
 ) -> list[CommitRule]:
-    commit = Commit("a" * 40, subject, body, files)
+    commit = Commit(CommitSha("a" * 40), subject, body, files)
     return [f.rule for f in check_commits([commit], stable=stable, published=published)]
 
 

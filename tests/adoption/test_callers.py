@@ -7,8 +7,9 @@ from iglootools.adoption import adopt, callers
 from iglootools.claude import plugin
 from iglootools.docs import taskdocs
 from iglootools.githubworkflows import generate
+from iglootools.versions import CommitSha, parse_version
 
-SHA = "0123456789abcdef0123456789abcdef01234567"
+SHA = CommitSha("0123456789abcdef0123456789abcdef01234567")
 DOC = """# Continuous Integration
 
 ## Workflows
@@ -64,7 +65,7 @@ def _uv_project(root: Path) -> Path:
 
 def test_a_uv_project_without_a_caller_gets_it_and_its_row(tmp_path: Path) -> None:
     root = _uv_project(tmp_path)
-    found = adopt.plan(root, "4.6.0", SHA, run=_tracking("uv.lock"))
+    found = adopt.plan(root, parse_version("4.6.0"), SHA, run=_tracking("uv.lock"))
     assert sorted(path.relative_to(root).as_posix() for path in found.additions) == [
         ".github/workflows/uv-dependency-submission.yml",
         "docs/continuous-integration.md",
@@ -78,18 +79,36 @@ def test_a_uv_project_without_a_caller_gets_it_and_its_row(tmp_path: Path) -> No
 
 def test_a_generated_workflow_up_to_date_gets_nothing(tmp_path: Path) -> None:
     root = _uv_project(tmp_path)
-    first = adopt.plan(root, "4.6.0", SHA, run=_tracking("uv.lock")).additions
+    first = adopt.plan(
+        root,
+        parse_version("4.6.0"),
+        SHA,
+        run=_tracking("uv.lock"),
+    ).additions
     assert first
     for path, addition in first.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(addition.text, encoding="utf-8")
-    assert adopt.plan(root, "4.6.0", SHA, run=_tracking("uv.lock")).additions == {}
+    assert (
+        adopt.plan(
+            root,
+            parse_version("4.6.0"),
+            SHA,
+            run=_tracking("uv.lock"),
+        ).additions
+        == {}
+    )
 
 
 def test_a_workflow_that_cannot_be_generated_is_left_alone(tmp_path: Path) -> None:
     root = _uv_project(tmp_path)
     (root / "mise.lock").write_text("lock", encoding="utf-8")
-    found = adopt.plan(root, "4.6.0", SHA, run=_tracking("uv.lock", "mise.lock"))
+    found = adopt.plan(
+        root,
+        parse_version("4.6.0"),
+        SHA,
+        run=_tracking("uv.lock", "mise.lock"),
+    )
     assert ".github/workflows/renovate-mise-lock.yml" not in [
         path.relative_to(root).as_posix() for path in found.additions
     ]
@@ -105,7 +124,7 @@ def test_every_new_workflow_gets_its_row(tmp_path: Path) -> None:
     )
     found = adopt.plan(
         root,
-        "4.6.0",
+        parse_version("4.6.0"),
         SHA,
         run=_tracking("uv.lock", ".github/workflows/preflight.yml"),
     )
@@ -136,7 +155,10 @@ def _tracking(*names: str) -> Callable[..., subprocess.CompletedProcess[str]]:
 def test_a_project_without_uv_lock_gets_nothing(tmp_path: Path) -> None:
     _enabled(tmp_path)
     (tmp_path / "docs").mkdir()
-    assert adopt.plan(tmp_path, "4.6.0", SHA, run=_tracking()).additions == {}
+    assert (
+        adopt.plan(tmp_path, parse_version("4.6.0"), SHA, run=_tracking()).additions
+        == {}
+    )
 
 
 def test_settings_that_are_not_an_object_are_left_to_a_person() -> None:

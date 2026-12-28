@@ -21,6 +21,7 @@ from iglootools.github import merge, output as github_output
 from iglootools.github.client import GitHub, GitHubError, Repository, origin_repository
 from iglootools.preflight import requirements
 from iglootools.repo.cli.app import app
+from iglootools.versions import CommitSha
 
 
 @app.command(
@@ -158,7 +159,7 @@ def _pushed_head(
     github: GitHub,
     repository: Repository,
     pr: int,
-) -> str | None:
+) -> CommitSha | None:
     """Return the commit this clone last pushed to *pr*'s branch; None from another."""
     if not _is_origin(ctx, repository):
         return None

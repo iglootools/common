@@ -14,10 +14,9 @@ from http import HTTPStatus
 from pathlib import Path
 
 from iglootools.github.client import GitHub, GitHubError, GitHubErrorKind, Repository
+from iglootools.versions import CommitSha, InvalidVersionError, Version, parse_version
 
 COMMON = Repository("iglootools", "common")
-VERSION = re.compile(r"^\d+\.\d+\.\d+$")
-
 _TAG = r"v\d+\.\d+\.\d+"
 _WORKFLOW = re.compile(
     rf"(uses:\s*iglootools/common/\.github/workflows/[\w.-]+\.ya?ml@)[0-9a-f]{{40}}"
@@ -35,6 +34,8 @@ _TAG_COMMENT = re.compile(r"#\s*v(?P<version>\d+\.\d+\.\d+)\b")
 _LOCKED = re.compile(
     r"iglootools/common\?rev=v(?P<version>\d+\.\d+\.\d+)#(?P<sha>[0-9a-f]{40})",
 )
+_ANY_VERSION = Version(0, 0, 0)
+_ANY_SHA = CommitSha("0" * 40)
 SKIPPED = ("uv.lock", "mise.lock", ".mise/locks/")
 """Lock files, which their own tools regenerate rather than adopt rewriting them."""
 
@@ -54,9 +55,9 @@ class Rewrite:
     renamed: int = 0
 
 
-def rewrite(text: str, version: str, sha: str) -> Rewrite:
+def rewrite(text: str, version: Version, sha: CommitSha) -> Rewrite:
     """Move every pin on common in *text* to *version* (tags) and *sha* (workflows)."""
-    tag = f"v{version}"
+    tag = version.tag
     substitutions = [
         (_WORKFLOW, rf"\g<1>{sha}\g<2>{tag}"),
         (_GIT_URL, rf"\g<1>{tag}"),
@@ -111,8 +112,8 @@ class Reference:
 
     path: Path
     line: int
-    version: str | None
-    sha: str | None
+    version: Version | None
+    sha: CommitSha | None
     movable: bool
     """Whether adopt's rewrite would move it."""
 
@@ -128,13 +129,13 @@ def references(path: Path, text: str) -> list[Reference]:
 
 def _line_references(path: Path, number: int, line: str) -> list[Reference]:
     refs = [m["ref"] for m in _REFERENCE.finditer(line)]
-    movable = rewrite(line, "0.0.0", "0" * 40).changed >= len(refs)
+    movable = rewrite(line, _ANY_VERSION, _ANY_SHA).changed >= len(refs)
     comment = _TAG_COMMENT.search(line)
-    commented = comment["version"] if comment else None
+    commented = parse_version(comment["version"]) if comment else None
     return [
-        Reference(path, number, ref[1:], None, movable)
+        Reference(path, number, parse_version(ref[1:]), None, movable)
         if ref.startswith("v")
-        else Reference(path, number, commented, ref, movable)
+        else Reference(path, number, commented, CommitSha(ref), movable)
         for ref in refs
     ]
 
@@ -143,8 +144,8 @@ def _line_references(path: Path, number: int, line: str) -> list[Reference]:
 class Locked:
     """The release and commit uv.lock resolved the iglootools command to."""
 
-    version: str
-    sha: str
+    version: Version
+    sha: CommitSha
 
 
 def locked(uv_lock: str) -> Locked | None:
@@ -153,7 +154,7 @@ def locked(uv_lock: str) -> Locked | None:
         case None:
             return None
         case found:
-            return Locked(found["version"], found["sha"])
+            return Locked(parse_version(found["version"]), CommitSha(found["sha"]))
 
 
 def problems(found: Sequence[Reference], lock: Locked | None, root: Path) -> list[str]:
@@ -167,9 +168,9 @@ def problems(found: Sequence[Reference], lock: Locked | None, root: Path) -> lis
         | ({lock.version} if lock else set()),
     )
     disagreement = [
-        f"the pins name different releases: {', '.join(versions)}",
-        *(f"  {where(r)}: v{r.version}" for r in found if r.version is not None),
-        *([f"  uv.lock: v{lock.version}"] if lock else []),
+        f"the pins name different releases: {', '.join(map(str, versions))}",
+        *(f"  {where(r)}: {r.version.tag}" for r in found if r.version is not None),
+        *([f"  uv.lock: {lock.version.tag}"] if lock else []),
     ]
     return [
         *(
@@ -185,7 +186,7 @@ def problems(found: Sequence[Reference], lock: Locked | None, root: Path) -> lis
         ),
         *(disagreement if len(versions) > 1 else []),
         *(
-            f"{where(r)}: {r.sha[:12]} is not v{lock.version}'s commit "
+            f"{where(r)}: {r.sha[:12]} is not {lock.version.tag}'s commit "
             f"{lock.sha[:12]}, which uv.lock records"
             for r in found
             if lock is not None and r.sha is not None and r.sha != lock.sha
@@ -206,45 +207,49 @@ def scan(root: Path, *, run: Run = capture) -> tuple[list[Reference], Locked | N
     ) if uv_lock.is_file() else None
 
 
-def latest_release(github: GitHub) -> str | None:
+def latest_release(github: GitHub) -> Version | None:
     """
-    Return the newest release of common, as X.Y.Z, None when it has none.
+    Return the newest release of common, None when it has none.
 
     A release is a `vX.Y.Z` tag, the one projects pin; the newest is the highest
     version, not the latest tagged. Raises GitHubError when the tags cannot be listed.
     """
     names = [str(tag["name"]) for tag in github.get_all(f"/repos/{COMMON.slug}/tags")]
     versions = [
-        name.removeprefix("v")
-        for name in names
-        if name.startswith("v") and VERSION.match(name.removeprefix("v"))
+        version for name in names if (version := _tagged_version(name)) is not None
     ]
-    return max(versions, key=_version_key, default=None)
+    return max(versions, default=None)
 
 
-def _version_key(version: str) -> tuple[int, ...]:
-    return tuple(int(part) for part in version.split("."))
+def _tagged_version(tag: str) -> Version | None:
+    """Return the version the release tag *tag* names; None for any other tag."""
+    if not tag.startswith("v"):
+        return None
+    try:
+        return parse_version(tag.removeprefix("v"))
+    except InvalidVersionError:
+        return None
 
 
-def tag_commit(github: GitHub, version: str) -> str:
+def tag_commit(github: GitHub, version: Version) -> CommitSha:
     """
     Return the commit common's `v<version>` tag points at, through an annotated tag.
 
     Raises GitHubError, with status 404, when common has no such release.
     """
     try:
-        ref = github.get(f"/repos/{COMMON.slug}/git/ref/tags/v{version}")["object"]
+        ref = github.get(f"/repos/{COMMON.slug}/git/ref/tags/{version.tag}")["object"]
     except GitHubError as error:
         if error.status != HTTPStatus.NOT_FOUND:
             raise
         raise GitHubError(
             GitHubErrorKind.REQUEST_FAILED,
-            f"{COMMON.slug} has no release v{version}",
+            f"{COMMON.slug} has no release {version.tag}",
             HTTPStatus.NOT_FOUND,
         ) from None
     if ref["type"] == "tag":
         ref = github.get(f"/repos/{COMMON.slug}/git/tags/{ref['sha']}")["object"]
-    return str(ref["sha"])
+    return CommitSha(str(ref["sha"]))
 
 
 @dataclass(frozen=True)
@@ -271,7 +276,7 @@ def lint(root: Path, *, run: Run = capture) -> PinLint:
     )
     return PinLint(
         len(found),
-        releases[0] if releases and not issues else "",
+        str(releases[0]) if releases and not issues else "",
         lock is not None,
         issues,
     )

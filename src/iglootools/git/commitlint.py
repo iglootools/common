@@ -15,6 +15,8 @@ from dataclasses import dataclass
 from enum import StrEnum, auto
 from pathlib import PurePosixPath
 
+from iglootools.versions import CommitSha
+
 
 class CommitRule(StrEnum):
     """A rule of git.md a commit message breaks."""
@@ -31,7 +33,7 @@ class CommitRule(StrEnum):
 class Commit:
     """A commit's hash, subject, body and the files it changes, relative to the root."""
 
-    sha: str
+    sha: CommitSha
     subject: str
     body: str
     files: tuple[str, ...] = ()
@@ -41,7 +43,7 @@ class Commit:
 class CommitFinding:
     """A broken rule, in the commit *sha*, whose subject is *subject*."""
 
-    sha: str
+    sha: CommitSha
     subject: str
     rule: CommitRule
 
@@ -83,7 +85,7 @@ _RELEASE_TAG = re.compile(r"v(?P<major>\d+)\.\d+\.\d+$")
 def parse_log(output: str) -> list[Commit]:
     """Return the commits of `git log --name-only --format=LOG_FORMAT` *output*."""
     return [
-        Commit(sha, subject, body.strip(), tuple(files.split()))
+        Commit(CommitSha(sha), subject, body.strip(), tuple(files.split()))
         for record in output.split("\x1e")
         if len(fields := record.split("\x1f")) == _FIELDS
         for sha, subject, body, files in [fields]

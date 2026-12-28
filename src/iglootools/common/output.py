@@ -28,6 +28,7 @@ from iglootools.github.output import (
     format_merge_outcome,
 )
 from iglootools.pins import COMMON
+from iglootools.versions import Version
 
 
 def format_release_failure(
@@ -60,7 +61,7 @@ def format_release_event(event: ReleaseEvent) -> str:
             return f"Tagged {event.plugin_tag} and {event.plain_tag}"
 
 
-def format_release_outcome(outcome: ReleaseOutcome, version: str) -> str:
+def format_release_outcome(outcome: ReleaseOutcome, version: Version) -> str:
     """Return how the release of *version* ended, as a clause."""
     if not outcome.released:
         return format_merge_outcome(outcome.merge) if outcome.merge else ""
@@ -81,13 +82,11 @@ def format_release_plan(found: ReleasePlan) -> str:
         case PlanKind.RESUME_AFTER_BUMP:
             return "resuming: the bump has merged"
         case PlanKind.RESUME_AFTER_PLUGIN_TAG:
-            return f"resuming: iglootools--v{version} exists"
+            return f"resuming: {version.plugin_tag} exists"
         case PlanKind.ALREADY_RELEASED:
             return f"{version} is already released"
-        case PlanKind.INVALID_VERSION:
-            return f"give the version as X.Y.Z, not {version!r}"
         case PlanKind.PLAIN_TAG_ALONE:
-            return f"v{version} exists without iglootools--v{version}"
+            return f"{version.tag} exists without {version.plugin_tag}"
         case PlanKind.NOT_NEWER:
             return f"{version} is not newer than the current {current}"
         case PlanKind.TAG_WITHOUT_BUMP:
@@ -105,7 +104,7 @@ def format_release_steps(found: ReleasePlan) -> list[str]:
     ]
 
 
-def _stage_lines(stage: Stage, version: str) -> list[str]:
+def _stage_lines(stage: Stage, version: Version) -> list[str]:
     match stage:
         case Stage.BUMP:
             return [
@@ -124,13 +123,13 @@ def _stage_lines(stage: Stage, version: str) -> list[str]:
                 (
                     "Would run `claude plugin validate .` and "
                     "`claude plugin tag --push` on the default branch, in a "
-                    f"temporary worktree, creating iglootools--v{version}."
+                    f"temporary worktree, creating {version.plugin_tag}."
                 ),
             ]
         case Stage.PLAIN_TAG:
             return [
                 (
-                    f"Would tag iglootools--v{version}'s commit v{version}, push it, "
+                    f"Would tag {version.plugin_tag}'s commit {version.tag}, push it, "
                     "and check both tags name it."
                 ),
             ]

@@ -15,6 +15,7 @@ from iglootools.github.merge import (
     Verdict,
     VerdictKind,
 )
+from iglootools.versions import CommitSha
 from tests.conftest import UnexpectedCallError
 
 REPO = Repository("iglootools", "common")
@@ -24,7 +25,7 @@ OPEN = PullRequest(
     merged=False,
     draft=False,
     mergeable_state="clean",
-    head_sha="abc123",
+    head_sha=CommitSha("abc123"),
     head_ref="docs/x",
     head_repository="iglootools/common",
     base_ref="main",
@@ -42,7 +43,7 @@ def _assess(
     *,
     settled: bool = False,
     block_settled: bool = True,
-    expected_head: str | None = None,
+    expected_head: CommitSha | None = None,
 ) -> merge.Verdict:
     return merge.assess(
         pull,
@@ -140,12 +141,12 @@ def test_unknown_mergeability_is_waited_for() -> None:
 
 def test_a_head_other_than_the_pushed_one_is_waited_for_until_settled() -> None:
     # GitHub reports a force-pushed pull request with its previous head for a moment.
-    stale = _assess(checks=(RED,), expected_head="def456")
+    stale = _assess(checks=(RED,), expected_head=CommitSha("def456"))
     assert stale == Verdict(Action.WAIT, VerdictKind.STALE_HEAD, head="def456")
 
 
 def test_once_settled_the_head_github_reports_stands() -> None:
-    verdict = _assess(checks=(RED,), settled=True, expected_head="def456")
+    verdict = _assess(checks=(RED,), settled=True, expected_head=CommitSha("def456"))
     assert verdict == Verdict(
         Action.REFUSE,
         VerdictKind.CHECKS_FAILED,
@@ -154,7 +155,7 @@ def test_once_settled_the_head_github_reports_stands() -> None:
 
 
 def test_the_pushed_head_once_reported_is_judged_by_its_checks() -> None:
-    verdict = _assess(expected_head="abc123")
+    verdict = _assess(expected_head=CommitSha("abc123"))
     assert verdict.action == Action.MERGE
 
 
@@ -412,7 +413,7 @@ class _Options(TypedDict, total=False):
     settle: float
     block_grace: float
     delete_branch: bool
-    expected_head: str | None
+    expected_head: CommitSha | None
 
 
 def _run(
@@ -477,7 +478,7 @@ def test_workflow_runs_are_fetched_only_after_a_failure() -> None:
 
 def test_an_older_head_failing_is_refused_only_after_the_settling_period() -> None:
     fake, clock = FakeGitHub([[RUN_FAILED]]), Clock()
-    outcome = _run(fake, clock, settle=60, expected_head="def456")
+    outcome = _run(fake, clock, settle=60, expected_head=CommitSha("def456"))
     assert outcome.verdict is not None
     assert outcome.verdict.kind == VerdictKind.CHECKS_FAILED
     assert clock.time >= 60

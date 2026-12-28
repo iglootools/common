@@ -9,9 +9,11 @@ from iglootools import pins
 from iglootools.claude import output as claude_output, plugin, plugins
 from iglootools.cliwiring import (
     say,
+    version_or_exit,
     warn,
 )
 from iglootools.github.client import GitHub, GitHubError
+from iglootools.versions import Version
 
 ADOPTED_VERSION_ARGUMENT = typer.Argument(
     help="The release to adopt, as X.Y.Z; or pass --latest.",
@@ -43,7 +45,7 @@ def adopted_version_or_exit(
     version: str | None,
     *,
     latest: bool,
-) -> str:
+) -> Version:
     """
     Return the release to adopt: *version*, or common's newest with --latest.
 
@@ -62,20 +64,13 @@ def adopted_version_or_exit(
             say(f"Adopting the newest release of {pins.COMMON.slug}: {newest}.")
             return newest
         case str() as named, False:
-            return _version(named)
+            return version_or_exit(named)
         case _:
             warn("Give the release to adopt as X.Y.Z, or pass --latest; not both.")
             raise typer.Exit(2)
 
 
-def _version(version: str) -> str:
-    if not pins.VERSION.match(version):
-        warn(f"Give the version as X.Y.Z, not {version!r}.")
-        raise typer.Exit(2)
-    return version
-
-
-def update_plugins(projects: Sequence[tuple[str, Path]], version: str) -> bool:
+def update_plugins(projects: Sequence[tuple[str, Path]], version: Version) -> bool:
     """
     Bring the plugins each project enables up to date; tell whether nothing failed.
 
@@ -101,7 +96,7 @@ def update_plugins(projects: Sequence[tuple[str, Path]], version: str) -> bool:
     return not synced.problems and all(reported)
 
 
-def _report_plugin_step(step: plugins.PluginStep, version: str) -> bool:
+def _report_plugin_step(step: plugins.PluginStep, version: Version) -> bool:
     """Say where one project's plugin ended up; tell whether that is fine."""
     name = step.project
     if step.problem is not None:
@@ -111,7 +106,7 @@ def _report_plugin_step(step: plugins.PluginStep, version: str) -> bool:
     if step.plugin != plugin.PLUGIN:
         say(f"{name}: {step.plugin} at {step.version}.")
         return True
-    result = plugin.classify_sync(step.version, version)
+    result = plugin.classify_sync(step.version, str(version))
     match result.sync:
         case plugin.Sync.CURRENT:
             say(

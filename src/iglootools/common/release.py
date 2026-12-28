@@ -26,16 +26,12 @@ from iglootools.github import merge, pulls
 from iglootools.github.client import GitHub, GitHubError, Repository
 from iglootools.github.events import Opened, Pushed
 from iglootools.github.merge import Outcome as MergeOutcome
-from iglootools.pins import COMMON, VERSION
+from iglootools.pins import COMMON
 from iglootools.process import Run, capture
+from iglootools.versions import Version, parse_version
 
 PLUGIN_JSON = Path(".claude-plugin") / "plugin.json"
 _VERSION_FIELD = re.compile(r'("version"\s*:\s*")[^"]*(")')
-
-
-def version_tuple(version: str) -> tuple[int, ...]:
-    """Return an X.Y.Z *version* as integers, which compare in release order."""
-    return tuple(int(part) for part in version.split("."))
 
 
 class VersionFieldError(ValueError):
@@ -65,7 +61,7 @@ class TagMismatchError(RuntimeError):
         self.plugin_tag = plugin_tag
 
 
-def bump(text: str, version: str) -> str:
+def bump(text: str, version: Version) -> str:
     """
     Set the version in plugin.json's *text* to *version*, leaving the rest untouched.
 
@@ -92,7 +88,6 @@ class PlanKind(StrEnum):
     RESUME_AFTER_BUMP = auto()
     RESUME_AFTER_PLUGIN_TAG = auto()
     ALREADY_RELEASED = auto()
-    INVALID_VERSION = auto()
     PLAIN_TAG_ALONE = auto()
     NOT_NEWER = auto()
     TAG_WITHOUT_BUMP = auto()
@@ -100,7 +95,6 @@ class PlanKind(StrEnum):
 
 REFUSALS = frozenset(
     {
-        PlanKind.INVALID_VERSION,
         PlanKind.PLAIN_TAG_ALONE,
         PlanKind.NOT_NEWER,
         PlanKind.TAG_WITHOUT_BUMP,
@@ -119,8 +113,8 @@ class Plan:
     """
 
     kind: PlanKind
-    version: str
-    current: str
+    version: Version
+    current: Version
     stages: tuple[Stage, ...] = ()
 
     @property
@@ -132,7 +126,13 @@ class Plan:
 FULL = (Stage.BUMP, Stage.PLUGIN_TAG, Stage.PLAIN_TAG)
 
 
-def plan(current: str, version: str, *, plugin_tag: bool, plain_tag: bool) -> Plan:
+def plan(
+    current: Version,
+    version: Version,
+    *,
+    plugin_tag: bool,
+    plain_tag: bool,
+) -> Plan:
     """
     Plan the stages left to release *version*.
 
@@ -142,11 +142,9 @@ def plan(current: str, version: str, *, plugin_tag: bool, plain_tag: bool) -> Pl
     A release that stopped half way is resumed rather than refused, and one that is
     complete changes nothing. Tags that disagree with plugin.json are left to a person.
     """
-    if not VERSION.match(version):
-        return Plan(PlanKind.INVALID_VERSION, version, current)
     if plugin_tag and plain_tag:
         return Plan(PlanKind.ALREADY_RELEASED, version, current)
-    if version_tuple(current) == version_tuple(version):
+    if current == version:
         if plain_tag:
             return Plan(PlanKind.PLAIN_TAG_ALONE, version, current)
         if plugin_tag:
@@ -162,7 +160,7 @@ def plan(current: str, version: str, *, plugin_tag: bool, plain_tag: bool) -> Pl
             current,
             (Stage.PLUGIN_TAG, Stage.PLAIN_TAG),
         )
-    if version_tuple(version) < version_tuple(current):
+    if version < current:
         return Plan(PlanKind.NOT_NEWER, version, current)
     if plugin_tag or plain_tag:
         return Plan(PlanKind.TAG_WITHOUT_BUMP, version, current)
@@ -180,24 +178,25 @@ def tag_exists(github: GitHub, name: str) -> bool:
     return True
 
 
-def remote_version(github: GitHub, branch: str) -> str:
+def remote_version(github: GitHub, branch: str) -> Version:
     """
     Return the plugin.json version on *branch* on GitHub.
 
     Read from GitHub because a stale checkout may lag it.
     """
     content = github.get(f"/repos/{COMMON.slug}/contents/{PLUGIN_JSON}?ref={branch}")
-    return str(json.loads(base64.b64decode(content["content"]))["version"])
+    manifest = json.loads(base64.b64decode(content["content"]))
+    return parse_version(str(manifest["version"]))
 
 
-def plan_from_github(github: GitHub, version: str) -> Plan:
+def plan_from_github(github: GitHub, version: Version) -> Plan:
     """Plan the release of *version* from what common's default branch and tags hold."""
     base = pulls.default_branch(github, COMMON)
     return plan(
         remote_version(github, base),
         version,
-        plugin_tag=tag_exists(github, f"iglootools--v{version}"),
-        plain_tag=tag_exists(github, f"v{version}"),
+        plugin_tag=tag_exists(github, version.plugin_tag),
+        plain_tag=tag_exists(github, version.tag),
     )
 
 
@@ -237,7 +236,7 @@ def release(
     root: Path,
     github: GitHub,
     repository: Repository,
-    version: str,
+    version: Version,
     found: Plan,
     *,
     report: Report,
@@ -303,7 +302,7 @@ def release(
 def push_bump(
     root: Path,
     base: str,
-    version: str,
+    version: Version,
     *,
     run: Run = capture,
     make_dir_fn: worktree.MakeDirFn = worktree.make_temporary_dir,
@@ -344,7 +343,7 @@ def push_bump(
 def tag_release(
     root: Path,
     base: str,
-    version: str,
+    version: Version,
     stages: tuple[Stage, ...],
     *,
     report: Report,
@@ -393,14 +392,14 @@ def plugin_tag(root: Path, *, run: Run) -> None:
             )
 
 
-def plain_tag(root: Path, version: str, *, report: Report, run: Run) -> None:
+def plain_tag(root: Path, version: Version, *, report: Report, run: Run) -> None:
     """
     Tag the plugin tag's commit v<version>, push it, and check both name one commit.
 
     Raises TagMismatchError when they name different commits.
     """
-    plugin_tag = f"iglootools--v{version}"
-    plain_tag = f"v{version}"
+    plugin_tag = version.plugin_tag
+    plain_tag = version.tag
     local.git(root, "fetch", "-q", "--tags", run=run)
     local.git(
         root,

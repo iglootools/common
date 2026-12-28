@@ -34,6 +34,7 @@ from dataclasses import dataclass
 from enum import StrEnum, auto
 
 from iglootools.github.client import GitHub, GitHubError, Json, Repository
+from iglootools.versions import CommitSha
 
 FAILED_CONCLUSIONS = frozenset(
     {
@@ -87,7 +88,7 @@ class PullRequest:
     merged: bool
     draft: bool
     mergeable_state: str
-    head_sha: str
+    head_sha: CommitSha
     head_ref: str
     head_repository: str
     base_ref: str
@@ -165,7 +166,7 @@ def assess(
     *,
     settled: bool,
     block_settled: bool = True,
-    expected_head: str | None = None,
+    expected_head: CommitSha | None = None,
 ) -> Verdict:
     """
     Decide what to do next, given the pull request and the checks on its head commit.
@@ -236,7 +237,7 @@ def parse_pull(data: Json) -> PullRequest:
         merged=bool(data.get("merged")),
         draft=bool(data.get("draft")),
         mergeable_state=data.get("mergeable_state") or "",
-        head_sha=head["sha"],
+        head_sha=CommitSha(head["sha"]),
         head_ref=head["ref"],
         head_repository=_full_name(head.get("repo")),
         base_ref=base["ref"],
@@ -328,7 +329,7 @@ def fetch_pull(github: GitHub, repository: Repository, number: int) -> PullReque
     return parse_pull(github.get(f"/repos/{repository.slug}/pulls/{number}"))
 
 
-def fetch_checks(github: GitHub, repository: Repository, sha: str) -> list[Check]:
+def fetch_checks(github: GitHub, repository: Repository, sha: CommitSha) -> list[Check]:
     """
     Fetch every check run and commit status on commit *sha*.
 
@@ -447,7 +448,7 @@ def merge_when_green(
     settle: float = 60,
     block_grace: float = 60,
     delete_branch: bool = True,
-    expected_head: str | None = None,
+    expected_head: CommitSha | None = None,
 ) -> Outcome:
     """
     Wait for *number*'s checks, merge it with a merge commit, and delete its branch.

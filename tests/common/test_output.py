@@ -1,5 +1,6 @@
 from iglootools.common import output, release
 from iglootools.git.worktree import FastForward, FastForwardAction
+from iglootools.versions import parse_version
 
 
 def test_a_tag_mismatch_names_both_tags() -> None:
@@ -16,7 +17,7 @@ def test_a_completed_release_says_what_became_of_the_default_branch() -> None:
         base="main",
         fast_forward=FastForward(FastForwardAction.MOVE_REF),
     )
-    assert output.format_release_outcome(outcome, "1.33.0") == (
+    assert output.format_release_outcome(outcome, parse_version("1.33.0")) == (
         "released 1.33.0; fast-forwarded main"
     )
 
@@ -24,8 +25,8 @@ def test_a_completed_release_says_what_became_of_the_default_branch() -> None:
 def test_the_dry_run_of_a_resumed_release_lists_only_what_is_left() -> None:
     found = release.Plan(
         release.PlanKind.RESUME_AFTER_PLUGIN_TAG,
-        "1.33.0",
-        "1.33.0",
+        parse_version("1.33.0"),
+        parse_version("1.33.0"),
         (release.Stage.PLAIN_TAG,),
     )
     assert output.format_release_steps(found) == [
@@ -39,7 +40,11 @@ def test_the_dry_run_of_a_resumed_release_lists_only_what_is_left() -> None:
 
 
 def test_a_version_not_newer_names_the_current_one() -> None:
-    found = release.Plan(release.PlanKind.NOT_NEWER, "1.31.9", "1.32.2")
+    found = release.Plan(
+        release.PlanKind.NOT_NEWER,
+        parse_version("1.31.9"),
+        parse_version("1.32.2"),
+    )
     assert output.format_release_plan(found) == (
         "1.31.9 is not newer than the current 1.32.2"
     )
