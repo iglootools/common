@@ -14,6 +14,10 @@ packaging and checking a Python project is
   - [Build a collection in one expression, not by appending](#build-a-collection-in-one-expression-not-by-appending)
   - [Prefer `match` and explicit branches over chains and early returns](#prefer-match-and-explicit-branches-over-chains-and-early-returns)
   - [Freeze every data class, but write exceptions as plain classes](#freeze-every-data-class-but-write-exceptions-as-plain-classes)
+- [Domain Types](#domain-types)
+  - [Give a domain value its own type, not a bare `str` or `int`](#give-a-domain-value-its-own-type-not-a-bare-str-or-int)
+  - [Pick the lightest type that holds the value's rules](#pick-the-lightest-type-that-holds-the-values-rules)
+  - [Convert to the type where the value enters, and never check it again](#convert-to-the-type-where-the-value-enters-and-never-check-it-again)
 - [Style](#style)
   - [Write structured multi-line strings with `dedent`](#write-structured-multi-line-strings-with-dedent)
   - [Annotate every function, including its return type](#annotate-every-function-including-its-return-type)
@@ -104,6 +108,100 @@ through a `@contextmanager`, and a frozen dataclass replaces the real error with
 a `FrozenInstanceError`.
 
 **Checked by:** `lint-python`.
+
+## Domain Types
+
+The Python form of
+[Make the right thing easy and the wrong thing hard](../philosophy.md#make-the-right-thing-easy-and-the-wrong-thing-hard):
+a value the domain names has a type, so that the checks know what the name says.
+
+### Give a domain value its own type, not a bare `str` or `int`
+
+An identifier, a slug, a version, a SHA, a URL, a secret or a quantity with a
+unit takes a type that names it, in every signature, field and mapping key that
+carries it: `find_volume(slug: VolumeSlug)`, not `find_volume(slug: str)`.
+
+**Why:** two `str` parameters passed in the wrong order type-check, run, and act
+on the wrong thing. A bare `str` also does not say whether it was validated, so
+each function checks it again or trusts it, and what can be derived from it is
+computed again by each caller.
+
+**Not checked:** judgement.
+
+- **Use an existing type before writing one**: `Path`, `datetime`,
+  `timedelta`, `UUID`, `IPv4Address`, a `StrEnum` for a fixed set of values,
+  pydantic's `SecretStr`, `AnyUrl` and `ByteSize`.
+- **Values that travel together are one type**: a host and its port, an amount
+  and its currency, a start and its end.
+- **Text with no rules stays a `str`**: a description, a line of output, a
+  command's standard error. So does a value used only where it is created, and a
+  count or an index that nothing could be confused with.
+
+### Pick the lightest type that holds the value's rules
+
+| The value needs | Use |
+|---|---|
+| not to be confused with another, and nothing more | `VolumeSlug = NewType("VolumeSlug", str)` |
+| a rule, checked where pydantic reads it | `type EnvVarName = Annotated[str, Field(pattern=...)]` |
+| both | `Annotated[VolumeSlug, Field(pattern=...)]`, over the `NewType` |
+| a rule that holds however it is built, or something derived from it | a frozen class around it, with the rule in the class and what is derived as properties |
+| to stay out of logs and output | `SecretStr`, or `SecretBytes` ([security.md](../cross-cutting-concerns/security.md#keep-secrets-out-of-logs-output-and-history)) |
+
+**Why:** each protects against something different, and neither of the first two
+fails when it is relied on for the other. `NewType` checks nothing at runtime,
+and `Annotated` is still a `str` to ty.
+
+**Not checked:** judgement.
+
+- **`Annotated` does nothing outside pydantic.** A pydantic model, a pydantic
+  dataclass or a `TypeAdapter` applies its rule. A standard dataclass and a
+  plain function accept any `str`, and nothing says so.
+
+- **A class that wraps one value serializes as that value** when it is a
+  frozen `RootModel`. A pydantic dataclass writes `{"value": "..."}` instead,
+  which changes the file or the JSON output it appears in:
+
+  ```python
+  class CommitSha(
+      RootModel[Annotated[str, Field(pattern=r"^[0-9a-f]{40}$")]], frozen=True
+  ):
+      """The full SHA of a commit."""
+
+      @property
+      def short(self) -> str:
+          """Return the abbreviated SHA that git prints."""
+          return self.root[:7]
+
+      @override
+      def __str__(self) -> str:
+          return self.root
+  ```
+
+- **A project without pydantic** uses a frozen standard dataclass that raises
+  in `__post_init__`. A type is no reason to add the dependency.
+
+- **Do not subclass `str`**: its methods return a plain `str`, so the type is
+  lost at the first `.lower()`, and `+` accepts any other string.
+
+### Convert to the type where the value enters, and never check it again
+
+What reads a value from outside (a configuration model, a `parse_` function, an
+option's callback) turns it into its type, or refuses it. From there on, only
+the type is passed, and it is unwrapped where the value leaves: a command's
+arguments, a query, a generated file.
+
+**Why:** a rule checked in one place cannot be forgotten in another, and an
+invalid value is reported where the user can see where it came from, not deep in
+the core.
+
+**Not checked:** judgement.
+
+- **Only the code that checked a value calls its `NewType`.**
+  `VolumeSlug(text)` accepts anything, so calling it elsewhere to satisfy ty
+  claims a check nobody made. A test may call it on a literal.
+- **A new type keeps the outside format**: a configuration key, a JSON field
+  and an option's value read and write as before. Test one round trip:
+  `AnyUrl("https://example.com")` prints with a `/` added.
 
 ## Style
 
