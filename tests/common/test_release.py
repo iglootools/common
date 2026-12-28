@@ -8,6 +8,7 @@ from iglootools.common import release
 from iglootools.common.release import FULL, Plan, PlanKind, Stage as ReleaseStage
 from iglootools.git import worktree
 from iglootools.github.client import GitHub, Repository
+from iglootools.versions import parse_version
 from tests.conftest import git
 
 
@@ -36,7 +37,6 @@ from tests.conftest import git
         ("1.33.0", "1.33.0", False, True, PlanKind.PLAIN_TAG_ALONE, ()),
         ("1.32.2", "1.33.0", True, False, PlanKind.TAG_WITHOUT_BUMP, ()),
         ("1.32.2", "1.31.9", False, False, PlanKind.NOT_NEWER, ()),
-        ("1.32.2", "v1.33.0", False, False, PlanKind.INVALID_VERSION, ()),
     ],
 )
 def test_the_plan_follows_what_github_already_has(
@@ -48,19 +48,25 @@ def test_the_plan_follows_what_github_already_has(
     kind: PlanKind,
     stages: tuple[ReleaseStage, ...],
 ) -> None:
+    now, asked = parse_version(current), parse_version(version)
     assert release.plan(
-        current,
-        version,
+        now,
+        asked,
         plugin_tag=plugin_tag,
         plain_tag=plain_tag,
-    ) == Plan(kind, version, current, stages)
+    ) == Plan(kind, asked, now, stages)
 
 
 def test_only_the_tags_or_versions_a_person_must_resolve_are_refused() -> None:
-    assert release.plan("1.32.2", "1.31.9", plugin_tag=False, plain_tag=False).refused
+    assert release.plan(
+        parse_version("1.32.2"),
+        parse_version("1.31.9"),
+        plugin_tag=False,
+        plain_tag=False,
+    ).refused
     assert not release.plan(
-        "1.33.0",
-        "1.33.0",
+        parse_version("1.33.0"),
+        parse_version("1.33.0"),
         plugin_tag=True,
         plain_tag=True,
     ).refused
@@ -70,7 +76,10 @@ def test_the_bump_changes_only_the_version() -> None:
     text = (
         '{\n  "name": "iglootools",\n  "version": "1.32.2",\n  "description": "x"\n}\n'
     )
-    assert release.bump(text, "1.33.0") == text.replace("1.32.2", "1.33.0")
+    assert release.bump(text, parse_version("1.33.0")) == text.replace(
+        "1.32.2",
+        "1.33.0",
+    )
 
 
 def test_releases_are_cut_only_in_common(tmp_path: Path) -> None:
@@ -79,8 +88,8 @@ def test_releases_are_cut_only_in_common(tmp_path: Path) -> None:
             tmp_path,
             GitHub("t"),
             Repository("iglootools", "nbkp"),
-            "1.33.0",
-            Plan(PlanKind.FULL, "1.33.0", "1.32.2", FULL),
+            parse_version("1.33.0"),
+            Plan(PlanKind.FULL, parse_version("1.33.0"), parse_version("1.32.2"), FULL),
             report=print,
             sleep=lambda _seconds: None,
             now=lambda: 0.0,
@@ -127,7 +136,12 @@ def test_the_plugin_tag_is_made_by_claude(tmp_path: Path) -> None:
 def test_the_plain_tag_goes_on_the_plugin_tag_s_commit(tmp_path: Path) -> None:
     tools = FakeTagging()
     reports: list[release.ReleaseEvent] = []
-    release.plain_tag(tmp_path, "1.33.0", report=reports.append, run=tools)
+    release.plain_tag(
+        tmp_path,
+        parse_version("1.33.0"),
+        report=reports.append,
+        run=tools,
+    )
     assert tools.commands[:3] == [
         ["git", "fetch", "-q", "--tags"],
         [
@@ -148,7 +162,7 @@ def test_tags_naming_different_commits_are_an_error(tmp_path: Path) -> None:
     with pytest.raises(release.TagMismatchError) as raised:
         release.plain_tag(
             tmp_path,
-            "1.33.0",
+            parse_version("1.33.0"),
             report=print,
             run=FakeTagging(plain_commit="c2"),
         )
@@ -194,7 +208,7 @@ class TestPushBump:
         branch = release.push_bump(
             clone,
             "main",
-            "1.33.0",
+            parse_version("1.33.0"),
             make_dir_fn=_dirs(tmp_path),
         )
         assert branch == "chore/release-1.33.0"
@@ -215,7 +229,7 @@ class TestPushBump:
         branch = release.push_bump(
             linked,
             "main",
-            "1.33.0",
+            parse_version("1.33.0"),
             make_dir_fn=_dirs(tmp_path),
         )
         assert git(clone, "ls-remote", "--heads", "origin", branch) != ""
@@ -233,7 +247,7 @@ class TestTagRelease:
         release.tag_release(
             root,
             "main",
-            "1.33.0",
+            parse_version("1.33.0"),
             (ReleaseStage.PLUGIN_TAG, ReleaseStage.PLAIN_TAG),
             report=lambda _event: None,
             run=tools,
@@ -254,7 +268,7 @@ class TestTagRelease:
         release.tag_release(
             tmp_path,
             "main",
-            "1.33.0",
+            parse_version("1.33.0"),
             (ReleaseStage.BUMP,),
             report=lambda _event: None,
             run=tools,

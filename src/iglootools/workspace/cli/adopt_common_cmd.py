@@ -41,6 +41,7 @@ from iglootools.github import (
 from iglootools.github.client import GitHub, GitHubError
 from iglootools.github.repositories import DEFAULT_MAX_AGE
 from iglootools.preflight import requirements
+from iglootools.versions import CommitSha, Version
 from iglootools.workspace import run as workspace_run
 from iglootools.workspace.cli.app import app
 from iglootools.workspace.cli.options import (
@@ -202,10 +203,10 @@ def adopt_common_cmd(
     ensure(ctx, requirements.COMMON)
     session = start_session(ctx, cache_ttl=cache_ttl, refresh=refresh)
     github, workspace = session.github, session.workspace
-    version = adoption_cli.adopted_version_or_exit(github, version, latest=latest)
+    release = adoption_cli.adopted_version_or_exit(github, version, latest=latest)
     try:
         with spinning("Finding the projects that pin iglootools/common"):
-            sha = pins.tag_commit(github, version)
+            sha = pins.tag_commit(github, release)
             found = everywhere.discover(workspace, session.repositories)
             selected, left_out = everywhere.select(
                 found.projects,
@@ -227,7 +228,7 @@ def adopt_common_cmd(
     projects_ok = _adopt_projects(
         github,
         selected,
-        version,
+        release,
         sha,
         merge_it=not no_merge,
         skip_plugin=skip_plugin,
@@ -237,7 +238,7 @@ def adopt_common_cmd(
     setup = set_up_workspace(
         session.workspace,
         session.github,
-        version=version,
+        version=release,
         dry_run=dry_run,
     )
     print_setup(setup, dry_run=dry_run)
@@ -248,8 +249,8 @@ def adopt_common_cmd(
 def _adopt_projects(
     github: GitHub,
     selected: list[everywhere.Project],
-    version: str,
-    sha: str,
+    version: Version,
+    sha: CommitSha,
     *,
     merge_it: bool,
     skip_plugin: bool,
@@ -344,8 +345,8 @@ def _blockers(
 def _preview_all(
     github: GitHub,
     selected: list[everywhere.Project],
-    version: str,
-    sha: str,
+    version: Version,
+    sha: CommitSha,
     *,
     merge_it: bool,
     skip_plugin: bool,
@@ -391,8 +392,8 @@ def _summarise(
 def _run_everywhere(
     github: GitHub,
     projects: list[everywhere.Project],
-    version: str,
-    sha: str,
+    version: Version,
+    sha: CommitSha,
     *,
     merge_it: bool,
     workplace: adoption.Workplace,
@@ -435,7 +436,7 @@ def _run_everywhere(
 def _report_all(
     selected: list[everywhere.Project],
     outcomes: dict[str, adoption.Outcome],
-    version: str,
+    version: Version,
     *,
     skip_plugin: bool,
 ) -> bool:

@@ -11,6 +11,7 @@ from iglootools.githubworkflows.workflowrules import (
     check_shared_workflows,
     check_workflow,
 )
+from iglootools.versions import CommitSha, parse_version
 
 MARKER = "# renovate: datasource=github-releases depName=jdx/mise"
 CHECKOUT = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7"
@@ -717,7 +718,7 @@ class TestSharedWorkflows:
         assert [f.rule for f in findings] == [WorkflowRule.SHARED_WORKFLOW_USED]
 
 
-COMMON_SHA = "536388d5808de49232756aad8322cfed6bb00d2c"
+COMMON_SHA = CommitSha("536388d5808de49232756aad8322cfed6bb00d2c")
 
 
 def _submission_caller() -> str:
@@ -727,7 +728,7 @@ def _submission_caller() -> str:
     )
     return generate.render(
         template,
-        pin=generate.Pin("4.5.0", COMMON_SHA),
+        pin=generate.Pin(parse_version("4.5.0"), COMMON_SHA),
         mise=None,
         apt_packages=None,
     )

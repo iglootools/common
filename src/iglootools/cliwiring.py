@@ -42,6 +42,7 @@ from iglootools.project import (
     load_settings,
 )
 from iglootools.rules import Rule
+from iglootools.versions import InvalidVersionError, Version, parse_version
 from iglootools.workspace.location import (
     ENVIRONMENT_VARIABLE,
     SENTINEL,
@@ -141,6 +142,15 @@ def warn(text: str | Text) -> None:
         markup=False,
         soft_wrap=True,
     )
+
+
+def version_or_exit(text: str) -> Version:
+    """Return the release *text* names as X.Y.Z, or exit 2 saying it names none."""
+    try:
+        return parse_version(text)
+    except InvalidVersionError as error:
+        warn(f"Give the version as X.Y.Z, not {error.text!r}.")
+        raise typer.Exit(2) from error
 
 
 def write_or_check(

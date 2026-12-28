@@ -11,6 +11,7 @@ from iglootools.github import merge
 from iglootools.github.client import GitHubError, GitHubErrorKind
 from iglootools.parallel import CancelledError
 from iglootools.projectsetup.rules import SetupRule
+from iglootools.versions import CommitSha, parse_version
 
 PULL = merge.PullRequest(
     number=9,
@@ -18,7 +19,7 @@ PULL = merge.PullRequest(
     merged=True,
     draft=False,
     mergeable_state="clean",
-    head_sha="abc1234",
+    head_sha=CommitSha("abc1234"),
     head_ref="chore/iglootools-1.33.1",
     head_repository="iglootools/nbkp",
     base_ref="main",
@@ -93,7 +94,7 @@ def test_a_fast_forward_event_reads_as_a_sentence() -> None:
 def _change(workplace: adopt.Workplace) -> adopt.Preview:
     return adopt.Preview(
         adopt.PreviewKind.CHANGE,
-        "1.33.1",
+        parse_version("1.33.1"),
         "chore/iglootools-1.33.1",
         merge_it=True,
         update_plugin=False,

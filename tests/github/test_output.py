@@ -30,6 +30,7 @@ from iglootools.github.output import (
     format_worktree_prune_problems,
 )
 from iglootools.project import ProjectError, ProjectErrorKind
+from iglootools.versions import CommitSha
 
 
 def test_a_github_refusal_reads_as_githubs_message() -> None:
@@ -141,7 +142,7 @@ _PULL = PullRequest(
     merged=False,
     draft=False,
     mergeable_state="clean",
-    head_sha="abc1234567",
+    head_sha=CommitSha("abc1234567"),
     head_ref="docs/x",
     head_repository="iglootools/common",
     base_ref="main",

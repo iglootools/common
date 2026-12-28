@@ -33,6 +33,7 @@ from iglootools.claude.plugin import MARKETPLACE, PLUGIN, PROJECT_PLUGINS, SETTI
 from iglootools.github import contents
 from iglootools.github.client import GitHub, GitHubError
 from iglootools.process import Run
+from iglootools.versions import Version
 
 MISE_CONFIG = "mise.toml"
 PYPROJECT = "pyproject.toml"
@@ -114,7 +115,7 @@ class Toolchain:
     its value.
     """
 
-    version: str
+    version: Version
     requires_python: str
     mise: tuple[tuple[KeyPath, object], ...]
 
@@ -137,14 +138,14 @@ def recommended(github: GitHub) -> Toolchain:
     return at_release(github, version)
 
 
-def at_release(github: GitHub, version: str) -> Toolchain:
+def at_release(github: GitHub, version: Version) -> Toolchain:
     """
     Read common's release *version*, and the entries the workspace takes from it.
 
     Raises ToolchainError when it lacks a file or an entry; GitHubError when GitHub
     cannot be asked, or has no such release.
     """
-    tag = f"v{version}"
+    tag = version.tag
     mise = _read_toml(github, tag, MISE_CONFIG)
     requires = lookup(
         _read_toml(github, tag, PYPROJECT),
@@ -262,7 +263,7 @@ def render_pyproject(toolchain: Toolchain) -> str:
 
         [dependency-groups]
         dev = [
-          "iglootools @ git+https://github.com/{pins.COMMON.slug}@v{toolchain.version}",
+          "iglootools @ git+https://github.com/{pins.COMMON.slug}@{toolchain.version.tag}",
         ]
 
         [tool.uv]
@@ -309,7 +310,7 @@ class SetupStep:
     kind: SetupStepKind
     name: str = ""
     text: str = ""
-    version: str = ""
+    version: Version | None = None
     python: str = ""
 
 

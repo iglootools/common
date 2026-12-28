@@ -1,4 +1,5 @@
 import pytest
+import typer
 
 from iglootools import rules
 from iglootools.cliwiring import (
@@ -10,6 +11,7 @@ from iglootools.cliwiring import (
     spinning,
     styled,
     tally,
+    version_or_exit,
 )
 
 
@@ -88,3 +90,12 @@ class TestRulesEpilog:
 
     def test_an_epilog_without_the_header_names_no_rule(self) -> None:
         assert parse_rules_epilog("See also the README.") == ()
+
+
+def test_a_release_not_named_x_y_z_exits_2_and_says_so(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    with pytest.raises(typer.Exit) as caught:
+        version_or_exit("v1.33.0")
+    assert caught.value.exit_code == 2
+    assert "'v1.33.0'" in capsys.readouterr().err

@@ -13,10 +13,11 @@ from iglootools.githubworkflows.generate import (
     Pin,
 )
 from iglootools.githubworkflows.workflowrules import check_workflow
+from iglootools.versions import CommitSha, parse_version
 from tests.conftest import track
 
-SHA = "536388d5808de49232756aad8322cfed6bb00d2c"
-PIN = Pin("4.8.0", SHA)
+SHA = CommitSha("536388d5808de49232756aad8322cfed6bb00d2c")
+PIN = Pin(parse_version("4.8.0"), SHA)
 MARKER = generate.MISE_VERSION_MARKER
 PREFLIGHT = f"name: preflight\n# {MARKER}\n      {MARKER}\n      version: 2026.12.2\n"
 

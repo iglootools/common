@@ -18,6 +18,7 @@ from iglootools.cliwiring import (
     parse_rules_epilog,
     rules_epilog,
     say,
+    version_or_exit,
     warn,
     write_or_check,
 )
@@ -39,6 +40,7 @@ from iglootools.preflight import requirements
 from iglootools.projectsetup.ruletable import SETUP_RULE_ROWS
 from iglootools.python.ruletable import CODE_RULE_ROWS
 from iglootools.rules import CodeRow
+from iglootools.versions import Version
 
 app = typer.Typer(
     help="Maintain a project's link to iglootools/common.",
@@ -80,7 +82,8 @@ def release(
     if repository != pins.COMMON:
         warn(f"Releases are cut in {pins.COMMON.slug}, not {repository.slug}.")
         raise typer.Exit(2)
-    found = _release_plan_or_exit(github, repository, version)
+    asked = version_or_exit(version)
+    found = _release_plan_or_exit(github, repository, asked)
     if not found.stages:
         said = output.format_release_plan(found)
         say(f"{said[0].upper()}{said[1:]}: nothing to do.")
@@ -94,7 +97,7 @@ def release(
             root,
             github,
             repository,
-            version,
+            asked,
             found,
             report=lambda event: say(output.format_release_event(event)),
             sleep=time.sleep,
@@ -111,16 +114,16 @@ def release(
         raise typer.Exit(1) from None
     where = f"#{outcome.pull_number}" if outcome.pull_number is not None else ""
     if not outcome.released:
-        said = output.format_release_outcome(outcome, version)
+        said = output.format_release_outcome(outcome, asked)
         warn(f"{repository.slug}{where}: not released, {said}.")
         raise typer.Exit(1)
-    say(f"{repository.slug}{where}: {output.format_release_outcome(outcome, version)}.")
+    say(f"{repository.slug}{where}: {output.format_release_outcome(outcome, asked)}.")
 
 
 def _release_plan_or_exit(
     github: GitHub,
     repository: Repository,
-    version: str,
+    version: Version,
 ) -> releasing.Plan:
     """Return the release's plan, or exit when it cannot be read or must not go on."""
     try:
@@ -131,7 +134,7 @@ def _release_plan_or_exit(
     if found.refused:
         said = output.format_release_plan(found)
         warn(f"{said[0].upper()}{said[1:]}.")
-        raise typer.Exit(2 if found.kind == releasing.PlanKind.INVALID_VERSION else 1)
+        raise typer.Exit(1)
     return found
 
 

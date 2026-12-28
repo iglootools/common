@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import override
 
 from iglootools.process import Run, capture
+from iglootools.versions import CommitSha
 
 
 class LeaveAction(StrEnum):
@@ -242,7 +243,12 @@ def has_local_branch(root: Path, branch: str, *, run: Run = capture) -> bool:
     )
 
 
-def resolve_pushed_head(root: Path, branch: str, *, run: Run = capture) -> str | None:
+def resolve_pushed_head(
+    root: Path,
+    branch: str,
+    *,
+    run: Run = capture,
+) -> CommitSha | None:
     """
     Return the commit the checkout at *root* last saw on origin's *branch*, if any.
 
@@ -253,7 +259,7 @@ def resolve_pushed_head(root: Path, branch: str, *, run: Run = capture) -> str |
         ["git", "rev-parse", "--verify", "--quiet", f"refs/remotes/origin/{branch}"],
         root,
     )
-    return result.stdout.strip() if result.returncode == 0 else None
+    return CommitSha(result.stdout.strip()) if result.returncode == 0 else None
 
 
 def has_remote_branch(root: Path, branch: str, *, run: Run = capture) -> bool:

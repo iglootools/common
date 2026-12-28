@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
-from iglootools.githubworkflows.generate import MISE_VERSION_MARKER
+from iglootools.githubworkflows.generate import MISE_VERSION_MARKER, mise_version_key
 from iglootools.pins import Run, capture
 
 MISE_TOML = "mise.toml"
@@ -103,7 +103,7 @@ def raise_mise(workflow: str) -> tuple[str, int]:
 
     def raised(match: re.Match[str]) -> str:
         nonlocal count
-        if _version_key(match["version"]) >= _version_key(MINIMUM_MISE):
+        if mise_version_key(match["version"]) >= mise_version_key(MINIMUM_MISE):
             return match[0]
         count += 1
         return f"{match['before']}{MINIMUM_MISE}"
@@ -155,7 +155,3 @@ def _table(text: str, name: str) -> Mapping[str, object]:
     except tomllib.TOMLDecodeError:
         return {}
     return cast("dict[str, object]", found) if isinstance(found, dict) else {}
-
-
-def _version_key(version: str) -> tuple[int, ...]:
-    return tuple(int(part) for part in version.split("."))

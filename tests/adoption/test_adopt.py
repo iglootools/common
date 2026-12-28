@@ -16,10 +16,11 @@ from iglootools.github.client import GitHub, Repository
 from iglootools.github.events import Branched, Opened, Pushed
 from iglootools.kebab import kebab
 from iglootools.projectsetup.rules import SetupRule
+from iglootools.versions import CommitSha, parse_version
 from tests.conftest import UnexpectedCallError, commit, git
 
 REPO = Repository("iglootools", "nbkp")
-SHA = "b" * 40
+SHA = CommitSha("b" * 40)
 OLD = "a" * 40
 BRANCH = "chore/iglootools-1.33.1"
 
@@ -165,7 +166,7 @@ def _adopt(
         root,
         GitHub("t", transport=github),
         REPO,
-        "1.33.1",
+        parse_version("1.33.1"),
         SHA,
         merge_it=False,
         report=events.append,
@@ -255,7 +256,7 @@ def test_a_project_already_on_a_newer_release_is_not_moved_back(tmp_path: Path) 
     assert outcome == adopt.Outcome(
         Result.REFUSED,
         OutcomeKind.NEWER_PIN,
-        version="1.34.0",
+        version=parse_version("1.34.0"),
     )
     assert not [c for c in tools.commands if c[:2] == ["git", "push"]]
 
@@ -395,7 +396,7 @@ def test_the_preview_plans_a_new_branch_with_each_file_it_would_change(
         root,
         GitHub("t", transport=FakeGitHub()),
         REPO,
-        adopt.plan(root, "1.33.1", SHA, run=tools),
+        adopt.plan(root, parse_version("1.33.1"), SHA, run=tools),
         merge_it=True,
         update_plugin=False,
         workplace=workplace,
@@ -403,7 +404,7 @@ def test_the_preview_plans_a_new_branch_with_each_file_it_would_change(
     )
     assert found == adopt.Preview(
         adopt.PreviewKind.CHANGE,
-        "1.33.1",
+        parse_version("1.33.1"),
         BRANCH,
         merge_it=True,
         update_plugin=False,
@@ -427,7 +428,7 @@ def test_the_preview_of_an_open_pull_request_resumes_it(tmp_path: Path) -> None:
         root,
         GitHub("t", transport=github),
         REPO,
-        adopt.plan(root, "1.33.1", SHA, run=FakeTools()),
+        adopt.plan(root, parse_version("1.33.1"), SHA, run=FakeTools()),
         merge_it=True,
         update_plugin=True,
         run=FakeTools(),
@@ -516,7 +517,7 @@ def test_adopting_renames_the_commands_the_release_renamed(tmp_path: Path) -> No
     task = 'run = "uv run --no-sync iglootools common check-pins"'
     (root / "mise.toml").write_text(f"[tasks.lint-common-pins]\n{task}\n")
     tools = FakeTools()
-    found = adopt.plan(root, "1.33.1", SHA, run=tools)
+    found = adopt.plan(root, parse_version("1.33.1"), SHA, run=tools)
     assert {
         path.name: (rewritten.changed, rewritten.renamed)
         for path, rewritten in found.files.items()
@@ -539,7 +540,7 @@ def test_adopting_makes_the_fixes_of_the_setup_rules(tmp_path: Path) -> None:
     common = "https://raw.githubusercontent.com/iglootools/common"
     (root / "mise.toml").write_text(f'x = "{common}/v1.33.0/mise/lint.toml"\n')
     tools = FakeTools()
-    found = adopt.plan(root, "1.33.1", SHA, run=tools)
+    found = adopt.plan(root, parse_version("1.33.1"), SHA, run=tools)
     [ignored] = [path for path in found.fixes.changed if path == Path(".gitignore")]
     planned = adopt.preview(
         root,
@@ -587,12 +588,12 @@ def test_the_pull_request_lists_what_adopting_could_not_correct(tmp_path: Path) 
     _adopt(root, github, FakeTools(), [])
     left = adopt.plan_setup_fixes(root, {}, run=FakeTools()).left
     assert SetupRule.BARE_TOOL in {finding.rule for finding in left}
-    assert github.opened["body"] == adopt.pull_body("1.33.1", left)
+    assert github.opened["body"] == adopt.pull_body(parse_version("1.33.1"), left)
     assert "- [ ] `bare-tool` in `mise.toml:" in github.opened["body"]
 
 
 def test_the_pull_request_of_a_compliant_project_says_only_what_moved() -> None:
-    assert adopt.pull_body("1.33.1", []) == (
+    assert adopt.pull_body(parse_version("1.33.1"), []) == (
         "Moves every pin on iglootools/common to 1.33.1."
     )
 
@@ -609,7 +610,7 @@ def test_adopting_carries_a_renamed_tool_with_its_config_and_lock(
     (root / ".github/jactionlint.yaml").write_text("ignores: []\n")
     tools, events = FakeTools(), list[adopt.AdoptEvent]()
     old, new = Path(".github/jactionlint.yaml"), Path(".github/arbitre.yaml")
-    found = adopt.plan(root, "1.33.1", SHA, run=tools)
+    found = adopt.plan(root, parse_version("1.33.1"), SHA, run=tools)
     planned = adopt.preview(
         root,
         GitHub("t", transport=FakeGitHub()),
@@ -643,7 +644,7 @@ def test_adopting_raises_only_a_mise_pin_the_release_cannot_use(
     workflow = root / ".github/workflows/preflight.yml"
     workflow.parent.mkdir(parents=True)
     workflow.write_text(f"with:\n  {marker}\n  version: 2026.9.0\n")
-    found = adopt.plan(root, "1.33.1", SHA, run=FakeTools())
+    found = adopt.plan(root, parse_version("1.33.1"), SHA, run=FakeTools())
     assert found.files[workflow].changed == 1
     assert f"version: {MINIMUM_MISE}\n" in found.files[workflow].text
 
@@ -685,6 +686,6 @@ def test_a_failed_generator_is_told_and_does_not_stop_the_adopt(
 
 def test_a_project_without_readable_tasks_runs_none(tmp_path: Path) -> None:
     root = _project(tmp_path)
-    assert adopt.plan(root, "1.33.1", SHA, run=FakeTools()).tasks == ()
+    assert adopt.plan(root, parse_version("1.33.1"), SHA, run=FakeTools()).tasks == ()
     (root / "mise.toml").write_text("[tasks\n")
-    assert adopt.plan(root, "1.33.1", SHA, run=FakeTools()).tasks == ()
+    assert adopt.plan(root, parse_version("1.33.1"), SHA, run=FakeTools()).tasks == ()

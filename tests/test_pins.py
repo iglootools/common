@@ -6,10 +6,11 @@ import pytest
 
 from iglootools import pins
 from iglootools.github.client import GitHub, GitHubError, Transport
+from iglootools.versions import CommitSha, parse_version
 from tests.conftest import track
 
 OLD = "a" * 40
-NEW = "b" * 40
+NEW = CommitSha("b" * 40)
 
 
 @pytest.mark.parametrize(
@@ -36,7 +37,7 @@ NEW = "b" * 40
     ],
 )
 def test_each_kind_of_pin_moves(before: str, after: str) -> None:
-    assert pins.rewrite(before, "1.32.2", NEW) == pins.Rewrite(after, 1)
+    assert pins.rewrite(before, parse_version("1.32.2"), NEW) == pins.Rewrite(after, 1)
 
 
 def test_text_that_pins_nothing_on_common_is_left_alone() -> None:
@@ -45,7 +46,7 @@ def test_text_that_pins_nothing_on_common_is_left_alone() -> None:
         '  "other @ git+https://github.com/someone/else@v1.0.0",\n'
         "# see iglootools/common v1.31.0 for why\n"
     )
-    assert pins.rewrite(text, "1.32.2", NEW) == pins.Rewrite(text, 0)
+    assert pins.rewrite(text, parse_version("1.32.2"), NEW) == pins.Rewrite(text, 0)
 
 
 def test_candidate_files_are_every_tracked_file_that_mentions_common(
@@ -95,7 +96,7 @@ def test_an_annotated_tag_resolves_to_its_commit() -> None:
             },
         ),
     )
-    assert pins.tag_commit(github, "1.32.2") == NEW
+    assert pins.tag_commit(github, parse_version("1.32.2")) == NEW
 
 
 def test_a_missing_release_says_so() -> None:
@@ -111,7 +112,7 @@ def test_a_missing_release_says_so() -> None:
         ),
     )
     with pytest.raises(GitHubError, match=r"has no release v9\.9\.9"):
-        pins.tag_commit(github, "9.9.9")
+        pins.tag_commit(github, parse_version("9.9.9"))
 
 
 ROOT = Path("/project")
@@ -128,8 +129,8 @@ def test_each_pin_is_found_with_its_release_and_commit() -> None:
         "see iglootools/common for why, and blob/main/x.md#anchor\n",
     )
     assert [(r.line, r.version, r.sha, r.movable) for r in found] == [
-        (1, "1.33.0", OLD, True),
-        (2, "1.33.0", None, True),
+        (1, parse_version("1.33.0"), OLD, True),
+        (2, parse_version("1.33.0"), None, True),
     ]
 
 
@@ -165,7 +166,7 @@ def test_workflow_shas_must_be_the_commit_uv_lock_resolved() -> None:
         'source = { git = "https://github.com/iglootools/common'
         f'?rev=v1.33.0#{NEW}" }}',
     )
-    assert lock == pins.Locked("1.33.0", NEW)
+    assert lock == pins.Locked(parse_version("1.33.0"), NEW)
     assert "is not v1.33.0's commit" in pins.problems(found, lock, ROOT)[0]
 
 
@@ -174,7 +175,7 @@ def test_consistent_pins_have_no_problems() -> None:
         f"uses: iglootools/common/.github/workflows/r.yml@{NEW} # v1.33.0\n"
         '"iglootools @ git+https://github.com/iglootools/common@v1.33.0",\n',
     )
-    assert pins.problems(found, pins.Locked("1.33.0", NEW), ROOT) == []
+    assert pins.problems(found, pins.Locked(parse_version("1.33.0"), NEW), ROOT) == []
 
 
 def _tags(names: list[str]) -> GitHub:
@@ -193,7 +194,7 @@ def _tags(names: list[str]) -> GitHub:
 
 def test_the_latest_release_is_the_highest_plain_version_tag() -> None:
     github = _tags(["v2.10.0", "iglootools--v3.0.0", "v2.9.1", "v3.0.0-rc1", "next"])
-    assert pins.latest_release(github) == "2.10.0"
+    assert pins.latest_release(github) == parse_version("2.10.0")
 
 
 def test_a_common_without_releases_has_no_latest() -> None:

@@ -25,6 +25,7 @@ from importlib import resources
 from pathlib import Path
 
 from iglootools import pins
+from iglootools.versions import CommitSha, Version
 
 WORKFLOWS_DIR = Path(".github/workflows")
 
@@ -143,15 +144,15 @@ def wanted(facts: Facts) -> list[Template]:
 class Pin:
     """The release of common a project calls the shared workflows at."""
 
-    version: str
-    sha: str
+    version: Version
+    sha: CommitSha
 
 
 def uses(called: str, pin: Pin | None) -> str:
     """Return the `uses:` value calling *called*: pinned, or common's own local copy."""
     if pin is None:
         return f"./{WORKFLOWS_DIR.as_posix()}/{called}"
-    return f"{COMMON_WORKFLOWS}{called}@{pin.sha} # v{pin.version}"
+    return f"{COMMON_WORKFLOWS}{called}@{pin.sha} # {pin.version.tag}"
 
 
 def mise_version(current: str | None, others: Iterable[str]) -> str | None:
@@ -166,10 +167,11 @@ def mise_version(current: str | None, others: Iterable[str]) -> str | None:
     versions = [
         found["version"] for text in others for found in _MISE_VERSION.finditer(text)
     ]
-    return max(versions, key=_version_key, default=None)
+    return max(versions, key=mise_version_key, default=None)
 
 
-def _version_key(version: str) -> tuple[int, ...]:
+def mise_version_key(version: str) -> tuple[int, ...]:
+    """Return a mise *version*, of any number of parts, as a key in release order."""
     return tuple(int(part) for part in re.findall(r"\d+", version))
 
 

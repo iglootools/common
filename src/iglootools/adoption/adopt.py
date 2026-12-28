@@ -21,6 +21,7 @@ from iglootools.process import Run, capture
 from iglootools.projectsetup import fixing
 from iglootools.projectsetup.rules import MISE_TOML, SetupFinding, SetupRule
 from iglootools.projectsetup.source import read_source
+from iglootools.versions import CommitSha, Version
 
 
 @dataclass(frozen=True)
@@ -36,8 +37,8 @@ class Plan:
     *tasks* the project's mise tasks to run last.
     """
 
-    version: str
-    sha: str
+    version: Version
+    sha: CommitSha
     files: dict[Path, pins.Rewrite]
     fixes: fixing.SetupFixPlan = field(default_factory=fixing.SetupFixPlan)
     configs: Mapping[Path, Path] = field(default_factory=dict[Path, Path])
@@ -55,7 +56,7 @@ class Plan:
         )
 
 
-def plan(root: Path, version: str, sha: str, *, run: Run = capture) -> Plan:
+def plan(root: Path, version: Version, sha: CommitSha, *, run: Run = capture) -> Plan:
     """
     Plan the files under *root*, as they stand, that change to adopt *version*.
 
@@ -130,7 +131,7 @@ def _finishing_tasks(root: Path, texts: Mapping[Path, str]) -> tuple[str, ...]:
 
 
 def pull_body(
-    version: str,
+    version: Version,
     left: Sequence[SetupFinding],
     failed: Sequence[str] = (),
 ) -> str:
@@ -186,7 +187,7 @@ def plan_setup_fixes(
         return fixing.SetupFixPlan()
 
 
-def _rewrite(root: Path, path: Path, version: str, sha: str) -> pins.Rewrite:
+def _rewrite(root: Path, path: Path, version: Version, sha: CommitSha) -> pins.Rewrite:
     """Return *path*'s text with its pins moved, and its old names renamed."""
     moved = pins.rewrite(path.read_text(encoding="utf-8"), version, sha)
     renamed, commands = renames.rename(moved.text)
@@ -197,21 +198,17 @@ def _rewrite(root: Path, path: Path, version: str, sha: str) -> pins.Rewrite:
     return pins.Rewrite(raised, moved.changed + count, commands)
 
 
-def newer_pin(root: Path, version: str, *, run: Run = capture) -> str | None:
+def newer_pin(root: Path, version: Version, *, run: Run = capture) -> Version | None:
     """Return the newest release *root* already pins, when newer than *version*."""
     found, _ = pins.scan(root, run=run)
     pinned = [r.version for r in found if r.version is not None]
-    newest = max(pinned, key=_version_key, default=None)
-    if newest is not None and _version_key(newest) > _version_key(version):
+    newest = max(pinned, default=None)
+    if newest is not None and newest > version:
         return newest
     return None
 
 
-def _version_key(version: str) -> tuple[int, ...]:
-    return tuple(int(part) for part in version.split("."))
-
-
-def branch_name(version: str) -> str:
+def branch_name(version: Version) -> str:
     """Return the name of the branch that adopts *version*."""
     return f"chore/iglootools-{version}"
 
@@ -234,7 +231,7 @@ def where_to_start(*, local_branch: bool, remote_branch: bool) -> Start:
 
 
 def commit_message(
-    version: str,
+    version: Version,
     *,
     added: bool = False,
     fixed: Sequence[SetupRule] = (),
@@ -435,7 +432,7 @@ class Outcome:
     result: Result
     kind: OutcomeKind
     pull_number: int | None = None
-    version: str = ""
+    version: Version | None = None
     branch: str = ""
     merge: MergeOutcome | None = None
     base: str = ""
@@ -479,13 +476,13 @@ class Preview:
     """
 
     kind: PreviewKind
-    version: str
+    version: Version
     branch: str
     merge_it: bool
     update_plugin: bool
     workplace: Workplace
     pull_number: int | None = None
-    newer: str = ""
+    newer: Version | None = None
     start: Start = Start.NEW
     moves: tuple[FileChanged | FileFixed | ConfigMoved | FileAdded, ...] = ()
     locks: tuple[Lock, ...] = ()
@@ -563,8 +560,8 @@ def adopt(
     root: Path,
     github: GitHub,
     repository: Repository,
-    version: str,
-    sha: str,
+    version: Version,
+    sha: CommitSha,
     *,
     merge_it: bool,
     report: Report,
@@ -676,8 +673,8 @@ def adopt(
 class _Change:
     """The release to move to, the branch that carries it, and how pushes take turns."""
 
-    version: str
-    sha: str
+    version: Version
+    sha: CommitSha
     branch: str
     report: Report
     push_guard: AbstractContextManager[object]

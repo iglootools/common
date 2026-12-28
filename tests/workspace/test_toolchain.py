@@ -10,6 +10,7 @@ import pytest
 
 from iglootools.claude import plugin
 from iglootools.github.client import GitHub
+from iglootools.versions import parse_version
 from iglootools.workspace import toolchain
 from iglootools.workspace.toolchain import (
     SetupFailure,
@@ -44,7 +45,7 @@ MISE = dedent("""\
     run = "ruff check ."
     """)
 TOOLCHAIN = Toolchain(
-    "2.5.0",
+    parse_version("2.5.0"),
     ">=3.14,<3.16",
     toolchain.select(tomllib.loads(MISE), toolchain.INHERITED)[0],
 )
@@ -95,8 +96,8 @@ def test_a_release_without_a_pin_names_what_it_lacks() -> None:
 
 def test_a_named_release_is_read_at_its_own_tag() -> None:
     github = _github({"mise.toml": MISE, "pyproject.toml": PYPROJECT}, read_at="v2.4.1")
-    assert toolchain.at_release(github, "2.4.1") == Toolchain(
-        "2.4.1",
+    assert toolchain.at_release(github, parse_version("2.4.1")) == Toolchain(
+        parse_version("2.4.1"),
         TOOLCHAIN.requires_python,
         TOOLCHAIN.mise,
     )
@@ -130,7 +131,9 @@ def test_every_inherited_entry_is_in_common_s_own_mise_config() -> None:
     entries, missing = toolchain.select(common, toolchain.INHERITED)
     assert [toolchain.describe_key(path) for path in missing] == []
     written = tomllib.loads(
-        toolchain.render_mise_config(Toolchain("2.5.0", ">=3.14", entries)),
+        toolchain.render_mise_config(
+            Toolchain(parse_version("2.5.0"), ">=3.14", entries),
+        ),
     )
     assert {
         path: toolchain.lookup(written, path) for path in toolchain.INHERITED
@@ -147,7 +150,11 @@ def test_the_workspace_pyproject_pins_the_release() -> None:
 
 
 def test_a_value_toml_cannot_hold_is_refused() -> None:
-    odd = Toolchain("2.5.0", ">=3.14", ((("tools", "python"), object()),))
+    odd = Toolchain(
+        parse_version("2.5.0"),
+        ">=3.14",
+        ((("tools", "python"), object()),),
+    )
     with pytest.raises(toolchain.UnrenderableValueError):
         toolchain.render_mise_config(odd)
 
@@ -183,7 +190,7 @@ def _set_up(
 
 
 def _kinds(result: SetupResult) -> list[tuple[SetupStepKind, str]]:
-    return [(step.kind, step.name or step.version) for step in result.done]
+    return [(step.kind, step.name or str(step.version)) for step in result.done]
 
 
 def test_set_up_writes_trusts_and_installs_then_has_nothing_left(
@@ -207,7 +214,7 @@ def test_set_up_writes_trusts_and_installs_then_has_nothing_left(
 
 def test_a_new_release_rewrites_only_what_changed(tmp_path: Path) -> None:
     _set_up(tmp_path, TOOLCHAIN, FakeTools())
-    newer = Toolchain("2.6.0", ">=3.14,<3.16", TOOLCHAIN.mise)
+    newer = Toolchain(parse_version("2.6.0"), ">=3.14,<3.16", TOOLCHAIN.mise)
     result = _set_up(tmp_path, newer, FakeTools())
     assert _kinds(result) == [
         (SetupStepKind.WRITE, "pyproject.toml"),

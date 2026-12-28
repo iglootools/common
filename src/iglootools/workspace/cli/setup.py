@@ -11,6 +11,7 @@ from iglootools.cliwiring import (
     warn,
 )
 from iglootools.github.client import GitHub, GitHubError
+from iglootools.versions import Version
 from iglootools.workspace import output, run, toolchain
 
 
@@ -18,7 +19,7 @@ def set_up_workspace(
     workspace: Path,
     github: GitHub,
     *,
-    version: str | None,
+    version: Version | None,
     dry_run: bool,
 ) -> toolchain.SetupResult:
     """Put the workspace's iglootools on release *version*; the newest if None."""

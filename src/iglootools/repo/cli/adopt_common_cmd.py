@@ -73,11 +73,11 @@ def adopt_common_cmd(
     )
     root = invocation(ctx).root
     repository, github = github_session(ctx, repo)
-    version = adoption_cli.adopted_version_or_exit(github, version, latest=latest)
+    release = adoption_cli.adopted_version_or_exit(github, version, latest=latest)
     try:
-        sha = pins.tag_commit(github, version)
+        sha = pins.tag_commit(github, release)
         if dry_run:
-            found = adoption.plan(root, version, sha)
+            found = adoption.plan(root, release, sha)
             for line in adoption_output.format_adopt_preview(
                 adoption.preview(
                     root,
@@ -95,7 +95,7 @@ def adopt_common_cmd(
             root,
             github,
             repository,
-            version,
+            release,
             sha,
             merge_it=not no_merge,
             report=lambda event: say(adoption_output.format_adopt_event(event)),
@@ -128,5 +128,5 @@ def adopt_common_cmd(
     said = adoption_output.format_adopt_outcome(outcome)
     say(marked(Mark.OK, f"{repository.slug}{where}: {said}."))
     on_release = [(repository.name, root)] if outcome.on_release else []
-    if not skip_plugin and not adoption_cli.update_plugins(on_release, version):
+    if not skip_plugin and not adoption_cli.update_plugins(on_release, release):
         raise typer.Exit(1)

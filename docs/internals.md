@@ -278,7 +278,8 @@ module, or its `cli` package of one module per command as `repo` and `workspace`
 have, through the helpers in `cliwiring.py`. What several packages share and no
 domain owns is a top-level module: the project a command works on (`project.py`,
 `projectsettings.py`), the sections of common's documents that settings and
-commands cite (`rules.py`), the pins on common (`pins.py`), running work in
+commands cite (`rules.py`), the pins on common (`pins.py`), its releases
+and commits as types (`versions.py`), running work in
 parallel (`parallel.py`), running a command (`process.py`), reading files
 (`jsonc.py`, `ignorecomments.py`), and finding which import names a package
 provides (`distributions.py`). No package imports another that imports it back,
