@@ -8,6 +8,7 @@ import typer
 
 from iglootools import rules
 from iglootools.cliwiring import (
+    CHECK_OPTION,
     describe_section_error,
     ensure,
     invocation,
@@ -188,13 +189,7 @@ def _describe_depgraph_error(error: depgraphs.DepgraphError, document: Path) -> 
 def depgraph(
     ctx: typer.Context,
     *,
-    check: Annotated[
-        bool,
-        typer.Option(
-            "--check",
-            help="Exit 1 if the Module Overview is out of date; change nothing.",
-        ),
-    ] = False,
+    check: CHECK_OPTION = False,
     fmt: Annotated[
         GraphFormat | None,
         typer.Option("--format", "-f", help="Print the graph in this format instead."),
@@ -257,13 +252,7 @@ def _module_graph(proj: Project) -> str:
 def cli_reference(
     ctx: typer.Context,
     *,
-    check: Annotated[
-        bool,
-        typer.Option(
-            "--check",
-            help="Exit 1 if the CLI reference is out of date; change nothing.",
-        ),
-    ] = False,
+    check: CHECK_OPTION = False,
 ) -> None:
     """
     Regenerate the CLI reference from the project's Typer app.
@@ -384,13 +373,7 @@ def _default_branch_adr(root: Path) -> str | None:
 def task_reference(
     ctx: typer.Context,
     *,
-    check: Annotated[
-        bool,
-        typer.Option(
-            "--check",
-            help="Exit 1 when the task reference is out of date; change nothing.",
-        ),
-    ] = False,
+    check: CHECK_OPTION = False,
 ) -> None:
     """
     Regenerate the task reference in docs/building-and-testing.md from mise.toml.

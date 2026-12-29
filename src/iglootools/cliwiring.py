@@ -62,6 +62,13 @@ class OutputFormat(StrEnum):
     JSON = auto()
 
 
+CHECK_OPTION = Annotated[
+    bool,
+    typer.Option(
+        "--check",
+        help="Exit 1 if the document is out of date; change nothing.",
+    ),
+]
 OUTPUT_OPTION = Annotated[
     OutputFormat,
     typer.Option("--output", "-o", help="Print the result as human text or JSON."),
