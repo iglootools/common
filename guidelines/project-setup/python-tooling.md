@@ -779,7 +779,7 @@ test, and fails for users.
 ### Find unused code with deadcode
 
 Add `deadcode>=2.7.0,<3.0` to the dev dependency group, run it as
-`lint-dead-code` (`uv run --no-sync deadcode <pkg> tests`), and list in
+`lint-dead-code` (`uv run --no-sync deadcode <pkg> tests tools`), and list in
 `[tool.deadcode]` what runs without being named in the project: commands and
 fixtures registered by decorator, Pydantic validators and serializers, the
 entry point, and names pytest reads. nbkp's
@@ -793,8 +793,8 @@ reports commented-out code, which
 
 **Checked by:** `lint-dead-code`.
 
-- Scan the package and its tests together, so a test helper or a `testkit`
-  module counts as used. Code only the tests use is then not reported.
+- Scan the package, its tests and its `tools/` together, so a test helper or a
+  `testkit` module counts as used. Code only the tests use is then not reported.
 - An exception sits on the line it excuses, with its reason:
   `# noqa: DC04 -- Paramiko calls it on an unknown host key`. The config holds
   only patterns that recur, each with its comment. Declare deadcode's codes to

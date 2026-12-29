@@ -155,7 +155,7 @@ SETTINGS: tuple[Setting, ...] = (
     Setting(
         "python.dead-code-paths",
         SettingType.STRINGS,
-        "the package, `tests` and `build-scripts`, those that exist",
+        "the package, `tests` and `tools`, those that exist",
         "What the dead-code check scans.",
         Rule(
             PurePosixPath("guidelines/project-setup/python-tooling.md"),
