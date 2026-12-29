@@ -14,6 +14,7 @@ import typer
 
 from iglootools.clean.leftovers import disk_usage
 from iglootools.cliwiring import (
+    CHECK_OPTION,
     Mark,
     describe_section_error,
     marked,
@@ -22,6 +23,7 @@ from iglootools.cliwiring import (
     write_or_check,
 )
 from iglootools.docs.sections import SectionError, markers, splice
+from iglootools.docs.tables import render_table
 from iglootools.git.local import worktrees
 from iglootools.project import (
     ProjectError,
@@ -33,6 +35,7 @@ from iglootools.project import (
 from iglootools.sizes import format_size
 
 __all__ = [
+    "CHECK_OPTION",
     "Mark",
     "ProjectError",
     "Runtime",
@@ -43,6 +46,7 @@ __all__ = [
     "load_settings",
     "marked",
     "regenerate_sections",
+    "render_table",
     "say",
     "warn",
     "worktrees",

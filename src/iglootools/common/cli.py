@@ -11,6 +11,7 @@ from typer.core import TyperArgument, TyperCommand, TyperGroup
 from iglootools import pins, projectsettings, rules
 from iglootools.checks import enforcers
 from iglootools.cliwiring import (
+    CHECK_OPTION,
     describe_section_error,
     ensure,
     github_session,
@@ -348,13 +349,7 @@ def _describe_skills_error(error: projectskills.SkillsError) -> str:
 def usage_table_cmd(
     ctx: typer.Context,
     *,
-    check: Annotated[
-        bool,
-        typer.Option(
-            "--check",
-            help="Exit 1 when the table is out of date; change nothing.",
-        ),
-    ] = False,
+    check: CHECK_OPTION = False,
 ) -> None:
     """
     Regenerate the command table in guidelines/iglootools-usage.md (in common only).
@@ -383,13 +378,7 @@ def usage_table_cmd(
 def settings_table_cmd(
     ctx: typer.Context,
     *,
-    check: Annotated[
-        bool,
-        typer.Option(
-            "--check",
-            help="Exit 1 when the table is out of date; change nothing.",
-        ),
-    ] = False,
+    check: CHECK_OPTION = False,
 ) -> None:
     """
     Regenerate the settings table in iglootools-cli.md (in common only).
@@ -425,13 +414,7 @@ _RULE_TABLES: tuple[tuple[PurePosixPath, tuple[CodeRow, ...]], ...] = (
 def rule_tables_cmd(
     ctx: typer.Context,
     *,
-    check: Annotated[
-        bool,
-        typer.Option(
-            "--check",
-            help="Exit 1 when a table is out of date; change nothing.",
-        ),
-    ] = False,
+    check: CHECK_OPTION = False,
 ) -> None:
     """
     Regenerate the rule tables of the rule-level checks (in common only).

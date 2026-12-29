@@ -13,6 +13,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 
+from iglootools.docs.tables import render_table
 from iglootools.docs.toc import slug
 from iglootools.rules import Rule
 
@@ -70,12 +71,16 @@ def format_table(rows: Iterable[CommandRow]) -> str:
             [
                 BEGIN_MARKER,
                 "",
-                "| Command | What it does | Rules |",
-                "|---|---|---|",
-                *(
-                    f"| `{_command(row)}` | {cell(row.summary)} "
-                    f"| {_rule_links(row.rules)} |"
-                    for row in ordered
+                render_table(
+                    ("Command", "What it does", "Rules"),
+                    (
+                        (
+                            f"`{_command(row)}`",
+                            cell(row.summary),
+                            _rule_links(row.rules),
+                        )
+                        for row in ordered
+                    ),
                 ),
                 "",
                 END_MARKER,

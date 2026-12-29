@@ -322,8 +322,8 @@ or a Python file on its own, has no types, tests or `--help` to hold it.
 - **Move a command to common** once a second project needs it, as
   [workflow.md](../coding/workflow.md#add-to-common-before-removing-the-projects-copies)
   describes. What differs between them stays in each project:
-  `configdocs` renders the project's own config models, and only writing the
-  result into the document is shared.
+  `configdocs` reads the project's own config models, and only writing the
+  tables, and placing them in the document, is shared.
 - **Call it from mise tasks**, like `iglootools` itself:
   `run = "uv run --no-sync iglootools-<project> docs test-matrix"`. List a
   `gen` or `lint-*` task under `[tool.iglootools.tasks]`.
@@ -405,6 +405,8 @@ module of `iglootools`:
 | Name | What it is for |
 |---|---|
 | `regenerate_sections` | write generated sections into a document between their markers, or compare them with `--check`, with the messages and exit code of iglootools' own generators |
+| `CHECK_OPTION` | the `--check` option of a command that calls `regenerate_sections`: `check: CHECK_OPTION = False` |
+| `render_table` | write a Markdown table from its header and rows, escaping each `\|` that would split a cell |
 | `disk_usage`, `format_size` | measure what a file or directory takes on the disk, and write a size in bytes |
 | `marked`, `Mark` | start a line with the symbol of its outcome, as iglootools' own commands do |
 | `worktrees` | list the checkouts of a repository |
