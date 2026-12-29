@@ -19,7 +19,7 @@ PYRIGHT_PROJECT = dedent(
 
     [tool.pyright]
     include = ["demo", "tests"]
-    extraPaths = ["build-scripts"]
+    extraPaths = ["scripts"]
     pythonVersion = "3.14"
     typeCheckingMode = "strict"
     reportUnnecessaryTypeIgnoreComment = "error"
@@ -41,7 +41,7 @@ class TestPyproject:
         tool = tomllib.loads(migrated)["tool"]
         assert "pyright" not in tool
         assert tool["ty"] == {
-            "environment": {"python": ".venv", "extra-paths": ["build-scripts"]},
+            "environment": {"python": ".venv", "extra-paths": ["scripts"]},
             "src": {"include": ["demo", "tests"]},
             "rules": {"all": "error"},
             "analysis": {"respect-type-ignore-comments": False},

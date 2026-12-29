@@ -476,7 +476,7 @@ def _ty_files(context: Context) -> Files:
 
 
 def dead_code_paths(context: Context) -> tuple[str, ...]:
-    """Return what deadcode scans: the setting, else package, tests, build-scripts."""
+    """Return what deadcode scans: the setting, else package, tests, tools."""
     if context.settings.dead_code_paths is not None:
         return context.settings.dead_code_paths
     package = (
@@ -490,7 +490,7 @@ def dead_code_paths(context: Context) -> tuple[str, ...]:
     candidates = (
         "src/" if context.has("src/") else f"{package}/",
         "tests/",
-        "build-scripts/",
+        "tools/",
     )
     return tuple(path.rstrip("/") for path in candidates if context.has(path))
 

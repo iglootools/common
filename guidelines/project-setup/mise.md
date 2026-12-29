@@ -77,7 +77,7 @@ run starts, each check runs once.
   published = ["content/**"]            # repo lint-commits
 
   [tool.iglootools.python]
-  dead-code-paths = ["nbkp", "tests"]   # default: the package, tests, build-scripts
+  dead-code-paths = ["nbkp", "tests"]   # default: the package, tests, tools
 
   [tool.iglootools.renovate]
   presets = ["renovate/base.json"]      # validated beside renovate.json

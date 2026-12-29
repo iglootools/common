@@ -222,7 +222,7 @@ class Settings:
     docs_lint_exclude: tuple[str, ...] = ()
     published: tuple[str, ...] = ()
     dead_code_paths: tuple[str, ...] | None = None
-    """None: the package's directory, tests and build-scripts, those that exist."""
+    """None: the package's directory, tests and tools, those that exist."""
     renovate_presets: tuple[str, ...] = ()
     suites: tuple[Suite, ...] | None = None
     """None: one suite, `pytest`, running every test, quick."""

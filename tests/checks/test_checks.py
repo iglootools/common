@@ -152,6 +152,12 @@ def test_common_lints_its_own_files_and_not_its_pins() -> None:
 
 def test_dead_code_scans_what_exists() -> None:
     assert registry.dead_code_paths(_context()) == ("src", "tests")
+    member = TRACKED | {"tools/iglootools-demo/iglootools_demo/cli.py"}
+    assert registry.dead_code_paths(_context(tracked=member)) == (
+        "src",
+        "tests",
+        "tools",
+    )
     configured = _context(settings=Settings(dead_code_paths=("demo",)))
     assert registry.dead_code_paths(configured) == ("demo",)
 

@@ -230,7 +230,7 @@ These are every setting, each with the rule that says when to write it.
 | `docs.lint-exclude` | list of strings | none | Globs of the documents `docs lint` leaves alone. | [Check the documents with `docs lint`](../documentation/layout.md#check-the-documents-with-docs-lint) |
 | `git.published` | list of strings | none | Globs of the files users read, which `lint-commits` fails a `docs:` commit for changing. | [Type a change users read as `feat:` or `fix:`, never `docs:`](../coding/git.md#type-a-change-users-read-as-feat-or-fix-never-docs) |
 | `github.release-tag-prefixes` | list of strings | `["v"]` | The prefixes of the release tags the ruleset `repo github-settings` applies protects. | [Protect the default branch and release tags](repository.md#protect-the-default-branch-and-release-tags) |
-| `python.dead-code-paths` | list of strings | the package, `tests` and `build-scripts`, those that exist | What the dead-code check scans. | [Find unused code with deadcode](python-tooling.md#find-unused-code-with-deadcode) |
+| `python.dead-code-paths` | list of strings | the package, `tests` and `tools`, those that exist | What the dead-code check scans. | [Find unused code with deadcode](python-tooling.md#find-unused-code-with-deadcode) |
 | `renovate.presets` | list of strings | none | The project's own Renovate presets, which `lint-renovate-presets` validates. | [Validate and preview the config with Renovate itself](dependency-automation.md#validate-and-preview-the-config-with-renovate-itself) |
 | `test.suites.<name>.paths` | list of strings | pytest's own `testpaths` | What the suite runs. Without any suite, one, `pytest`, runs every test. | [Run the checks through iglootools](mise.md#run-the-checks-through-iglootools) |
 | `test.suites.<name>.ignore` | list of strings | none | Paths under those the suite leaves out. | [Run the checks through iglootools](mise.md#run-the-checks-through-iglootools) |
@@ -371,9 +371,6 @@ include = ["<package>", "tests", "tools"]
 
 [tool.importlinter]
 root_packages = ["<package>", "iglootools_<project>"]
-
-[tool.iglootools.python]
-dead-code-paths = ["<package>", "tests", "tools"]
 ```
 
 **Why:** only `uv sync` in a checkout installs it, so no user gets it. A check
