@@ -206,6 +206,7 @@ What each command does:
 | `checks` | ✓ | ✓ | Lists each project's checks by family, with the guideline sections each one enforces and the tracked files it reads and how many, then the tracked files no check reads, by type; `--files` names the files, and `-o json` gives it all to a script. A check with no fixed set of files, such as a test suite, says so. |
 | `lint-common-pins` | ✓ | ✓ | Fails when a project's pins on iglootools/common disagree; `workspace` also says which release each project pins. |
 | `merge-when-green <pr>` | | ✓ | Merges a pull request once every check has passed, deletes its branch, and leaves this checkout on an up-to-date default branch. |
+| `ship` | | ✓ | Takes the commits checked out to the default branch: names a branch after the commit when they are on the default branch (a branch of any other name ships only when `--branch` confirms it), rebases, pushes, opens the pull request, then does what `merge-when-green` does. For a mechanical change, such as a version bump; `--no-merge` stops at the pull request. |
 
 A typical round across every project:
 

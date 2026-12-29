@@ -15,6 +15,10 @@ ONE_SCOPE_ONLY: dict[str, str] = {
         "merges the pull request of the branch checked out: a workspace has no one"
         " branch, and merging every project's pull requests at once is no one change"
     ),
+    "ship": (
+        "ships the commits checked out through one pull request: a workspace has no"
+        " one branch, and each project's commits are a change of their own"
+    ),
     "init": (
         "creates the workspace itself; a repository becomes part of one by being"
         " cloned into it"

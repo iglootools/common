@@ -93,6 +93,10 @@ MERGE_COMMIT = Rule(
     _guideline("coding/git.md"),
     "Merge with a merge commit, not a squash merge or a rebase merge",
 )
+REBASE_BEFORE_REVIEW = Rule(
+    _guideline("coding/git.md"),
+    "Rebase and clean up before asking for review",
+)
 LINT_COMMITS = Rule(
     _guideline("coding/git.md"),
     "Check the messages with `lint-commits`",

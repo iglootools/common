@@ -103,6 +103,11 @@ after the merge.
 
 **Not checked:** process.
 
+- **`iglootools repo ship` does it all for a commit that needs no more
+  thought**, such as a version bump: it names the branch after the commit,
+  rebases, opens the pull request and merges it once green. The commit's message
+  becomes the pull request's title and description, so write it for the
+  reviewer.
 - **`merge-when-green` refuses a pull request whose check failed.** Fix the
   failure as
   [Watch the checks](#watch-the-checks-after-each-push-and-fix-what-fails)
