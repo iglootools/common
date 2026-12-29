@@ -11,6 +11,7 @@ every key the commands read.
 from collections.abc import Iterable
 from pathlib import PurePosixPath
 
+from iglootools.docs.tables import render_table
 from iglootools.docs.usage import format_rule_link
 from iglootools.projectsettings import Setting, SettingType
 
@@ -29,9 +30,10 @@ def format_table(settings: Iterable[Setting]) -> str:
         [
             BEGIN_MARKER,
             "",
-            "| Setting | Type | Default | What it changes | Rule |",
-            "|---|---|---|---|---|",
-            *(_row(setting) for setting in settings),
+            render_table(
+                ("Setting", "Type", "Default", "What it changes", "Rule"),
+                map(_row, settings),
+            ),
             "",
             END_MARKER,
         ],
@@ -45,8 +47,11 @@ _TYPES = {
 }
 
 
-def _row(setting: Setting) -> str:
+def _row(setting: Setting) -> tuple[str, ...]:
     return (
-        f"| `{setting.key}` | {_TYPES[setting.type]} | {setting.default}"
-        f" | {setting.effect} | {format_rule_link(setting.rule, SETTINGS_DOCUMENT)} |"
+        f"`{setting.key}`",
+        _TYPES[setting.type],
+        setting.default,
+        setting.effect,
+        format_rule_link(setting.rule, SETTINGS_DOCUMENT),
     )

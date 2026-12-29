@@ -104,7 +104,9 @@ class TestFormatTable:
         )
         assert f"| `iglootools x` | X. | {_LINK}, {_LINK} |" in table
 
-    def test_markdown_in_a_summary_is_escaped_but_not_in_a_code_span(self) -> None:
+    def test_markdown_in_a_summary_is_escaped_but_only_pipes_in_a_code_span(
+        self,
+    ) -> None:
         table = usage.format_table(
             [
                 usage.CommandRow(
@@ -114,7 +116,7 @@ class TestFormatTable:
                 ),
             ],
         )
-        assert r"Print \<last\> for lint-\*, test-\*, as `a|b*` says." in table
+        assert r"Print \<last\> for lint-\*, test-\*, as `a\|b*` says." in table
 
 
 def test_the_summary_is_the_first_paragraph_on_one_line() -> None:

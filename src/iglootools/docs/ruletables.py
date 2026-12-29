@@ -10,6 +10,7 @@ from them (`mise run rule-tables`), so the code is where each rule's section is 
 from collections.abc import Iterable
 from pathlib import PurePosixPath
 
+from iglootools.docs.tables import render_table
 from iglootools.docs.usage import rule_target
 from iglootools.kebab import kebab
 from iglootools.rules import CodeRow
@@ -34,9 +35,10 @@ def format_rule_table(
     lines = [
         BEGIN_MARKER,
         "",
-        "| Rule | Checks |",
-        "|---|---|",
-        *(_row(row, document) for row in rows),
+        *render_table(
+            ("Rule", "Checks"),
+            (_row(row, document) for row in rows),
+        ).splitlines(),
         "",
         END_MARKER,
     ]
@@ -45,9 +47,9 @@ def format_rule_table(
     )
 
 
-def _row(row: CodeRow, document: PurePosixPath) -> str:
+def _row(row: CodeRow, document: PurePosixPath) -> tuple[str, str]:
     codes = ", ".join(f"`{kebab(code)}`" for code in row.codes)
-    return f"| {codes} | {format_note(row, document)} |"
+    return codes, format_note(row, document)
 
 
 def format_note(row: CodeRow, document: PurePosixPath) -> str:

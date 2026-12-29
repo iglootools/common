@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import TypedDict, cast
 
+from iglootools.docs.tables import render_table
 from iglootools.docs.usage import cell
 
 TASK_DOCUMENT = PurePosixPath("docs/building-and-testing.md")
@@ -92,14 +93,14 @@ def read_cells(document: str) -> dict[str, str]:
 
 def format_cells(cells: Mapping[str, str]) -> str:
     """Return the reference of tasks *cells*, each with its escaped description."""
-    lines = [f"| `mise run {name}` | {cells[name]} |" for name in sorted(cells)]
     return "\n".join(
         [
             BEGIN_MARKER,
             "",
-            "| Task | What it does |",
-            "|---|---|",
-            *lines,
+            render_table(
+                ("Task", "What it does"),
+                ((f"`mise run {name}`", cells[name]) for name in sorted(cells)),
+            ),
             "",
             END_MARKER,
         ],
