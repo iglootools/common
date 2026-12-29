@@ -2,6 +2,7 @@ from pathlib import Path
 
 from iglootools.github import prune
 from iglootools.github.client import Repository
+from iglootools.versions import parse_version
 from iglootools.workspace import output
 from iglootools.workspace.clone import CloneFailure, CloneFailureKind
 from iglootools.workspace.run import RunReason, RunReasonKind
@@ -68,6 +69,17 @@ def _opened(name: str) -> prune.Decision:
 
 
 class TestFormatSyncWarning:
+    def test_outdated_pins_name_both_releases_and_the_command(self) -> None:
+        warning = SyncWarning(
+            SyncWarningKind.COMMON_OUTDATED,
+            pinned=parse_version("6.18.0"),
+            newest=parse_version("6.19.0"),
+        )
+        assert output.format_sync_warning(warning, dry_run=False) == (
+            "pins iglootools/common v6.18.0, older than v6.19.0;"
+            " pass --adopt-common to move it"
+        )
+
     def test_a_switch_from_unmerged_work_says_the_branch_is_kept(self) -> None:
         warning = SyncWarning(
             SyncWarningKind.SWITCHED_FROM_UNMERGED,

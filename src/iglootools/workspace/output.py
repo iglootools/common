@@ -19,6 +19,7 @@ from iglootools.github.output import (
     format_worktree_prune_problems,
     format_worktree_reason,
 )
+from iglootools.versions import Version
 from iglootools.workspace.clone import CloneFailure, CloneFailureKind
 from iglootools.workspace.run import RunReason, RunReasonKind
 from iglootools.workspace.status import StatusProblem
@@ -167,6 +168,20 @@ def format_sync_warning(warning: SyncWarning, *, dry_run: bool) -> str:
             )
         case SyncWarningKind.UNCOMMITTED_ON_MERGED:
             return f"has uncommitted changes on {branch}, which merged; kept"
+        case SyncWarningKind.COMMON_OUTDATED:
+            return (
+                f"pins iglootools/common {_tag(warning.pinned)}, older than"
+                f" {_tag(warning.newest)}; pass --adopt-common to move it"
+            )
+        case SyncWarningKind.COMMON_PINS_WRONG:
+            return (
+                "its pins on iglootools/common have problems;"
+                " 'iglootools repo lint-common-pins' lists them"
+            )
+
+
+def _tag(version: Version | None) -> str:
+    return "" if version is None else version.tag
 
 
 def _on(branch: str, head: str) -> str:

@@ -1,6 +1,7 @@
 """Set the workspace's own toolchain up, and say what that did."""
 
 import os
+from dataclasses import replace
 from pathlib import Path
 
 from iglootools.cliwiring import (
@@ -34,12 +35,13 @@ def set_up_workspace(
             return toolchain.SetupResult(problems=[error])
         steps = toolchain.plan_set_up(toolchain.read_setup_state(workspace), found)
         if dry_run:
-            return toolchain.SetupResult(steps)
-        return toolchain.set_up(
+            return toolchain.SetupResult(steps, release=found.version)
+        result = toolchain.set_up(
             workspace,
             steps,
             run=run.captured(run.child_environment(os.environ)),
         )
+        return replace(result, release=found.version)
 
 
 def print_setup(

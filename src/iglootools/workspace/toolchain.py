@@ -332,10 +332,12 @@ class SetupResult:
     What setting the workspace up did, or would do; and what failed, if anything.
 
     *done* holds the steps carried out, or in a dry run, the steps of the plan.
+    *release* is common's release the workspace was set up for, None if not read.
     """
 
     done: list[SetupStep] = field(default_factory=list[SetupStep])
     problems: list[SetupProblem] = field(default_factory=list[SetupProblem])
+    release: Version | None = None
 
 
 @dataclass(frozen=True)

@@ -192,7 +192,7 @@ What each command does:
 | Command | `workspace` | `repo` | What it does |
 |---|---|---|---|
 | `status` | ✓ | ✓ | Shows where each checkout stands: its branch, uncommitted changes, how its default branch compares with origin's, its other branches and worktrees, and its open pull requests. Changes nothing but fetched refs. |
-| `sync` | ✓ | ✓ | Brings each checkout in line with GitHub: clones what is missing (`workspace` only), fetches, switches each clean checkout to the default branch (`--force` stashes uncommitted changes first), fast-forwards it, deletes the branches whose pull request merged, runs `mise install` and `mise deps install` so the tools and dependencies match what the checkout now pins (`--skip-install` leaves them), and installs or updates the Claude Code plugins the project enables. |
+| `sync` | ✓ | ✓ | Brings each checkout in line with GitHub: clones what is missing (`workspace` only), fetches, switches each clean checkout to the default branch (`--force` stashes uncommitted changes first), fast-forwards it, deletes the branches whose pull request merged, runs `mise install` and `mise deps install` so the tools and dependencies match what the checkout now pins (`--skip-install` leaves them), installs or updates the Claude Code plugins the project enables, and warns when the project's pins on common are behind the newest release or disagree (`--adopt-common` adopts that release first). |
 | `run <task>` | ✓ | ✓ | Runs one mise task, such as `preflight`, in each project's own environment. |
 | `preflight`, `preflight-quick` | ✓ | ✓ | Runs that mise task: `run preflight` and `run preflight-quick`, with the same options. |
 | `renovate` | ✓ | ✓ | Lists the open Renovate and Dependabot pull requests, the dependencies each updates (the first few; `-o json` gives them all) and what merge-when-green would do with each; `--merge` merges the ones it would not refuse. |
@@ -229,6 +229,13 @@ Swap `workspace` for `repo` to do the same in the current repository alone.
   only warnings and problems; `-v` also lists what it did and every branch and
   worktree it kept. Restart Claude Code, or run `/reload-plugins`, in a project
   whose plugins it changed.
+- **`sync` warns about old pins on common, and leaves them.** With
+  `--adopt-common`, it first runs `adopt-common` for the newest release, which
+  merges a pull request in each project once green, then syncs the result. It
+  runs that release's own `iglootools`, through `uvx`, since the one installed
+  may not know what the release renames or generates. A checkout that is not at
+  origin's default branch is not checked: its pins may be old only because its
+  branch is.
 - **`workspace sync` also updates the workspace itself**, keeping its own
   `iglootools` on common's newest release
   ([setup](setup-development-environment.md#the-iglootools-workspace)).

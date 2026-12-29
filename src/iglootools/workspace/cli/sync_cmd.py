@@ -10,6 +10,7 @@ import typer
 from rich.text import Text
 
 from iglootools import parallel, rules
+from iglootools.adoption import cli as adoption_cli, fromrelease
 from iglootools.claude import output as claude_output, plugins
 from iglootools.claude.plugin import PluginError
 from iglootools.cliwiring import (
@@ -31,6 +32,7 @@ from iglootools.workspace import clone, output, run, sync, toolchain
 from iglootools.workspace.cli.app import app
 from iglootools.workspace.cli.clone_cmd import clone_all
 from iglootools.workspace.cli.options import (
+    ADOPT_COMMON_OPTION,
     CACHE_TTL_OPTION,
     DRY_RUN_OPTION,
     FORCE_OPTION,
@@ -62,6 +64,7 @@ def sync_cmd(
     skip_plugins: Annotated[bool, SKIP_PLUGINS_OPTION] = False,
     skip_install: Annotated[bool, SKIP_INSTALL_OPTION] = False,
     force: Annotated[bool, FORCE_OPTION] = False,
+    adopt_common: Annotated[bool, ADOPT_COMMON_OPTION] = False,
     verbose: Annotated[bool, VERBOSE_OPTION] = False,
     dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
 ) -> None:
@@ -75,13 +78,15 @@ def sync_cmd(
     it matches origin's, and deletes every branch whose latest pull request merged, on
     GitHub and locally, as `repo prune-branches` does; a local branch with commits
     the default branch lacks is kept; and runs mise install and mise deps install, so
-    its tools and dependencies match what it now pins (--skip-install leaves them).
-    Then installs or updates, at project scope, every Claude Code plugin each project
-    and the workspace itself enable. Marks each repository, with its warnings and
-    problems; with --verbose, also what was done, the branches kept and the other
-    worktrees. Fails if there was any problem.
+    its tools and dependencies match what it now pins (--skip-install leaves them);
+    and warns when its pins on common are behind the newest release, or wrong, which
+    it leaves unless --adopt-common, which adopts that release once every checkout is
+    fetched, with the release's own iglootools. Then installs or updates, at project
+    scope, every Claude Code plugin each project and the workspace itself enable. Marks
+    each repository, with its warnings and problems; with --verbose, also what was done,
+    the branches kept and the other worktrees. Fails if there was any problem.
     """
-    ensure(ctx, requirements.WORKSPACE_MISE)
+    ensure(ctx, requirements.COMMON if adopt_common else requirements.WORKSPACE_MISE)
     session = start_session(ctx, cache_ttl=cache_ttl, refresh=refresh)
     if not (session.workspace / SENTINEL).is_dir():
         warn(
@@ -101,6 +106,16 @@ def sync_cmd(
         fetch=True,
         dry_run=dry_run,
     )
+    adopted = (
+        not adopt_common
+        or setup.release is None
+        or adoption_cli.adopt_from_release(
+            fromrelease.Scope.WORKSPACE,
+            session.workspace,
+            setup.release,
+            dry_run=dry_run,
+        )
+    )
     present = [
         repository
         for repository, result in zip(session.repositories, cloned, strict=True)
@@ -117,6 +132,7 @@ def sync_cmd(
                 force=force,
                 dry_run=dry_run,
                 install=not skip_install,
+                newest_common=setup.release,
                 tools=run.captured(run.child_environment(os.environ)),
             ),
             on_done=lambda repository, _: done(repository.name),
@@ -141,7 +157,7 @@ def sync_cmd(
         verbose=verbose,
         dry_run=dry_run,
     )
-    if not ok:
+    if not ok or not adopted:
         raise typer.Exit(1)
 
 
