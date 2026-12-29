@@ -2,9 +2,10 @@ from pathlib import Path
 
 import pytest
 
+from iglootools.git.commitlint import Commit
 from iglootools.git.local import GitStepError, GitStepFailureKind
 from iglootools.git.worktree import FastForward, FastForwardAction
-from iglootools.github import prune
+from iglootools.github import prune, ship
 from iglootools.github.client import GitHubError, GitHubErrorKind, Repository
 from iglootools.github.events import Opened
 from iglootools.github.merge import (
@@ -26,6 +27,8 @@ from iglootools.github.output import (
     format_pruned_done,
     format_pruned_problems,
     format_read_error,
+    format_ship_preview,
+    format_ship_refusal,
     format_worktree_prune_done,
     format_worktree_prune_problems,
 )
@@ -246,3 +249,24 @@ def test_a_fast_forward_says_what_became_of_the_base(
     said: str,
 ) -> None:
     assert format_fast_forward("main", result) == said
+
+
+class TestShip:
+    def test_the_dry_run_says_each_step_of_a_new_branch(self) -> None:
+        planned = ship.ShipPlan(
+            branch="chore/x",
+            base="main",
+            creates_branch=True,
+            commits=(Commit(CommitSha("abc123"), "chore: x", ""),),
+            title="chore: x",
+            body="",
+        )
+        assert format_ship_preview(planned, merge_it=False) == [
+            "Would move 1 commit(s) to a new chore/x.",
+            "Would rebase chore/x onto origin/main, and push it.",
+            "Would open a pull request, unless one is open: chore: x",
+        ]
+
+    @pytest.mark.parametrize("kind", ship.RefusalKind)
+    def test_every_refusal_is_worded(self, kind: ship.RefusalKind) -> None:
+        assert format_ship_refusal(ship.Refusal(kind, "main", "x", 2))

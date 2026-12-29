@@ -7,7 +7,8 @@ switched, unless forced, which stashes the changes first. A branch with commits 
 default branch lacks is never deleted. Each of these is someone's work, and is reported.
 Which branches go follows prune-branches: those whose latest pull request merged, on
 GitHub and locally, and the worktrees and branches Claude Code's agents left with
-nothing unmerged.
+nothing unmerged. Last, the project's pins on iglootools/common are compared with its
+newest release, which sync reports and leaves to adopt-common.
 """
 
 from collections.abc import Mapping
@@ -15,6 +16,7 @@ from dataclasses import dataclass, field, replace
 from enum import StrEnum, auto
 from pathlib import Path
 
+from iglootools import pins
 from iglootools.git import local, worktree
 from iglootools.git.local import GitStepError
 from iglootools.git.worktree import FastForwardAction
@@ -22,6 +24,7 @@ from iglootools.github import prune
 from iglootools.github.client import GitHub, GitHubError
 from iglootools.github.repositories import OrganizationRepository
 from iglootools.process import Run, capture
+from iglootools.versions import Version, parse_version
 from iglootools.workspace.clone import CloneFailure
 
 
@@ -65,6 +68,8 @@ class SyncWarningKind(StrEnum):
     SWITCHED_FROM_UNMERGED = auto()
     STASHED = auto()
     UNCOMMITTED_ON_MERGED = auto()
+    COMMON_OUTDATED = auto()
+    COMMON_PINS_WRONG = auto()
 
 
 @dataclass(frozen=True)
@@ -75,15 +80,18 @@ class SyncWarning:
     *branch* is the branch concerned, empty for a detached HEAD at *head*. A switch
     from unmerged work went to *base*, and *decision* is why prune keeps the branch,
     None when it is no branch. A stash saved the changes on *branch* under *message*,
-    and *decision* says whether the branch is deleted.
+    and *decision* says whether the branch is deleted. Outdated pins on common are at
+    *pinned*, older than its *newest* release.
     """
 
     kind: SyncWarningKind
-    branch: str
+    branch: str = ""
     base: str = ""
     head: str = ""
     message: str = ""
     decision: prune.Decision | None = None
+    pinned: Version | None = None
+    newest: Version | None = None
 
 
 class SyncProblemKind(StrEnum):
@@ -168,8 +176,9 @@ class SyncResult:
     *plan* is None when sync stopped before deciding one. *steps* are the plan's
     steps carried out, or all of them in a dry run; *worktrees_pruned* and
     *branches_pruned* what came of pruning, or what it would do; *worktrees* the
-    checkout's other worktrees; and *problems* what needs a person, besides the
-    pruning's own: the plan's, then what carrying it out met.
+    checkout's other worktrees; *pin_warnings* what is wrong with the project's pins on
+    common; and *problems* what needs a person, besides the pruning's own: the plan's,
+    then what carrying it out met.
     """
 
     name: str
@@ -178,6 +187,7 @@ class SyncResult:
     worktrees_pruned: prune.WorktreePrune | None = None
     branches_pruned: list[prune.Pruned] = field(default_factory=list[prune.Pruned])
     worktrees: list[OtherWorktree] = field(default_factory=list[OtherWorktree])
+    pin_warnings: list[SyncWarning] = field(default_factory=list[SyncWarning])
     problems: list[SyncFailure] = field(default_factory=list[SyncFailure])
 
     @property
@@ -191,7 +201,8 @@ class SyncResult:
         Return what the plan left alone on purpose, and what the steps did to work.
 
         A stash, and a switch away from a branch that stays, are warnings once carried
-        out, or in a dry run, so one that ran before a failure is still reported.
+        out, or in a dry run, so one that ran before a failure is still reported. The
+        pins on common come last.
         """
         return [
             *(self.plan.warnings if self.plan else []),
@@ -200,6 +211,7 @@ class SyncResult:
                 for warning in map(_step_warning, self.steps)
                 if warning is not None
             ),
+            *self.pin_warnings,
         ]
 
 
@@ -263,6 +275,7 @@ def sync_one(
     force: bool,
     dry_run: bool,
     install: bool = False,
+    newest_common: Version | None = None,
     run: Run = capture,
     tools: Run = capture,
 ) -> SyncResult:
@@ -276,11 +289,12 @@ def sync_one(
     matches origin's, removes the agents' worktrees with nothing unmerged, deletes the
     branches whose pull request merged and the agents' with nothing unmerged, and lists
     the branches kept and the other worktrees. Then, when *install*, installs the
-    project's tools and dependencies as they now stand, running mise with *tools*. A dry
+    project's tools and dependencies as they now stand, running mise with *tools*.
+    Last, warns when the pins on common are wrong or older than *newest_common*. A dry
     run returns the plan and changes nothing. Each failure is a problem of its result,
     never an exception.
     """
-    return _sync(
+    result = _sync(
         path,
         repository,
         github,
@@ -289,6 +303,46 @@ def sync_one(
         run=run,
         tools=tools,
     )
+    try:
+        warnings = check_common_pins(path, repository, newest_common, run=run)
+    except GitStepError as error:
+        return replace(result, problems=[*result.problems, error])
+    return replace(result, pin_warnings=warnings)
+
+
+def check_common_pins(
+    path: Path,
+    repository: OrganizationRepository,
+    newest: Version | None,
+    *,
+    run: Run = capture,
+) -> list[SyncWarning]:
+    """
+    Return what is wrong with the pins on common in the checkout at *path*.
+
+    That is what lint-common-pins finds, or a release older than *newest*, unless that
+    is None. Checks nothing unless the checkout is at origin's default branch: on
+    another commit, such as a branch started before the last adoption, the pins are not
+    the project's current ones. Common itself is skipped, since it pins nothing of
+    itself. Raises GitStepError when git cannot say which commit is checked out.
+    """
+    if repository.repository == pins.COMMON:
+        return []
+    head, current = (
+        local.git(path, "rev-parse", ref, run=run).strip()
+        for ref in ("HEAD", f"origin/{repository.default_branch}")
+    )
+    if head != current:
+        return []
+    linted = pins.lint(path, run=run)
+    if linted.issues:
+        return [SyncWarning(SyncWarningKind.COMMON_PINS_WRONG)]
+    if not linted.count or newest is None:
+        return []
+    pinned = parse_version(linted.release)
+    if pinned >= newest:
+        return []
+    return [SyncWarning(SyncWarningKind.COMMON_OUTDATED, pinned=pinned, newest=newest)]
 
 
 def prune_one(

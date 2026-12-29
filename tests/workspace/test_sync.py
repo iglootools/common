@@ -4,6 +4,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path
 
+import pytest
+
 from iglootools.git.worktree import BaseState, FastForwardAction
 from iglootools.github.client import GitHub
 from iglootools.github.prune import (
@@ -15,6 +17,7 @@ from iglootools.github.prune import (
     plan,
 )
 from iglootools.github.repositories import OrganizationRepository
+from iglootools.versions import parse_version
 from iglootools.workspace import sync
 from iglootools.workspace.sync import (
     MISE_STEPS,
@@ -22,9 +25,10 @@ from iglootools.workspace.sync import (
     SyncProblemKind,
     SyncStep,
     SyncStepKind,
+    SyncWarning,
     SyncWarningKind,
 )
-from tests.conftest import UnexpectedCallError, commit, git
+from tests.conftest import UnexpectedCallError, commit, git, track
 
 REPOSITORY = OrganizationRepository(
     "nbkp",
@@ -664,3 +668,77 @@ def test_a_dry_run_returns_the_plan_the_real_run_carries_out(clone: Path) -> Non
     real = _sync(clone, github)
     assert dry.plan == real.plan
     assert real.steps == dry.steps
+
+
+NEWEST = parse_version("1.33.0")
+
+
+def _pin(clone: Path, *versions: str) -> None:
+    """Commit a file pinning common at each of *versions*, and push it to main."""
+    track(
+        clone,
+        "pyproject.toml",
+        "".join(
+            f'"p{number} @ git+https://github.com/iglootools/common@v{version}",\n'
+            for number, version in enumerate(versions)
+        ),
+    )
+    commit(clone, "pins")
+    git(clone, "push", "-q", "origin", "main")
+
+
+class TestCommonPins:
+    def test_pins_behind_the_newest_release_are_a_warning(self, clone: Path) -> None:
+        _pin(clone, "1.32.0")
+        result = sync.sync_one(
+            clone,
+            REPOSITORY,
+            GitHub("t", transport=FakeGitHub([], {})),
+            force=False,
+            dry_run=False,
+            newest_common=NEWEST,
+        )
+        assert result.warnings == [
+            SyncWarning(
+                SyncWarningKind.COMMON_OUTDATED,
+                pinned=parse_version("1.32.0"),
+                newest=NEWEST,
+            ),
+        ]
+        assert result.problems == []
+
+    @pytest.mark.parametrize("version", ["1.33.0", "1.34.0"])
+    def test_pins_at_the_newest_release_or_newer_are_fine(
+        self,
+        clone: Path,
+        version: str,
+    ) -> None:
+        _pin(clone, version)
+        assert sync.check_common_pins(clone, REPOSITORY, NEWEST) == []
+
+    def test_pins_that_disagree_are_a_warning_without_a_newest_release(
+        self,
+        clone: Path,
+    ) -> None:
+        _pin(clone, "1.32.0", "1.33.0")
+        assert sync.check_common_pins(clone, REPOSITORY, None) == [
+            SyncWarning(SyncWarningKind.COMMON_PINS_WRONG),
+        ]
+
+    def test_a_checkout_off_the_default_branch_is_not_checked(
+        self,
+        clone: Path,
+    ) -> None:
+        _pin(clone, "1.32.0")
+        git(clone, "switch", "-q", "-c", "feat/x")
+        commit(clone, "x")
+        assert sync.check_common_pins(clone, REPOSITORY, NEWEST) == []
+
+    def test_common_and_a_project_without_pins_are_not_warned_about(
+        self,
+        clone: Path,
+    ) -> None:
+        assert sync.check_common_pins(clone, REPOSITORY, NEWEST) == []
+        _pin(clone, "1.32.0")
+        common = replace(REPOSITORY, name="common")
+        assert sync.check_common_pins(clone, common, NEWEST) == []

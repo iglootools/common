@@ -24,6 +24,12 @@ FORCE_OPTION = typer.Option(
     "too.",
 )
 
+ADOPT_COMMON_OPTION = typer.Option(
+    "--adopt-common",
+    help="First move the pins on common to its newest release, as adopt-common does: "
+    "through pull requests merged once green.",
+)
+
 VERBOSE_OPTION = typer.Option(
     "--verbose",
     "-v",

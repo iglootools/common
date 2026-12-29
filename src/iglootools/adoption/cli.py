@@ -1,11 +1,14 @@
 """What both adopt-common commands share: their options, the release, the plugins."""
 
+import os
+import subprocess
 from collections.abc import Sequence
 from pathlib import Path
 
 import typer
 
 from iglootools import pins
+from iglootools.adoption import fromrelease
 from iglootools.claude import output as claude_output, plugin, plugins
 from iglootools.cliwiring import (
     say,
@@ -14,6 +17,7 @@ from iglootools.cliwiring import (
 )
 from iglootools.github.client import GitHub, GitHubError
 from iglootools.versions import Version
+from iglootools.workspace import run as workspace_run
 
 ADOPTED_VERSION_ARGUMENT = typer.Argument(
     help="The release to adopt, as X.Y.Z; or pass --latest.",
@@ -68,6 +72,29 @@ def adopted_version_or_exit(
         case _:
             warn("Give the release to adopt as X.Y.Z, or pass --latest; not both.")
             raise typer.Exit(2)
+
+
+def adopt_from_release(
+    scope: fromrelease.Scope,
+    root: Path,
+    version: Version,
+    *,
+    dry_run: bool,
+) -> bool:
+    """
+    Run adopt-common at *root* from release *version*, before a sync; tell if it worked.
+
+    Its output goes straight to the terminal, live board included.
+    """
+    result = subprocess.run(
+        fromrelease.adopt_command(scope, root, version, dry_run=dry_run),
+        cwd=root,
+        env=workspace_run.child_environment(os.environ),
+        check=False,
+    )
+    if result.returncode != 0:
+        warn(f"Adopting common {version} failed; syncing what is there.")
+    return result.returncode == 0
 
 
 def update_plugins(projects: Sequence[tuple[str, Path]], version: Version) -> bool:

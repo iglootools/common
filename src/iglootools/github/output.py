@@ -31,6 +31,7 @@ from iglootools.github.prune import (
     WorktreeReason,
 )
 from iglootools.github.settings import ReadError
+from iglootools.github.ship import RebaseError, Refusal, RefusalKind, ShipPlan
 from iglootools.project import ProjectError, ProjectErrorKind
 
 
@@ -270,3 +271,64 @@ def format_event(event: Branched | Pushed | Opened | Waiting) -> str:
             return f"Opened {event.repository.slug}#{event.pull}"
         case Waiting():
             return format_verdict(event.verdict)
+
+
+def format_ship_refusal(refusal: Refusal) -> str:
+    """Return why the commits checked out do not ship, and what to do about it."""
+    match refusal.kind:
+        case RefusalKind.NOTHING_TO_SHIP:
+            return f"Nothing to ship: origin/{refusal.base} has every commit."
+        case RefusalKind.DETACHED:
+            return "No branch is checked out: switch to the one to ship."
+        case RefusalKind.UNCOMMITTED:
+            return "The checkout has uncommitted changes: commit or stash them first."
+        case RefusalKind.BRANCH_NEEDED:
+            return (
+                "The commit's subject gives no branch name, as it is no Conventional"
+                " Commit: name the branch with --branch."
+            )
+        case RefusalKind.BRANCH_TAKEN:
+            return (
+                f"The branch {refusal.expected} exists already, here or on GitHub: name"
+                " another with --branch, or delete it if its work is no longer needed."
+            )
+        case RefusalKind.BRANCH_UNCONFIRMED:
+            instead = "" if refusal.expected is None else f", not {refusal.expected}"
+            return (
+                f"{refusal.branch} is checked out{instead}: to ship the"
+                f" {refusal.commits} commit(s) it has over {refusal.base}, pass"
+                f" --branch {refusal.branch}."
+            )
+        case RefusalKind.BRANCH_NOT_APPLICABLE:
+            return (
+                f"--branch names a branch for commits made on {refusal.base}: these are"
+                f" on {refusal.branch} already."
+            )
+        case RefusalKind.TITLE_NEEDED:
+            return (
+                f"{refusal.commits} commits to ship: give the pull request's title"
+                " with --title."
+            )
+
+
+def format_ship_preview(plan: ShipPlan, *, merge_it: bool) -> list[str]:
+    """Return what shipping *plan* would do, one action per line."""
+    return [
+        *(
+            [f"Would move {len(plan.commits)} commit(s) to a new {plan.branch}."]
+            if plan.creates_branch
+            else []
+        ),
+        f"Would rebase {plan.branch} onto origin/{plan.base}, and push it.",
+        f"Would open a pull request, unless one is open: {plan.title}",
+        *(["Would merge it once every check passes."] if merge_it else []),
+    ]
+
+
+def format_rebase_error(error: RebaseError) -> str:
+    """Return what stopped the rebase, and how to go on."""
+    return (
+        f"{error.branch} does not rebase onto origin/{error.base}, and was left as it"
+        f" was:\n{error.output}\nRun 'git rebase origin/{error.base}', resolve the"
+        " conflicts, then run 'iglootools repo ship' again."
+    )

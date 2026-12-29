@@ -75,7 +75,8 @@ SUBJECT_MAX_LENGTH = 72
 _FIELDS = 4
 _DOCS = re.compile(r"^docs(?:\([\w./-]+\))?!?: ")
 _CONVENTIONAL = re.compile(
-    rf"^(?:{'|'.join(TYPES)})(?:\([\w./-]+\))?(?P<breaking>!)?: \S",
+    rf"^(?P<type>{'|'.join(TYPES)})(?:\((?P<scope>[\w./-]+)\))?(?P<breaking>!)?:"
+    r" (?P<description>\S.*)",
 )
 _FIXUP = re.compile(r"^(?:fixup|squash|amend)! ")
 _BREAKING_FOOTER = re.compile(r"^BREAKING[ -]CHANGE: ", re.MULTILINE)
@@ -90,6 +91,27 @@ def parse_log(output: str) -> list[Commit]:
         if len(fields := record.split("\x1f")) == _FIELDS
         for sha, subject, body, files in [fields]
     ]
+
+
+@dataclass(frozen=True)
+class ConventionalSubject:
+    """The parts of a Conventional Commit's subject; *scope* is empty without one."""
+
+    type: str
+    scope: str
+    description: str
+
+
+def find_conventional(subject: str) -> ConventionalSubject | None:
+    """Return the parts of *subject*, None when it is no Conventional Commit."""
+    match = _CONVENTIONAL.match(subject)
+    if match is None:
+        return None
+    return ConventionalSubject(
+        match["type"],
+        match["scope"] or "",
+        match["description"],
+    )
 
 
 def is_stable(tags: Iterable[str]) -> bool:
