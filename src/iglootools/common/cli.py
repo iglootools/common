@@ -9,28 +9,33 @@ import typer
 from typer.core import TyperArgument, TyperCommand, TyperGroup
 
 from iglootools import pins, projectsettings, rules
-from iglootools.checks import enforcers
-from iglootools.cliwiring import (
+from iglootools.cliwiring.console import say, warn
+from iglootools.cliwiring.documents import (
     CHECK_OPTION,
     describe_section_error,
-    ensure,
-    github_session,
-    invocation,
-    parse_rules_epilog,
-    rules_epilog,
-    say,
-    version_or_exit,
-    warn,
     write_or_check,
 )
+from iglootools.cliwiring.epilog import parse_rules_epilog, rules_epilog
+from iglootools.cliwiring.githubsession import github_session
+from iglootools.cliwiring.invocation import (
+    DRY_RUN_OPTION,
+    ensure,
+    invocation,
+    version_or_exit,
+)
 from iglootools.common import (
+    checkedby,
+    enforcers,
     hooks,
     indexes,
     output,
     projectskills,
     release as releasing,
+    ruletables,
+    settingstable,
+    usage,
 )
-from iglootools.docs import checkedby, doclint, ruletables, settingstable, usage
+from iglootools.docs import doclint
 from iglootools.docs.ruletable import DOC_RULE_ROWS
 from iglootools.docs.sections import SectionError, splice
 from iglootools.git.local import GitStepError, git
@@ -56,10 +61,7 @@ def release(
     ctx: typer.Context,
     version: Annotated[str, VERSION_ARGUMENT],
     *,
-    dry_run: Annotated[
-        bool,
-        typer.Option("--dry-run", "-n", help="Say what it would do, and stop."),
-    ] = False,
+    dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
 ) -> None:
     """
     Cut a release of iglootools/common: bump, merge once green, tag both ways.
@@ -73,9 +75,10 @@ def release(
     another worktree holds that branch. Afterwards, the checkout's default branch is
     fast-forwarded where that is safe.
 
-    Plans from what GitHub already has: a release that stopped half way is resumed
-    (tags only), one that is complete changes nothing, and tags that disagree with
-    plugin.json are refused.
+    Plans from what GitHub already has: a release that stopped half way is resumed,
+    from the bump's open pull request or from the tags left to make, and one that is
+    complete changes nothing. A bump closed without merging, and tags that disagree
+    with plugin.json, are refused.
     """
     ensure(ctx, requirements.COMMON)
     root = invocation(ctx).root

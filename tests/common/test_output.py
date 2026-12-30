@@ -48,3 +48,17 @@ def test_a_version_not_newer_names_the_current_one() -> None:
     assert output.format_release_plan(found) == (
         "1.31.9 is not newer than the current 1.32.2"
     )
+
+
+def test_the_dry_run_of_an_open_bump_waits_for_it_rather_than_making_another() -> None:
+    found = release.Plan(
+        release.PlanKind.RESUME_BUMP,
+        parse_version("1.33.0"),
+        parse_version("1.32.2"),
+        (release.Stage.BUMP,),
+        pull_number=9,
+    )
+    assert output.format_release_steps(found)[:2] == [
+        "Resuming: the bump is open in #9.",
+        "Would merge it once every check has passed, then delete the branch.",
+    ]

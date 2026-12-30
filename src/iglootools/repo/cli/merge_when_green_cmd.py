@@ -7,19 +7,14 @@ from typing import Annotated
 import typer
 
 from iglootools import rules
-from iglootools.cliwiring import (
-    REPO_OPTION,
-    ensure,
-    github_session,
-    invocation,
-    rules_epilog,
-    say,
-    warn,
-)
-from iglootools.git import local, worktree
-from iglootools.github import merge, output as github_output
+from iglootools.cliwiring.console import say, warn
+from iglootools.cliwiring.epilog import rules_epilog
+from iglootools.cliwiring.githubsession import REPO_OPTION, github_session
+from iglootools.cliwiring.invocation import DRY_RUN_OPTION, ensure, invocation
+from iglootools.git import local, output, tidying, worktree
 from iglootools.github.client import GitHub, GitHubError, Repository, origin_repository
 from iglootools.preflight import requirements
+from iglootools.pullrequests import merge, output as pullrequests_output
 from iglootools.repo.cli.app import app
 from iglootools.versions import CommitSha
 
@@ -41,10 +36,7 @@ def merge_when_green(
         bool,
         typer.Option("--keep-branch", help="Do not delete the branch."),
     ] = False,
-    dry_run: Annotated[
-        bool,
-        typer.Option("--dry-run", "-n", help="Say what it would do, and stop."),
-    ] = False,
+    dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
 ) -> None:
     """
     Merge a pull request once every check has passed, then delete its branch.
@@ -71,7 +63,7 @@ def merge_when_green(
             sleep=time.sleep,
             now=time.monotonic,
             report=lambda event: say(
-                f"{repository.slug}#{pr}: {github_output.format_event(event)}",
+                f"{repository.slug}#{pr}: {pullrequests_output.format_event(event)}",
             ),
             timeout=timeout,
             delete_branch=not keep_branch,
@@ -81,10 +73,10 @@ def merge_when_green(
         warn(f"{repository.slug}#{pr}: {error.detail}")
         raise typer.Exit(1) from None
     if not outcome.merged:
-        said = github_output.format_merge_outcome(outcome)
+        said = pullrequests_output.format_merge_outcome(outcome)
         warn(f"{repository.slug}#{pr}: not merged, {said}.")
         raise typer.Exit(1)
-    say(f"{repository.slug}#{pr}: {github_output.format_merge_outcome(outcome)}.")
+    say(f"{repository.slug}#{pr}: {pullrequests_output.format_merge_outcome(outcome)}.")
     if outcome.branch_deleted:
         say(f"Deleted {outcome.pull.head_ref} on GitHub.")
     if outcome.branch_deleted and _is_origin(ctx, repository):
@@ -107,7 +99,7 @@ def _preview_merge(
     except GitHubError as error:
         warn(f"{repository.slug}#{pr}: {error.detail}")
         raise typer.Exit(1) from None
-    for line in github_output.format_merge_preview(found):
+    for line in pullrequests_output.format_merge_preview(found):
         say(f"[dry-run] {repository.slug}#{pr}: {line}")
     if found.verdict.action == merge.Action.REFUSE:
         raise typer.Exit(1)
@@ -129,23 +121,23 @@ def tidy_checkout(root: Path, branch: str, base: str) -> None:
     instead, *base* is fast-forwarded where that checkout has it, if safe, and the
     command that removes the worktree is printed: it has nothing left to work on.
     """
-    cleanup = local.clean_local(root, branch, base)
+    cleanup = tidying.clean_local(root, branch, base)
     match cleanup.left:
-        case local.LeaveAction.SWITCHED:
+        case tidying.LeaveAction.SWITCHED:
             say(f"Switched to an up-to-date {base}.")
-        case local.LeaveAction.DETACHED:
+        case tidying.LeaveAction.DETACHED:
             say(
                 f"Detached this worktree at origin/{base}:"
                 f" {cleanup.base_checkout} has {base} checked out.",
             )
-        case local.LeaveAction.NOT_ON_BRANCH | local.LeaveAction.FAILED:
+        case tidying.LeaveAction.NOT_ON_BRANCH | tidying.LeaveAction.FAILED:
             pass
     if cleanup.deleted:
         say(f"Deleted the local {branch}.")
     if cleanup.stderr:
         warn(f"Local cleanup stopped: {cleanup.stderr}")
-    if cleanup.left is local.LeaveAction.DETACHED:
-        said = github_output.format_fast_forward(
+    if cleanup.left is tidying.LeaveAction.DETACHED:
+        said = output.format_fast_forward(
             base,
             worktree.fast_forward_where_safe(root, base),
         )

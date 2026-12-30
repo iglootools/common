@@ -25,7 +25,7 @@ from iglootools.projectsetup.fixes import (
     SetValue,
     SyncExtensions,
 )
-from iglootools.projectsetup.rules import (
+from iglootools.projectsetup.model import (
     DEVCONTAINER,
     DPRINT,
     RUMDL,

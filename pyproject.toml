@@ -205,7 +205,7 @@ error-on-warning = true
 # are docs/internals.md#the-iglootools-command's. The layout is flat, so these are the
 # standard contracts (python-tooling.md) adapted to it: a group's CLI is the module
 # `<group>/cli.py`, not a `cli/` package; its wording is `<group>/output.py`; the shared
-# CLI helpers are the module `cliwiring.py`; and `iglootools.cli` is the root app.
+# CLI helpers are the package `cliwiring`; and `iglootools.cli` is the root app.
 [tool.importlinter]
 root_package = "iglootools"
 include_external_packages = true
@@ -228,7 +228,7 @@ ignore_imports = [
   "iglootools.cli -> **",
   "iglootools.*.cli -> **",
   "iglootools.*.cli.** -> **",
-  "iglootools.cliwiring -> **",
+  "iglootools.cliwiring.** -> **",
 ]
 
 [[tool.importlinter.contracts]]
@@ -270,6 +270,13 @@ type = "protected"
 protected_modules = ["iglootools.*.cli"]
 allowed_importers = ["iglootools.cli", "iglootools.repo.cli", "iglootools.workspace.cli"]
 
+# Both run the same core, repo on one checkout and workspace on each: what they share is
+# in the package that owns it, checkout above all, not in one for the other to import.
+[[tool.importlinter.contracts]]
+name = "The repo and workspace commands do not import each other"
+type = "independence"
+modules = ["iglootools.repo", "iglootools.workspace"]
+
 # Each package, and each module within one, may depend on its siblings in one direction
 # only: a cycle means two of them are one concern split in the wrong place.
 [[tool.importlinter.contracts]]
@@ -278,12 +285,11 @@ type = "acyclic_siblings"
 ancestors = ["iglootools"]
 ignore_imports = [
   # The CLI: the root app and the composed repo and workspace apps import every group's
-  # commands, and cliwiring the workspace's location. `api` is for the projects' commands.
+  # commands. `api` is for the projects' commands.
   "iglootools.api -> **",
   "iglootools.cli -> **",
   "iglootools.*.cli -> **",
   "iglootools.*.cli.** -> **",
-  "iglootools.cliwiring -> **",
 ]
 
 # Unused code, enforced by `mise run lint-dead-code` (part of `lint`). Each entry is code

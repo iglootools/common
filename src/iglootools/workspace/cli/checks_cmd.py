@@ -6,22 +6,22 @@ from typing import Annotated
 import typer
 
 from iglootools import rules
+from iglootools.checkout import clone
 from iglootools.checks import cli as checks_cli, registry
 from iglootools.checks.coverage import Coverage, ToolConfigError
 from iglootools.checks.output import coverage_json, format_coverage
-from iglootools.cliwiring import (
+from iglootools.cliwiring.console import (
     FILE_OPTION,
     OUTPUT_OPTION,
     Mark,
     OutputFormat,
     emit,
     marked,
-    rules_epilog,
     warn,
 )
+from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.github.repositories import DEFAULT_MAX_AGE
 from iglootools.project import ProjectError, load_settings
-from iglootools.workspace import clone
 from iglootools.workspace.cli.app import app
 from iglootools.workspace.cli.options import (
     CACHE_TTL_OPTION,

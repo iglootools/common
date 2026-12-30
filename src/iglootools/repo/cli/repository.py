@@ -4,12 +4,9 @@ from pathlib import Path
 
 import typer
 
-from iglootools.cliwiring import (
-    ensure,
-    github_session,
-    invocation,
-    warn,
-)
+from iglootools.cliwiring.console import warn
+from iglootools.cliwiring.githubsession import github_session
+from iglootools.cliwiring.invocation import ensure, invocation
 from iglootools.github.client import GitHub, GitHubError
 from iglootools.github.repositories import OrganizationRepository, get_repository
 from iglootools.preflight import requirements

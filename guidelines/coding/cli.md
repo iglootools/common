@@ -208,7 +208,7 @@ the output is not a terminal, or on a reader who cannot tell the colours apart.
 
 **Not checked:** judgement.
 
-- iglootools' are `Mark` and `marked()` in `iglootools.cliwiring`.
+- iglootools' are `Mark` and `marked()` in `iglootools.cliwiring.console`.
 
 ### Report progress from the core through callbacks, and draw it in the CLI
 

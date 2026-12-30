@@ -9,11 +9,12 @@ out (the comments, and the script of a `run:` step) is read from the file's line
 """
 
 import json
-import subprocess
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import NotRequired, TypedDict, cast
+
+from iglootools.process import Run, capture
 
 
 class _LocationFact(TypedDict):
@@ -206,25 +207,11 @@ def export_facts_command(workflows: Sequence[Path]) -> list[str]:
     return ["arbitre", "--export-facts", "--no-online", *map(str, workflows)]
 
 
-type RunFn = Callable[[Sequence[str], Path], subprocess.CompletedProcess[str]]
-
-
-def _run(command: Sequence[str], directory: Path) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        command,
-        cwd=directory,
-        check=False,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-    )
-
-
 def load_workflows(
     root: Path,
     workflows: Sequence[Path],
     *,
-    run: RunFn = _run,
+    run: Run = capture,
 ) -> list[Workflow]:
     """
     Return the facts of *workflows*, relative to *root*, leaving out unparsable ones.

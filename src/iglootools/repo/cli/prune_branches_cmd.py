@@ -5,27 +5,22 @@ from typing import Annotated
 import typer
 
 from iglootools import rules
+from iglootools.checkout import sync
+from iglootools.checkout.cli import options, syncreport
 from iglootools.claude import plugins
-from iglootools.cliwiring import (
-    rules_epilog,
-    spinning,
-)
+from iglootools.cliwiring.console import spinning
+from iglootools.cliwiring.epilog import rules_epilog
+from iglootools.cliwiring.invocation import DRY_RUN_OPTION
 from iglootools.repo.cli.app import app
 from iglootools.repo.cli.repository import this_repository
-from iglootools.workspace import toolchain
-from iglootools.workspace.cli import (
-    options as workspace_options,
-    prune_branches_cmd as workspace_prune,
-    sync_cmd as workspace_sync,
-)
 
 
 @app.command("prune-branches", epilog=rules_epilog(rules.CLEAN_UP_BRANCHES))
 def prune_branches_cmd(
     ctx: typer.Context,
     *,
-    verbose: Annotated[bool, workspace_options.VERBOSE_OPTION] = False,
-    dry_run: Annotated[bool, workspace_options.DRY_RUN_OPTION] = False,
+    verbose: Annotated[bool, options.VERBOSE_OPTION] = False,
+    dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
 ) -> None:
     """
     Delete every merged branch of this repository, on GitHub and locally.
@@ -42,14 +37,13 @@ def prune_branches_cmd(
     """
     github, repository, root = this_repository(ctx)
     with spinning(f"Pruning {repository.name}"):
-        pruned = workspace_prune.prune_checkout(
+        pruned = sync.prune_checkout(
             root,
             repository,
             github,
             dry_run=dry_run,
         )
-    if not workspace_sync.print_sync(
-        toolchain.SetupResult(),
+    if not syncreport.print_sync(
         [],
         [pruned],
         plugins.PluginSync([], []),

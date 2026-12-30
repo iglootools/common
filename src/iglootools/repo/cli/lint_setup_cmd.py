@@ -5,14 +5,9 @@ from typing import Annotated
 import typer
 
 from iglootools import rules
-from iglootools.cliwiring import (
-    Mark,
-    ensure,
-    invocation,
-    marked,
-    rules_epilog,
-    say,
-)
+from iglootools.cliwiring.console import Mark, marked, say
+from iglootools.cliwiring.epilog import rules_epilog
+from iglootools.cliwiring.invocation import ensure, invocation
 from iglootools.preflight import requirements
 from iglootools.projectsetup import cli as setup_cli
 from iglootools.repo.cli.app import app

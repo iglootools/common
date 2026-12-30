@@ -19,18 +19,15 @@ import typer
 from rich.text import Text
 
 from iglootools import rules
-from iglootools.checks import registry
-from iglootools.cliwiring import (
-    Mark,
+from iglootools.checks import model, registry
+from iglootools.cliwiring.console import Mark, marked, say, warn
+from iglootools.cliwiring.epilog import rules_epilog
+from iglootools.cliwiring.githubsession import github_session
+from iglootools.cliwiring.invocation import (
     ensure,
-    github_session,
     invocation,
-    marked,
     relative_path,
-    rules_epilog,
-    say,
     tool_settings,
-    warn,
 )
 from iglootools.github.client import GitHub, GitHubError
 from iglootools.githubworkflows import (
@@ -387,7 +384,7 @@ def generate_cmd(
     those the project writes itself, which are left alone.
     """
     root = invocation(ctx).root
-    context = registry.read_context(
+    context = model.read_context(
         root,
         generate.tracked_files(root),
         tool_settings(ctx),

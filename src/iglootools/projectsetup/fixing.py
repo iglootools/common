@@ -14,6 +14,7 @@ from pathlib import Path
 from stat import S_IXGRP, S_IXOTH, S_IXUSR
 
 from iglootools.claude import plugin
+from iglootools.mise.taskblock import BEGIN_PREFIX
 from iglootools.projectsetup import editor, jsonedit, tomledit, typechecker, yamledit
 from iglootools.projectsetup.check import check_project
 from iglootools.projectsetup.fixes import (
@@ -34,8 +35,7 @@ from iglootools.projectsetup.fixes import (
     SyncExtensions,
     TextFix,
 )
-from iglootools.projectsetup.rules import (
-    GENERATED_BEGIN,
+from iglootools.projectsetup.model import (
     VSCODE_EXTENSIONS,
     ProjectSource,
     SetupFinding,
@@ -195,9 +195,9 @@ def _edit(path: Path, text: str, fix: TextFix) -> str | None:
 def _edit_toml(text: str, fix: SetValue | AddItem) -> str | None:
     match fix:
         case SetValue(keys, value):
-            return tomledit.set_value(text, keys, value, before=GENERATED_BEGIN)
+            return tomledit.set_value(text, keys, value, before=BEGIN_PREFIX)
         case AddItem(keys, item):
-            return tomledit.add_item(text, keys, item, before=GENERATED_BEGIN)
+            return tomledit.add_item(text, keys, item, before=BEGIN_PREFIX)
 
 
 def _edit_json(

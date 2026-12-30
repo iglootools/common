@@ -7,17 +7,13 @@ from pathlib import Path
 
 import typer
 
-from iglootools import pins
+from iglootools import pins, process
 from iglootools.adoption import fromrelease
 from iglootools.claude import output as claude_output, plugin, plugins
-from iglootools.cliwiring import (
-    say,
-    version_or_exit,
-    warn,
-)
+from iglootools.cliwiring.console import say, warn
+from iglootools.cliwiring.invocation import version_or_exit
 from iglootools.github.client import GitHub, GitHubError
 from iglootools.versions import Version
-from iglootools.workspace import run as workspace_run
 
 ADOPTED_VERSION_ARGUMENT = typer.Argument(
     help="The release to adopt, as X.Y.Z; or pass --latest.",
@@ -31,6 +27,11 @@ LATEST_OPTION = typer.Option(
 SKIP_PLUGIN_OPTION = typer.Option(
     "--skip-plugin",
     help="Leave the Claude Code plugin installed for the project as it is.",
+)
+
+NO_MERGE_OPTION = typer.Option(
+    "--no-merge",
+    help="Open each pull request, do not merge it.",
 )
 
 KEEP_WORKTREE_OPTION = typer.Option(
@@ -89,7 +90,7 @@ def adopt_from_release(
     result = subprocess.run(
         fromrelease.adopt_command(scope, root, version, dry_run=dry_run),
         cwd=root,
-        env=workspace_run.child_environment(os.environ),
+        env=process.child_environment(os.environ),
         check=False,
     )
     if result.returncode != 0:

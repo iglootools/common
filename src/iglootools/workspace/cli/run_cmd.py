@@ -11,30 +11,20 @@ from typing import Annotated
 import typer
 from rich.text import Text
 
-from iglootools import parallel, rules
+from iglootools import parallel, process, rules
 from iglootools.build import cli as build_cli, tasks
-from iglootools.cliwiring import (
-    Mark,
-    ensure,
-    marked,
-    progress,
-    rules_epilog,
-    say,
-    tally,
-    warn,
-)
+from iglootools.checkout import clone
+from iglootools.cliwiring.console import Mark, marked, progress, say, tally, warn
+from iglootools.cliwiring.epilog import rules_epilog
+from iglootools.cliwiring.invocation import DRY_RUN_OPTION, ensure
 from iglootools.github.repositories import (
     DEFAULT_MAX_AGE,
     OrganizationRepository,
 )
 from iglootools.preflight import requirements
-from iglootools.workspace import clone, output, run
+from iglootools.workspace import output, run
 from iglootools.workspace.cli.app import app
-from iglootools.workspace.cli.options import (
-    CACHE_TTL_OPTION,
-    DRY_RUN_OPTION,
-    REFRESH_OPTION,
-)
+from iglootools.workspace.cli.options import CACHE_TTL_OPTION, REFRESH_OPTION
 from iglootools.workspace.cli.session import Session, start_session
 
 JOBS_OPTION = typer.Option(
@@ -73,7 +63,7 @@ def run_cmd(
         _preview_run(session, task, ctx.args)
         return
     log_dir = Path(tempfile.mkdtemp(prefix="iglootools-run-"))
-    runner = run.logged(run.child_environment(os.environ))
+    runner = process.logged(process.child_environment(os.environ))
     command = shlex.join(tasks.mise_command(task, ctx.args))
     say(f"Running {command} in each project")
     with progress(

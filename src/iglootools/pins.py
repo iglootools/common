@@ -7,13 +7,13 @@ dependency (`git+…@vX.Y.Z`), and a Renovate preset by tag.
 """
 
 import re
-import subprocess
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from http import HTTPStatus
 from pathlib import Path
 
 from iglootools.github.client import GitHub, GitHubError, GitHubErrorKind, Repository
+from iglootools.process import Run, capture
 from iglootools.versions import CommitSha, InvalidVersionError, Version, parse_version
 
 COMMON = Repository("iglootools", "common")
@@ -38,8 +38,6 @@ _ANY_VERSION = Version(0, 0, 0)
 _ANY_SHA = CommitSha("0" * 40)
 SKIPPED = ("uv.lock", "mise.lock", ".mise/locks/")
 """Lock files, which their own tools regenerate rather than adopt rewriting them."""
-
-type Run = Callable[[Sequence[str], Path], subprocess.CompletedProcess[str]]
 
 
 @dataclass(frozen=True)
@@ -68,20 +66,6 @@ def rewrite(text: str, version: Version, sha: CommitSha) -> Rewrite:
         text, count = pattern.subn(replacement, text)
         changed += count
     return Rewrite(text, changed)
-
-
-def capture(
-    command: Sequence[str],
-    directory: Path,
-) -> subprocess.CompletedProcess[str]:
-    """Run *command* in *directory*, capturing its text output, whatever its status."""
-    return subprocess.run(
-        command,
-        cwd=directory,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
 
 
 def candidate_files(root: Path, *, run: Run = capture) -> list[Path]:

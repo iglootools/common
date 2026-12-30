@@ -4,7 +4,7 @@ from pathlib import Path
 from iglootools import jsonc
 from iglootools.projectsetup.check import check_project
 from iglootools.projectsetup.editor import formatters, recommendations, with_extensions
-from iglootools.projectsetup.rules import ProjectSource, SetupRule, read_project
+from iglootools.projectsetup.model import ProjectSource, SetupRule, read_project
 
 EXTENSIONS = (
     "{\n  // what VSCode offers to install\n"

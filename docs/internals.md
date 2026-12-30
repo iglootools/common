@@ -271,34 +271,42 @@ loading the plugin is
 ## The `iglootools` command
 
 The shared command lives in `src/iglootools/`, one package per domain
-(`adoption`, `build`, `checks`, `claude`, `common`, `demo`, `dependencies`,
-`docs`, `git`, `github`, `githubworkflows`, `mise`, `preflight`, `projectsetup`,
-`python`, `repo`, `shell`, `workspace`). A package prints only from its `cli`
-module, or its `cli` package of one module per command as `repo` and `workspace`
-have, through the helpers in `cliwiring.py`. What several packages share and no
-domain owns is a top-level module: the project a command works on (`project.py`,
-`projectsettings.py`), the sections of common's documents that settings and
-commands cite (`rules.py`), the pins on common (`pins.py`), its releases
-and commits as types (`versions.py`), running work in
-parallel (`parallel.py`), running a command (`process.py`), reading files
-(`jsonc.py`, `ignorecomments.py`), and finding which import names a package
-provides (`distributions.py`). No package imports another that imports it back,
-nor a module a sibling that imports it back, outside the CLI: the
+(`adoption`, `build`, `checkout`, `checks`, `claude`, `common`, `demo`,
+`dependencies`, `docs`, `git`, `github`, `githubworkflows`, `mise`, `preflight`,
+`projectsetup`, `pullrequests`, `python`, `repo`, `shell`, `workspace`). A
+package prints only from its `cli` module, or its `cli` package of several
+modules as `checkout`, `repo` and `workspace` have, through the helpers in
+`cliwiring`. What several packages share and no domain owns is a top-level
+module: the project a command works on (`project.py`, `projectsettings.py`), the
+sections of common's documents that settings and commands cite (`rules.py`), the
+pins on common (`pins.py`), its releases and commits as types (`versions.py`),
+running work in parallel (`parallel.py`), running a command (`process.py`),
+reading files (`jsonc.py`, `ignorecomments.py`), and finding which import names
+a package provides (`distributions.py`). No package imports another that imports
+it back, nor a module a sibling that imports it back, outside the CLI: the
 `acyclic_siblings` contract fails on a cycle. The layout is flat, so the layers
 of [cli.md › Layers](../guidelines/coding/cli.md#layers) are modules, not
 packages:
 
 - **Presentation** is each package's `cli` module, the `output` module that
-  words its results, `cliwiring.py` with the helpers every command shares (the
-  consoles, the marks, the GitHub session), and the root app, `cli.py`. Only
-  presentation imports Rich, Typer or an `output` module.
+  words its results, `cliwiring` with the helpers every command shares, and the
+  root app, `cli.py`. Only presentation imports Rich, Typer or an `output`
+  module.
+- **`cliwiring` is one module per thing a command shares**: `console` prints,
+  `invocation` says what the command runs on and checks its requirements,
+  `githubsession` opens GitHub, `documents` regenerates a document's part, and
+  `epilog` cites the guidelines in `--help`. It imports no group's CLI, and
+  nothing of `workspace`.
 - **`api.py` is for the projects' own commands**
   ([iglootools-cli.md](../guidelines/project-setup/iglootools-cli.md#import-only-iglootoolsapi)):
   it gathers what they may import, and nothing here imports it.
 - **`repo` and `workspace` are composed** from other packages' commands and
   options (`repo lint` is `checks`'), so they are the only `cli` modules that
-  import another package's; `adoption`, `build`, `checks`, `dependencies`,
-  `github` and `projectsetup` have no Typer app of their own.
+  import another package's; `adoption`, `build`, `checkout`, `checks`,
+  `dependencies`, `github` and `projectsetup` have no Typer app of their own.
+- **`repo` and `workspace` never import each other**: what a command does to one
+  checkout, with its options and its printing, is `checkout`'s, and a contract
+  fails on an import between the two.
 - **Everything else is core**: it returns kinds and fields, reports progress as
   values, and never imports presentation.
 
@@ -314,10 +322,10 @@ Every program and credential a command depends on (git, a GitHub token, mise,
 `claude`) is declared once, with what it is for and how to get it, in
 [src/iglootools/preflight/requirements.py](../src/iglootools/preflight/requirements.py),
 which also groups them by the subsystem that needs them. A command calls
-`ensure` in `cliwiring.py` with its subsystem's group before its first change.
-Anything missing stops it with exit 1, how to fix each, and a pointer to
-`iglootools preflight`, which checks every requirement at once and says which
-commands need each one. No command runs `preflight` itself.
+`ensure` in `cliwiring/invocation.py` with its subsystem's group before its
+first change. Anything missing stops it with exit 1, how to fix each, and a
+pointer to `iglootools preflight`, which checks every requirement at once and
+says which commands need each one. No command runs `preflight` itself.
 
 - **Before the first change**, because a tool found missing halfway leaves work
   half done: a release whose version bump has merged but whose tags could not
@@ -519,7 +527,7 @@ them, and the reverse. A command added to one group alone leaves the other
 without it until someone notices. The test makes adding a command to one group
 a choice, with its reason written down, not something nobody noticed.
 
-- **Both forms share one core**, as `sync` shares `workspace/sync.py`. The
+- **Both forms share one core**, as `sync` shares `checkout/sync.py`. The
   `workspace` form runs it in each checkout at once, and the `repo` form runs it
   in `--root`. Their options and output match, so neither needs explaining
   apart.

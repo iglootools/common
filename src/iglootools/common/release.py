@@ -16,18 +16,18 @@ import base64
 import json
 import re
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum, auto
 from http import HTTPStatus
 from pathlib import Path
 
 from iglootools.git import local, worktree
-from iglootools.github import merge, pulls
 from iglootools.github.client import GitHub, GitHubError, Repository
-from iglootools.github.events import Opened, Pushed
-from iglootools.github.merge import Outcome as MergeOutcome
 from iglootools.pins import COMMON
 from iglootools.process import Run, capture
+from iglootools.pullrequests import landing, merge, pulls
+from iglootools.pullrequests.events import Opened, Pushed
+from iglootools.pullrequests.merge import Outcome as MergeOutcome
 from iglootools.versions import Version, parse_version
 
 PLUGIN_JSON = Path(".claude-plugin") / "plugin.json"
@@ -85,6 +85,8 @@ class PlanKind(StrEnum):
     """Where a release stands, which decides the stages left to run."""
 
     FULL = auto()
+    RESUME_BUMP = auto()
+    BUMP_CLOSED = auto()
     RESUME_AFTER_BUMP = auto()
     RESUME_AFTER_PLUGIN_TAG = auto()
     ALREADY_RELEASED = auto()
@@ -95,6 +97,7 @@ class PlanKind(StrEnum):
 
 REFUSALS = frozenset(
     {
+        PlanKind.BUMP_CLOSED,
         PlanKind.PLAIN_TAG_ALONE,
         PlanKind.NOT_NEWER,
         PlanKind.TAG_WITHOUT_BUMP,
@@ -109,13 +112,16 @@ class Plan:
     What a release still has to do, from what GitHub already has.
 
     *version* is the release asked for, *current* the default branch's plugin.json
-    version. *stages* is empty when the release is complete or refused.
+    version. *stages* is empty when the release is complete or refused. *pull_number* is
+    the bump's pull request an earlier run left, open (RESUME_BUMP) or closed without
+    merging (BUMP_CLOSED).
     """
 
     kind: PlanKind
     version: Version
     current: Version
     stages: tuple[Stage, ...] = ()
+    pull_number: int | None = None
 
     @property
     def refused(self) -> bool:
@@ -167,6 +173,33 @@ def plan(
     return Plan(PlanKind.FULL, version, current, FULL)
 
 
+def continue_bump(found: Plan, state: pulls.PullState, number: int | None) -> Plan:
+    """
+    Return *found*, a full release, as the bump's latest pull request leaves it.
+
+    An open one is resumed, and one closed without merging refused, since someone
+    closed it on purpose. One that merged while plugin.json is still behind was undone
+    since: the bump is made again.
+    """
+    match state:
+        case pulls.PullState.OPEN:
+            return replace(found, kind=PlanKind.RESUME_BUMP, pull_number=number)
+        case pulls.PullState.CLOSED:
+            return replace(
+                found,
+                kind=PlanKind.BUMP_CLOSED,
+                stages=(),
+                pull_number=number,
+            )
+        case pulls.PullState.NONE | pulls.PullState.MERGED:
+            return found
+
+
+def bump_branch(version: Version) -> str:
+    """Return the name of the branch that bumps plugin.json to *version*."""
+    return f"chore/release-{version}"
+
+
 def tag_exists(github: GitHub, name: str) -> bool:
     """Tell whether common has the tag *name* on GitHub."""
     try:
@@ -190,14 +223,22 @@ def remote_version(github: GitHub, branch: str) -> Version:
 
 
 def plan_from_github(github: GitHub, version: Version) -> Plan:
-    """Plan the release of *version* from what common's default branch and tags hold."""
+    """
+    Plan the release of *version* from what GitHub holds.
+
+    That is common's default branch and tags, and the pull request of the bump.
+    """
     base = pulls.default_branch(github, COMMON)
-    return plan(
+    found = plan(
         remote_version(github, base),
         version,
         plugin_tag=tag_exists(github, version.plugin_tag),
         plain_tag=tag_exists(github, version.tag),
     )
+    if found.kind is not PlanKind.FULL:
+        return found
+    state, number = pulls.latest_pull(github, COMMON, bump_branch(version))
+    return continue_bump(found, state, number)
 
 
 @dataclass(frozen=True)
@@ -248,6 +289,8 @@ def release(
     """
     Run *found*'s stages: bump and merge once green, then tag both ways.
 
+    A bump whose pull request is open already is waited for, not made again.
+
     Works in temporary worktrees of the checkout at *root*, which is never switched.
     Once the release is tagged, deletes the bump's local branch, unless a checkout has
     it, and fast-forwards the checkout's default branch where that is safe.
@@ -258,29 +301,38 @@ def release(
     number: int | None = None
     merged: merge.Outcome | None = None
     if Stage.BUMP in found.stages:
-        branch = push_bump(root, base, version, run=run, make_dir_fn=make_dir_fn)
-        report(Pushed(branch))
-        number = pulls.open_pull(
-            github,
-            repository,
-            head=branch,
-            base=base,
-            title=f"chore: release {version}",
-            body=f"Release {version}.",
-        )
-        report(Opened(repository, number))
-        merged = merge.merge_when_green(
+        branch = bump_branch(version)
+        number = found.pull_number
+        if number is None:
+            push_bump(root, base, version, run=run, make_dir_fn=make_dir_fn)
+            report(Pushed(branch))
+            number = landing.propose(
+                github,
+                repository,
+                head=branch,
+                base=base,
+                title=f"chore: release {version}",
+                body=f"Release {version}.",
+                report=report,
+            )
+        else:
+            report(Opened(repository, number, resumed=True))
+        # The default branch is fast-forwarded last, once the tags are made.
+        merged = landing.land(
+            root,
             github,
             repository,
             number,
+            branch=branch,
+            base=base,
+            skip_fast_forward=True,
+            report=report,
             sleep=sleep,
             now=now,
-            report=report,
-        )
+            run=run,
+        ).merge
         if not merged.merged:
             return Outcome(number, released=False, merge=merged)
-        if local.checkout_of(root, branch, run=run) is None:
-            local.clean_local(root, branch, base, run=run)
     tag_release(
         root,
         base,
@@ -306,25 +358,24 @@ def push_bump(
     *,
     run: Run = capture,
     make_dir_fn: worktree.MakeDirFn = worktree.make_temporary_dir,
-) -> str:
+) -> None:
     """
-    Push plugin.json bumped to *version* on chore/release-<version>; return the branch.
+    Push plugin.json bumped to *version* on the bump's branch.
 
-    The branch starts from origin's *base* in a temporary worktree of *root*, removed
-    once pushed. Raises GitStepError with git's message when a step fails, such as a
-    branch of that name left by an earlier run.
+    The branch starts from origin's *base*, or from what an earlier run left of it, in a
+    temporary worktree of *root*, removed once pushed. Raises GitStepError with git's
+    message when a step fails.
     """
-    branch = f"chore/release-{version}"
-    local.git(root, "fetch", "-q", "origin", base, run=run)
-    with worktree.temporary_worktree(
+    branch = bump_branch(version)
+    with worktree.worktree_at_base(
         root,
-        f"origin/{base}",
+        base,
         name="release",
-        keep_on_failure=False,
         run=run,
         make_dir_fn=make_dir_fn,
     ) as work:
-        local.git(work, "switch", "-q", "-c", branch, run=run)
+        start = worktree.read_start(work, branch, run=run)
+        worktree.switch_to(work, branch, start, run=run)
         plugin_json = work / PLUGIN_JSON
         plugin_json.write_text(
             bump(plugin_json.read_text(encoding="utf-8"), version),
@@ -337,7 +388,6 @@ def push_bump(
             branch,
             run=run,
         )
-    return branch
 
 
 def tag_release(
@@ -358,12 +408,10 @@ def tag_release(
     """
     if not {Stage.PLUGIN_TAG, Stage.PLAIN_TAG} & set(stages):
         return
-    local.git(root, "fetch", "-q", "origin", base, run=run)
-    with worktree.temporary_worktree(
+    with worktree.worktree_at_base(
         root,
-        f"origin/{base}",
+        base,
         name="release-tags",
-        keep_on_failure=False,
         run=run,
         make_dir_fn=make_dir_fn,
     ) as work:

@@ -176,3 +176,53 @@ class TestFastForward:
         )
         assert planned.action == FastForwardAction.MERGE
         assert git(clone, "rev-parse", "main") == before
+
+
+@pytest.mark.parametrize(
+    ("local_branch", "remote_branch", "start"),
+    [
+        (False, False, worktree.Start.NEW),
+        (True, False, worktree.Start.LOCAL),
+        (False, True, worktree.Start.REMOTE),
+        (True, True, worktree.Start.REMOTE),
+    ],
+)
+def test_a_run_picks_up_from_the_branch_an_earlier_run_left(
+    *,
+    local_branch: bool,
+    remote_branch: bool,
+    start: worktree.Start,
+) -> None:
+    assert (
+        worktree.where_to_start(local_branch=local_branch, remote_branch=remote_branch)
+        == start
+    )
+
+
+def test_work_starts_from_the_default_branch_as_origin_has_it(
+    clone: Path,
+    tmp_path: Path,
+) -> None:
+    head = advance_origin(clone)
+    with worktree.worktree_at_base(
+        clone,
+        "main",
+        name="adopt",
+        make_dir_fn=_dirs(tmp_path),
+    ) as path:
+        assert git(path, "rev-parse", "HEAD").strip() == head
+
+
+def test_a_branch_left_on_origin_is_continued_from_its_commits(clone: Path) -> None:
+    git(clone, "switch", "-q", "-c", "chore/x")
+    commit(clone, "left")
+    git(clone, "push", "-q", "origin", "chore/x")
+    git(clone, "switch", "-q", "main")
+    git(clone, "branch", "-q", "-D", "chore/x")
+
+    start = worktree.read_start(clone, "chore/x")
+    worktree.switch_to(clone, "chore/x", start)
+
+    assert start is worktree.Start.REMOTE
+    assert git(clone, "branch", "--show-current").strip() == "chore/x"
+    assert (clone / "left").is_file()

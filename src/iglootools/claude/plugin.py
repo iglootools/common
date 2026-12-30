@@ -24,7 +24,6 @@ The plugins every project with Python code enables, and no machine installs at u
 scope (claude-code.md › Install ty-lsp at project scope wherever there is Python).
 """
 
-MARKETPLACE = "iglootools-plugins"
 MARKETPLACE_SOURCE: dict[str, object] = {
     "source": {"source": "github", "repo": "iglootools/common"},
 }

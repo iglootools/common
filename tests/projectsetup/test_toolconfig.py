@@ -2,7 +2,7 @@ import json
 import tomllib
 from pathlib import Path
 
-from iglootools.projectsetup.rules import SetupRule
+from iglootools.projectsetup.model import SetupRule
 from iglootools.projectsetup.toolconfig import ADR_003_IGNORES
 from tests.projectsetup.test_rules import (
     MISE,

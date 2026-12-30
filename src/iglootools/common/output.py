@@ -16,18 +16,15 @@ from iglootools.common.release import (
     TagMismatchError,
     VersionFieldError,
     WrongRepositoryError,
+    bump_branch,
 )
 from iglootools.git.local import GitStepError
+from iglootools.git.output import format_fast_forward, format_git_step_error
 from iglootools.github.client import GitHubError
-from iglootools.github.events import Opened, Pushed
-from iglootools.github.merge import Waiting
-from iglootools.github.output import (
-    format_event,
-    format_fast_forward,
-    format_git_step_error,
-    format_merge_outcome,
-)
 from iglootools.pins import COMMON
+from iglootools.pullrequests.events import Opened, Pushed
+from iglootools.pullrequests.merge import Waiting
+from iglootools.pullrequests.output import format_event, format_merge_outcome
 from iglootools.versions import Version
 
 
@@ -79,6 +76,13 @@ def format_release_plan(found: ReleasePlan) -> str:
     match found.kind:
         case PlanKind.FULL:
             return f"releasing {version}, after {current}"
+        case PlanKind.RESUME_BUMP:
+            return f"resuming: the bump is open in #{found.pull_number}"
+        case PlanKind.BUMP_CLOSED:
+            return (
+                f"#{found.pull_number}, which bumps to {version}, was closed without "
+                "merging; reopen it to release"
+            )
         case PlanKind.RESUME_AFTER_BUMP:
             return "resuming: the bump has merged"
         case PlanKind.RESUME_AFTER_PLUGIN_TAG:
@@ -95,28 +99,32 @@ def format_release_plan(found: ReleasePlan) -> str:
 
 def format_release_steps(found: ReleasePlan) -> list[str]:
     """Return what a release would do for *found*, one step per line."""
-    version = found.version
     said = format_release_plan(found)
     return [
         said[0].upper() + said[1:] + ".",
-        *(line for stage in found.stages for line in _stage_lines(stage, version)),
+        *(line for stage in found.stages for line in _stage_lines(stage, found)),
         "Would fast-forward the checkout's default branch, where that is safe.",
     ]
 
 
-def _stage_lines(stage: Stage, version: Version) -> list[str]:
+def _stage_lines(stage: Stage, found: ReleasePlan) -> list[str]:
+    version = found.version
+    merging = "Would merge it once every check has passed, then delete the branch."
     match stage:
+        case Stage.BUMP if found.pull_number is not None:
+            return [merging]
         case Stage.BUMP:
             return [
                 (
-                    f"Would create chore/release-{version} from the default branch, "
-                    "up to date, in a temporary worktree."
+                    f"Would create {bump_branch(version)} from the default branch, "
+                    "up to date, or continue the one an earlier run left, in a "
+                    "temporary worktree."
                 ),
                 (
                     f"Would set {PLUGIN_JSON} to {version}, commit, push and open a "
                     "pull request."
                 ),
-                "Would merge it once every check has passed, then delete the branch.",
+                merging,
             ]
         case Stage.PLUGIN_TAG:
             return [

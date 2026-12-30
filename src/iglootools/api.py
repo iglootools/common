@@ -13,13 +13,10 @@ from pathlib import Path
 import typer
 
 from iglootools.clean.leftovers import disk_usage
-from iglootools.cliwiring import (
+from iglootools.cliwiring.console import Mark, marked, say, warn
+from iglootools.cliwiring.documents import (
     CHECK_OPTION,
-    Mark,
     describe_section_error,
-    marked,
-    say,
-    warn,
     write_or_check,
 )
 from iglootools.docs.sections import SectionError, markers, splice

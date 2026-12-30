@@ -1,6 +1,5 @@
 """The `iglootools workspace adopt-common` command, and its live board."""
 
-import os
 import threading
 import time
 from collections.abc import Callable, Sequence
@@ -21,28 +20,21 @@ from iglootools.adoption import (
     adopt as adoption,
     adopt_all as everywhere,
     cli as adoption_cli,
+    events as adoption_events,
+    outcome as adoption_outcome,
     output as adoption_output,
+    planning,
+    preview,
 )
 from iglootools.claude import output as claude_output, plugin
-from iglootools.cliwiring import (
-    Mark,
-    ensure,
-    marked,
-    rules_epilog,
-    say,
-    spinning,
-    styled,
-    warn,
-)
-from iglootools.github import (
-    events,
-    merge,
-)
+from iglootools.cliwiring.console import Mark, marked, say, spinning, styled, warn
+from iglootools.cliwiring.epilog import rules_epilog
+from iglootools.cliwiring.invocation import DRY_RUN_OPTION, ensure, tool_runner
 from iglootools.github.client import GitHub, GitHubError
 from iglootools.github.repositories import DEFAULT_MAX_AGE
 from iglootools.preflight import requirements
+from iglootools.pullrequests import events, merge
 from iglootools.versions import CommitSha, Version
-from iglootools.workspace import run as workspace_run
 from iglootools.workspace.cli.app import app
 from iglootools.workspace.cli.options import (
     CACHE_TTL_OPTION,
@@ -78,7 +70,7 @@ class _Board:
         self.live = live
         self.lock = threading.Lock()
 
-    def report(self, name: str, event: adoption.AdoptEvent) -> None:
+    def report(self, name: str, event: adoption_events.AdoptEvent) -> None:
         with self.lock:
             row = self.rows[name]
             row.stage = adoption_output.format_adopt_event(event)
@@ -86,7 +78,7 @@ class _Board:
         if not self.live:
             say(f"[{name}] {adoption_output.format_adopt_event(event)}")
 
-    def finish(self, name: str, outcome: adoption.Outcome) -> None:
+    def finish(self, name: str, outcome: adoption_outcome.Outcome) -> None:
         with self.lock:
             row = self.rows[name]
             row.stage = (
@@ -115,7 +107,7 @@ class _Board:
         return table
 
 
-def _event_pull(event: adoption.AdoptEvent) -> int | None:
+def _event_pull(event: adoption_events.AdoptEvent) -> int | None:
     """Return the pull request an adopt event names, if any."""
     match event:
         case events.Opened() | merge.Waiting():
@@ -123,14 +115,14 @@ def _event_pull(event: adoption.AdoptEvent) -> int | None:
         case (
             events.Branched()
             | events.Pushed()
-            | adoption.FileChanged()
-            | adoption.FileAdded()
-            | adoption.FileFixed()
-            | adoption.ConfigMoved()
-            | adoption.Locking()
-            | adoption.RunningTask()
-            | adoption.TaskFailed()
-            | adoption.FastForwarded()
+            | adoption_events.FileChanged()
+            | adoption_events.FileAdded()
+            | adoption_events.FileFixed()
+            | adoption_events.ConfigMoved()
+            | adoption_events.Locking()
+            | adoption_events.RunningTask()
+            | adoption_events.TaskFailed()
+            | adoption_events.FastForwarded()
         ):
             return None
 
@@ -143,14 +135,14 @@ def _board_project(name: str, row: _Row) -> Spinner | Text:
     return marked(row.mark, name)
 
 
-def _adopt_mark(outcome: adoption.Outcome) -> Mark:
+def _adopt_mark(outcome: adoption_outcome.Outcome) -> Mark:
     """Return the mark of how an adopt ended: refused failed, a release reached ok."""
     match outcome.result:
-        case adoption.Result.REFUSED:
+        case adoption_outcome.Result.REFUSED:
             return Mark.FAILED
-        case adoption.Result.OPENED:
+        case adoption_outcome.Result.OPENED:
             return Mark.WARNING
-        case adoption.Result.MERGED | adoption.Result.UP_TO_DATE:
+        case adoption_outcome.Result.MERGED | adoption_outcome.Result.UP_TO_DATE:
             return Mark.OK
 
 
@@ -169,14 +161,8 @@ def adopt_common_cmd(
     *,
     cache_ttl: Annotated[str, CACHE_TTL_OPTION] = DEFAULT_MAX_AGE,
     refresh: Annotated[bool, REFRESH_OPTION] = False,
-    no_merge: Annotated[
-        bool,
-        typer.Option("--no-merge", help="Open the pull requests, do not merge them."),
-    ] = False,
-    dry_run: Annotated[
-        bool,
-        typer.Option("--dry-run", "-n", help="Check and plan, change nothing."),
-    ] = False,
+    no_merge: Annotated[bool, adoption_cli.NO_MERGE_OPTION] = False,
+    dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
     skip_plugin: Annotated[bool, adoption_cli.SKIP_PLUGIN_OPTION] = False,
     latest: Annotated[bool, adoption_cli.LATEST_OPTION] = False,
     keep_worktree: Annotated[bool, adoption_cli.KEEP_WORKTREE_OPTION] = False,
@@ -353,14 +339,14 @@ def _preview_all(
     workplace: adoption.Workplace,
 ) -> None:
     for p in selected:
-        found = adoption.plan(p.root, version, sha)
+        found = planning.plan(p.root, version, sha)
         try:
             update_plugin = not skip_plugin and plugin.is_enabled(p.root)
         except plugin.PluginError as error:
             warn(f"[{p.name}] {claude_output.format_plugin_error(error)}")
             update_plugin = False
         for line in adoption_output.format_adopt_preview(
-            adoption.preview(
+            preview.preview(
                 p.root,
                 github,
                 p.repository,
@@ -375,7 +361,7 @@ def _preview_all(
 
 def _summarise(
     selected: list[everywhere.Project],
-    outcomes: dict[str, adoption.Outcome],
+    outcomes: dict[str, adoption_outcome.Outcome],
 ) -> None:
     say("")
     for p in selected:
@@ -397,17 +383,17 @@ def _run_everywhere(
     *,
     merge_it: bool,
     workplace: adoption.Workplace,
-) -> dict[str, adoption.Outcome]:
+) -> dict[str, adoption_outcome.Outcome]:
     console = Console(highlight=False)
     board = _Board([p.name for p in projects], live=console.is_terminal)
     stop = threading.Event()
 
     def adopt_one(
         project: everywhere.Project,
-        report: adoption.Report,
+        report: adoption_events.Report,
         sleep: Callable[[float], None],
         push_guard: AbstractContextManager[object],
-    ) -> adoption.Outcome:
+    ) -> adoption_outcome.Outcome:
         outcome = adoption.adopt(
             project.root,
             github,
@@ -418,9 +404,7 @@ def _run_everywhere(
             report=report,
             sleep=sleep,
             now=time.monotonic,
-            run_task=workspace_run.captured(
-                workspace_run.child_environment(os.environ),
-            ),
+            run_task=tool_runner(),
             push_guard=push_guard,
             workplace=workplace,
         )
@@ -435,7 +419,7 @@ def _run_everywhere(
 
 def _report_all(
     selected: list[everywhere.Project],
-    outcomes: dict[str, adoption.Outcome],
+    outcomes: dict[str, adoption_outcome.Outcome],
     version: Version,
     *,
     skip_plugin: bool,

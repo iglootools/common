@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from iglootools.adoption import adopt, adopt_all
+from iglootools.adoption import adopt_all, events as adoption_events, outcome
 from iglootools.adoption.adopt_all import (
     ProblemKind,
     Project,
@@ -16,11 +16,11 @@ from iglootools.adoption.adopt_all import (
     SkipKind,
     Skipped,
 )
+from iglootools.checkout.clone import CloneFailure, CloneFailureKind
 from iglootools.github.client import GitHub, GitHubError, GitHubErrorKind, Repository
-from iglootools.github.events import Opened
 from iglootools.github.repositories import OrganizationRepository
 from iglootools.parallel import CancelledError
-from iglootools.workspace.clone import CloneFailure, CloneFailureKind
+from iglootools.pullrequests.events import Opened
 from tests.conftest import UnexpectedCallError
 
 ORIGINS = {
@@ -231,19 +231,23 @@ def test_a_reachable_project_is_ready_whatever_its_checkout_holds() -> None:
 
 def test_every_project_runs_and_one_failure_does_not_stop_the_others() -> None:
     guards: list[AbstractContextManager[object]] = []
-    events: list[tuple[str, adopt.AdoptEvent]] = []
+    events: list[tuple[str, adoption_events.AdoptEvent]] = []
 
     def adopt_one(
         project: Project,
-        report: adopt.Report,
+        report: adoption_events.Report,
         _sleep: Callable[[float], None],
         push_guard: AbstractContextManager[object],
-    ) -> adopt.Outcome:
+    ) -> outcome.Outcome:
         guards.append(push_guard)
         report(Opened(project.repository, 1))
         if project.name == "nbkp":
             raise GitHubError(GitHubErrorKind.REQUEST_FAILED, "POST pulls: 422 exists")
-        return adopt.Outcome(adopt.Result.MERGED, adopt.OutcomeKind.MERGE_ENDED, 1)
+        return outcome.Outcome(
+            outcome.Result.MERGED,
+            outcome.OutcomeKind.MERGE_ENDED,
+            1,
+        )
 
     outcomes = adopt_all.run_all(
         PROJECTS,
@@ -251,12 +255,12 @@ def test_every_project_runs_and_one_failure_does_not_stop_the_others() -> None:
         report=lambda n, e: events.append((n, e)),
         stop=threading.Event(),
     )
-    assert outcomes["alberta-hiking-resources"].result == adopt.Result.MERGED
-    assert outcomes["photree"].result == adopt.Result.MERGED
+    assert outcomes["alberta-hiking-resources"].result == outcome.Result.MERGED
+    assert outcomes["photree"].result == outcome.Result.MERGED
     failed = outcomes["nbkp"]
     assert (failed.result, failed.kind) == (
-        adopt.Result.REFUSED,
-        adopt.OutcomeKind.FAILED,
+        outcome.Result.REFUSED,
+        outcome.OutcomeKind.FAILED,
     )
     assert isinstance(failed.error, GitHubError)
     assert failed.error.detail == "POST pulls: 422 exists"
@@ -270,12 +274,12 @@ def test_an_interrupted_run_stops_each_project_at_its_next_sleep() -> None:
 
     def adopt_one(
         _project: Project,
-        _report: adopt.Report,
+        _report: adoption_events.Report,
         sleep: Callable[[float], None],
         _push_guard: AbstractContextManager[object],
-    ) -> adopt.Outcome:
+    ) -> outcome.Outcome:
         sleep(60)
-        return adopt.Outcome(adopt.Result.MERGED, adopt.OutcomeKind.MERGE_ENDED)
+        return outcome.Outcome(outcome.Result.MERGED, outcome.OutcomeKind.MERGE_ENDED)
 
     outcomes = adopt_all.run_all(
         PROJECTS,
@@ -283,7 +287,7 @@ def test_an_interrupted_run_stops_each_project_at_its_next_sleep() -> None:
         report=lambda _n, _e: None,
         stop=stop,
     )
-    assert {o.kind for o in outcomes.values()} == {adopt.OutcomeKind.INTERRUPTED}
+    assert {o.kind for o in outcomes.values()} == {outcome.OutcomeKind.INTERRUPTED}
 
 
 def test_an_interruption_in_a_kept_worktree_is_still_an_interruption() -> None:
@@ -292,15 +296,15 @@ def test_an_interruption_in_a_kept_worktree_is_still_an_interruption() -> None:
 
     def adopt_one(
         _project: Project,
-        _report: adopt.Report,
+        _report: adoption_events.Report,
         sleep: Callable[[float], None],
         _push_guard: AbstractContextManager[object],
-    ) -> adopt.Outcome:
+    ) -> outcome.Outcome:
         try:
             sleep(60)
         except CancelledError as error:
-            raise adopt.KeptWorktreeError(Path("/work/w"), error) from error
-        return adopt.Outcome(adopt.Result.MERGED, adopt.OutcomeKind.MERGE_ENDED)
+            raise outcome.KeptWorktreeError(Path("/work/w"), error) from error
+        return outcome.Outcome(outcome.Result.MERGED, outcome.OutcomeKind.MERGE_ENDED)
 
     outcomes = adopt_all.run_all(
         PROJECTS,
@@ -308,5 +312,7 @@ def test_an_interruption_in_a_kept_worktree_is_still_an_interruption() -> None:
         report=lambda _n, _e: None,
         stop=stop,
     )
-    assert {o.kind for o in outcomes.values()} == {adopt.OutcomeKind.INTERRUPTED}
-    assert all(isinstance(o.error, adopt.KeptWorktreeError) for o in outcomes.values())
+    assert {o.kind for o in outcomes.values()} == {outcome.OutcomeKind.INTERRUPTED}
+    assert all(
+        isinstance(o.error, outcome.KeptWorktreeError) for o in outcomes.values()
+    )

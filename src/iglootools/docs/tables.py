@@ -21,3 +21,21 @@ def render_table(header: Sequence[str], rows: Iterable[Sequence[str]]) -> str:
 
 def _render_row(cells: Sequence[str]) -> str:
     return f"| {' | '.join(_BARE_PIPE.sub(r'\\|', cell) for cell in cells)} |"
+
+
+_MARKDOWN_SPECIALS = "\\*_<>[]|"
+
+
+def cell(text: str) -> str:
+    """
+    Escape *text* for a table cell, leaving its `code spans` as they are.
+
+    Help text is plain, so `<last release>` would read as an HTML tag and `lint-*,
+    test-*` as emphasis. Splitting on backticks puts the code spans at odd indexes.
+    """
+    return "`".join(
+        part
+        if index % 2
+        else "".join(f"\\{c}" if c in _MARKDOWN_SPECIALS else c for c in part)
+        for index, part in enumerate(text.split("`"))
+    )

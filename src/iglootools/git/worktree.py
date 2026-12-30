@@ -58,6 +58,75 @@ def temporary_worktree(
     remove(root, path, run=run)
 
 
+@contextmanager
+def worktree_at_base(
+    root: Path,
+    base: str,
+    *,
+    name: str,
+    keep_on_failure: bool = False,
+    run: Run = capture,
+    make_dir_fn: MakeDirFn = make_temporary_dir,
+) -> Generator[Path]:
+    """
+    Fetch *base*, and check origin's out in a temporary worktree of *root*.
+
+    What temporary_worktree gives, for work that starts from the default branch as it is
+    on GitHub. Raises GitStepError when the fetch fails.
+    """
+    local.git(root, "fetch", "-q", "origin", base, run=run)
+    with temporary_worktree(
+        root,
+        f"origin/{base}",
+        name=name,
+        keep_on_failure=keep_on_failure,
+        run=run,
+        make_dir_fn=make_dir_fn,
+    ) as work:
+        yield work
+
+
+class Start(StrEnum):
+    """Where work on a branch picks up: a new one, or the one an earlier run left."""
+
+    NEW = auto()
+    LOCAL = auto()
+    REMOTE = auto()
+
+
+def where_to_start(*, local_branch: bool, remote_branch: bool) -> Start:
+    """Continue from the branch an earlier run left, the remote copy first."""
+    if remote_branch:
+        return Start.REMOTE
+    if local_branch:
+        return Start.LOCAL
+    return Start.NEW
+
+
+def read_start(root: Path, branch: str, *, run: Run = capture) -> Start:
+    """
+    Read where work on *branch* picks up, from the checkout at *root* and origin.
+
+    Raises GitStepError when origin cannot be asked.
+    """
+    return where_to_start(
+        local_branch=local.has_local_branch(root, branch, run=run),
+        remote_branch=local.has_remote_branch(root, branch, run=run),
+    )
+
+
+def switch_to(root: Path, branch: str, start: Start, *, run: Run = capture) -> None:
+    """Switch the checkout at *root* to *branch*, picked up from *start*."""
+    match start:
+        case Start.NEW:
+            local.git(root, "switch", "-q", "-c", branch, run=run)
+        case Start.LOCAL:
+            local.git(root, "switch", "-q", branch, run=run)
+        case Start.REMOTE:
+            local.git(root, "fetch", "-q", "origin", branch, run=run)
+            local.git(root, "switch", "-q", "-C", branch, f"origin/{branch}", run=run)
+
+
 def remove(root: Path, path: Path, *, run: Run = capture) -> None:
     """
     Remove the worktree at *path*, uncommitted changes and all.

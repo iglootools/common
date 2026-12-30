@@ -22,13 +22,13 @@ from enum import StrEnum, auto
 from pathlib import Path
 
 from iglootools import parallel, pins
-from iglootools.adoption import adopt
+from iglootools.adoption import events, outcome as adoption_outcome
+from iglootools.checkout import clone
 from iglootools.git import local
 from iglootools.github import contents
 from iglootools.github.client import GitHub, GitHubError, Repository
 from iglootools.github.repositories import ORGANIZATION, OrganizationRepository
 from iglootools.process import Run, capture
-from iglootools.workspace import clone
 
 
 @dataclass(frozen=True)
@@ -237,8 +237,8 @@ def problems(project: Project, *, run: Run = capture) -> list[ProjectProblem]:
 
 
 type Adopt = Callable[
-    [Project, adopt.Report, Callable[[float], None], AbstractContextManager[object]],
-    adopt.Outcome,
+    [Project, events.Report, Callable[[float], None], AbstractContextManager[object]],
+    adoption_outcome.Outcome,
 ]
 """Adopts one project, reporting events, sleeping through the given function, and
 pushing inside the given guard."""
@@ -248,9 +248,9 @@ def run_all(
     projects: Sequence[Project],
     adopt_one: Adopt,
     *,
-    report: Callable[[str, adopt.AdoptEvent], None],
+    report: Callable[[str, events.AdoptEvent], None],
     stop: threading.Event,
-) -> dict[str, adopt.Outcome]:
+) -> dict[str, adoption_outcome.Outcome]:
     """
     Adopt every project at once, and return each one's outcome.
 
@@ -259,7 +259,7 @@ def run_all(
     """
     push_guard = threading.Lock()
 
-    def work(project: Project, sleep: parallel.Sleep) -> adopt.Outcome:
+    def work(project: Project, sleep: parallel.Sleep) -> adoption_outcome.Outcome:
         try:
             return adopt_one(
                 project,
@@ -268,23 +268,23 @@ def run_all(
                 push_guard,
             )
         except parallel.CancelledError as error:
-            return adopt.Outcome(
-                adopt.Result.REFUSED,
-                adopt.OutcomeKind.INTERRUPTED,
+            return adoption_outcome.Outcome(
+                adoption_outcome.Result.REFUSED,
+                adoption_outcome.OutcomeKind.INTERRUPTED,
                 error=error,
             )
         except (GitHubError, local.GitStepError) as error:
-            return adopt.Outcome(
-                adopt.Result.REFUSED,
-                adopt.OutcomeKind.FAILED,
+            return adoption_outcome.Outcome(
+                adoption_outcome.Result.REFUSED,
+                adoption_outcome.OutcomeKind.FAILED,
                 error=error,
             )
-        except adopt.KeptWorktreeError as error:
-            return adopt.Outcome(
-                adopt.Result.REFUSED,
-                adopt.OutcomeKind.INTERRUPTED
+        except adoption_outcome.KeptWorktreeError as error:
+            return adoption_outcome.Outcome(
+                adoption_outcome.Result.REFUSED,
+                adoption_outcome.OutcomeKind.INTERRUPTED
                 if isinstance(error.error, parallel.CancelledError)
-                else adopt.OutcomeKind.FAILED,
+                else adoption_outcome.OutcomeKind.FAILED,
                 error=error,
             )
 

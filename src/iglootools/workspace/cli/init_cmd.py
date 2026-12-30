@@ -1,25 +1,22 @@
 """The `iglootools workspace init` command."""
 
-import os
 from typing import Annotated
 
 import typer
 
 from iglootools import rules
-from iglootools.cliwiring import (
+from iglootools.cliwiring.console import say, warn
+from iglootools.cliwiring.epilog import rules_epilog
+from iglootools.cliwiring.githubsession import github_client
+from iglootools.cliwiring.invocation import (
+    DRY_RUN_OPTION,
     ensure,
-    github_client,
     invocation,
-    rules_epilog,
-    say,
-    warn,
+    tool_runner,
 )
 from iglootools.preflight import requirements
-from iglootools.workspace import run, toolchain
+from iglootools.workspace import toolchain
 from iglootools.workspace.cli.app import app
-from iglootools.workspace.cli.options import (
-    DRY_RUN_OPTION,
-)
 from iglootools.workspace.cli.setup import print_setup, set_up_workspace
 from iglootools.workspace.location import SENTINEL
 
@@ -61,7 +58,7 @@ def init_cmd(
         else toolchain.set_up(
             root,
             marker,
-            run=run.captured(run.child_environment(os.environ)),
+            run=tool_runner(),
         ).done
     )
     setup = set_up_workspace(root, github_client(ctx), version=None, dry_run=dry_run)

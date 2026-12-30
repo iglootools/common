@@ -17,21 +17,20 @@ from typing import Annotated
 import typer
 
 from iglootools.build import tasks
-from iglootools.checks import coverage, misetasks, registry, runner
+from iglootools.checks import coverage, misetasks, model, registry, runner
+from iglootools.checks.model import Check, Family, Kind
 from iglootools.checks.output import coverage_json, format_coverage
-from iglootools.checks.registry import Check, Family, Kind
-from iglootools.cliwiring import (
+from iglootools.cliwiring.console import (
     FILE_OPTION,
     OUTPUT_OPTION,
     Mark,
     OutputFormat,
     emit,
-    invocation,
     marked,
     say,
-    tool_settings,
     warn,
 )
+from iglootools.cliwiring.invocation import invocation, tool_settings
 from iglootools.preflight import requirements
 from iglootools.preflight.output import format_status
 from iglootools.project import Settings
@@ -61,11 +60,11 @@ TEST_RUNTIME_OPTION = typer.Option(
 FILES_OPTION = typer.Option("--files", help="Name the files each check reads.")
 
 
-def _context(ctx: typer.Context) -> registry.Context:
+def _context(ctx: typer.Context) -> model.Context:
     return _project_context(invocation(ctx).root, tool_settings(ctx))
 
 
-def _project_context(root: Path, settings: Settings) -> registry.Context:
+def _project_context(root: Path, settings: Settings) -> model.Context:
     listed = subprocess.run(
         ["git", "ls-files"],
         cwd=root,
@@ -73,7 +72,7 @@ def _project_context(root: Path, settings: Settings) -> registry.Context:
         text=True,
         check=False,
     )
-    return registry.read_context(root, frozenset(listed.stdout.splitlines()), settings)
+    return model.read_context(root, frozenset(listed.stdout.splitlines()), settings)
 
 
 def _available(ctx: typer.Context, runtime: str | None = None) -> list[Check]:
@@ -100,13 +99,16 @@ def _ensure_runtime_used(checks: Sequence[Check], runtime: str | None) -> None:
         raise typer.Exit(2)
 
 
-def invoke(root: Path, args: Sequence[str]) -> int:
-    """Run an iglootools command in this process; return its exit status."""
-    from iglootools import cli as root_cli  # noqa: PLC0415 - the root imports this module
+def invoke(ctx: typer.Context, args: Sequence[str]) -> int:
+    """
+    Run another iglootools command in this process; return its exit status.
 
-    command = typer.main.get_command(root_cli.app)
+    The root command is the one *ctx* was started from: importing it here would be a
+    cycle, since the root app imports every group.
+    """
+    root = invocation(ctx).root
     try:
-        status = command.main(
+        status = ctx.find_root().command.main(
             ["--root", str(root), *args],
             prog_name="iglootools",
             standalone_mode=False,
@@ -127,12 +129,13 @@ def _format_command(check: Check, root: Path) -> str:
             return shlex.join(runner.command(check, root))
 
 
-def _execute(root: Path) -> runner.Execute:
+def _execute(ctx: typer.Context) -> runner.Execute:
+    root = invocation(ctx).root
     environ = runner.guarded(runner.environment())
 
     def execute(check: Check) -> int:
         if check.kind == Kind.IGLOOTOOLS:
-            return invoke(root, check.argv)
+            return invoke(ctx, check.argv)
         return runner.run_program(runner.command(check, root), root, environ)
 
     return execute
@@ -183,7 +186,7 @@ def run_checks(
 
     outcomes = runner.run_all(
         checks,
-        _execute(root),
+        _execute(ctx),
         on_start=started,
         fail_fast=fail_fast,
     )
@@ -222,7 +225,7 @@ def _family(
         members = [check for check in checks if check.family == family]
         for check in members:
             say(f"  {check.name:<20} {check.task:<24} {check.description}")
-        for prefix, grouped in registry.groups(checks, family).items():
+        for prefix, grouped in model.groups(checks, family).items():
             members_text = ", ".join(check.name for check in grouped)
             say(f"  {prefix:<20} {'(group)':<24} {members_text}")
         return

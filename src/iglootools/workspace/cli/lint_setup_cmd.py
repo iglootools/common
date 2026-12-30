@@ -5,15 +5,11 @@ from typing import Annotated
 import typer
 
 from iglootools import rules
-from iglootools.cliwiring import (
-    Mark,
-    marked,
-    rules_epilog,
-    say,
-)
+from iglootools.checkout import clone
+from iglootools.cliwiring.console import Mark, marked, say
+from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.github.repositories import DEFAULT_MAX_AGE
 from iglootools.projectsetup import cli as setup_cli
-from iglootools.workspace import clone
 from iglootools.workspace.cli.app import app
 from iglootools.workspace.cli.options import (
     CACHE_TTL_OPTION,

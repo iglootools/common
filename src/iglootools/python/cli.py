@@ -8,14 +8,9 @@ from typing import Annotated
 import typer
 
 from iglootools import rules
-from iglootools.cliwiring import (
-    invocation,
-    project,
-    relative_path,
-    rules_epilog,
-    say,
-    warn,
-)
+from iglootools.cliwiring.console import say, warn
+from iglootools.cliwiring.epilog import rules_epilog
+from iglootools.cliwiring.invocation import invocation, project, relative_path
 from iglootools.git.local import git
 from iglootools.kebab import kebab
 from iglootools.python import (

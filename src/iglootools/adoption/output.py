@@ -2,24 +2,6 @@
 
 from collections.abc import Sequence
 
-from iglootools.adoption.adopt import (
-    AdoptEvent,
-    ConfigMoved,
-    FastForwarded,
-    FileAdded,
-    FileChanged,
-    FileFixed,
-    KeptWorktreeError,
-    Locking,
-    Outcome as AdoptOutcome,
-    OutcomeKind,
-    Preview as AdoptPreview,
-    PreviewKind,
-    Result,
-    RunningTask,
-    Start,
-    TaskFailed,
-)
 from iglootools.adoption.adopt_all import (
     RENOVATE_CONFIG,
     ProblemKind,
@@ -29,24 +11,39 @@ from iglootools.adoption.adopt_all import (
     Skipped,
 )
 from iglootools.adoption.callers import AdditionKind
+from iglootools.adoption.events import (
+    AdoptEvent,
+    ConfigMoved,
+    FastForwarded,
+    FileAdded,
+    FileChanged,
+    FileFixed,
+    Locking,
+    RunningTask,
+    TaskFailed,
+)
+from iglootools.adoption.outcome import (
+    KeptWorktreeError,
+    Outcome as AdoptOutcome,
+    OutcomeKind,
+    Result,
+)
+from iglootools.adoption.preview import Preview as AdoptPreview, PreviewKind
 from iglootools.build.locks import FILES
+from iglootools.checkout.output import format_clone_failure
 from iglootools.claude.output import format_plugin_error
 from iglootools.claude.plugin import PluginError
 from iglootools.git.local import GitStepError
+from iglootools.git.output import format_fast_forward, format_git_step_error
+from iglootools.git.worktree import Start
 from iglootools.github.client import GitHubError
-from iglootools.github.events import Branched, Opened, Pushed
-from iglootools.github.merge import Waiting
-from iglootools.github.output import (
-    format_event,
-    format_fast_forward,
-    format_git_step_error,
-    format_merge_outcome,
-)
 from iglootools.kebab import kebab
 from iglootools.parallel import CancelledError
 from iglootools.pins import COMMON
-from iglootools.projectsetup.rules import SetupRule
-from iglootools.workspace.output import format_clone_failure
+from iglootools.projectsetup.model import SetupRule
+from iglootools.pullrequests.events import Branched, Opened, Pushed
+from iglootools.pullrequests.merge import Waiting
+from iglootools.pullrequests.output import format_event, format_merge_outcome
 
 
 def format_counts(pins: int, renamed: int) -> str:

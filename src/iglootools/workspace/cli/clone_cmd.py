@@ -9,26 +9,16 @@ import typer
 from rich.text import Text
 
 from iglootools import parallel, rules
-from iglootools.cliwiring import (
-    Mark,
-    marked,
-    progress,
-    rules_epilog,
-    say,
-    tally,
-    warn,
-)
+from iglootools.checkout import clone, output as checkout_output
+from iglootools.cliwiring.console import Mark, marked, progress, say, tally, warn
+from iglootools.cliwiring.epilog import rules_epilog
+from iglootools.cliwiring.invocation import DRY_RUN_OPTION
 from iglootools.github.repositories import (
     DEFAULT_MAX_AGE,
     OrganizationRepository,
 )
-from iglootools.workspace import clone, output
 from iglootools.workspace.cli.app import app
-from iglootools.workspace.cli.options import (
-    CACHE_TTL_OPTION,
-    DRY_RUN_OPTION,
-    REFRESH_OPTION,
-)
+from iglootools.workspace.cli.options import CACHE_TTL_OPTION, REFRESH_OPTION
 from iglootools.workspace.cli.session import start_session
 
 
@@ -110,7 +100,7 @@ def _print_clone(results: Sequence[clone.CloneResult], *, dry_run: bool) -> bool
                 say(marked(Mark.SKIPPED, f"{result.name}: already cloned"))
             case clone.CloneAction.FAILED:
                 failure = (
-                    output.format_clone_failure(result.failure)
+                    checkout_output.format_clone_failure(result.failure)
                     if result.failure
                     else ""
                 )

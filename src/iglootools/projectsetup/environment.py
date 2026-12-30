@@ -20,7 +20,7 @@ from iglootools.projectsetup.fixes import (
     DisableVersionUpdates,
     SetValue,
 )
-from iglootools.projectsetup.rules import (
+from iglootools.projectsetup.model import (
     DEPENDABOT,
     GITIGNORE,
     MISE_TOML,

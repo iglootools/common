@@ -15,7 +15,7 @@ from pathlib import Path, PurePosixPath
 from typing import cast
 
 from iglootools import jsonc
-from iglootools.checks.registry import Check, Context, Finder
+from iglootools.checks.model import Check, Context, Finder
 from iglootools.shell.lint import shell_scripts
 
 type FindScriptsFn = Callable[[Path], list[Path]]

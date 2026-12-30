@@ -5,7 +5,8 @@ from typing import Annotated
 
 import typer
 
-from iglootools.cliwiring import invocation, say
+from iglootools.cliwiring.console import say
+from iglootools.cliwiring.invocation import invocation
 from iglootools.preflight import requirements
 from iglootools.preflight.output import format_status
 

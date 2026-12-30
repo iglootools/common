@@ -15,7 +15,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from iglootools.checks.registry import Check, Family, Kind, groups
+from iglootools.checks.model import Check, Family, Kind, groups
 from iglootools.preflight.requirements import Requirement
 
 GUARD = "IGLOOTOOLS_CHECKS"

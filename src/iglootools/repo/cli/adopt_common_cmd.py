@@ -1,6 +1,5 @@
 """The `iglootools repo adopt-common` command."""
 
-import os
 import time
 from typing import Annotated
 
@@ -10,25 +9,25 @@ from iglootools import pins, rules
 from iglootools.adoption import (
     adopt as adoption,
     cli as adoption_cli,
+    outcome as adoption_outcome,
     output as adoption_output,
+    planning,
+    preview,
 )
 from iglootools.claude import plugin
-from iglootools.cliwiring import (
-    REPO_OPTION,
-    Mark,
+from iglootools.cliwiring.console import Mark, marked, say, warn
+from iglootools.cliwiring.epilog import rules_epilog
+from iglootools.cliwiring.githubsession import REPO_OPTION, github_session
+from iglootools.cliwiring.invocation import (
+    DRY_RUN_OPTION,
     ensure,
-    github_session,
     invocation,
-    marked,
-    rules_epilog,
-    say,
-    warn,
+    tool_runner,
 )
 from iglootools.git.local import GitStepError
 from iglootools.github.client import GitHubError
 from iglootools.preflight import requirements
 from iglootools.repo.cli.app import app
-from iglootools.workspace import run as workspace_run
 
 
 @app.command("adopt-common", epilog=rules_epilog(rules.ADOPT_COMMON))
@@ -37,14 +36,8 @@ def adopt_common_cmd(
     version: Annotated[str | None, adoption_cli.ADOPTED_VERSION_ARGUMENT] = None,
     repo: Annotated[str | None, REPO_OPTION] = None,
     *,
-    no_merge: Annotated[
-        bool,
-        typer.Option("--no-merge", help="Open the pull request, do not merge it."),
-    ] = False,
-    dry_run: Annotated[
-        bool,
-        typer.Option("--dry-run", "-n", help="Show the pins that would move."),
-    ] = False,
+    no_merge: Annotated[bool, adoption_cli.NO_MERGE_OPTION] = False,
+    dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
     skip_plugin: Annotated[bool, adoption_cli.SKIP_PLUGIN_OPTION] = False,
     latest: Annotated[bool, adoption_cli.LATEST_OPTION] = False,
     keep_worktree: Annotated[bool, adoption_cli.KEEP_WORKTREE_OPTION] = False,
@@ -77,9 +70,9 @@ def adopt_common_cmd(
     try:
         sha = pins.tag_commit(github, release)
         if dry_run:
-            found = adoption.plan(root, release, sha)
+            found = planning.plan(root, release, sha)
             for line in adoption_output.format_adopt_preview(
-                adoption.preview(
+                preview.preview(
                     root,
                     github,
                     repository,
@@ -101,16 +94,14 @@ def adopt_common_cmd(
             report=lambda event: say(adoption_output.format_adopt_event(event)),
             sleep=time.sleep,
             now=time.monotonic,
-            run_task=workspace_run.captured(
-                workspace_run.child_environment(os.environ),
-            ),
+            run_task=tool_runner(),
             workplace=workplace,
         )
     except (
         GitHubError,
         GitStepError,
         plugin.PluginError,
-        adoption.KeptWorktreeError,
+        adoption_outcome.KeptWorktreeError,
     ) as error:
         detail = adoption_output.format_adopt_failure(error)
         warn(marked(Mark.FAILED, f"{repository.slug}: {detail}"))

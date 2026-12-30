@@ -8,7 +8,7 @@ it into the listing a user reads, or the JSON a script reads.
 from typing import Any
 
 from iglootools.checks.coverage import CheckFiles, Coverage, group_by_type
-from iglootools.checks.registry import Family
+from iglootools.checks.model import Family
 
 NO_FIXED_SET = "no fixed set of files"
 
