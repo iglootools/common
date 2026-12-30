@@ -88,6 +88,10 @@ MERGE_WHEN_GREEN = Rule(
     _WORKFLOW,
     "Autonomous: merge when green, and report afterwards",
 )
+WATCH_THE_CHECKS = Rule(
+    _WORKFLOW,
+    "Watch the checks after each push, and fix what fails",
+)
 CLEAN_UP_BRANCHES = Rule(
     _WORKFLOW,
     "Clean up the branches and worktrees once the work has landed",

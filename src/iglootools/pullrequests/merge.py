@@ -57,11 +57,16 @@ MERGEABLE_STATES = frozenset({"clean", "unstable", "has_hooks"})
 
 @dataclass(frozen=True)
 class Check:
-    """A check run, or a commit status, on the pull request's head commit."""
+    """
+    A check run, or a commit status, on the pull request's head commit.
+
+    *job* is the ID of the GitHub Actions job behind it, None for any other check.
+    """
 
     name: str
     done: bool
     failed: bool
+    job: int | None = None
 
 
 @dataclass(frozen=True)
@@ -335,7 +340,18 @@ def _parse_check_run(data: Json, replaced: WorkflowRun | None) -> Check:
         name=data["name"],
         done=data["status"] == "completed" and not undecided,
         failed=failed and not undecided,
+        job=_job_of(data),
     )
+
+
+def _job_of(check_run: Json) -> int | None:
+    """Return the ID of a check run's GitHub Actions job, None from another app."""
+    match check_run:
+        case {"id": int(job), "app": {"slug": "github-actions"}}:
+            # GitHub gives a job and its check run the same ID.
+            return job
+        case _:
+            return None
 
 
 def _suite_of(check_run: Json) -> int | None:
@@ -474,6 +490,24 @@ class Look:
     pull: PullRequest
     checks: tuple[Check, ...]
     verdict: Verdict
+
+    @property
+    def failed(self) -> tuple[Check, ...]:
+        """Return the checks that failed, by name."""
+        failed = (check for check in self.checks if check.failed)
+        return tuple(sorted(failed, key=lambda check: check.name))
+
+
+def look_at_checks(github: GitHub, repository: Repository, number: int) -> Look:
+    """
+    Look at *number*'s checks once, without waiting: what `wait_for_verdict` sees first.
+
+    Checks that have not started count as not started, as they do for `preview`.
+    """
+    pull = fetch_pull(github, repository, number)
+    required = fetch_required(github, repository, pull.base_ref)
+    checks = tuple(fetch_checks(github, repository, pull.head_sha))
+    return Look(pull, checks, assess_checks(pull, checks, required, settled=False))
 
 
 def wait_for_verdict(

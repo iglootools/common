@@ -6,6 +6,8 @@ from iglootools.pullrequests import prune, pulls, ship
 from iglootools.pullrequests.events import Opened
 from iglootools.pullrequests.merge import (
     Action,
+    Check,
+    Look,
     Outcome,
     OutcomeKind,
     Preview,
@@ -16,12 +18,14 @@ from iglootools.pullrequests.merge import (
 )
 from iglootools.pullrequests.output import (
     format_event,
+    format_log_hints,
     format_merge_outcome,
     format_merge_preview,
     format_pruned_done,
     format_pruned_problems,
     format_ship_preview,
     format_ship_refusal,
+    format_watch_outcome,
 )
 from iglootools.versions import CommitSha
 
@@ -150,6 +154,40 @@ def test_a_timeout_says_what_it_was_still_waiting_for() -> None:
     assert format_merge_outcome(outcome) == (
         "timed out, waiting for preflight, lint to start"
     )
+
+
+@pytest.mark.parametrize(
+    ("verdict", "said"),
+    [
+        (
+            Verdict(Action.DONE, VerdictKind.CHECKS_PASSED),
+            "every check passed (head abc1234)",
+        ),
+        (
+            Verdict(Action.REFUSE, VerdictKind.CHECKS_FAILED, ("lint",)),
+            "failed: lint (head abc1234)",
+        ),
+        (
+            Verdict(Action.WAIT, VerdictKind.CHECKS_PENDING, ("lint",)),
+            "timed out, waiting for lint",
+        ),
+    ],
+)
+def test_a_watch_says_how_it_ended(verdict: Verdict, said: str) -> None:
+    assert format_watch_outcome(Look(_PULL, (), verdict)) == said
+
+
+def test_only_a_check_github_actions_ran_has_a_log_to_read() -> None:
+    checks = [
+        Check("ci/legacy", done=True, failed=True),
+        Check("lint", done=True, failed=True, job=42),
+    ]
+    assert format_log_hints(checks, Repository("iglootools", "common")) == [
+        (
+            "Run 'gh run view --job 42 --log-failed --repo iglootools/common' to see"
+            " why lint failed."
+        ),
+    ]
 
 
 def test_a_stale_head_names_the_pushed_commit_short() -> None:
