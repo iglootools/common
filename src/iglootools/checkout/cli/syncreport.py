@@ -18,12 +18,6 @@ from iglootools.cliwiring import (
     warn,
 )
 
-WORKSPACE_PROJECT = "(workspace)"
-"""
-The workspace's name among the projects whose plugins sync installs: no repository
-can have it, since GitHub allows no parenthesis in a name.
-"""
-
 
 def bring_plugins_up_to_date(
     projects: Sequence[tuple[str, Path]],
@@ -76,22 +70,25 @@ def print_sync(
         for r in cloned
         if r.failure
     ]
+    # The workspace's own, and those of a repository whose fetch failed.
+    names = {result.name for result in synced}
+    outside = [step for step in plugin_sync.steps if step.project not in names]
     plugin_problems = [
         *(
             claude_output.format_plugin_sync_problem(problem)
             for problem in plugin_sync.problems
         ),
         *(
-            f"workspace: {step.plugin}: "
+            f"{step.project}: {step.plugin}: "
             f"{claude_output.format_plugin_step_problem(step, step.problem)}"
-            for step in _workspace_steps(plugin_sync)
+            for step in outside
             if step.problem is not None
         ),
     ]
     plugin_warnings = [
         claude_output.format_user_scoped(p) for p in plugin_sync.user_scoped
     ]
-    done = _workspace_done(cloned, plugin_sync, dry_run=dry_run)
+    done = _outside_done(cloned, plugin_sync.added, outside, dry_run=dry_run)
     for line in done if verbose else []:
         say(Text.assemble(label, marked(Mark.OK, line)))
     steps_by_project = {
@@ -149,16 +146,17 @@ def print_sync(
     return not problem_count
 
 
-def _workspace_done(
+def _outside_done(
     cloned: Sequence[clone.CloneResult],
-    plugin_sync: plugins.PluginSync,
+    marketplaces: Sequence[str],
+    outside: Sequence[plugins.PluginStep],
     *,
     dry_run: bool,
 ) -> list[str]:
     """
-    Return what sync did outside any one repository.
+    Return what sync did outside the repositories synced.
 
-    The clones, the marketplaces added, and the workspace's own plugins.
+    The clones, the marketplaces added, and the plugin steps in *outside*.
     """
     cloned_it = "Would clone" if dry_run else "Cloned"
     added = "Would add" if dry_run else "Added"
@@ -168,17 +166,13 @@ def _workspace_done(
             for result in cloned
             if result.action == clone.CloneAction.CLONED
         ),
-        *(f"{added} the marketplace {name}" for name in plugin_sync.added),
+        *(f"{added} the marketplace {name}" for name in marketplaces),
         *(
-            f"workspace: {claude_output.format_plugin_step(step, dry_run=dry_run)}"
-            for step in _workspace_steps(plugin_sync)
+            f"{step.project}: {claude_output.format_plugin_step(step, dry_run=dry_run)}"
+            for step in outside
             if step.problem is None
         ),
     ]
-
-
-def _workspace_steps(plugin_sync: plugins.PluginSync) -> list[plugins.PluginStep]:
-    return [step for step in plugin_sync.steps if step.project == WORKSPACE_PROJECT]
 
 
 def _sync_block(

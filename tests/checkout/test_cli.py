@@ -4,7 +4,6 @@ from pathlib import Path
 import pytest
 
 from iglootools.checkout.cli import statustable, syncreport
-from iglootools.checkout.cli.syncreport import WORKSPACE_PROJECT
 from iglootools.checkout.clone import CloneAction, CloneResult
 from iglootools.checkout.status import RepositoryStatus
 from iglootools.checkout.sync import (
@@ -210,19 +209,19 @@ class TestPrintSync:
             "[dry-run] 0 synced, 0 with branches kept, 0 warning(s), 0 problem(s).",
         ]
 
-    def test_the_workspace_plugins_print_outside_every_repository(
+    def test_the_plugins_of_a_project_not_synced_print_under_its_name(
         self,
         capsys: pytest.CaptureFixture[str],
     ) -> None:
         steps = [
             PluginStep(
-                WORKSPACE_PROJECT,
+                "unfetched",
                 "iglootools@m",
                 PluginAction.INSTALL,
                 "4.8.0",
             ),
             PluginStep(
-                WORKSPACE_PROJECT,
+                "unfetched",
                 "lsp@m",
                 PluginAction.INSTALL,
                 problem=PluginStepProblem(PluginStepProblemKind.COMMAND_FAILED, "no"),
@@ -240,9 +239,9 @@ class TestPrintSync:
         out, err = capsys.readouterr()
         assert not ok
         assert out.splitlines()[:2] == [
-            "✓ workspace: install plugin iglootools@m: 4.8.0",
+            "✓ unfetched: install plugin iglootools@m: 4.8.0",
             "✓ quiet: up to date",
         ]
         assert err.splitlines() == [
-            "✗ workspace: lsp@m: claude plugin install failed: no",
+            "✗ unfetched: lsp@m: claude plugin install failed: no",
         ]

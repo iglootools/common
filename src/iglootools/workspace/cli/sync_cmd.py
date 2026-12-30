@@ -15,7 +15,6 @@ from iglootools.checkout.cli.options import (
     VERBOSE_OPTION,
 )
 from iglootools.checkout.cli.syncreport import (
-    WORKSPACE_PROJECT,
     bring_plugins_up_to_date,
     print_sync,
 )
@@ -38,6 +37,12 @@ from iglootools.workspace.cli.options import CACHE_TTL_OPTION, REFRESH_OPTION
 from iglootools.workspace.cli.session import start_session
 from iglootools.workspace.cli.setup import print_setup, set_up_workspace
 from iglootools.workspace.location import SENTINEL
+
+WORKSPACE_PROJECT = "(workspace)"
+"""
+The workspace's name among the projects whose plugins sync installs: no repository
+can have it, since GitHub allows no parenthesis in a name.
+"""
 
 
 @app.command(
