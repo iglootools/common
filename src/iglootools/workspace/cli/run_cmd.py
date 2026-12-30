@@ -12,16 +12,17 @@ import typer
 from rich.text import Text
 
 from iglootools import parallel, process, rules
-from iglootools.build import cli as build_cli, tasks
+from iglootools.build import cliwiring as build_wiring, tasks
 from iglootools.checkout import clone
 from iglootools.cliwiring.console import Mark, marked, progress, say, tally, warn
 from iglootools.cliwiring.epilog import rules_epilog
-from iglootools.cliwiring.invocation import DRY_RUN_OPTION, ensure
+from iglootools.cliwiring.invocation import DRY_RUN_OPTION
 from iglootools.github.repositories import (
     DEFAULT_MAX_AGE,
     OrganizationRepository,
 )
 from iglootools.preflight import requirements
+from iglootools.preflight.cliwiring import ensure
 from iglootools.workspace import output, run
 from iglootools.workspace.cli.app import app
 from iglootools.workspace.cli.options import CACHE_TTL_OPTION, REFRESH_OPTION
@@ -37,7 +38,7 @@ JOBS_OPTION = typer.Option(
 
 @app.command(
     "run",
-    context_settings=build_cli.EXTRA_ARGS,
+    context_settings=build_wiring.EXTRA_ARGS,
     epilog=rules_epilog(rules.WORK_ACROSS_PROJECTS),
 )
 def run_cmd(
@@ -94,7 +95,7 @@ def run_cmd(
 
 @app.command(
     "preflight",
-    context_settings=build_cli.EXTRA_ARGS,
+    context_settings=build_wiring.EXTRA_ARGS,
     epilog=rules_epilog(rules.RUN_THE_CHECKS, rules.PREFLIGHT_BEFORE_REVIEW),
 )
 def preflight_cmd(
@@ -123,7 +124,7 @@ def preflight_cmd(
 
 @app.command(
     "preflight-quick",
-    context_settings=build_cli.EXTRA_ARGS,
+    context_settings=build_wiring.EXTRA_ARGS,
     epilog=rules_epilog(rules.RUN_THE_CHECKS, rules.CHECK_EACH_COMMIT),
 )
 def preflight_quick_cmd(
@@ -185,7 +186,7 @@ def _family_command(family: str, summary: str) -> None:
 
     app.command(
         family,
-        context_settings=build_cli.EXTRA_ARGS,
+        context_settings=build_wiring.EXTRA_ARGS,
         epilog=rules_epilog(rules.RUN_THE_CHECKS),
         help=(
             f"{summary}\n\n`iglootools workspace run {family}`, or the task of the"

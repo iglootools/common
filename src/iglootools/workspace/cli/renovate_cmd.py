@@ -15,7 +15,7 @@ from iglootools.cliwiring.console import (
 )
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION
-from iglootools.dependencies.cli import (
+from iglootools.dependencies.cliwiring import (
     MERGE_OPTION,
     finish_renovate,
     renovate_pulls,

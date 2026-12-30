@@ -6,8 +6,14 @@ from pathlib import Path
 
 import pytest
 
-from iglootools.checkout import sync
 from iglootools.checkout.sync import (
+    carryout,
+    commonpins,
+    model,
+    plan as sync_plan,
+    syncing,
+)
+from iglootools.checkout.sync.model import (
     MISE_STEPS,
     SyncProblem,
     SyncProblemKind,
@@ -96,11 +102,11 @@ def _sync(
     *,
     force: bool = False,
     dry_run: bool = False,
-) -> sync.SyncResult:
+) -> model.SyncResult:
     """Sync *clone* as the commands do: after fetching it, unless a dry run."""
     if not dry_run:
         git(clone, "fetch", "-q", "--prune", "origin")
-    return sync.sync_one(
+    return syncing.sync_one(
         clone,
         REPOSITORY,
         GitHub("t", transport=github),
@@ -121,7 +127,7 @@ FAST_FORWARDED = SyncStep(SyncStepKind.FAST_FORWARDED, branch="main")
 INSTALLED = SyncStep(SyncStepKind.INSTALLED, commands=MISE_STEPS)
 
 
-def _pruned(result: sync.SyncResult) -> list[tuple[str, str]]:
+def _pruned(result: model.SyncResult) -> list[tuple[str, str]]:
     """Return what pruning did: each worktree or branch copy it removed, and why."""
     worktrees = result.worktrees_pruned.removed if result.worktrees_pruned else []
     return [
@@ -141,7 +147,7 @@ def _pruned(result: sync.SyncResult) -> list[tuple[str, str]]:
     ]
 
 
-def _prune_problems(result: sync.SyncResult) -> list[tuple[str, str]]:
+def _prune_problems(result: model.SyncResult) -> list[tuple[str, str]]:
     """Return each worktree or local branch pruning kept, and how."""
     failures = result.worktrees_pruned.failures if result.worktrees_pruned else []
     return [
@@ -154,7 +160,7 @@ def _prune_problems(result: sync.SyncResult) -> list[tuple[str, str]]:
     ]
 
 
-def _kept(result: sync.SyncResult) -> list[tuple[str, str, DecisionReason]]:
+def _kept(result: model.SyncResult) -> list[tuple[str, str, DecisionReason]]:
     return [(d.branch.name, d.branch.where, d.reason) for d in result.kept]
 
 
@@ -222,7 +228,7 @@ def test_force_stashes_changes_on_a_merged_branch_then_deletes_it(
     assert git(clone, "branch", "--show-current").strip() == "main"
     assert "feat/x" not in git(clone, "branch")
     assert not (clone / "notes.txt").exists()
-    message = sync.stash_message("feat/x", "")
+    message = sync_plan.stash_message("feat/x", "")
     assert _stashes(clone) == [f"On feat/x: {message}"]
     assert [(w.kind, w.branch, w.message) for w in result.warnings] == [
         (SyncWarningKind.STASHED, "feat/x", message),
@@ -384,7 +390,7 @@ def test_pruning_deletes_a_merged_branch_and_leaves_main_where_it_is(
     git(clone, "fetch", "-q", "origin")
     before = git(clone, "rev-parse", "main")
     github = FakeGitHub(["feat/x"], {"feat/x": MERGED})
-    result = sync.prune_one(
+    result = syncing.prune_one(
         clone,
         REPOSITORY,
         GitHub("t", transport=github),
@@ -406,7 +412,7 @@ def test_pruning_leaves_a_checkout_with_changes_on_unmerged_work_alone(
     git(clone, "switch", "-q", "-c", "feat/y")
     (clone / "wip.txt").write_text("wip\n", encoding="utf-8")
     github = FakeGitHub(["feat/y"], {"feat/y": OPEN})
-    result = sync.prune_one(
+    result = syncing.prune_one(
         clone,
         REPOSITORY,
         GitHub("t", transport=github),
@@ -441,14 +447,14 @@ class FakeMise:
 
 def test_installing_runs_mise_install_then_deps(tmp_path: Path) -> None:
     mise = FakeMise()
-    result = sync.install_tools(tmp_path, run=mise)
+    result = carryout.install_tools(tmp_path, run=mise)
     assert mise.ran == [("mise", "install"), ("mise", "deps", "install")]
     assert result.problems == []
 
 
 def test_a_failed_install_stops_before_deps_as_a_problem(tmp_path: Path) -> None:
     mise = FakeMise(failing=("mise", "install"))
-    result = sync.install_tools(tmp_path, run=mise)
+    result = carryout.install_tools(tmp_path, run=mise)
     assert mise.ran == [("mise", "install")]
     assert result.problems == [
         SyncProblem(
@@ -461,7 +467,7 @@ def test_a_failed_install_stops_before_deps_as_a_problem(tmp_path: Path) -> None
 
 def test_a_checkout_without_mise_toml_installs_nothing(clone: Path) -> None:
     mise = FakeMise()
-    result = sync.sync_one(
+    result = syncing.sync_one(
         clone,
         REPOSITORY,
         GitHub("t", transport=FakeGitHub([], {})),
@@ -477,7 +483,7 @@ def test_a_checkout_without_mise_toml_installs_nothing(clone: Path) -> None:
 def test_a_dry_run_says_it_would_install(clone: Path) -> None:
     commit(clone, "mise.toml")
     mise = FakeMise()
-    result = sync.sync_one(
+    result = syncing.sync_one(
         clone,
         REPOSITORY,
         GitHub("t", transport=FakeGitHub([], {})),
@@ -493,7 +499,7 @@ def test_a_dry_run_says_it_would_install(clone: Path) -> None:
 def test_sync_installs_after_bringing_the_checkout_in_line(clone: Path) -> None:
     commit(clone, "mise.toml")
     mise = FakeMise()
-    result = sync.sync_one(
+    result = syncing.sync_one(
         clone,
         REPOSITORY,
         GitHub("t", transport=FakeGitHub([], {})),
@@ -512,7 +518,7 @@ def _facts(
     clean: bool = True,
     merged: tuple[str, ...] = (),
     opened: tuple[str, ...] = (),
-) -> sync.SyncFacts:
+) -> sync_plan.SyncFacts:
     branches = [
         Branch(
             name,
@@ -525,7 +531,7 @@ def _facts(
         for names, pull in ((merged, PullState.MERGED), (opened, PullState.OPEN))
         for name in names
     ]
-    return sync.SyncFacts(
+    return sync_plan.SyncFacts(
         name="nbkp",
         path=Path("/w/nbkp"),
         base="main",
@@ -548,7 +554,7 @@ def _facts(
 
 class TestPlanSync:
     def test_a_switch_makes_the_fast_forward_a_merge_in_the_checkout(self) -> None:
-        planned = sync.plan_sync(
+        planned = sync_plan.plan_sync(
             _facts(current="feat/x", merged=("feat/x",)),
             force=False,
             fast_forward=True,
@@ -563,7 +569,7 @@ class TestPlanSync:
         assert planned.fast_forward.state.checkout == Path("/w/nbkp")
 
     def test_a_branch_the_switch_leaves_is_deleted_locally_too(self) -> None:
-        planned = sync.plan_sync(
+        planned = sync_plan.plan_sync(
             _facts(current="feat/x", merged=("feat/x",)),
             force=False,
             fast_forward=True,
@@ -574,7 +580,7 @@ class TestPlanSync:
         ]
 
     def test_without_a_switch_the_checked_out_branch_is_kept_locally(self) -> None:
-        planned = sync.plan_sync(
+        planned = sync_plan.plan_sync(
             _facts(current="feat/x", clean=False, merged=("feat/x",)),
             force=False,
             fast_forward=True,
@@ -587,7 +593,7 @@ class TestPlanSync:
         assert planned.fast_forward.action == FastForwardAction.MOVE_REF
 
     def test_a_clean_checkout_leaves_unmerged_work_without_force(self) -> None:
-        planned = sync.plan_sync(
+        planned = sync_plan.plan_sync(
             _facts(current="feat/y", opened=("feat/y",)),
             force=False,
             fast_forward=True,
@@ -603,7 +609,7 @@ class TestPlanSync:
     def test_force_stashes_changes_then_switches_and_deletes_the_merged_branch(
         self,
     ) -> None:
-        planned = sync.plan_sync(
+        planned = sync_plan.plan_sync(
             _facts(current="feat/x", clean=False, merged=("feat/x",)),
             force=True,
             fast_forward=True,
@@ -614,13 +620,13 @@ class TestPlanSync:
             SyncStepKind.SWITCHED,
             SyncStepKind.FAST_FORWARDED,
         ]
-        assert planned.steps[0].message == sync.stash_message("feat/x", "abc1234")
+        assert planned.steps[0].message == sync_plan.stash_message("feat/x", "abc1234")
         assert [(p.local, p.kept) for p in planned.deletions] == [(True, None)]
         assert planned.fast_forward is not None
         assert planned.fast_forward.action == FastForwardAction.MERGE
 
     def test_force_never_stashes_changes_on_the_default_branch(self) -> None:
-        planned = sync.plan_sync(
+        planned = sync_plan.plan_sync(
             _facts(current="main", clean=False),
             force=True,
             fast_forward=True,
@@ -633,7 +639,7 @@ class TestPlanSync:
         )
 
     def test_a_detached_head_s_stash_names_its_commit(self) -> None:
-        planned = sync.plan_sync(
+        planned = sync_plan.plan_sync(
             _facts(current="", clean=False),
             force=True,
             fast_forward=True,
@@ -645,7 +651,7 @@ class TestPlanSync:
 
     def test_pruning_neither_fast_forwards_nor_installs(self) -> None:
         facts = replace(_facts(current="main"), base_state=None, has_mise_toml=True)
-        planned = sync.plan_sync(
+        planned = sync_plan.plan_sync(
             facts,
             force=False,
             fast_forward=False,
@@ -685,7 +691,7 @@ def _pin(clone: Path, *versions: str) -> None:
 class TestCommonPins:
     def test_pins_behind_the_newest_release_are_a_warning(self, clone: Path) -> None:
         _pin(clone, "1.32.0")
-        result = sync.sync_one(
+        result = syncing.sync_one(
             clone,
             REPOSITORY,
             GitHub("t", transport=FakeGitHub([], {})),
@@ -709,14 +715,14 @@ class TestCommonPins:
         version: str,
     ) -> None:
         _pin(clone, version)
-        assert sync.check_common_pins(clone, REPOSITORY, NEWEST) == []
+        assert commonpins.check_common_pins(clone, REPOSITORY, NEWEST) == []
 
     def test_pins_that_disagree_are_a_warning_without_a_newest_release(
         self,
         clone: Path,
     ) -> None:
         _pin(clone, "1.32.0", "1.33.0")
-        assert sync.check_common_pins(clone, REPOSITORY, None) == [
+        assert commonpins.check_common_pins(clone, REPOSITORY, None) == [
             SyncWarning(SyncWarningKind.COMMON_PINS_WRONG),
         ]
 
@@ -727,13 +733,13 @@ class TestCommonPins:
         _pin(clone, "1.32.0")
         git(clone, "switch", "-q", "-c", "feat/x")
         commit(clone, "x")
-        assert sync.check_common_pins(clone, REPOSITORY, NEWEST) == []
+        assert commonpins.check_common_pins(clone, REPOSITORY, NEWEST) == []
 
     def test_common_and_a_project_without_pins_are_not_warned_about(
         self,
         clone: Path,
     ) -> None:
-        assert sync.check_common_pins(clone, REPOSITORY, NEWEST) == []
+        assert commonpins.check_common_pins(clone, REPOSITORY, NEWEST) == []
         _pin(clone, "1.32.0")
         common = replace(REPOSITORY, name="common")
-        assert sync.check_common_pins(clone, common, NEWEST) == []
+        assert commonpins.check_common_pins(clone, common, NEWEST) == []

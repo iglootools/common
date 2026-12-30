@@ -1,7 +1,7 @@
 from pathlib import PurePosixPath
 
 from iglootools.common.checkedby import regenerate
-from iglootools.docs.doclint import Docs
+from iglootools.docs.doclint.model import Docs
 from iglootools.rules import Rule
 
 PATH = "guidelines/coding/demo.md"

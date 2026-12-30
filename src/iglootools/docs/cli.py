@@ -8,32 +8,31 @@ import typer
 
 from iglootools import rules
 from iglootools.cliwiring.console import say, warn
-from iglootools.cliwiring.documents import (
-    CHECK_OPTION,
-    describe_section_error,
-    write_or_check,
-)
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import (
-    ensure,
     invocation,
     project,
     relative_path,
     tool_settings,
 )
 from iglootools.distributions import third_party_imports
-from iglootools.docs import (
-    clidocs,
-    depgraph as depgraphs,
-    doclint,
-    taskdocs,
-    toc as tocs,
+from iglootools.docs import clidocs, depgraph as depgraphs, taskdocs, toc as tocs
+from iglootools.docs.cliwiring import (
+    CHECK_OPTION,
+    describe_section_error,
+    write_or_check,
+)
+from iglootools.docs.doclint import (
+    check as doclint_check,
+    model,
+    model as doclint_model,
 )
 from iglootools.docs.sections import SectionError, splice
 from iglootools.git.local import GitStepError, git
 from iglootools.github.client import GitHubError, origin_repository
 from iglootools.kebab import kebab
 from iglootools.preflight import requirements
+from iglootools.preflight.cliwiring import ensure
 from iglootools.process import capture
 from iglootools.project import Project
 
@@ -287,67 +286,67 @@ def cli_reference(
         say(f"{shown} is already up to date.")
 
 
-_DOC_MESSAGES: dict[doclint.DocRule, str] = {
-    doclint.DocRule.REQUIRED_DOC: (
+_DOC_MESSAGES: dict[model.DocRule, str] = {
+    model.DocRule.REQUIRED_DOC: (
         "no {subject}, which the project's shape calls for (layout.md › Write the"
         " documents the project's shape calls for)"
     ),
-    doclint.DocRule.GUIDELINES_FORM: (
+    model.DocRule.GUIDELINES_FORM: (
         "{subject} sits beside a directory of guidelines: move it to {expected}, so"
         " the guidelines take one form (layout.md › Keep the project's guidelines at"
         " conventional paths)"
     ),
-    doclint.DocRule.TEMPLATE_SECTIONS: (
+    model.DocRule.TEMPLATE_SECTIONS: (
         "{subject!r} is missing, not one of the template's, or out of its order:"
         " expected {expected} (documents/)"
     ),
-    doclint.DocRule.EXCEPTION_SHAPE: (
+    model.DocRule.EXCEPTION_SHAPE: (
         "exception {subject!r} has no {expected!r} (documents/guidelines.md › Hold the"
         " entry file to rules and links)"
     ),
-    doclint.DocRule.AGENTS_MD_SIZE: (
+    model.DocRule.AGENTS_MD_SIZE: (
         "AGENTS.md has {subject} lines, more than {expected}: keep it a short index"
         " (documents/agents-md.md)"
     ),
-    doclint.DocRule.AGENTS_MD_IMPORT: (
+    model.DocRule.AGENTS_MD_IMPORT: (
         "{subject} imports a file into every session; link to it instead"
         " (documents/agents-md.md)"
     ),
-    doclint.DocRule.DOC_TRIO: (
+    model.DocRule.DOC_TRIO: (
         "{subject} lacks {expected} (documents/domain-architecture-internals.md)"
     ),
-    doclint.DocRule.ADR_SHAPE: (
+    model.DocRule.ADR_SHAPE: (
         "{subject!r} lacks {expected} (documents/architecture-decision-record.md)"
     ),
-    doclint.DocRule.ADR_APPEND_ONLY: (
+    model.DocRule.ADR_APPEND_ONLY: (
         "{subject!r} differs from the default branch's: supersede a decision with a new"
         " entry rather than edit it (documents/architecture-decision-record.md)"
     ),
-    doclint.DocRule.RULE_WHY: (
+    model.DocRule.RULE_WHY: (
         "rule {subject!r} gives no **Why:** (documents/guidelines.md › State the rule,"
         " then why, then the details)"
     ),
-    doclint.DocRule.RULE_CHECKED: (
+    model.DocRule.RULE_CHECKED: (
         "rule {subject!r} needs **Checked by:** and the tasks that check it, or **Not"
         " checked:** and one of {expected} (documents/guidelines.md › Say which check"
         " enforces the rule, or why none does)"
     ),
-    doclint.DocRule.BROKEN_LINK: "the link to {subject} leads nowhere",
-    doclint.DocRule.SELF_LINK: (
+    model.DocRule.BROKEN_LINK: "the link to {subject} leads nowhere",
+    model.DocRule.SELF_LINK: (
         "{subject} links to this repository by URL; use {expected} (layout.md)"
     ),
-    doclint.DocRule.PLAIN_WORDS: (
+    model.DocRule.PLAIN_WORDS: (
         "{subject!r} is inflated wording: use a plain word, or drop it (writing.md ›"
         " Write plainly)"
     ),
-    doclint.DocRule.INVALID_IGNORE: (
+    model.DocRule.INVALID_IGNORE: (
         "the ignore comment for {subject!r} names no documentation rule, or gives no"
         " reason"
     ),
 }
 
 
-def format_doc_finding(finding: doclint.DocFinding) -> str:
+def format_doc_finding(finding: model.DocFinding) -> str:
     """Return the line reporting *finding*, as `path:line: message [rule]`."""
     message = _DOC_MESSAGES[finding.rule].format(
         subject=finding.subject,
@@ -365,7 +364,7 @@ def _default_branch_adr(root: Path) -> str | None:
     except GitStepError:
         ref = "origin/main"
     try:
-        return git(root, "show", f"{ref}:{doclint.ADR}")
+        return git(root, "show", f"{ref}:{model.ADR}")
     except GitStepError:
         return None
 
@@ -454,15 +453,15 @@ def lint_docs(
         repository: str | None = origin_repository(root).slug
     except GitHubError:
         repository = None
-    docs = doclint.read_docs(
+    docs = model.read_docs(
         root,
         tracked,
-        is_common=project(ctx).name == doclint.COMMON_PACKAGE,
+        is_common=project(ctx).name == doclint_model.COMMON_PACKAGE,
         repository=repository,
         adr_on_default_branch=_default_branch_adr(root),
         exclude=[*tool_settings(ctx).docs_lint_exclude, *(exclude or [])],
     )
-    findings = doclint.check_docs(docs)
+    findings = doclint_check.check_docs(docs)
     for finding in findings:
         say(format_doc_finding(finding))
     if findings:

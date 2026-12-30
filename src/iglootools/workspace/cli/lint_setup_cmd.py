@@ -9,7 +9,7 @@ from iglootools.checkout import clone
 from iglootools.cliwiring.console import Mark, marked, say
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.github.repositories import DEFAULT_MAX_AGE
-from iglootools.projectsetup import cli as setup_cli
+from iglootools.projectsetup import cliwiring as setup_wiring
 from iglootools.workspace.cli.app import app
 from iglootools.workspace.cli.options import (
     CACHE_TTL_OPTION,
@@ -24,8 +24,8 @@ def lint_setup_cmd(
     *,
     cache_ttl: Annotated[str, CACHE_TTL_OPTION] = DEFAULT_MAX_AGE,
     refresh: Annotated[bool, REFRESH_OPTION] = False,
-    fix: Annotated[bool, setup_cli.FIX_OPTION] = False,
-    dry_run: Annotated[bool, setup_cli.FIX_DRY_RUN_OPTION] = False,
+    fix: Annotated[bool, setup_wiring.FIX_OPTION] = False,
+    dry_run: Annotated[bool, setup_wiring.FIX_DRY_RUN_OPTION] = False,
 ) -> None:
     """
     Fail when any project's own files break a rule of the project-setup guidelines.
@@ -35,7 +35,7 @@ def lint_setup_cmd(
     breaks a rule. With --fix, fixes each checkout as `repo lint-setup --fix` does,
     and fails if anything is left.
     """
-    setup_cli.require_fix_or_exit(fix=fix, dry_run=dry_run)
+    setup_wiring.require_fix_or_exit(fix=fix, dry_run=dry_run)
     session = start_session(ctx, cache_ttl=cache_ttl, refresh=refresh)
     failed = False
     for repository in session.repositories:
@@ -43,7 +43,7 @@ def lint_setup_cmd(
         if not clone.is_checkout(path) or not (path / "mise.toml").is_file():
             say(marked(Mark.SKIPPED, f"{repository.name}: no project here"))
             continue
-        findings, lines = setup_cli.check_or_fix(
+        findings, lines = setup_wiring.check_or_fix(
             path,
             fix=fix,
             dry_run=dry_run,

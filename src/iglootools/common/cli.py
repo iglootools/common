@@ -10,19 +10,8 @@ from typer.core import TyperArgument, TyperCommand, TyperGroup
 
 from iglootools import pins, projectsettings, rules
 from iglootools.cliwiring.console import say, warn
-from iglootools.cliwiring.documents import (
-    CHECK_OPTION,
-    describe_section_error,
-    write_or_check,
-)
 from iglootools.cliwiring.epilog import parse_rules_epilog, rules_epilog
-from iglootools.cliwiring.githubsession import github_session
-from iglootools.cliwiring.invocation import (
-    DRY_RUN_OPTION,
-    ensure,
-    invocation,
-    version_or_exit,
-)
+from iglootools.cliwiring.invocation import DRY_RUN_OPTION, invocation, version_or_exit
 from iglootools.common import (
     checkedby,
     enforcers,
@@ -35,14 +24,21 @@ from iglootools.common import (
     settingstable,
     usage,
 )
-from iglootools.docs import doclint
+from iglootools.docs.cliwiring import (
+    CHECK_OPTION,
+    describe_section_error,
+    write_or_check,
+)
+from iglootools.docs.doclint import model
 from iglootools.docs.ruletable import DOC_RULE_ROWS
 from iglootools.docs.sections import SectionError, splice
 from iglootools.git.local import GitStepError, git
 from iglootools.git.ruletable import COMMIT_RULE_ROWS
 from iglootools.github.client import GitHub, GitHubError, Repository
+from iglootools.github.cliwiring.session import github_session
 from iglootools.githubworkflows.ruletable import WORKFLOW_RULE_ROWS
 from iglootools.preflight import requirements
+from iglootools.preflight.cliwiring import ensure
 from iglootools.projectsetup.ruletable import SETUP_RULE_ROWS
 from iglootools.python.ruletable import CODE_RULE_ROWS
 from iglootools.rules import CodeRow
@@ -195,7 +191,7 @@ def checked_by_cmd(
     kind the rule gave, which is written by hand.
     """
     root = invocation(ctx).root
-    docs = doclint.read_docs(
+    docs = model.read_docs(
         root,
         git(root, "ls-files").splitlines(),
         is_common=True,

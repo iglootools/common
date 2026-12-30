@@ -2,7 +2,7 @@
 Linting the GitHub Actions workflows git tracks with arbitre.
 
 arbitre runs with the settings every project shares (arbitre.yaml, beside this
-module) under the project's own; the rules it has no check for are workflowrules.py's.
+module) under the project's own; the rules it has no check for are workflowrules'.
 
 arbitre checks a workflow's syntax, expressions, action inputs and job graph, its
 security posture (script injection, token permissions, dangerous triggers, cache

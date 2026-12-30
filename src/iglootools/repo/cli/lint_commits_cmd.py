@@ -8,11 +8,12 @@ import typer
 from iglootools import rules
 from iglootools.cliwiring.console import Mark, marked, say
 from iglootools.cliwiring.epilog import rules_epilog
-from iglootools.cliwiring.invocation import ensure, invocation, tool_settings
+from iglootools.cliwiring.invocation import invocation, tool_settings
 from iglootools.git import commitlint, local
 from iglootools.git.local import GitStepError
 from iglootools.kebab import kebab
 from iglootools.preflight import requirements
+from iglootools.preflight.cliwiring import ensure
 from iglootools.repo.cli.app import app
 
 SHORT_SHA = 12

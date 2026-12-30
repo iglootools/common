@@ -6,7 +6,7 @@ import typer
 
 from iglootools import rules
 from iglootools.checkout import status
-from iglootools.checkout.cli import options, statustable
+from iglootools.checkout.cliwiring import options, statustable
 from iglootools.cliwiring.console import (
     FILE_OPTION,
     OUTPUT_OPTION,

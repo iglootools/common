@@ -18,9 +18,10 @@ from iglootools.cliwiring.console import (
     warn,
 )
 from iglootools.cliwiring.epilog import rules_epilog
-from iglootools.cliwiring.invocation import ensure, invocation
+from iglootools.cliwiring.invocation import invocation
 from iglootools.dependencies import lookup, output as dependencies_output
 from iglootools.preflight import requirements
+from iglootools.preflight.cliwiring import ensure
 from iglootools.repo.cli.app import app
 
 

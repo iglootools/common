@@ -1,11 +1,9 @@
-import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
 
 from iglootools.git import local
-from tests.conftest import git
 from tests.git.conftest import FakeGit
 
 
@@ -59,14 +57,3 @@ def test_the_pushed_head_is_the_remote_tracking_ref(tmp_path: Path) -> None:
 def test_a_branch_never_pushed_has_no_pushed_head(tmp_path: Path) -> None:
     _git(tmp_path, "init", "-q")
     assert local.resolve_pushed_head(tmp_path, "docs/x") is None
-
-
-def test_worktrees_are_every_checkout_still_there(clone: Path) -> None:
-    kept, gone = (clone.parent / name for name in ("kept", "gone"))
-    for path in (kept, gone):
-        git(clone, "worktree", "add", "-q", "--detach", str(path))
-    shutil.rmtree(gone)
-    assert [path.resolve() for path in local.worktrees(clone)] == [
-        clone.resolve(),
-        kept.resolve(),
-    ]

@@ -12,13 +12,12 @@ from iglootools.cliwiring.console import (
     spinning,
 )
 from iglootools.cliwiring.epilog import rules_epilog
-from iglootools.cliwiring.githubsession import REPO_OPTION, github_session
-from iglootools.cliwiring.invocation import DRY_RUN_OPTION, ensure
-from iglootools.github import (
-    cli as github_cli,
-    settings,
-)
+from iglootools.cliwiring.invocation import DRY_RUN_OPTION
+from iglootools.github import settings
+from iglootools.github.cliwiring import settings as settings_wiring
+from iglootools.github.cliwiring.session import REPO_OPTION, github_session
 from iglootools.preflight import requirements
+from iglootools.preflight.cliwiring import ensure
 from iglootools.repo.cli.app import app
 
 
@@ -28,7 +27,7 @@ def github_settings_cmd(
     repo: Annotated[str | None, REPO_OPTION] = None,
     *,
     dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
-    audit: Annotated[bool, github_cli.AUDIT_OPTION] = False,
+    audit: Annotated[bool, settings_wiring.AUDIT_OPTION] = False,
     output: OUTPUT_OPTION = OutputFormat.HUMAN,
     file: FILE_OPTION = None,
 ) -> None:
@@ -50,7 +49,7 @@ def github_settings_cmd(
     with spinning(f"Reading the GitHub settings of {repository.name}"):
         reviewed = [settings.review(github, repository)]
         organization = settings.check_organization(github, repository.owner)
-    if not github_cli.finish_settings(
+    if not settings_wiring.finish_settings(
         reviewed,
         organization,
         dry_run=dry_run,

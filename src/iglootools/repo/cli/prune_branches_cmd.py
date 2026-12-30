@@ -5,8 +5,8 @@ from typing import Annotated
 import typer
 
 from iglootools import rules
-from iglootools.checkout import sync
-from iglootools.checkout.cli import options, syncreport
+from iglootools.checkout.cliwiring import options, syncreport
+from iglootools.checkout.sync import syncing
 from iglootools.claude import plugins
 from iglootools.cliwiring.console import spinning
 from iglootools.cliwiring.epilog import rules_epilog
@@ -37,7 +37,7 @@ def prune_branches_cmd(
     """
     github, repository, root = this_repository(ctx)
     with spinning(f"Pruning {repository.name}"):
-        pruned = sync.prune_checkout(
+        pruned = syncing.prune_checkout(
             root,
             repository,
             github,

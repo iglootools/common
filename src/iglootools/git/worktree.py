@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from enum import StrEnum, auto
 from pathlib import Path
 
-from iglootools.git import local
+from iglootools.git import local, worktreelist
 from iglootools.process import Run, capture
 
 type MakeDirFn = Callable[[str], Path]
@@ -221,7 +221,7 @@ def read_base_state(root: Path, base: str, *, run: Run = capture) -> BaseState:
         f"refs/remotes/origin/{base}",
         run=run,
     ).strip()
-    checkout = local.checkout_of(root, base, run=run)
+    checkout = worktreelist.checkout_of(root, base, run=run)
     return BaseState(
         base=base,
         ours=ours,

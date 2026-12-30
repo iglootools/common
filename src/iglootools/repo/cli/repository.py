@@ -5,11 +5,12 @@ from pathlib import Path
 import typer
 
 from iglootools.cliwiring.console import warn
-from iglootools.cliwiring.githubsession import github_session
-from iglootools.cliwiring.invocation import ensure, invocation
+from iglootools.cliwiring.invocation import invocation
 from iglootools.github.client import GitHub, GitHubError
+from iglootools.github.cliwiring.session import github_session
 from iglootools.github.repositories import OrganizationRepository, get_repository
 from iglootools.preflight import requirements
+from iglootools.preflight.cliwiring import ensure
 
 
 def this_repository(ctx: typer.Context) -> tuple[GitHub, OrganizationRepository, Path]:

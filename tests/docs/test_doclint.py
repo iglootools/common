@@ -1,7 +1,8 @@
 from pathlib import Path
 from textwrap import dedent
 
-from iglootools.docs.doclint import DocRule, Docs, check_docs, read_docs
+from iglootools.docs.doclint.check import check_docs
+from iglootools.docs.doclint.model import DocRule, Docs, read_docs
 
 AGENTS = """\
     # AGENTS.md

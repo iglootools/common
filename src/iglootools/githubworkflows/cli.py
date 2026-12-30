@@ -22,14 +22,9 @@ from iglootools import rules
 from iglootools.checks import model, registry
 from iglootools.cliwiring.console import Mark, marked, say, warn
 from iglootools.cliwiring.epilog import rules_epilog
-from iglootools.cliwiring.githubsession import github_session
-from iglootools.cliwiring.invocation import (
-    ensure,
-    invocation,
-    relative_path,
-    tool_settings,
-)
+from iglootools.cliwiring.invocation import invocation, relative_path, tool_settings
 from iglootools.github.client import GitHub, GitHubError
+from iglootools.github.cliwiring.session import github_session
 from iglootools.githubworkflows import (
     generate,
     linkreport,
@@ -37,15 +32,22 @@ from iglootools.githubworkflows import (
     releasetag,
     retries,
     workflowfacts,
-    workflowrules,
 )
 from iglootools.githubworkflows.actions import (
     AnnotationLevel,
     append_outputs,
     format_annotation,
 )
+from iglootools.githubworkflows.workflowrules import (
+    check as workflowrules_check,
+    listing,
+    shared,
+    toolsetup,
+)
+from iglootools.githubworkflows.workflowrules.model import WorkflowFinding, WorkflowRule
 from iglootools.kebab import kebab
 from iglootools.preflight import requirements
+from iglootools.preflight.cliwiring import ensure
 
 app = typer.Typer(
     help="Lint the project's GitHub Actions workflows, and run their shared steps.",
@@ -530,7 +532,7 @@ def _run_arbitre(root: Path, files: Sequence[Path], shellcheck: str) -> int:
 def _check_workflows_or_exit(
     root: Path,
     workflows: Sequence[Path],
-) -> list[workflowrules.WorkflowFinding]:
+) -> list[WorkflowFinding]:
     try:
         facts = workflowfacts.load_workflows(root, workflows)
     except FileNotFoundError:
@@ -545,17 +547,17 @@ def _check_workflows_or_exit(
         *(
             finding
             for workflow in facts
-            for finding in workflowrules.check_workflow(
+            for finding in workflowrules_check.check_workflow(
                 workflow,
                 uses_uv=(root / "uv.lock").is_file(),
             )
         ),
-        *workflowrules.check_shared_workflows(
+        *shared.check_shared_workflows(
             facts,
             uses_uv=(root / "uv.lock").is_file(),
             locks_mise=(root / "mise.lock").is_file(),
         ),
-        *workflowrules.check_listing(
+        *listing.check_listing(
             workflows,
             doc_path,
             doc.read_text(encoding="utf-8") if doc.is_file() else None,
@@ -563,103 +565,99 @@ def _check_workflows_or_exit(
     ]
 
 
-_FINDING_MESSAGES: dict[workflowrules.WorkflowRule, str] = {
-    workflowrules.WorkflowRule.WORKFLOW_NAME: (
+_FINDING_MESSAGES: dict[WorkflowRule, str] = {
+    WorkflowRule.WORKFLOW_NAME: (
         "name: is {subject!r}; name the workflow after its file: name: {expected}"
     ),
-    workflowrules.WorkflowRule.WORKFLOW_DESCRIPTION: (
+    WorkflowRule.WORKFLOW_DESCRIPTION: (
         "no description: add a comment right after name: saying what it does"
     ),
-    workflowrules.WorkflowRule.WORKFLOW_UNLISTED: (
+    WorkflowRule.WORKFLOW_UNLISTED: (
         "not listed in the {section} section of {expected}"
     ),
-    workflowrules.WorkflowRule.LISTED_WORKFLOW_MISSING: (
+    WorkflowRule.LISTED_WORKFLOW_MISSING: (
         "{subject} is listed, but {workflows_dir} has no such workflow"
     ),
-    workflowrules.WorkflowRule.CI_SECTION_MISSING: (
-        "no {section} section listing the workflows"
-    ),
-    workflowrules.WorkflowRule.MANUAL_DISPATCH: (
+    WorkflowRule.CI_SECTION_MISSING: ("no {section} section listing the workflows"),
+    WorkflowRule.MANUAL_DISPATCH: (
         "no {subject} trigger: add it, so the workflow can be run on demand"
     ),
-    workflowrules.WorkflowRule.DISPATCH_HINT: (
+    WorkflowRule.DISPATCH_HINT: (
         "no comment saying how to run it by hand: "
         "add `# {expected} --ref <branch>` above workflow_dispatch"
     ),
-    workflowrules.WorkflowRule.JOB_NAME: (
-        "job {subject!r} runs ci-{expected}: name it {expected!r}"
-    ),
-    workflowrules.WorkflowRule.ONE_CI_TASK: (
+    WorkflowRule.JOB_NAME: ("job {subject!r} runs ci-{expected}: name it {expected!r}"),
+    WorkflowRule.ONE_CI_TASK: (
         "job {subject!r} runs several ci-* tasks ({expected}): "
         "run one, which chains the others"
     ),
-    workflowrules.WorkflowRule.MISE_VERSION_PIN: (
+    WorkflowRule.MISE_VERSION_PIN: (
         "pin the mise version in a version: line right under `{marker}`"
     ),
-    workflowrules.WorkflowRule.MISE_INSTALL_ENV: (
+    WorkflowRule.MISE_INSTALL_ENV: (
         "install: false without env: false: add env: false"
     ),
-    workflowrules.WorkflowRule.CONCURRENCY_MAIN: (
+    WorkflowRule.CONCURRENCY_MAIN: (
         "concurrency group {subject!r} cancels runs on main: give each commit on "
         "main its own group, keyed by its SHA"
     ),
-    workflowrules.WorkflowRule.REUSABLE_CONCURRENCY: (
+    WorkflowRule.REUSABLE_CONCURRENCY: (
         "a reusable workflow sets concurrency: move it to each caller"
     ),
-    workflowrules.WorkflowRule.VERSION_INPUT: (
+    WorkflowRule.VERSION_INPUT: (
         "pass the mise version as an input named {expected!r}, not {subject!r}"
     ),
-    workflowrules.WorkflowRule.UV_LOCKED: (
+    WorkflowRule.UV_LOCKED: (
         "runs a ci-* task without UV_LOCKED: 1 in its env, so a stale uv.lock is "
         "re-resolved instead of failing"
     ),
-    workflowrules.WorkflowRule.RELEASE_QUEUE: (
+    WorkflowRule.RELEASE_QUEUE: (
         "releases, so a cancelled run leaves what no run can redo; queue it instead,"
         " with concurrency {expected} (group now {subject!r})"
     ),
-    workflowrules.WorkflowRule.RELEASE_DRY_RUN: (
+    WorkflowRule.RELEASE_DRY_RUN: (
         "cuts a release by hand, so offer a boolean `dry-run` input on"
         " workflow_dispatch and pass it on as `${{{{ inputs.dry-run == true }}}}`"
         " (the input is {subject}; workflows.md › Offer a dry run on every workflow"
         " that cuts a release)"
     ),
-    workflowrules.WorkflowRule.TRUSTED_PUBLISHING: (
+    WorkflowRule.TRUSTED_PUBLISHING: (
         "publish to PyPI through trusted publishing: no {subject!r} input, and"
         " id-token: write on the job (pypi-publishing.md)"
     ),
-    workflowrules.WorkflowRule.RELEASE_CHECKOUT: (
+    WorkflowRule.RELEASE_CHECKOUT: (
         "the publishing job's checkout needs {subject}: {expected}, or it builds"
         " something other than the tagged version (pypi-publishing.md)"
     ),
-    workflowrules.WorkflowRule.SHARED_WORKFLOW_TAG: (
+    WorkflowRule.SHARED_WORKFLOW_TAG: (
         "the comment after the shared workflow's SHA is {subject!r}; name the plain"
         " release tag, {expected} (shared-workflows.md)"
     ),
-    workflowrules.WorkflowRule.SHARED_WORKFLOW_USED: (
+    WorkflowRule.SHARED_WORKFLOW_USED: (
         "call iglootools/common's {subject} rather than doing without or copying it"
         " (shared-workflows.md)"
     ),
-    workflowrules.WorkflowRule.DEPENDENCY_SUBMISSION: (
+    WorkflowRule.DEPENDENCY_SUBMISSION: (
         "calls the dependency graph submission without {subject} (shared-workflows.md)"
     ),
-    workflowrules.WorkflowRule.PATH_FILTER: (
+    WorkflowRule.PATH_FILTER: (
         "runs the checks, but its {subject} trigger sets {expected}: a change the"
         " filter leaves out skips every check, so drop it (workflows.md)"
     ),
-    workflowrules.WorkflowRule.INVALID_IGNORE: (
+    WorkflowRule.INVALID_IGNORE: (
         "the ignore comment for {subject!r} names no known rule, or gives no reason"
     ),
 }
 
 
-def format_finding(finding: workflowrules.WorkflowFinding, root: Path) -> str:
+def format_finding(finding: WorkflowFinding, root: Path) -> str:
     """Return the line reporting *finding*, as `path:line: message [rule]`."""
     message = _FINDING_MESSAGES[finding.rule].format(
         subject=finding.subject,
         expected=finding.expected,
-        section=workflowrules.CI_SECTION,
+        section=listing.CI_SECTION,
         workflows_dir=lint.WORKFLOWS_DIR,
-        marker=workflowrules.MISE_VERSION_MARKER,
+        marker=toolsetup.MISE_VERSION_MARKER,
     )
     location = f"{relative_path(root / finding.path, root)}:{finding.line}"
     return f"{location}: {message} [{kebab(finding.rule)}]"

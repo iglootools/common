@@ -2,9 +2,9 @@ from pathlib import Path
 
 from iglootools.checkout import output as checkout_output
 from iglootools.checkout.clone import CloneFailure, CloneFailureKind
-from iglootools.checkout.sync import (
+from iglootools.checkout.otherworktrees import OtherWorktree
+from iglootools.checkout.sync.model import (
     MISE_STEPS,
-    OtherWorktree,
     SyncProblem,
     SyncProblemKind,
     SyncResult,

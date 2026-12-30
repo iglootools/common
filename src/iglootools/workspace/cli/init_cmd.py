@@ -7,14 +7,10 @@ import typer
 from iglootools import rules
 from iglootools.cliwiring.console import say, warn
 from iglootools.cliwiring.epilog import rules_epilog
-from iglootools.cliwiring.githubsession import github_client
-from iglootools.cliwiring.invocation import (
-    DRY_RUN_OPTION,
-    ensure,
-    invocation,
-    tool_runner,
-)
+from iglootools.cliwiring.invocation import DRY_RUN_OPTION, invocation, tool_runner
+from iglootools.github.cliwiring.session import github_client
 from iglootools.preflight import requirements
+from iglootools.preflight.cliwiring import ensure
 from iglootools.workspace import toolchain
 from iglootools.workspace.cli.app import app
 from iglootools.workspace.cli.setup import print_setup, set_up_workspace

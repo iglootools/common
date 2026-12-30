@@ -5,27 +5,29 @@ from typing import Annotated
 import typer
 
 from iglootools import parallel, rules
-from iglootools.adoption import cli as adoption_cli, fromrelease
-from iglootools.checkout import clone, sync
-from iglootools.checkout.cli.options import (
+from iglootools.adoption import cliwiring as adoption_wiring, fromrelease
+from iglootools.checkout import clone
+from iglootools.checkout.cliwiring.options import (
     ADOPT_COMMON_OPTION,
     FORCE_OPTION,
     SKIP_INSTALL_OPTION,
     SKIP_PLUGINS_OPTION,
     VERBOSE_OPTION,
 )
-from iglootools.checkout.cli.syncreport import (
+from iglootools.checkout.cliwiring.syncreport import (
     bring_plugins_up_to_date,
     print_sync,
 )
+from iglootools.checkout.sync import syncing
 from iglootools.claude import plugins
 from iglootools.cliwiring.console import progress, warn
 from iglootools.cliwiring.epilog import rules_epilog
-from iglootools.cliwiring.invocation import DRY_RUN_OPTION, ensure, tool_runner
+from iglootools.cliwiring.invocation import DRY_RUN_OPTION, tool_runner
 from iglootools.github.repositories import (
     DEFAULT_MAX_AGE,
 )
 from iglootools.preflight import requirements
+from iglootools.preflight.cliwiring import ensure
 from iglootools.workspace.cli.app import app
 from iglootools.workspace.cli.clone_cmd import clone_all
 from iglootools.workspace.cli.options import CACHE_TTL_OPTION, REFRESH_OPTION
@@ -97,7 +99,7 @@ def sync_cmd(
     adopted = (
         not adopt_common
         or setup.release is None
-        or adoption_cli.adopt_from_release(
+        or adoption_wiring.adopt_from_release(
             fromrelease.Scope.WORKSPACE,
             session.workspace,
             setup.release,
@@ -113,7 +115,7 @@ def sync_cmd(
     with progress("Syncing", [r.name for r in present]) as done:
         synced = parallel.each(
             present,
-            lambda repository: sync.sync_one(
+            lambda repository: syncing.sync_one(
                 clone.checkout_path(session.workspace, repository),
                 repository,
                 session.github,

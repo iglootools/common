@@ -15,11 +15,11 @@ import textwrap
 from collections.abc import Mapping, Sequence
 from pathlib import PurePosixPath
 
-from iglootools.docs.doclint import (
+from iglootools.docs.doclint.model import Docs
+from iglootools.docs.doclint.rulesections import (
     CHECKED_BY,
     NOT_CHECKED,
     WHY,
-    Docs,
     RuleSection,
     not_checked_kind,
     rule_sections,

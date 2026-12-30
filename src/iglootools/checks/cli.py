@@ -8,7 +8,6 @@ mise aliases, and `checks`, which lists them all with the files each reads.
 import json
 import os
 import shlex
-import subprocess
 from collections.abc import Sequence
 from dataclasses import replace
 from pathlib import Path
@@ -18,6 +17,12 @@ import typer
 
 from iglootools.build import tasks
 from iglootools.checks import coverage, misetasks, model, registry, runner
+from iglootools.checks.cliwiring import (
+    FILES_OPTION,
+    coverage_of,
+    format_coverage_error,
+    project_context,
+)
 from iglootools.checks.model import Check, Family, Kind
 from iglootools.checks.output import coverage_json, format_coverage
 from iglootools.cliwiring.console import (
@@ -33,7 +38,6 @@ from iglootools.cliwiring.console import (
 from iglootools.cliwiring.invocation import invocation, tool_settings
 from iglootools.preflight import requirements
 from iglootools.preflight.output import format_status
-from iglootools.project import Settings
 
 NAMES_ARGUMENT = typer.Argument(
     help="Checks to run, by name or group (`fmt` runs fmt-ruff and fmt-dprint);"
@@ -57,22 +61,10 @@ TEST_RUNTIME_OPTION = typer.Option(
     " pyproject.toml declares; on its default without.",
     show_default=False,
 )
-FILES_OPTION = typer.Option("--files", help="Name the files each check reads.")
 
 
 def _context(ctx: typer.Context) -> model.Context:
-    return _project_context(invocation(ctx).root, tool_settings(ctx))
-
-
-def _project_context(root: Path, settings: Settings) -> model.Context:
-    listed = subprocess.run(
-        ["git", "ls-files"],
-        cwd=root,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    return model.read_context(root, frozenset(listed.stdout.splitlines()), settings)
+    return project_context(invocation(ctx).root, tool_settings(ctx))
 
 
 def _available(ctx: typer.Context, runtime: str | None = None) -> list[Check]:
@@ -483,26 +475,3 @@ def checks_cmd(
             emit(json.dumps(coverage_json(found), indent=2), file)
         case OutputFormat.HUMAN:
             emit("\n".join(format_coverage(found, files=files)), file)
-
-
-def coverage_of(root: Path, settings: Settings) -> coverage.Coverage:
-    """
-    Return every check of the project at *root*, with the files each one reads.
-
-    Raises registry.UnknownNeedError for a test suite needing what nothing checks, and
-    coverage.ToolConfigError for a dprint.json or .rumdl.toml that cannot be read.
-    """
-    context = _project_context(root, settings)
-    return coverage.compute_coverage(registry.available(context), context)
-
-
-def format_coverage_error(
-    error: registry.UnknownNeedError | coverage.ToolConfigError,
-) -> str:
-    """Return the message for an error coverage_of() raised."""
-    match error:
-        case registry.UnknownNeedError():
-            return f"[tool.iglootools.test] {error}."
-        case coverage.ToolConfigError():
-            cause = error.__cause__ or "not a JSON object"
-            return f"Cannot read {error.path}, to list the files it covers: {cause}."

@@ -7,7 +7,7 @@ import typer
 
 from iglootools import rules
 from iglootools.checkout import clone
-from iglootools.checks import cli as checks_cli, registry
+from iglootools.checks import cliwiring as checks_wiring, registry
 from iglootools.checks.coverage import Coverage, ToolConfigError
 from iglootools.checks.output import coverage_json, format_coverage
 from iglootools.cliwiring.console import (
@@ -34,7 +34,7 @@ from iglootools.workspace.cli.session import start_session
 def checks_cmd(
     ctx: typer.Context,
     *,
-    files: Annotated[bool, checks_cli.FILES_OPTION] = False,
+    files: Annotated[bool, checks_wiring.FILES_OPTION] = False,
     output: OUTPUT_OPTION = OutputFormat.HUMAN,
     file: FILE_OPTION = None,
     cache_ttl: Annotated[str, CACHE_TTL_OPTION] = DEFAULT_MAX_AGE,
@@ -57,7 +57,10 @@ def checks_cmd(
             warn(marked(Mark.SKIPPED, f"{repository.name}: no project here"))
             continue
         try:
-            found[repository.name] = checks_cli.coverage_of(path, load_settings(path))
+            found[repository.name] = checks_wiring.coverage_of(
+                path,
+                load_settings(path),
+            )
         except ProjectError:
             failed = True
             warn(
@@ -72,7 +75,7 @@ def checks_cmd(
             warn(
                 marked(
                     Mark.FAILED,
-                    f"{repository.name}: {checks_cli.format_coverage_error(error)}",
+                    f"{repository.name}: {checks_wiring.format_coverage_error(error)}",
                 ),
             )
     match output:

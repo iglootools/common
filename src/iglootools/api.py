@@ -14,14 +14,14 @@ import typer
 
 from iglootools.clean.leftovers import disk_usage
 from iglootools.cliwiring.console import Mark, marked, say, warn
-from iglootools.cliwiring.documents import (
+from iglootools.docs.cliwiring import (
     CHECK_OPTION,
     describe_section_error,
     write_or_check,
 )
 from iglootools.docs.sections import SectionError, markers, splice
 from iglootools.docs.tables import render_table
-from iglootools.git.local import worktrees
+from iglootools.git.worktreelist import worktrees
 from iglootools.project import (
     ProjectError,
     Runtime,

@@ -1,14 +1,14 @@
 """The commands repo takes from other groups: running a task, and the checks."""
 
 from iglootools import rules
-from iglootools.build import cli as build_cli
+from iglootools.build import cli as build_cli, cliwiring as build_wiring
 from iglootools.checks import cli as checks_cli
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.repo.cli.app import app
 
 app.command(
     "run",
-    context_settings=build_cli.EXTRA_ARGS,
+    context_settings=build_wiring.EXTRA_ARGS,
     epilog=rules_epilog(rules.WORK_ACROSS_PROJECTS),
 )(build_cli.build)
 
