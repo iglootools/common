@@ -77,9 +77,10 @@ def release(
     another worktree holds that branch. Afterwards, the checkout's default branch is
     fast-forwarded where that is safe.
 
-    Plans from what GitHub already has: a release that stopped half way is resumed
-    (tags only), one that is complete changes nothing, and tags that disagree with
-    plugin.json are refused.
+    Plans from what GitHub already has: a release that stopped half way is resumed,
+    from the bump's open pull request or from the tags left to make, and one that is
+    complete changes nothing. A bump closed without merging, and tags that disagree
+    with plugin.json, are refused.
     """
     ensure(ctx, requirements.COMMON)
     root = invocation(ctx).root

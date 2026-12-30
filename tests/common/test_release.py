@@ -1,5 +1,6 @@
+import json
 import subprocess
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 import pytest
@@ -8,8 +9,11 @@ from iglootools.common import release
 from iglootools.common.release import FULL, Plan, PlanKind, Stage as ReleaseStage
 from iglootools.git import worktree
 from iglootools.github.client import GitHub, Repository
+from iglootools.pins import COMMON
+from iglootools.pullrequests.events import Opened
+from iglootools.pullrequests.pulls import PullState
 from iglootools.versions import parse_version
-from tests.conftest import git
+from tests.conftest import UnexpectedCallError, git
 
 
 @pytest.mark.parametrize(
@@ -57,6 +61,48 @@ def test_the_plan_follows_what_github_already_has(
     ) == Plan(kind, asked, now, stages)
 
 
+CLOSED_BUMP = {
+    "number": 9,
+    "state": "closed",
+    "merged": False,
+    "draft": False,
+    "mergeable_state": "unknown",
+    "head": {
+        "sha": "a" * 40,
+        "ref": "chore/release-1.33.0",
+        "repo": {"full_name": COMMON.slug},
+    },
+    "base": {"ref": "main", "repo": {"full_name": COMMON.slug}},
+}
+
+FULL_PLAN = Plan(
+    PlanKind.FULL,
+    parse_version("1.33.0"),
+    parse_version("1.32.2"),
+    FULL,
+)
+
+
+@pytest.mark.parametrize(
+    ("state", "number", "kind", "stages"),
+    [
+        (PullState.NONE, None, PlanKind.FULL, FULL),
+        (PullState.OPEN, 9, PlanKind.RESUME_BUMP, FULL),
+        (PullState.CLOSED, 9, PlanKind.BUMP_CLOSED, ()),
+        (PullState.MERGED, 9, PlanKind.FULL, FULL),
+    ],
+)
+def test_a_bump_already_proposed_is_resumed_or_refused(
+    state: PullState,
+    number: int | None,
+    kind: PlanKind,
+    stages: tuple[ReleaseStage, ...],
+) -> None:
+    found = release.continue_bump(FULL_PLAN, state, number)
+    assert (found.kind, found.stages) == (kind, stages)
+    assert found.refused == (kind is PlanKind.BUMP_CLOSED)
+
+
 def test_only_the_tags_or_versions_a_person_must_resolve_are_refused() -> None:
     assert release.plan(
         parse_version("1.32.2"),
@@ -95,6 +141,46 @@ def test_releases_are_cut_only_in_common(tmp_path: Path) -> None:
             now=lambda: 0.0,
         )
     assert raised.value.repository == Repository("iglootools", "nbkp")
+
+
+def test_an_open_bump_is_waited_for_and_not_pushed_again(tmp_path: Path) -> None:
+    def github(
+        method: str,
+        url: str,
+        _headers: Mapping[str, str],
+        _body: bytes | None,
+    ) -> tuple[int, bytes]:
+        match (method, url.removeprefix(f"https://api.github.com/repos/{COMMON.slug}")):
+            case ("GET", ""):
+                return 200, b'{"default_branch": "main"}'
+            case ("GET", "/pulls/9"):
+                # Closed since the plan was made, so the wait ends at once.
+                return 200, json.dumps(CLOSED_BUMP).encode()
+            case ("GET", path) if path.endswith("/status"):
+                return 200, b'{"statuses": []}'
+            case ("GET", path) if "/check-runs" in path:
+                return 200, b'{"check_runs": []}'
+            case ("GET", path) if "/rules/" in path:
+                return 200, b"[]"
+            case call:
+                raise UnexpectedCallError(call)
+
+    tools = FakeTagging()
+    events: list[release.ReleaseEvent] = []
+    outcome = release.release(
+        tmp_path,
+        GitHub("t", transport=github),
+        COMMON,
+        parse_version("1.33.0"),
+        release.continue_bump(FULL_PLAN, PullState.OPEN, 9),
+        report=events.append,
+        sleep=lambda _seconds: None,
+        now=lambda: 0.0,
+        run=tools,
+    )
+    assert (outcome.pull_number, outcome.released) == (9, False)
+    assert events == [Opened(COMMON, 9, resumed=True)]
+    assert tools.commands == []
 
 
 class FakeTagging:
@@ -205,18 +291,36 @@ class TestPushBump:
         self._with_plugin_json(clone)
         git(clone, "switch", "-q", "-c", "feat/elsewhere")
         (clone / "notes.txt").write_text("work in progress")
-        branch = release.push_bump(
+        branch = release.bump_branch(parse_version("1.33.0"))
+        release.push_bump(
             clone,
             "main",
             parse_version("1.33.0"),
             make_dir_fn=_dirs(tmp_path),
         )
-        assert branch == "chore/release-1.33.0"
         pushed = git(clone, "show", f"origin/{branch}:{release.PLUGIN_JSON}")
         assert pushed == _plugin_json("1.33.0")
         assert git(clone, "branch", "--show-current").strip() == "feat/elsewhere"
         assert (clone / "notes.txt").read_text() == "work in progress"
         assert len(git(clone, "worktree", "list").splitlines()) == 1
+
+    def test_a_branch_an_earlier_run_left_is_continued(
+        self,
+        clone: Path,
+        tmp_path: Path,
+    ) -> None:
+        self._with_plugin_json(clone)
+        version = parse_version("1.33.0")
+        for attempt in ("first", "second"):
+            (tmp_path / attempt).mkdir()
+            release.push_bump(
+                clone,
+                "main",
+                version,
+                make_dir_fn=_dirs(tmp_path / attempt),
+            )
+        ahead = f"origin/main..origin/{release.bump_branch(version)}"
+        assert git(clone, "rev-list", "--count", ahead).strip() == "1"
 
     def test_it_runs_from_a_worktree_while_another_checkout_holds_main(
         self,
@@ -226,7 +330,8 @@ class TestPushBump:
         self._with_plugin_json(clone)
         linked = tmp_path / "linked"
         git(clone, "worktree", "add", "-q", "--detach", str(linked))
-        branch = release.push_bump(
+        branch = release.bump_branch(parse_version("1.33.0"))
+        release.push_bump(
             linked,
             "main",
             parse_version("1.33.0"),
