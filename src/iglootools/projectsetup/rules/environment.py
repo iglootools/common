@@ -289,7 +289,7 @@ def check_versioning(project: Project) -> list[SetupFinding]:
     Check that the version comes from git tags, guarded against `0.0.0`.
 
     uv-dynamic-versioning is a build requirement and hatch's version source, with a
-    `fallback-version`; git is in uv's cache keys, and `build-verify` exists. Every
+    `fallback-version`, which `python build` refuses; git is in uv's cache keys. Every
     finding is at the `build-backend` line, so one comment there excuses a project
     whose version comes from elsewhere.
     """
@@ -321,16 +321,9 @@ def check_versioning(project: Project) -> list[SetupFinding]:
         ),
     )
     return [
-        *(
-            SetupFinding(PYPROJECT, line, SetupRule.VERSIONING, key, expected=expected)
-            for key, present, expected in wanted
-            if not present
-        ),
-        *(
-            []
-            if "build-verify" in project.tasks
-            else [SetupFinding(PYPROJECT, line, SetupRule.VERSIONING, "build-verify")]
-        ),
+        SetupFinding(PYPROJECT, line, SetupRule.VERSIONING, key, expected=expected)
+        for key, present, expected in wanted
+        if not present
     ]
 
 

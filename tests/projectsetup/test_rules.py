@@ -39,9 +39,6 @@ run = "mise deps install uv"
 [tasks.reinstall]
 run = "uv run --no-sync iglootools python reinstall"
 
-[tasks.build-verify]
-run = "uv run --no-sync iglootools python verify-version"
-
 [tasks.test-slow]
 run = "uv run --no-sync pytest slow/ -n auto"
 
@@ -394,7 +391,6 @@ class TestWorkspaceOfUnpublishedPackages:
     """A project that is no package, with one in its uv workspace."""
 
     files: ClassVar[dict[str, str | None]] = {
-        "mise.toml": MISE.replace("[tasks.build-verify]", "[tasks.other]"),
         "pyproject.toml": PYPROJECT.replace(PUBLISHING, WORKSPACE).replace(
             CACHE_KEYS,
             "",
@@ -767,11 +763,7 @@ class TestEnvironment:
             'requires = ["hatchling"]\n'
             "# iglootools: ignore=versioning the version is set by hand",
         ).replace('source = "uv-dynamic-versioning"', 'path = "VERSION"')
-        mise = MISE.replace("[tasks.build-verify]", "[tasks.other-verify]")
-        assert (
-            lint_files(tmp_path, **{"pyproject.toml": pyproject, "mise.toml": mise})
-            == []
-        )
+        assert lint_files(tmp_path, **{"pyproject.toml": pyproject}) == []
 
     def test_a_package_hatchling_must_guess_is_reported(self, tmp_path: Path) -> None:
         pyproject = PYPROJECT.replace('exclude = [".DS_Store"]', "exclude = []")

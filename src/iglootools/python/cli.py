@@ -13,6 +13,7 @@ from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import invocation, project, relative_path
 from iglootools.git.local import git
 from iglootools.kebab import kebab
+from iglootools.project import Project
 from iglootools.python import (
     codelint,
     declaredimports,
@@ -57,7 +58,15 @@ def verify_version(
             "so there is no fallback version to guard against.",
         )
         raise typer.Exit(1)
-    directory = dist_dir if dist_dir.is_absolute() else proj.root / dist_dir
+    _verify_or_exit(
+        proj,
+        dist_dir if dist_dir.is_absolute() else proj.root / dist_dir,
+        proj.fallback_version,
+    )
+
+
+def _verify_or_exit(proj: Project, directory: Path, fallback_version: str) -> None:
+    """Exit with 1 unless every wheel in *directory* has a version of its own."""
     shown = relative_path(directory, proj.root)
     try:
         versions = verifyversion.wheel_versions(directory)
@@ -72,11 +81,11 @@ def verify_version(
         raise typer.Exit(1)
     for found in versions:
         say(f"{found.wheel.name}: {found.version}")
-    fallbacks = [f for f in versions if f.version == proj.fallback_version]
+    fallbacks = [f for f in versions if f.version == fallback_version]
     if fallbacks:
         warn(
             f"\n{len(fallbacks)} wheel(s) carry fallback-version "
-            f"{proj.fallback_version}, so the build could not see git tags or history:",
+            f"{fallback_version}, so the build could not see git tags or history:",
         )
         warn(
             indent(
@@ -96,12 +105,13 @@ def _failed(error: environment.EnvironmentCommandError) -> typer.Exit:
     return typer.Exit(1)
 
 
-@app.command(epilog=rules_epilog(rules.BUILD_AND_VERIFY))
+@app.command(epilog=rules_epilog(rules.BUILD_AND_VERIFY, rules.GUARD_ZERO_RELEASE))
 def build(ctx: typer.Context) -> None:
     """
-    Build the sdist and wheel into an emptied dist/.
+    Build the sdist and wheel into an emptied dist/, and check the wheel's version.
 
-    Check the result with `iglootools python verify-version`.
+    Where pyproject.toml sets a fallback version, fails if the wheel carries it, as
+    `iglootools python verify-version` does.
     """
     proj = project(ctx)
     try:
@@ -110,6 +120,8 @@ def build(ctx: typer.Context) -> None:
         raise _failed(error) from None
     for path in built:
         say(f"Built {relative_path(path, proj.root)}")
+    if proj.fallback_version is not None:
+        _verify_or_exit(proj, proj.root / "dist", proj.fallback_version)
 
 
 @app.command(epilog=rules_epilog(rules.INSTALL_TASKS))

@@ -206,7 +206,7 @@ workflow_dispatch:
 both complete successfully and push no tag, yet start the publish; and a manual
 re-run from `main` would build whatever merged since the release. Either way the
 build is a development version such as `1.4.0.post3.dev0+2a99beb`, which
-`build-verify` lets through, and only PyPI's refusal of local versions (`+…`)
+the build lets through, and only PyPI's refusal of local versions (`+…`)
 stands between it and PyPI.
 
 **Not checked:** not written yet.
@@ -238,10 +238,10 @@ build something other than the tagged version.
 
 ### Build in CI, and verify before uploading
 
-The job's work is one task, and the upload is the step after it:
+The build is one command, and the upload is the step after it:
 
 ```yaml
-- run: mise run ci-build      # install, build, build-verify
+- run: uv run iglootools python build
 - uses: pypa/gh-action-pypi-publish@<sha> # release/v1
 ```
 
@@ -250,12 +250,12 @@ clean and checked in the same job.
 
 **Checked by:** `lint-github-actions`. **Not checked:** not written yet.
 
-- **`build` empties `dist/` first.** `uv build` does not clear it, and a stale
+- **It empties `dist/` first.** `uv build` does not clear it, and a stale
   artifact from an earlier build would be published alongside the current one,
   under a version that may already be taken.
-- **`build-verify` runs before the upload, in the same job.** It fails on the
-  fallback version. A guard after the upload, or only in `preflight.yml`, cannot
-  stop it. Its design is in
+- **It checks the version of what it built**, and fails on the fallback version,
+  before the upload and in the same job. A guard after the upload, or only in
+  `preflight.yml`, cannot stop it. Its design is in
   [python-tooling.md](python-tooling.md#guard-against-a-000-release).
 - The workflow asserts the lock with `UV_LOCKED: 1`, as
   [python-tooling.md](python-tooling.md#assert-the-lock-in-ci-with-uv_locked1-and-in-lint-with-uv-lock---check)

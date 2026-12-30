@@ -255,13 +255,13 @@ asks.
 
 ### Guard against a `0.0.0` release
 
-Set `[tool.uv-dynamic-versioning] fallback-version`, and add a `build-verify`
-task that `ci-build` runs after `build`:
+Set `[tool.uv-dynamic-versioning] fallback-version`, and build with
+`iglootools python build`, which fails when the wheel it built carries that
+version:
 
 ```toml
-[tasks.build-verify]
-description = "Fail if the built wheel carries the 0.0.0 fallback version"
-run = "uv run --no-sync iglootools python verify-version"
+[tool.uv-dynamic-versioning]
+fallback-version = "0.0.0"
 ```
 
 **Why:** Renovate runs `uv lock --upgrade-package` with no git context, so
