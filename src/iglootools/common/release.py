@@ -21,7 +21,7 @@ from enum import StrEnum, auto
 from http import HTTPStatus
 from pathlib import Path
 
-from iglootools.git import local, worktree
+from iglootools.git import local, tidying, worktree
 from iglootools.github.client import GitHub, GitHubError, Repository
 from iglootools.pins import COMMON
 from iglootools.process import Run, capture
@@ -280,7 +280,7 @@ def release(
         if not merged.merged:
             return Outcome(number, released=False, merge=merged)
         if local.checkout_of(root, branch, run=run) is None:
-            local.clean_local(root, branch, base, run=run)
+            tidying.clean_local(root, branch, base, run=run)
     tag_release(
         root,
         base,

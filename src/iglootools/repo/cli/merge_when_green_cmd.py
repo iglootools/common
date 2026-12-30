@@ -16,7 +16,7 @@ from iglootools.cliwiring import (
     say,
     warn,
 )
-from iglootools.git import local, output, worktree
+from iglootools.git import local, output, tidying, worktree
 from iglootools.github.client import GitHub, GitHubError, Repository, origin_repository
 from iglootools.preflight import requirements
 from iglootools.pullrequests import merge, output as pullrequests_output
@@ -129,22 +129,22 @@ def tidy_checkout(root: Path, branch: str, base: str) -> None:
     instead, *base* is fast-forwarded where that checkout has it, if safe, and the
     command that removes the worktree is printed: it has nothing left to work on.
     """
-    cleanup = local.clean_local(root, branch, base)
+    cleanup = tidying.clean_local(root, branch, base)
     match cleanup.left:
-        case local.LeaveAction.SWITCHED:
+        case tidying.LeaveAction.SWITCHED:
             say(f"Switched to an up-to-date {base}.")
-        case local.LeaveAction.DETACHED:
+        case tidying.LeaveAction.DETACHED:
             say(
                 f"Detached this worktree at origin/{base}:"
                 f" {cleanup.base_checkout} has {base} checked out.",
             )
-        case local.LeaveAction.NOT_ON_BRANCH | local.LeaveAction.FAILED:
+        case tidying.LeaveAction.NOT_ON_BRANCH | tidying.LeaveAction.FAILED:
             pass
     if cleanup.deleted:
         say(f"Deleted the local {branch}.")
     if cleanup.stderr:
         warn(f"Local cleanup stopped: {cleanup.stderr}")
-    if cleanup.left is local.LeaveAction.DETACHED:
+    if cleanup.left is tidying.LeaveAction.DETACHED:
         said = output.format_fast_forward(
             base,
             worktree.fast_forward_where_safe(root, base),

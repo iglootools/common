@@ -10,7 +10,7 @@ from pathlib import Path
 from iglootools import pins
 from iglootools.adoption import callers, renames, toolrenames
 from iglootools.build.locks import FILES, Lock
-from iglootools.git import local, worktree
+from iglootools.git import local, tidying, worktree
 from iglootools.github.client import GitHub, GitHubError, Repository
 from iglootools.kebab import kebab
 from iglootools.parallel import CancelledError
@@ -933,7 +933,7 @@ def tidy_after_merge(
     """
     kept_by = local.checkout_of(root, branch, run=run)
     if branch_deleted and kept_by is None:
-        local.clean_local(root, branch, base, run=run)
+        tidying.clean_local(root, branch, base, run=run)
     if workplace.skip_fast_forward:
         return None
     return worktree.fast_forward_where_safe(root, base, run=run)
