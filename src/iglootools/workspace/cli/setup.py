@@ -4,6 +4,7 @@ import os
 from dataclasses import replace
 from pathlib import Path
 
+from iglootools import process
 from iglootools.cliwiring import (
     Mark,
     marked,
@@ -13,7 +14,7 @@ from iglootools.cliwiring import (
 )
 from iglootools.github.client import GitHub, GitHubError
 from iglootools.versions import Version
-from iglootools.workspace import output, run, toolchain
+from iglootools.workspace import output, toolchain
 
 
 def set_up_workspace(
@@ -39,7 +40,7 @@ def set_up_workspace(
         result = toolchain.set_up(
             workspace,
             steps,
-            run=run.captured(run.child_environment(os.environ)),
+            run=process.captured(process.child_environment(os.environ)),
         )
         return replace(result, release=found.version)
 

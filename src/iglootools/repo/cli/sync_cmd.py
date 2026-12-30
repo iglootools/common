@@ -6,7 +6,7 @@ from typing import Annotated
 
 import typer
 
-from iglootools import pins, rules
+from iglootools import pins, process, rules
 from iglootools.adoption import cli as adoption_cli, fromrelease
 from iglootools.claude import plugins
 from iglootools.cliwiring import (
@@ -19,12 +19,7 @@ from iglootools.preflight import requirements
 from iglootools.repo.cli.app import app
 from iglootools.repo.cli.repository import this_repository
 from iglootools.versions import Version
-from iglootools.workspace import (
-    clone,
-    run as workspace_run,
-    sync,
-    toolchain,
-)
+from iglootools.workspace import clone, sync, toolchain
 from iglootools.workspace.cli import (
     options as workspace_options,
     sync_cmd as workspace_sync,
@@ -88,8 +83,8 @@ def sync_cmd(
                     dry_run=dry_run,
                     install=not skip_install,
                     newest_common=newest,
-                    tools=workspace_run.captured(
-                        workspace_run.child_environment(os.environ),
+                    tools=process.captured(
+                        process.child_environment(os.environ),
                     ),
                 ),
             ]

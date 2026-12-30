@@ -5,7 +5,7 @@ from typing import Annotated
 
 import typer
 
-from iglootools import rules
+from iglootools import process, rules
 from iglootools.cliwiring import (
     ensure,
     github_client,
@@ -15,7 +15,7 @@ from iglootools.cliwiring import (
     warn,
 )
 from iglootools.preflight import requirements
-from iglootools.workspace import run, toolchain
+from iglootools.workspace import toolchain
 from iglootools.workspace.cli.app import app
 from iglootools.workspace.cli.options import (
     DRY_RUN_OPTION,
@@ -61,7 +61,7 @@ def init_cmd(
         else toolchain.set_up(
             root,
             marker,
-            run=run.captured(run.child_environment(os.environ)),
+            run=process.captured(process.child_environment(os.environ)),
         ).done
     )
     setup = set_up_workspace(root, github_client(ctx), version=None, dry_run=dry_run)

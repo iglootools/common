@@ -6,7 +6,7 @@ from typing import Annotated
 
 import typer
 
-from iglootools import pins, rules
+from iglootools import pins, process, rules
 from iglootools.adoption import (
     adopt as adoption,
     cli as adoption_cli,
@@ -28,7 +28,6 @@ from iglootools.git.local import GitStepError
 from iglootools.github.client import GitHubError
 from iglootools.preflight import requirements
 from iglootools.repo.cli.app import app
-from iglootools.workspace import run as workspace_run
 
 
 @app.command("adopt-common", epilog=rules_epilog(rules.ADOPT_COMMON))
@@ -101,8 +100,8 @@ def adopt_common_cmd(
             report=lambda event: say(adoption_output.format_adopt_event(event)),
             sleep=time.sleep,
             now=time.monotonic,
-            run_task=workspace_run.captured(
-                workspace_run.child_environment(os.environ),
+            run_task=process.captured(
+                process.child_environment(os.environ),
             ),
             workplace=workplace,
         )

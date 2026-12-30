@@ -16,7 +16,7 @@ from rich.spinner import Spinner
 from rich.table import Table
 from rich.text import Text
 
-from iglootools import pins, rules
+from iglootools import pins, process, rules
 from iglootools.adoption import (
     adopt as adoption,
     adopt_all as everywhere,
@@ -42,7 +42,6 @@ from iglootools.github.client import GitHub, GitHubError
 from iglootools.github.repositories import DEFAULT_MAX_AGE
 from iglootools.preflight import requirements
 from iglootools.versions import CommitSha, Version
-from iglootools.workspace import run as workspace_run
 from iglootools.workspace.cli.app import app
 from iglootools.workspace.cli.options import (
     CACHE_TTL_OPTION,
@@ -418,8 +417,8 @@ def _run_everywhere(
             report=report,
             sleep=sleep,
             now=time.monotonic,
-            run_task=workspace_run.captured(
-                workspace_run.child_environment(os.environ),
+            run_task=process.captured(
+                process.child_environment(os.environ),
             ),
             push_guard=push_guard,
             workplace=workplace,

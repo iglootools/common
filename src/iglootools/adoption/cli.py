@@ -7,7 +7,7 @@ from pathlib import Path
 
 import typer
 
-from iglootools import pins
+from iglootools import pins, process
 from iglootools.adoption import fromrelease
 from iglootools.claude import output as claude_output, plugin, plugins
 from iglootools.cliwiring import (
@@ -17,7 +17,6 @@ from iglootools.cliwiring import (
 )
 from iglootools.github.client import GitHub, GitHubError
 from iglootools.versions import Version
-from iglootools.workspace import run as workspace_run
 
 ADOPTED_VERSION_ARGUMENT = typer.Argument(
     help="The release to adopt, as X.Y.Z; or pass --latest.",
@@ -89,7 +88,7 @@ def adopt_from_release(
     result = subprocess.run(
         fromrelease.adopt_command(scope, root, version, dry_run=dry_run),
         cwd=root,
-        env=workspace_run.child_environment(os.environ),
+        env=process.child_environment(os.environ),
         check=False,
     )
     if result.returncode != 0:

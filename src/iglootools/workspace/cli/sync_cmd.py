@@ -9,7 +9,7 @@ from typing import Annotated
 import typer
 from rich.text import Text
 
-from iglootools import parallel, rules
+from iglootools import parallel, process, rules
 from iglootools.adoption import cli as adoption_cli, fromrelease
 from iglootools.claude import output as claude_output, plugins
 from iglootools.claude.plugin import PluginError
@@ -28,7 +28,7 @@ from iglootools.github.repositories import (
     DEFAULT_MAX_AGE,
 )
 from iglootools.preflight import requirements
-from iglootools.workspace import clone, output, run, sync, toolchain
+from iglootools.workspace import clone, output, sync, toolchain
 from iglootools.workspace.cli.app import app
 from iglootools.workspace.cli.clone_cmd import clone_all
 from iglootools.workspace.cli.options import (
@@ -133,7 +133,7 @@ def sync_cmd(
                 dry_run=dry_run,
                 install=not skip_install,
                 newest_common=setup.release,
-                tools=run.captured(run.child_environment(os.environ)),
+                tools=process.captured(process.child_environment(os.environ)),
             ),
             on_done=lambda repository, _: done(repository.name),
         )

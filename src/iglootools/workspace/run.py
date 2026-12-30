@@ -10,23 +10,18 @@ in: that one is common's, and its virtual environment's `bin`, first on PATH, wo
 otherwise put common's Python and tools ahead of the project's own.
 """
 
-import os
-import subprocess
 import time
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum, auto
 from pathlib import Path
 
 from iglootools.build import tasks
 from iglootools.github.repositories import OrganizationRepository
-from iglootools.process import Run
+from iglootools.process import RunLogged
 from iglootools.workspace import clone
 
 TAIL_LINES = 20
-
-type RunLogged = Callable[[Sequence[str], Path, Path], int]
-"""Runs a command in a directory, its output to a log file; returns its status."""
 
 
 class RunOutcome(StrEnum):
@@ -76,67 +71,6 @@ class TaskRun:
     seconds: float = 0.0
     log: Path | None = None
     tail: list[str] = field(default_factory=list[str])
-
-
-def child_environment(environ: Mapping[str, str]) -> dict[str, str]:
-    """
-    Return *environ* without the virtual environment and mise state of this process.
-
-    Drops VIRTUAL_ENV and its `bin` from PATH, uv's recursion counter, and mise's
-    record of the shell's activation (`__MISE_*`), so mise builds each project's
-    environment from its own configuration.
-    """
-    venv = environ.get("VIRTUAL_ENV", "")
-    path = os.pathsep.join(
-        entry
-        for entry in environ.get("PATH", "").split(os.pathsep)
-        if not (venv and Path(entry) == Path(venv) / "bin")
-    )
-    return {
-        **{
-            key: value
-            for key, value in environ.items()
-            if key not in {"VIRTUAL_ENV", "UV_RUN_RECURSION_DEPTH"}
-            and not key.startswith("__MISE_")
-        },
-        "PATH": path,
-    }
-
-
-def captured(environ: Mapping[str, str]) -> Run:
-    """Return a runner that captures a command's output, in *environ*."""
-
-    def run(
-        command: Sequence[str],
-        directory: Path,
-    ) -> subprocess.CompletedProcess[str]:
-        return subprocess.run(
-            command,
-            cwd=directory,
-            capture_output=True,
-            text=True,
-            env=dict(environ),
-            check=False,
-        )
-
-    return run
-
-
-def logged(environ: Mapping[str, str]) -> RunLogged:
-    """Return a runner that sends a command's output to a log, in *environ*."""
-
-    def run(command: Sequence[str], directory: Path, log: Path) -> int:
-        with log.open("w", encoding="utf-8") as handle:
-            return subprocess.run(
-                command,
-                cwd=directory,
-                stdout=handle,
-                stderr=subprocess.STDOUT,
-                env=dict(environ),
-                check=False,
-            ).returncode
-
-    return run
 
 
 def run_in(
