@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import pytest
@@ -23,6 +24,7 @@ from iglootools.claude.plugins import (
     PluginStepProblemKind,
     PluginSync,
 )
+from iglootools.cliwiring import OutputFormat
 from iglootools.github.client import GitHubError, GitHubErrorKind
 
 
@@ -52,6 +54,31 @@ class TestPrintStatus:
             assert line in text
         assert "✗ broken" in text
         assert capsys.readouterr().err == "✗ broken: GitHub said no\n"
+
+
+class TestShowStatus:
+    def test_one_repository_prints_as_a_json_object_with_its_problem_worded(
+        self,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        problem = GitHubError(GitHubErrorKind.REQUEST_FAILED, "GitHub said no")
+        row = RepositoryStatus("broken", cloned=True, problem=problem)
+
+        statustable.show_status(row, OutputFormat.JSON, None)
+
+        shown = json.loads(capsys.readouterr().out)
+        assert (shown["name"], shown["problem"]) == ("broken", "GitHub said no")
+
+    def test_several_repositories_print_as_a_json_list(
+        self,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        rows = [RepositoryStatus("a", cloned=True), RepositoryStatus("b", cloned=False)]
+
+        statustable.show_status(rows, OutputFormat.JSON, None)
+
+        shown = json.loads(capsys.readouterr().out)
+        assert [row["name"] for row in shown] == ["a", "b"]
 
 
 DIRTY = SyncWarning(SyncWarningKind.UNCOMMITTED_ON_MERGED, "feat/x")

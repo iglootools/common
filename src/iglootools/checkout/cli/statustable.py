@@ -1,6 +1,7 @@
 """Print where checkouts stand: the status table, and each row as JSON."""
 
 import dataclasses
+import json
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -11,6 +12,8 @@ from rich.text import Text
 from iglootools.checkout import output as checkout_output, status
 from iglootools.cliwiring import (
     Mark,
+    OutputFormat,
+    emit,
     marked,
     styled,
     warn,
@@ -29,6 +32,21 @@ def status_json(row: status.RepositoryStatus) -> dict[str, object]:
         if row.problem
         else "",
     }
+
+
+def show_status(
+    found: status.RepositoryStatus | Sequence[status.RepositoryStatus],
+    output: OutputFormat,
+    file: Path | None,
+) -> None:
+    """Print *found* as *output* says; as JSON, one repository is one object."""
+    rows = [found] if isinstance(found, status.RepositoryStatus) else found
+    match output:
+        case OutputFormat.JSON:
+            data = [status_json(row) for row in rows]
+            emit(json.dumps(data if rows is found else data[0], indent=2), file)
+        case OutputFormat.HUMAN:
+            print_status(rows, file)
 
 
 def print_status(found: Sequence[status.RepositoryStatus], file: Path | None) -> None:

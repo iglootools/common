@@ -1,6 +1,5 @@
 """The `iglootools workspace status` command, and printing the status table."""
 
-import json
 from typing import Annotated
 
 import typer
@@ -8,12 +7,11 @@ import typer
 from iglootools import parallel, rules
 from iglootools.checkout import clone, status
 from iglootools.checkout.cli.options import FETCH_OPTION
-from iglootools.checkout.cli.statustable import print_status, status_json
+from iglootools.checkout.cli.statustable import show_status
 from iglootools.cliwiring import (
     FILE_OPTION,
     OUTPUT_OPTION,
     OutputFormat,
-    emit,
     progress,
     rules_epilog,
     say,
@@ -66,10 +64,6 @@ def status_cmd(
             ),
             on_done=lambda repository, _: done(repository.name),
         )
-    match output:
-        case OutputFormat.JSON:
-            emit(json.dumps([status_json(row) for row in found], indent=2), file)
-        case OutputFormat.HUMAN:
-            print_status(found, file)
+    show_status(found, output, file)
     if any(row.problem for row in found):
         raise typer.Exit(1)

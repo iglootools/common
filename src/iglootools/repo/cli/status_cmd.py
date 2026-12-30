@@ -1,7 +1,5 @@
 """The `iglootools repo status` command."""
 
-import dataclasses
-import json
 from typing import Annotated
 
 import typer
@@ -13,7 +11,6 @@ from iglootools.cliwiring import (
     FILE_OPTION,
     OUTPUT_OPTION,
     OutputFormat,
-    emit,
     rules_epilog,
     spinning,
 )
@@ -40,10 +37,6 @@ def status_cmd(
     github, repository, root = this_repository(ctx)
     with spinning(f"Reading the status of {repository.name}"):
         found = status.read_status(root, repository, github, fetch=fetch)
-    match output:
-        case OutputFormat.JSON:
-            emit(json.dumps(dataclasses.asdict(found), indent=2), file)
-        case OutputFormat.HUMAN:
-            statustable.print_status([found], file)
+    statustable.show_status(found, output, file)
     if found.problem:
         raise typer.Exit(1)
