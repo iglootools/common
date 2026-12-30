@@ -183,9 +183,9 @@ generated one with a check cannot.
 | the Module Overview in `docs/architecture.md` | the import graph | `depgraph` / `lint-depgraph` | `iglootools docs depgraph` |
 | the "On this page" list in each long document | its `##` and `###` headings | `toc` / `lint-toc` | `iglootools docs toc` |
 
-- **`mise run gen` runs every generator**, iglootools' (`iglootools repo gen`)
-  and the project's own, such as `configdocs`, declared under
-  `[tool.iglootools.commands.gen]`
+- **`iglootools repo gen` runs every generator**, iglootools'
+  (`iglootools repo gen`) and the project's own, such as `configdocs`, declared
+  under `[tool.iglootools.commands.gen]`
   ([iglootools-cli.md › Declare the project's own commands](../project-setup/iglootools-cli.md#declare-the-projects-own-commands)).
 
 - **Every generator is also a lint of the same name**, which runs it with

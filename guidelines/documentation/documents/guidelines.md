@@ -231,8 +231,8 @@ waiting to be written.
   `**Never retires:**`.
 - **In a project**, the rules in the guidelines files at the paths
   [layout.md](../layout.md#keep-the-projects-guidelines-at-conventional-paths)
-  names carry the line too, written by hand, each check named by its mise task
-  (`iglootools repo checks` lists them).
+  names carry the line too, written by hand, each check named by its family and
+  name (`lint-types`, as `iglootools repo checks` lists them).
 
 ### Register a new or renamed guideline in its directory's index
 
@@ -242,7 +242,7 @@ directory's `README.md`, written as
 change that should send a reader there, precisely enough to recognize the change
 by the files it touches. A new directory, or a file at the top of `guidelines/`,
 also gets a line in `guidelines/README.md`. Update the line when the file is
-renamed or its trigger changes. `mise run lint-guideline-indexes`
+renamed or its trigger changes. `iglootools repo lint guideline-indexes`
 (`iglootools common check-indexes`) fails on a file missing from its index.
 
 **Why:** the indexes are the only route to a guideline: people find the files

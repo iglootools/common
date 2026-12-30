@@ -21,8 +21,8 @@ requests are shaped and written is in [git.md](git.md). What `preflight` and
   - [Watch the checks after each push, and fix what fails](#watch-the-checks-after-each-push-and-fix-what-fails)
   - [Clean up the branches and worktrees once the work has landed](#clean-up-the-branches-and-worktrees-once-the-work-has-landed)
 - [Checking the Work](#checking-the-work)
-  - [Check each commit with `mise run preflight-quick`](#check-each-commit-with-mise-run-preflight-quick)
-  - [Run `mise run preflight` before review, and after a change it might break](#run-mise-run-preflight-before-review-and-after-a-change-it-might-break)
+  - [Check each commit with `iglootools repo preflight --quick`](#check-each-commit-with-iglootools-repo-preflight---quick)
+  - [Run `iglootools repo preflight` before review, and after a change it might break](#run-iglootools-repo-preflight-before-review-and-after-a-change-it-might-break)
 - [Sharing through Common](#sharing-through-common)
   - [Adopt each release of common in every project as soon as it is cut](#adopt-each-release-of-common-in-every-project-as-soon-as-it-is-cut)
   - [Add to common before removing the projects' copies](#add-to-common-before-removing-the-projects-copies)
@@ -135,8 +135,8 @@ pull request they do not belong to.
 - **One worktree per pull request.** A command that acts on the checkout, such
   as `merge-when-green` deleting the merged branch, then cannot touch another
   pull request's work.
-- **Install the toolchain in each new worktree** (`mise install`, then any
-  `mise run`), since `.venv` is not shared between worktrees.
+- **Install the toolchain in each new worktree** (`mise install`, then
+  `mise deps install`), since `.venv` is not shared between worktrees.
 
 ### Watch the checks after each push, and fix what fails
 
@@ -185,13 +185,13 @@ worktree keeps its branch from being deleted.
 
 ## Checking the Work
 
-### Check each commit with `mise run preflight-quick`
+### Check each commit with `iglootools repo preflight --quick`
 
-Run `mise run preflight-quick` before each commit. After rewriting a branch,
-check that every commit on it still passes:
+Run `iglootools repo preflight --quick` before each commit. After rewriting a
+branch, check that every commit on it still passes:
 
 ```bash
-git rebase --exec 'mise run preflight-quick' <base>
+git rebase --exec 'uv run --no-sync iglootools repo preflight --quick' <base>
 ```
 
 **Why:** it runs every lint and the fast tests, so a problem is caught in the
@@ -207,15 +207,15 @@ explains.
   ([testing.md](testing.md#patch-only-in-the-three-documented-cases-and-list-each-one)),
   or its fixtures write into the repository being rebased.
 
-### Run `mise run preflight` before review, and after a change it might break
+### Run `iglootools repo preflight` before review, and after a change it might break
 
-Run the full `mise run preflight` before opening a pull request or marking one
-ready, once the commits are squashed and in their final order. Run it earlier
-only after a change whose breakage `preflight-quick` would miss and that would
-be costly to find at the end: a change to what the slow suites exercise
-(Docker, the filesystem, the network), to a shared interface many callers
-depend on, or to the build or the dependencies. Fold what it catches into the
-commits that caused it, as
+Run the full `iglootools repo preflight` before opening a pull request or
+marking one ready, once the commits are squashed and in their final order. Run
+it earlier only after a change whose breakage `preflight-quick` would miss and
+that would be costly to find at the end: a change to what the slow suites
+exercise (Docker, the filesystem, the network), to a shared interface many
+callers depend on, or to the build or the dependencies. Fold what it catches
+into the commits that caused it, as
 [git.md › Fold rework into the commit it corrects](git.md#fold-rework-into-the-commit-it-corrects)
 describes, then check every commit again with the `rebase --exec` above.
 

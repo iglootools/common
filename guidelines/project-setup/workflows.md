@@ -147,8 +147,10 @@ working example.
 ### Name each job after the command it runs
 
 The job that runs `iglootools repo preflight` is `preflight`, and the one that
-runs `iglootools python build` is `build`. With a check named, the job carries
-it too: `iglootools repo test integration-fs` runs in `test-integration-fs`.
+runs `iglootools python build` is `build`. With a check or a test runtime named,
+the job carries it too: `iglootools repo test integration-fs` runs in
+`test-integration-fs`, and `iglootools repo test --test-runtime wsl2` in
+`test-wsl2`.
 
 **Why:** a failing check in a pull request then names the command that
 reproduces it: `iglootools repo preflight`.

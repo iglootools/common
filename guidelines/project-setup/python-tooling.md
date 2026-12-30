@@ -148,9 +148,9 @@ failed install on a user's machine.
   toolchain is not.
 - Then:
   1. Move all three settings, relock (`uv lock`, `mise lock`), and run
-     `mise run preflight`. A library moves only the latest, `[tools] python`
-     and the upper bound of `requires-python`; its floor moves with its last
-     consumer.
+     `iglootools repo preflight`. A library moves only the latest,
+     `[tools] python` and the upper bound of `requires-python`; its floor moves
+     with its last consumer.
   2. Run `ruff check --fix`: with the new `target-version`, its `UP` rules
      rewrite the idioms the new version makes redundant.
   3. Adopt the release's new features where they remove a workaround or make
@@ -472,7 +472,7 @@ that project's copy.
 ### Add and remove dependencies with `uv add` and `uv remove`, then run `fmt`
 
 Use `uv add` and `uv remove`, which update `pyproject.toml` and `uv.lock`
-together, and run `mise run fmt` before committing.
+together, and run `iglootools repo fmt` before committing.
 
 **Why:** both write `pyproject.toml` in uv's style, which `lint-fmt` rejects.
 
@@ -483,7 +483,8 @@ together, and run `mise run fmt` before committing.
 
 ### Keep `install` and `reinstall` as tasks over `mise deps`
 
-`install` runs `mise deps install uv`, not `uv sync`. `reinstall` runs
+Where a project has an `install` task, it runs `mise deps install uv`, not
+`uv sync`. `reinstall` runs
 `iglootools python reinstall`, which deletes `.venv` and runs
 `mise deps install uv --force`.
 
@@ -508,14 +509,15 @@ changed by hand with `uv pip install`.
 
 ## Code Quality Tools
 
-Each tool runs as a `lint-*` task in `lint`, so `preflight` and CI run it:
+Each tool runs as a check of `iglootools repo lint` and `repo fmt`, so
+`repo preflight` and CI run it:
 
-| Tool | Checks | Task |
+| Tool | Checks | `iglootools repo` |
 |---|---|---|
-| ruff | lint and format | `lint-ruff`, `lint-fmt-ruff`, `fmt-ruff` |
-| ty | types | `lint-types` |
-| import-linter | module boundaries | `lint-boundaries` |
-| deadcode | code nothing uses | `lint-dead-code` |
+| ruff | lint and format | `lint ruff`, `lint fmt-ruff`, `fmt ruff` |
+| ty | types | `lint types` |
+| import-linter | module boundaries | `lint boundaries` |
+| deadcode | code nothing uses | `lint dead-code` |
 
 The other files are formatted as [formatting.md](formatting.md) describes.
 
@@ -630,7 +632,7 @@ contracts under `[tool.importlinter]`, and run them as `lint-boundaries`
 [python.md › Module Boundaries](../coding/python.md#module-boundaries).
 
 ```toml
-# Module boundaries, enforced by `mise run lint-boundaries` (part of `lint`).
+# Module boundaries, enforced by `iglootools repo lint boundaries` (part of `lint`).
 # The rationale for each rule is in docs/architecture.md#layering.
 [tool.importlinter]
 root_package = "<pkg>"

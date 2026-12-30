@@ -44,9 +44,9 @@ every rule.
 The indexes are the only route, for people and agents alike: no skill or table
 in the plugin repeats them, so a trigger is written once, in the row that
 carries it. That is why a row names the files or the change precisely enough to
-recognize it, and why `mise run lint-guideline-indexes` fails on a file missing
-from its directory's index. Why the plugin went this way, rather than loading
-the coding guidelines in full or routing through a skill, is
+recognize it, and why `iglootools repo lint guideline-indexes` fails on a file
+missing from its directory's index. Why the plugin went this way, rather than
+loading the coding guidelines in full or routing through a skill, is
 [ADR-005](architecture-decision-record.md#adr-005--load-only-the-guideline-indexes-into-every-session).
 
 Guidance that is not a rule, such as when to read which file, goes in the
@@ -130,8 +130,8 @@ answer.
 Common wires both scripts in its own `.claude/settings.json`, as it does not
 load its own plugin. That wiring is generated from
 [hooks/hooks.json](../hooks/hooks.json) by `iglootools common project-hooks`,
-and `mise run lint-project-hooks` fails when the two disagree. Which of the
-plugin's scripts common wires is declared in
+and `iglootools repo lint project-hooks` fails when the two disagree. Which of
+the plugin's scripts common wires is declared in
 [src/iglootools/common/hooks.py](../src/iglootools/common/hooks.py), which must
 name every script the plugin runs, so a new hook is wired or left out by
 decision.
@@ -221,8 +221,8 @@ Common takes the last. What it gives up:
   namespace, so a skill is `/audit-pr` here and `/iglootools:audit-pr`
   everywhere else, and a skill that names another is rewritten in its copy.
 - **Generated files to keep in step.** A change to a hook, skill, agent or
-  runbook needs `mise run gen`, and shows twice in a diff. `lint-project-hooks`
-  and `lint-project-skills` catch a copy left behind.
+  runbook needs `iglootools repo gen`, and shows twice in a diff.
+  `lint-project-hooks` and `lint-project-skills` catch a copy left behind.
 - **The plugin's packaging is not exercised.** Nothing in a normal session loads
   `.claude-plugin/` or resolves `${CLAUDE_PLUGIN_ROOT}`. To try the plugin as
   other projects get it, start a session with `claude --plugin-dir .`, as
@@ -316,7 +316,7 @@ packages:
   values, and never imports presentation.
 
 The import-linter contracts in `pyproject.toml` and `tests/test_core_imports.py`
-enforce these, run by `mise run lint-boundaries` and the tests.
+enforce these, run by `iglootools repo lint boundaries` and the tests.
 Its tests are under `tests/`. How projects install, configure and pin it, and
 how to try a change against one of them before releasing, is in
 [guidelines/project-setup/iglootools-cli.md](../guidelines/project-setup/iglootools-cli.md).

@@ -87,10 +87,11 @@ the alternatives not pursued, are in
 
 ## Call it from one-line mise tasks
 
-The tasks that run iglootools' checks are generated
-([mise.md › Run the checks through iglootools](mise.md#run-the-checks-through-iglootools)).
-Make each task of the project's own that calls `iglootools` a single call too,
-named as [mise.md](mise.md#name-tasks-by-family) describes and run through
+A project needs no mise task to use iglootools, and may have one as a shorthand
+for a command its developers type often. Those of the checks are generated
+([mise.md › Generate the mise tasks for the checks](mise.md#generate-the-mise-tasks-for-the-checks-where-the-project-wants-them)).
+Make each one the project writes a single call too, named as
+[mise.md](mise.md#name-tasks-by-family) describes and run through
 `uv run --no-sync`
 ([python-tooling.md](python-tooling.md#invoke-tools-through-uv-run---no-sync-tool-in-mise-tasks-not-bare)):
 
@@ -100,7 +101,8 @@ description = "Upload the latest demo recording from CI"
 run = "uv run --no-sync iglootools demo upload"
 ```
 
-**Why:** a task that calls one command needs no file under `mise-tasks/`.
+**Why:** a task that calls one command needs no file under `mise-tasks/`, and
+adds nothing that running the command itself would miss.
 
 **Checked by:** `lint-setup`.
 
@@ -188,8 +190,8 @@ checks the code against one version and runs it on another.
 - **`iglootools repo lint-setup --fix` makes every change with one right
   result**, keeping the files' comments, and says why it leaves each other
   finding. `--dry-run` shows the changes without making them. A silenced finding
-  is not touched. Then run `mise run lock` and `mise run fmt`, and read the
-  diff: a setting it corrects can bring findings of its own.
+  is not touched. Then run `iglootools repo lock` and `iglootools repo fmt`, and
+  read the diff: a setting it corrects can bring findings of its own.
 
 - `iglootools workspace lint-setup` checks every project of the workspace, and
   takes the same options.
@@ -414,7 +416,7 @@ regenerate_sections(
     Path("docs/config-reference.md"),
     {"CONFIGREF:VOLUMES": volumes_table()},
     name="config reference",
-    task="configdocs",
+    command="iglootools-<project> docs config-reference",
     check=check,
 )
 ```

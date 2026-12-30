@@ -67,7 +67,7 @@ TEST_RUNTIMES = Rule(
     _MISE,
     "Declare what the tests can run against as test runtimes",
 )
-REGENERATE_LOCKS = Rule(_MISE, "Regenerate every lock with the `lock` tasks")
+REGENERATE_LOCKS = Rule(_MISE, "Regenerate every lock with `iglootools repo lock`")
 TASK_REFERENCE = Rule(_MISE, "Generate the task reference from the task descriptions")
 MISE_LOCK_CHECK = Rule(_MISE, "Check `mise.lock` in a scratch copy")
 SHELLCHECK = Rule(_MISE, "Lint every shell script with shellcheck")
@@ -76,10 +76,13 @@ GATE_FORMATTING = Rule(
     "Gate formatting with `lint-fmt` and `lint-markdown`",
 )
 
-CHECK_EACH_COMMIT = Rule(_WORKFLOW, "Check each commit with `mise run preflight-quick`")
+CHECK_EACH_COMMIT = Rule(
+    _WORKFLOW,
+    "Check each commit with `iglootools repo preflight --quick`",
+)
 PREFLIGHT_BEFORE_REVIEW = Rule(
     _WORKFLOW,
-    "Run `mise run preflight` before review, and after a change it might break",
+    "Run `iglootools repo preflight` before review, and after a change it might break",
 )
 MERGE_WHEN_GREEN = Rule(
     _WORKFLOW,

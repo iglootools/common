@@ -206,7 +206,7 @@ the check form can gate `preflight` and CI.
   change along with what it cannot fix, so `lint-markdown` gates both.
 - A project without Python drops the ruff tasks. One whose code another tool
   formats, such as ESLint in a Nuxt project, leaves that tool where it is.
-- Run `mise run fmt` after `uv add` or `uv remove`, as
+- Run `iglootools repo fmt` after `uv add` or `uv remove`, as
   [python-tooling.md](python-tooling.md#add-and-remove-dependencies-with-uv-add-and-uv-remove-then-run-fmt)
   describes.
 

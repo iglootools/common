@@ -14,7 +14,7 @@ describes, and how CI installs mise is in [workflows.md](workflows.md).
 - [Generate the mise tasks for the checks, where the project wants them](#generate-the-mise-tasks-for-the-checks-where-the-project-wants-them)
 - [Declare what the tests can run against as test runtimes](#declare-what-the-tests-can-run-against-as-test-runtimes)
 - [Name tasks by family](#name-tasks-by-family)
-- [Regenerate every lock with the `lock` tasks](#regenerate-every-lock-with-the-lock-tasks)
+- [Regenerate every lock with `iglootools repo lock`](#regenerate-every-lock-with-iglootools-repo-lock)
 - [Generate the task reference from the task descriptions](#generate-the-task-reference-from-the-task-descriptions)
 - [Put a multi-line task body in a file task under `mise-tasks/`](#put-a-multi-line-task-body-in-a-file-task-under-mise-tasks)
 - [Lint every shell script with shellcheck](#lint-every-shell-script-with-shellcheck)
@@ -225,10 +225,10 @@ Nothing in iglootools depends on a task's name, or on there being one.
   works in every project.
 - **There is no `check`, `check-all` or `format` task.**
 
-## Regenerate every lock with the `lock` tasks
+## Regenerate every lock with `iglootools repo lock`
 
-`mise run lock` regenerates every lock file the project has, `mise.lock` first,
-and `lock-mise`, `lock-uv`, `lock-build` and `lock-pnpm` one each; `lint-lock`
+`iglootools repo lock` regenerates every lock file the project has, `mise.lock`
+first, and `repo lock mise`, `uv`, `build` or `pnpm` one each; `repo lint lock`
 checks them.
 
 **Why:** each lock can go wrong in a way its bare tool does not guard against.
@@ -277,8 +277,8 @@ renamed. Generated, it leaves `mise.toml` as the one place a task is described.
 - `taskdocs` fails on a task with no description: a file task gives it with
   `#MISE description="..."`.
 
-- `mise run gen` regenerates it with everything else that is generated, after
-  `mise-tasks`.
+- `iglootools repo gen` regenerates it with everything else that is generated,
+  after `mise-tasks`.
 
 ## Put a multi-line task body in a file task under `mise-tasks/`
 

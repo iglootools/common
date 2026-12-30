@@ -74,6 +74,11 @@ format is in
   - [Decision](#decision-12)
   - [Rationale](#rationale-12)
   - [Consequences](#consequences-12)
+- [ADR-014 — Run commands, not mise tasks, in every project](#adr-014--run-commands-not-mise-tasks-in-every-project)
+  - [Context](#context-13)
+  - [Decision](#decision-13)
+  - [Rationale](#rationale-13)
+  - [Consequences](#consequences-13)
 <!-- tocstop -->
 
 ## ADR-001 — Check the pins on common offline, trusting uv.lock and IGLOOTOOLS_VERSION's name
@@ -981,3 +986,59 @@ Alternatives not pursued:
 - A key a fix adds has no comment saying why; the rule's message cites the
   guideline.
 - `iglootools` depends on tomlkit, in every project that installs it.
+
+## ADR-014 — Run commands, not mise tasks, in every project
+
+**Date:** 2026-12-30 **Status:** Accepted
+
+### Context
+
+iglootools worked on a project through the names of its mise tasks. CI ran
+`ci-*` tasks, which the workflow lint recognised by that prefix; a project's own
+lint or generator joined a family by listing its task in
+`[tool.iglootools.tasks]`; `workspace lint` ran each project's `lint` task; and
+adopting a release ended with its `gen` and `fmt` tasks. So each project had to
+define some fifteen tasks under agreed names, most of them one line calling
+iglootools, and `lint-setup` had rules for a task that was missing, misnamed or
+not reached from another.
+
+### Decision
+
+- **iglootools runs commands, its own and the project's.** CI, the workspace
+  commands and an adoption call `iglootools repo …`, the release the project
+  locks.
+- **What only one project does is declared as a command**, under
+  `[tool.iglootools.commands.<family>.<name>]`: the program to run, usually
+  `iglootools-<project>`, and a description. The families are those of the
+  checks, `demo`, which runs before a recording, and `clean`.
+- **mise tasks are a shorthand a project may have or not.** `repo mise-tasks`
+  still generates one per check, and keeps the block up to date in a project
+  that has it.
+- **mise still installs the tools and the environment.** A command run from
+  outside a project goes through `mise exec`, which does both first.
+
+### Rationale
+
+- A command's name is declared or is iglootools' own, so nothing depends on two
+  projects spelling a task the same way.
+- What a workflow runs is what it does: the lint reads `iglootools repo
+  preflight` instead of trusting a task called `ci-preflight` to run it.
+- The generator and its lint come from one declaration, since the lint is the
+  command with `--check`.
+
+Alternatives not pursued:
+
+- **Find the project's own commands by asking `iglootools-<project>` for
+  them.** It would need a protocol between the two, and a project whose own step
+  is `pnpm build` has no such command line.
+- **Keep the tasks, generated in every project.** The names would still be what
+  iglootools calls, so a project could not go without them.
+
+### Consequences
+
+- `[tool.iglootools.tasks]` is refused as an unknown setting, and the `ci-*`
+  tasks do nothing for iglootools: each project moves them once.
+- `mise run` installed the dependencies before each task. A command run by hand
+  with `uv run --no-sync` does not, so a new worktree needs
+  `mise deps install` first, and a workflow job a step for it.
+- `repo run` and `workspace run` still run a mise task, the one a person names.

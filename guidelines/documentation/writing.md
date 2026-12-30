@@ -122,10 +122,10 @@ the one fact that matters, and reads as text nobody checked.
   a dash, no exclamation marks, and no bold for emphasis inside a sentence.
 - This holds for every kind of text a project writes: documents, comments,
   commit messages, pull request descriptions and command output.
-- The `plain-words` rule of `mise run lint-docs` reports these words outside
-  code. Where one is the domain's own term, such as a `robust` estimator in
-  statistics, silence it on its line with an `ignore=plain-words` comment that
-  says so, as [layout.md](layout.md#check-the-documents-with-docs-lint)
+- The `plain-words` rule of `iglootools repo lint docs` reports these words
+  outside code. Where one is the domain's own term, such as a `robust` estimator
+  in statistics, silence it on its line with an `ignore=plain-words` comment
+  that says so, as [layout.md](layout.md#check-the-documents-with-docs-lint)
   describes.
 
 ### Use real examples
