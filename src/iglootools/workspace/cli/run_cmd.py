@@ -13,10 +13,9 @@ from rich.text import Text
 
 from iglootools import parallel, process, rules
 from iglootools.build import cliwiring as build_wiring, tasks
-from iglootools.checkout import clone
 from iglootools.cliwiring.console import Mark, marked, progress, say, tally, warn
 from iglootools.cliwiring.epilog import rules_epilog
-from iglootools.cliwiring.invocation import DRY_RUN_OPTION
+from iglootools.cliwiring.invocation import DRY_RUN_OPTION, tool_runner
 from iglootools.github.repositories import (
     DEFAULT_MAX_AGE,
     OrganizationRepository,
@@ -58,21 +57,45 @@ def run_cmd(
     its log. A repository that is not cloned, or has no such task, is skipped. The task
     runs in the project's own environment, not common's. Fails if it failed anywhere.
     """
+    _run_everywhere(
+        ctx,
+        shlex.join(tasks.mise_command(task, ctx.args)),
+        run.task_launch(task, ctx.args),
+        cache_ttl=cache_ttl,
+        refresh=refresh,
+        jobs=jobs,
+        dry_run=dry_run,
+    )
+
+
+def _run_everywhere(
+    ctx: typer.Context,
+    command: str,
+    launch: run.Launch,
+    *,
+    cache_ttl: str,
+    refresh: bool,
+    jobs: int,
+    dry_run: bool,
+) -> None:
+    """Run what *launch* returns in every project, calling it *command* in messages."""
     ensure(ctx, requirements.WORKSPACE_MISE)
     session = start_session(ctx, cache_ttl=cache_ttl, refresh=refresh)
     if dry_run:
-        _preview_run(session, task, ctx.args)
+        _preview_run(session, command, launch)
         return
     log_dir = Path(tempfile.mkdtemp(prefix="iglootools-run-"))
     runner = process.logged(process.child_environment(os.environ))
-    command = shlex.join(tasks.mise_command(task, ctx.args))
     say(f"Running {command} in each project")
     with progress(
         f"Running {command}",
         [r.name for r in session.repositories],
     ) as done:
 
-        def finished(repository: OrganizationRepository, result: run.TaskRun) -> None:
+        def finished(
+            repository: OrganizationRepository,
+            result: run.ProjectRun,
+        ) -> None:
             _print_run(result)
             done(repository.name)
 
@@ -81,8 +104,7 @@ def run_cmd(
             lambda repository: run.run_in(
                 session.workspace,
                 repository,
-                task,
-                ctx.args,
+                launch,
                 log_dir,
                 run=runner,
             ),
@@ -107,14 +129,14 @@ def preflight_cmd(
     dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
 ) -> None:
     """
-    Run every project's preflight task: every lint and test, what CI runs.
+    Run `iglootools repo preflight` in every project: every lint and test CI runs.
 
-    `iglootools workspace run preflight`, with the same options; arguments after them
-    go to the task. Run it before review of a change made in several projects at once.
+    Each project runs it through the iglootools it locks; arguments after the options
+    go to it. Run it before review of a change made in several projects at once.
     """
-    run_cmd(
+    _run_own(
         ctx,
-        "preflight",
+        ["preflight", *ctx.args],
         cache_ttl=cache_ttl,
         refresh=refresh,
         jobs=jobs,
@@ -136,14 +158,36 @@ def preflight_quick_cmd(
     dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
 ) -> None:
     """
-    Run every project's preflight-quick task: every lint and the fast tests.
+    Run `iglootools repo preflight --quick` in every project: lints and fast tests.
 
-    `iglootools workspace run preflight-quick`, with the same options; arguments after
-    them go to the task. Run it before each commit of a change made in several projects.
+    `iglootools workspace preflight -- --quick`, with the same options. Run it before
+    each commit of a change made in several projects.
     """
-    run_cmd(
+    _run_own(
         ctx,
-        "preflight-quick",
+        ["preflight", "--quick", *ctx.args],
+        cache_ttl=cache_ttl,
+        refresh=refresh,
+        jobs=jobs,
+        dry_run=dry_run,
+    )
+
+
+def _run_own(
+    ctx: typer.Context,
+    args: Sequence[str],
+    *,
+    check: str | None = None,
+    cache_ttl: str,
+    refresh: bool,
+    jobs: int,
+    dry_run: bool,
+) -> None:
+    """Run `iglootools repo` with *args* in every project, through the one it locks."""
+    _run_everywhere(
+        ctx,
+        shlex.join(["iglootools", "repo", *args]),
+        run.own_launch(args, run=tool_runner(), check=check),
         cache_ttl=cache_ttl,
         refresh=refresh,
         jobs=jobs,
@@ -152,17 +196,10 @@ def preflight_quick_cmd(
 
 
 CHECK_ARGUMENT = typer.Argument(
-    help="One check or group of the family, run as its mise task (`lint types` runs"
-    " lint-types); every one without.",
+    help="One check or group of the family, as `repo lint --list` names it (`types`);"
+    " every one without.",
     show_default=False,
 )
-
-
-def _family_task(family: str, check: str | None) -> str:
-    """Return the mise task running *check* of *family*: generators go unprefixed."""
-    if check is None:
-        return family
-    return check if family == "gen" else f"{family}-{check}"
 
 
 def _family_command(family: str, summary: str) -> None:
@@ -175,9 +212,10 @@ def _family_command(family: str, summary: str) -> None:
         jobs: Annotated[int, JOBS_OPTION] = 0,
         dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
     ) -> None:
-        run_cmd(
+        _run_own(
             ctx,
-            _family_task(family, check),
+            [family, *([check] if check is not None else []), *ctx.args],
+            check=check,
             cache_ttl=cache_ttl,
             refresh=refresh,
             jobs=jobs,
@@ -189,10 +227,10 @@ def _family_command(family: str, summary: str) -> None:
         context_settings=build_wiring.EXTRA_ARGS,
         epilog=rules_epilog(rules.RUN_THE_CHECKS),
         help=(
-            f"{summary}\n\n`iglootools workspace run {family}`, or the task of the"
-            " check named, in each project, through its own iglootools, so each"
-            " project runs the checks of the release it pins. A project without the"
-            " task is skipped."
+            f"{summary}\n\nRuns `iglootools repo {family}`, or only the check named,"
+            " in each project, through the iglootools it locks, so each project runs"
+            " the checks of the release it pins. A project without the check, or"
+            " without iglootools, is skipped."
         ),
     )(command)
 
@@ -208,27 +246,23 @@ _family_command("lock", "Regenerate every project's lock files, or one of them."
 _family_command("test", "Run every project's tests, or one suite.")
 
 
-def _preview_run(session: Session, task: str, args: Sequence[str]) -> None:
-    command = shlex.join(tasks.mise_command(task, args))
+def _preview_run(session: Session, command: str, launch: run.Launch) -> None:
     for repository in session.repositories:
-        path = clone.checkout_path(session.workspace, repository)
-        if not clone.is_checkout(path):
-            say(f"[dry-run] {repository.name}: not cloned, skipped")
-            continue
-        try:
-            has_task = task in {found.name for found in tasks.list_tasks(path)}
-        except tasks.TaskListError as error:
-            warn(f"[dry-run] {repository.name}: mise: {error}")
-            continue
-        say(
-            f"[dry-run] {repository.name}: would run {command}"
-            if has_task
-            else f"[dry-run] {repository.name}: has no task {task!r}, skipped",
-        )
+        match run.command_in(session.workspace, repository, launch):
+            case run.RunReason() as reason:
+                said = output.format_run_reason(reason)
+                failed = reason.outcome == run.RunOutcome.FAILED
+                line = f"[dry-run] {repository.name}: {said}"
+                if failed:
+                    warn(line)
+                else:
+                    say(f"{line}, skipped")
+            case _:
+                say(f"[dry-run] {repository.name}: would run {command}")
 
 
-def _print_run(result: run.TaskRun) -> None:
-    """Print how the task ended in one project, with the end of its log if it failed."""
+def _print_run(result: run.ProjectRun) -> None:
+    """Print how the command ended in one project; a failure, with its log's end."""
     match result.outcome:
         case run.RunOutcome.PASSED:
             say(marked(Mark.OK, f"{result.name}: passed in {result.seconds:.0f}s"))
@@ -240,11 +274,11 @@ def _print_run(result: run.TaskRun) -> None:
                 warn(f"  | {line}")
 
 
-def _reason(result: run.TaskRun) -> str:
+def _reason(result: run.ProjectRun) -> str:
     return output.format_run_reason(result.reason) if result.reason else ""
 
 
-def _print_run_summary(results: Sequence[run.TaskRun], log_dir: Path) -> bool:
+def _print_run_summary(results: Sequence[run.ProjectRun], log_dir: Path) -> bool:
     """Print the count of each outcome and the logs' directory; tell if none failed."""
     counts = Counter(result.outcome for result in results)
     summary = tally(

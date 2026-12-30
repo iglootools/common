@@ -104,8 +104,9 @@ run starts, each check runs once.
   command that fixes it when one does; `--fail-fast` stops at the first.
   `--dry-run` says what would run and what it needs.
 
-- **`iglootools workspace lint|fmt|gen|lock|test [check]`** runs the task in
-  every project, each through the iglootools release it pins.
+- **`iglootools workspace lint|fmt|gen|lock|test [check]`** runs the
+  family, or one check, in every project, each through the iglootools release it
+  pins.
 
 ## Generate the mise tasks for the checks, where the project wants them
 

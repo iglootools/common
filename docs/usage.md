@@ -193,8 +193,9 @@ What each command does:
 |---|---|---|---|
 | `status` | ✓ | ✓ | Shows where each checkout stands: its branch, uncommitted changes, how its default branch compares with origin's, its other branches and worktrees, and its open pull requests. Changes nothing but fetched refs. |
 | `sync` | ✓ | ✓ | Brings each checkout in line with GitHub: clones what is missing (`workspace` only), fetches, switches each clean checkout to the default branch (`--force` stashes uncommitted changes first), fast-forwards it, deletes the branches whose pull request merged, runs `mise install` and `mise deps install` so the tools and dependencies match what the checkout now pins (`--skip-install` leaves them), installs or updates the Claude Code plugins the project enables, and warns when the project's pins on common are behind the newest release or disagree (`--adopt-common` adopts that release first). |
-| `run <task>` | ✓ | ✓ | Runs one mise task, such as `preflight`, in each project's own environment. |
-| `preflight`, `preflight-quick` | ✓ | ✓ | Runs that mise task: `run preflight` and `run preflight-quick`, with the same options. |
+| `run <task>` | ✓ | ✓ | Runs one of the project's own mise tasks, such as `serve`, in each project's own environment. |
+| `preflight`, `preflight-quick` | ✓ | ✓ | Runs every lint and test, or every lint and the fast tests. `workspace` runs `iglootools repo preflight` in each project, through the iglootools it locks. |
+| `lint`, `fmt`, `gen`, `lock`, `test` | ✓ | ✓ | Runs that family of checks, or the one named after it (`lint types`), each project through the iglootools it locks; one without the check is skipped. |
 | `renovate` | ✓ | ✓ | Lists the open Renovate and Dependabot pull requests, the dependencies each updates (the first few; `-o json` gives them all) and what merge-when-green would do with each; `--merge` merges the ones it would not refuse. |
 | `renovate-dry-run` | | ✓ | Lists the updates Renovate would propose from this checkout, `renovate.json` as edited, writing nothing. `workspace run renovate-dry-run` does so in every project. |
 | `adopt-common` | ✓ | ✓ | Moves each project's pins on iglootools/common to a release, with the fixes and generated files it brings, through a pull request merged once green. |

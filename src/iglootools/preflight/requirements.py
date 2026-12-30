@@ -101,7 +101,8 @@ WORKSPACE_MISE = (*GITHUB, MISE)
 """
 What `iglootools workspace sync` and `run` need.
 
-Both run mise: sync to install the workspace's own iglootools, run to run each task.
+Both run mise: sync to install the workspace's own iglootools, run, preflight and the
+family commands to run each project's tools.
 """
 
 SUBSYSTEMS = {
