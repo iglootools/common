@@ -9,7 +9,7 @@ code of conduct and security policy. Read it when creating a repository, editing
 <!-- toc -->
 **On this page**
 
-- [Ignore OS and editor cruft, and generated iglootools output, in the committed `.gitignore`](#ignore-os-and-editor-cruft-and-generated-iglootools-output-in-the-committed-gitignore)
+- [List what every project ignores in the committed `.gitignore`](#list-what-every-project-ignores-in-the-committed-gitignore)
 - [Apply the shared GitHub settings with iglootools](#apply-the-shared-github-settings-with-iglootools)
 - [Merge pull requests with a merge commit](#merge-pull-requests-with-a-merge-commit)
 - [Protect the default branch and release tags](#protect-the-default-branch-and-release-tags)
@@ -17,21 +17,41 @@ code of conduct and security policy. Read it when creating a repository, editing
 - [Inherit the code of conduct and security policy from the organization](#inherit-the-code-of-conduct-and-security-policy-from-the-organization)
 <!-- tocstop -->
 
-## Ignore OS and editor cruft, and generated iglootools output, in the committed `.gitignore`
+## List what every project ignores in the committed `.gitignore`
 
-List them in the committed `.gitignore`, not in `.git/info/exclude` or a
-personal `core.excludesfile`.
+List these in the committed `.gitignore`, not in `.git/info/exclude` or a
+personal `core.excludesfile`:
 
-**Why:** those are not shared on clone, so they cover whoever set them up and
-nobody else. hatchling reads only `.gitignore` when selecting files to package,
-so a `.DS_Store` ignored only locally gets published inside the wheel.
+| Entry | Where | What it is |
+|---|---|---|
+| `.DS_Store` | every project | macOS folder settings |
+| `.iglootools/` | every project | output of the iglootools tools and plugin |
+| `.claude/worktrees/` | every project | the worktrees Claude Code creates for agents |
+| `.claude/settings.local.json` | every project | one person's Claude Code settings |
+| `mise.local.toml` | every project | one person's mise settings and tasks |
+| `.venv/` | where there is a `uv.lock` | the environment uv builds |
+| `__pycache__/` | a Python project | Python bytecode |
+| `.vscode/mise-tools/` | where `.vscode/settings.json` is committed | links to one machine's tools ([ide.md](ide.md#never-let-hverlinmise-vscode-write-vscodesettingsjson)) |
+
+**Why:** `.git/info/exclude` and a personal excludes file are not shared on
+clone, so an entry there covers whoever added it and nobody else. hatchling
+reads only `.gitignore` when selecting files to package, so a `.DS_Store`
+ignored only locally gets published inside the wheel.
 
 **Checked by:** `lint-setup`.
 
-- List `.iglootools/` too. It is the one directory iglootools tools and the
-  plugin write generated output to, such as the audit reports under
-  `.iglootools/audits/` ([audit.md](../review/audit.md#the-report)). Ignored as
-  a whole, it needs no new entry for a new kind of output.
+- `iglootools repo lint-setup --fix` adds the missing entries, and so does
+  adopting a release of common.
+- `.claude/worktrees/` holds full checkouts of other branches. Where it is not
+  ignored, one leftover worktree makes the main checkout look changed, and
+  `iglootools workspace sync` leaves `main` behind. Claude Code may add the
+  entry to `.git/info/exclude` itself, which hides the gap on that machine only.
+- Leave out the caches of ruff, pytest, import-linter and rumdl: each writes a
+  `.gitignore` of its own inside its directory.
+- `.iglootools/` is the one directory iglootools tools and the plugin write
+  generated output to, such as the audit reports under `.iglootools/audits/`
+  ([audit.md](../review/audit.md#the-report)). Ignored as a whole, it needs no
+  new entry for a new kind of output.
 - Nothing in `.iglootools/` is ever committed. A file a project should commit,
   such as a tool's settings, belongs somewhere else, so the directory never
   mixes generated and committed files.

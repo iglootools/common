@@ -244,7 +244,7 @@ one person's home directory.
   relative to `${workspaceFolder}`, and the symlink behind it is per machine.
 - **Ignore `.vscode/mise-tools/` in the committed `.gitignore`**, not only in
   `.git/info/exclude`, as
-  [repository.md › the committed `.gitignore`](repository.md#ignore-os-and-editor-cruft-and-generated-iglootools-output-in-the-committed-gitignore)
+  [repository.md › the committed `.gitignore`](repository.md#list-what-every-project-ignores-in-the-committed-gitignore)
   describes: the symlinks are per machine, and the extension's documentation
   makes this a condition of sharing the settings file.
 - **A tool the project installs with uv**, such as ruff or ty, needs no

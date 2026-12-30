@@ -158,12 +158,20 @@ VENV_TOOLS = frozenset(
 )
 """Commands from the project's environment, run through `uv run --no-sync`."""
 
-GITIGNORE_ENTRIES = (".DS_Store", ".iglootools/")
+GITIGNORE_ENTRIES = (
+    ".DS_Store",
+    ".iglootools/",
+    ".claude/worktrees/",
+    ".claude/settings.local.json",
+    "mise.local.toml",
+)
 """What every committed `.gitignore` lists (repository.md)."""
 MISE_TOOLS_ENTRY = ".vscode/mise-tools/"
 """What a project committing `.vscode/settings.json` ignores too (ide.md)."""
 VENV_ENTRY = ".venv/"
 """What a project with a `uv.lock` ignores too (iglootools-cli.md)."""
+BYTECODE_ENTRY = "__pycache__/"
+"""What a Python project ignores too (repository.md)."""
 
 RENOVATE_PRESET = "github>iglootools/common//renovate/{name}"
 PATCHING_APIS = ("unittest.mock", "pytest.MonkeyPatch")
@@ -1036,14 +1044,15 @@ def check_gitignore(project: Project) -> list[SetupFinding]:
     """
     Check that the committed `.gitignore` lists what every project ignores.
 
-    And `.vscode/mise-tools/` where `.vscode/settings.json` is committed, and `.venv/`
-    where there is a `uv.lock`.
+    And `.vscode/mise-tools/` where `.vscode/settings.json` is committed, `.venv/`
+    where there is a `uv.lock`, and `__pycache__/` in a Python project.
     """
     entries = {line.strip().strip("/") for line in project.gitignore or ()}
     wanted = (
         *GITIGNORE_ENTRIES,
         *([MISE_TOOLS_ENTRY] if VSCODE_SETTINGS.as_posix() in project.tracked else []),
         *([VENV_ENTRY] if project.has_uv_lock else []),
+        *([BYTECODE_ENTRY] if project.is_python else []),
     )
     return [
         SetupFinding(

@@ -190,6 +190,16 @@ RENOVATE = {
     ],
 }
 
+GITIGNORE = """\
+.DS_Store
+.iglootools/
+.claude/worktrees/
+.claude/settings.local.json
+mise.local.toml
+.venv/
+__pycache__/
+"""
+
 CLAUDE = {"enabledPlugins": {"ty-lsp@iglootools-plugins": True}}
 
 
@@ -252,7 +262,7 @@ def write_project(
     contents: dict[str, str | None] = {
         "mise.toml": MISE,
         "pyproject.toml": PYPROJECT,
-        ".gitignore": ".DS_Store\n.iglootools/\n.venv/\n",
+        ".gitignore": GITIGNORE,
         "renovate.json": json.dumps(RENOVATE),
         ".claude/settings.json": json.dumps(CLAUDE),
         "uv.lock": "version = 1\n",
@@ -568,17 +578,34 @@ class TestRepositoryFiles:
     ) -> None:
         settings = {".vscode/settings.json": "{}"}
         assert SetupRule.GITIGNORE_ENTRY in lint_files(tmp_path, **settings)
-        gitignore = ".DS_Store\n.iglootools/\n.venv/\n.vscode/mise-tools/\n"
         assert SetupRule.GITIGNORE_ENTRY not in lint_files(
             tmp_path / "ignored",
             **settings,
-            **{".gitignore": gitignore},
+            **{".gitignore": GITIGNORE + ".vscode/mise-tools/\n"},
         )
 
-    def test_a_missing_gitignore_entry_is_reported(self, tmp_path: Path) -> None:
-        assert lint_files(tmp_path, **{".gitignore": ".DS_Store\n.venv/\n"}) == [
-            SetupRule.GITIGNORE_ENTRY,
+    @pytest.mark.parametrize("entry", GITIGNORE.splitlines())
+    def test_a_missing_gitignore_entry_is_reported(
+        self,
+        tmp_path: Path,
+        entry: str,
+    ) -> None:
+        gitignore = GITIGNORE.replace(f"{entry}\n", "")
+        source = write_project(tmp_path, {".gitignore": gitignore})
+        assert [
+            (found.rule, found.subject) for found in check_project(read_project(source))
+        ] == [
+            (SetupRule.GITIGNORE_ENTRY, entry),
         ]
+
+    def test_only_a_python_project_has_to_ignore_bytecode(self, tmp_path: Path) -> None:
+        assert SetupRule.GITIGNORE_ENTRY not in lint_files(
+            tmp_path,
+            **{
+                "pyproject.toml": '[project]\nname = "site"\n',
+                ".gitignore": GITIGNORE.replace("__pycache__/\n", ""),
+            },
+        )
 
     def test_an_unpinned_preset_is_reported(self, tmp_path: Path) -> None:
         renovate = {
@@ -789,7 +816,7 @@ class TestEnvironment:
         ]
 
     def test_a_tracked_recording_is_reported(self, tmp_path: Path) -> None:
-        gitignore = ".DS_Store\n.iglootools/\n.venv/\ndemo/demo.cast\ndemo/demo.gif\n"
+        gitignore = GITIGNORE + "demo/demo.cast\ndemo/demo.gif\n"
         assert lint_files(
             tmp_path,
             **{"demo/session.cast": "{}\n", ".gitignore": gitignore},
