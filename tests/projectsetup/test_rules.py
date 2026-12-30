@@ -7,12 +7,8 @@ from typing import ClassVar
 import pytest
 
 from iglootools.projectsetup.check import check_project
-from iglootools.projectsetup.rules import (
-    ProjectSource,
-    SetupRule,
-    bare_tools,
-    read_project,
-)
+from iglootools.projectsetup.model import ProjectSource, SetupRule, read_project
+from iglootools.projectsetup.rules import bare_tools
 
 MISE = """\
 [tools]

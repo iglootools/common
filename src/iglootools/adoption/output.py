@@ -40,7 +40,7 @@ from iglootools.github.client import GitHubError
 from iglootools.kebab import kebab
 from iglootools.parallel import CancelledError
 from iglootools.pins import COMMON
-from iglootools.projectsetup.rules import SetupRule
+from iglootools.projectsetup.model import SetupRule
 from iglootools.pullrequests.events import Branched, Opened, Pushed
 from iglootools.pullrequests.merge import Waiting
 from iglootools.pullrequests.output import format_event, format_merge_outcome

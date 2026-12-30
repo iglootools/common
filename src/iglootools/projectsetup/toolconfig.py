@@ -24,7 +24,7 @@ from iglootools.projectsetup.fixes import (
     SetValue,
     SetYamlKey,
 )
-from iglootools.projectsetup.rules import (
+from iglootools.projectsetup.model import (
     DEVCONTAINER,
     DPRINT,
     EXECUTABLE_MODE,
@@ -33,7 +33,6 @@ from iglootools.projectsetup.rules import (
     PNPM_WORKSPACE,
     PYPROJECT,
     RENOVATE,
-    RUFF_LINT,
     RUMDL,
     Project,
     SetupFinding,
@@ -41,6 +40,7 @@ from iglootools.projectsetup.rules import (
     pyproject_line,
     table,
 )
+from iglootools.projectsetup.rules import RUFF_LINT
 
 ADR_003_IGNORES = frozenset(
     {

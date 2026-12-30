@@ -5,7 +5,7 @@ from iglootools.docs.doclint import DocFinding, DocRule
 from iglootools.github.settings import SettingKind
 from iglootools.kebab import kebab
 from iglootools.projectsetup.cli import format_finding
-from iglootools.projectsetup.rules import SetupFinding, SetupRule
+from iglootools.projectsetup.model import SetupFinding, SetupRule
 from iglootools.python.cli import format_code_finding
 from iglootools.python.codelint import CodeFinding, CodeRule
 

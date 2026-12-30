@@ -8,7 +8,7 @@ one of the two tables below, so a new rule comes with that decision made.
 
 from enum import StrEnum, auto
 
-from iglootools.projectsetup.rules import SetupRule
+from iglootools.projectsetup.model import SetupRule
 
 
 class ManualReason(StrEnum):

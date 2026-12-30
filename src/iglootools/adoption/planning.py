@@ -10,7 +10,7 @@ from iglootools.adoption import callers, renames, toolrenames
 from iglootools.build.locks import Lock
 from iglootools.process import Run, capture
 from iglootools.projectsetup import fixing
-from iglootools.projectsetup.rules import MISE_TOML
+from iglootools.projectsetup.model import MISE_TOML
 from iglootools.projectsetup.source import read_source
 from iglootools.versions import CommitSha, Version
 

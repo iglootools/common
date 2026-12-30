@@ -25,7 +25,7 @@ from iglootools.kebab import kebab
 from iglootools.parallel import CancelledError
 from iglootools.process import Run, capture
 from iglootools.projectsetup import fixing
-from iglootools.projectsetup.rules import SetupFinding, SetupRule
+from iglootools.projectsetup.model import SetupFinding, SetupRule
 from iglootools.pullrequests import landing, pulls
 from iglootools.pullrequests.events import Branched, Opened, Pushed
 from iglootools.versions import CommitSha, Version

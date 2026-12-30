@@ -8,7 +8,7 @@ from iglootools.adoption import callers
 from iglootools.build.locks import Lock
 from iglootools.git import local, worktree
 from iglootools.projectsetup import fixing
-from iglootools.projectsetup.rules import SetupRule
+from iglootools.projectsetup.model import SetupRule
 from iglootools.pullrequests import merge
 from iglootools.pullrequests.events import Branched, Opened, Pushed
 

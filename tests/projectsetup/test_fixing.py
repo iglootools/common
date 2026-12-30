@@ -8,7 +8,7 @@ from iglootools.claude import plugin
 from iglootools.projectsetup.check import check_project
 from iglootools.projectsetup.fixability import FIXED, MANUAL
 from iglootools.projectsetup.fixing import plan_fixes, write_fixes
-from iglootools.projectsetup.rules import ProjectSource, SetupRule, read_project
+from iglootools.projectsetup.model import ProjectSource, SetupRule, read_project
 from tests.projectsetup.test_rules import (
     DEPENDABOT,
     GITIGNORE,

@@ -35,7 +35,7 @@ from iglootools.projectsetup.fixes import (
     SyncExtensions,
     TextFix,
 )
-from iglootools.projectsetup.rules import (
+from iglootools.projectsetup.model import (
     VSCODE_EXTENSIONS,
     ProjectSource,
     SetupFinding,

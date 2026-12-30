@@ -11,9 +11,9 @@ ignore comments over all of them.
 from pathlib import Path
 
 from iglootools import ignorecomments
-from iglootools.projectsetup import editor, rules, toolconfig
+from iglootools.projectsetup import editor, model, rules, toolconfig
 from iglootools.projectsetup.environment import check_environment
-from iglootools.projectsetup.rules import (
+from iglootools.projectsetup.model import (
     GITIGNORE,
     MISE_TOML,
     PYPROJECT,
@@ -43,15 +43,15 @@ def check_project(project: Project) -> list[SetupFinding]:
         editor.VSCODE_SETTINGS: project.vscode_settings_lines,
         editor.VSCODE_EXTENSIONS: project.vscode_extensions_lines,
         editor.DEVCONTAINER: project.devcontainer_lines,
-        rules.DPRINT: project.dprint_lines,
-        rules.RUMDL: project.rumdl_lines,
-        rules.PNPM_WORKSPACE: project.pnpm_workspace_lines,
+        model.DPRINT: project.dprint_lines,
+        model.RUMDL: project.rumdl_lines,
+        model.PNPM_WORKSPACE: project.pnpm_workspace_lines,
         **{
             Path(path): tuple(text.splitlines())
             for path, text in project.dockerfiles.items()
         },
         **{
-            rules.MISE_TASKS / name.replace(":", "/"): tuple(text.splitlines())
+            model.MISE_TASKS / name.replace(":", "/"): tuple(text.splitlines())
             for name, text in project.file_tasks.items()
         },
         **{
