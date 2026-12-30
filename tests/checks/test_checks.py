@@ -7,15 +7,9 @@ import typer
 from typer.testing import CliRunner, Result
 
 from iglootools import cli
-from iglootools.checks import (
-    cli as checks_cli,
-    misetasks,
-    model,
-    registry,
-    ruletable,
-    runner,
-)
+from iglootools.checks import cli as checks_cli, misetasks, model, ruletable, runner
 from iglootools.checks.model import Context, Family
+from iglootools.checks.registry import assemble, generators, lint, suites
 from iglootools.cliwiring.invocation import Invocation
 from iglootools.preflight import requirements
 from iglootools.project import (
@@ -61,7 +55,7 @@ def _context(
 
 
 def _names(context: Context, family: Family) -> list[str]:
-    return [c.name for c in registry.available(context) if c.family == family]
+    return [c.name for c in assemble.available(context) if c.family == family]
 
 
 def test_a_python_project_gets_the_python_checks() -> None:
@@ -84,7 +78,7 @@ def test_a_workspace_member_gets_the_python_checks_and_no_release() -> None:
         assert name in lints
     assert "ruff" in _names(context, Family.FMT)
     assert _names(context, Family.TEST) == ["pytest"]
-    assert not registry.workflow_facts(context).builds_package
+    assert not generators.workflow_facts(context).builds_package
 
 
 def test_a_committed_build_lock_is_regenerated_and_checked() -> None:
@@ -133,12 +127,12 @@ def test_a_site_gets_the_package_json_scripts_and_no_python() -> None:
 def test_the_generated_workflows_are_a_generator_with_their_files() -> None:
     [workflows] = [
         c
-        for c in registry.available(_context())
+        for c in assemble.available(_context())
         if c.family == Family.GEN and c.name == "workflows"
     ]
     assert workflows.files is not None
     assert ".github/workflows/release.yml" in workflows.files.globs
-    assert "lint-workflows" in [c.task for c in registry.available(_context())]
+    assert "lint-workflows" in [c.task for c in assemble.available(_context())]
 
 
 def test_no_workflows_generator_when_every_workflow_is_hand_written() -> None:
@@ -162,15 +156,15 @@ def test_common_lints_its_own_files_and_not_its_pins() -> None:
 
 
 def test_dead_code_scans_what_exists() -> None:
-    assert registry.dead_code_paths(_context()) == ("src", "tests")
+    assert lint.dead_code_paths(_context()) == ("src", "tests")
     member = TRACKED | {"tools/iglootools-demo/iglootools_demo/cli.py"}
-    assert registry.dead_code_paths(_context(tracked=member)) == (
+    assert lint.dead_code_paths(_context(tracked=member)) == (
         "src",
         "tests",
         "tools",
     )
     configured = _context(settings=Settings(dead_code_paths=("demo",)))
-    assert registry.dead_code_paths(configured) == ("demo",)
+    assert lint.dead_code_paths(configured) == ("demo",)
 
 
 def test_suites_carry_their_needs() -> None:
@@ -196,7 +190,7 @@ def test_suites_carry_their_needs() -> None:
     )
     tests = [
         c
-        for c in registry.available(_context(settings=settings))
+        for c in assemble.available(_context(settings=settings))
         if c.family == Family.TEST
     ]
     unit, docker = tests
@@ -210,8 +204,8 @@ def test_an_unknown_need_is_an_error() -> None:
     settings = Settings(
         suites=(Suite("x", (), (), "auto", quick=True, needs=("gpu",)),),
     )
-    with pytest.raises(registry.UnknownNeedError):
-        registry.available(_context(settings=settings))
+    with pytest.raises(suites.UnknownNeedError):
+        assemble.available(_context(settings=settings))
 
 
 class TestRuntimes:
@@ -227,7 +221,7 @@ class TestRuntimes:
 
     def _suites(self, runtime: str | None) -> list[model.Check]:
         context = replace(_context(settings=self.settings), runtime=runtime)
-        return runner.select(registry.available(context), Family.TEST)
+        return runner.select(assemble.available(context), Family.TEST)
 
     @pytest.mark.parametrize(
         ("asked", "given", "needs_docker"),
@@ -246,20 +240,20 @@ class TestRuntimes:
         assert requirements.DOCKER not in unit.needs
 
     def test_an_undeclared_runtime_is_an_error_naming_the_declared(self) -> None:
-        with pytest.raises(registry.UnknownRuntimeError) as raised:
+        with pytest.raises(suites.UnknownRuntimeError) as raised:
             self._suites("podman")
         assert raised.value.known == ("docker", "machine")
 
     def test_a_project_without_runtimes_has_none_to_ask_for(self) -> None:
-        with pytest.raises(registry.UnknownRuntimeError) as raised:
-            registry.available(replace(_context(), runtime="docker"))
+        with pytest.raises(suites.UnknownRuntimeError) as raised:
+            assemble.available(replace(_context(), runtime="docker"))
         assert raised.value.known == ()
 
     def test_an_unknown_need_of_the_runtime_is_an_error(self) -> None:
         gpu = Runtime("gpu", ("gpu",))
         settings = replace(self.settings, runtimes=Runtimes(gpu, (gpu,)))
-        with pytest.raises(registry.UnknownNeedError, match="runtime 'gpu'"):
-            registry.available(_context(settings=settings))
+        with pytest.raises(suites.UnknownNeedError, match="runtime 'gpu'"):
+            assemble.available(_context(settings=settings))
 
 
 class TestRuntimeOption:
@@ -318,7 +312,7 @@ def test_own_tasks_join_their_family() -> None:
     settings = Settings(
         tasks=(("lint", ("lint-configdocs",)), ("preflight", ("build",))),
     )
-    checks = registry.available(_context(settings=settings))
+    checks = assemble.available(_context(settings=settings))
     own = [c for c in checks if c.own]
     assert [(c.family, c.name, c.task) for c in own] == [
         (Family.LINT, "configdocs", "lint-configdocs"),
@@ -332,7 +326,7 @@ def test_own_tasks_join_their_family() -> None:
 
 
 class TestSelect:
-    checks = registry.available(_context())
+    checks = assemble.available(_context())
 
     def test_a_group_selects_its_members(self) -> None:
         names = [c.name for c in runner.select(self.checks, Family.LINT, ["fmt"])]
@@ -364,7 +358,7 @@ class TestSelect:
 
 
 def test_run_all_keeps_going_unless_told_to_stop() -> None:
-    checks = runner.select(registry.available(_context()), Family.FMT)
+    checks = runner.select(assemble.available(_context()), Family.FMT)
     assert len(runner.run_all(checks, lambda _: 1, on_start=lambda _: None)) == len(
         checks,
     )
@@ -378,7 +372,7 @@ def test_run_all_keeps_going_unless_told_to_stop() -> None:
 
 
 class TestMiseTasks:
-    checks = registry.available(_context())
+    checks = assemble.available(_context())
 
     def test_every_check_group_and_family_has_a_task(self) -> None:
         names = [alias.name for alias in misetasks.aliases(self.checks)]
@@ -402,7 +396,7 @@ class TestMiseTasks:
 
     def test_an_own_task_keeps_its_name(self) -> None:
         settings = Settings(tasks=(("gen", ("toc",)),))
-        checks = registry.available(_context(settings=settings))
+        checks = assemble.available(_context(settings=settings))
         assert "toc" not in [alias.name for alias in misetasks.aliases(checks)]
 
     def test_the_renovate_report_needs_a_renovate_config(self) -> None:
@@ -624,7 +618,7 @@ class TestRules:
             frozenset({"lint", "typecheck", "test"}),
             Settings(renovate_presets=("renovate/base.json",)),
         )
-        return registry.built_in(context)
+        return assemble.built_in(context)
 
     @pytest.mark.parametrize("common", [True, False], ids=["common", "project"])
     def test_every_built_in_check_names_the_rules_it_enforces(
@@ -651,5 +645,5 @@ class TestRules:
 
     def test_an_own_task_names_no_rule(self) -> None:
         settings = Settings(tasks=(("lint", ("lint-configdocs",)),))
-        own = registry.own(_context(settings=settings))
+        own = assemble.own(_context(settings=settings))
         assert [check.rules for check in own] == [()]

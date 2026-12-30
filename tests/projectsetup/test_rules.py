@@ -8,7 +8,7 @@ import pytest
 
 from iglootools.projectsetup.check import check_project
 from iglootools.projectsetup.model import ProjectSource, SetupRule, read_project
-from iglootools.projectsetup.rules import bare_tools
+from iglootools.projectsetup.rules.tasks import bare_tools
 
 MISE = """\
 [tools]

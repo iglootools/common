@@ -7,9 +7,10 @@ import typer
 
 from iglootools import rules
 from iglootools.checkout import clone
-from iglootools.checks import cliwiring as checks_wiring, registry
+from iglootools.checks import cliwiring as checks_wiring
 from iglootools.checks.coverage import Coverage, ToolConfigError
 from iglootools.checks.output import coverage_json, format_coverage
+from iglootools.checks.registry import suites
 from iglootools.cliwiring.console import (
     FILE_OPTION,
     OUTPUT_OPTION,
@@ -70,7 +71,7 @@ def checks_cmd(
                     f" 'iglootools --root {path} repo checks' for why",
                 ),
             )
-        except (registry.UnknownNeedError, ToolConfigError) as error:
+        except (suites.UnknownNeedError, ToolConfigError) as error:
             failed = True
             warn(
                 marked(
