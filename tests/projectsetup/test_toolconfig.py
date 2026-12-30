@@ -3,7 +3,7 @@ import tomllib
 from pathlib import Path
 
 from iglootools.projectsetup.model import SetupRule
-from iglootools.projectsetup.toolconfig import ADR_003_IGNORES
+from iglootools.projectsetup.rules.ruff import ADR_003_IGNORES
 from tests.projectsetup.test_rules import (
     MISE,
     PYPROJECT,

@@ -35,6 +35,7 @@ from iglootools.projectsetup.model import (
     SetupFinding,
     SetupRule,
 )
+from iglootools.projectsetup.rules.values import mapping, strings
 
 FORMATTER = "editor.defaultFormatter"
 FORMAT_ON_SAVE = "editor.formatOnSave"
@@ -59,7 +60,7 @@ DPRINT_LANGUAGES = ("json", "jsonc", "toml", "yaml")
 
 def check_editor(project: Project) -> list[SetupFinding]:
     """Check the formatters are recommended, and the dev container installs those."""
-    recommended = _strings(_mapping(project.vscode_extensions).get("recommendations"))
+    recommended = strings(mapping(project.vscode_extensions).get("recommendations"))
     return [
         *check_formatters(project, recommended),
         *check_devcontainer(project, recommended),
@@ -87,7 +88,7 @@ def check_type_checker(
     wanted = {name.lower() for name in recommended}
     extensions = project.vscode_extensions is not None
     settings = project.vscode_settings is not None
-    server = _mapping(project.vscode_settings).get(LANGUAGE_SERVER)
+    server = mapping(project.vscode_settings).get(LANGUAGE_SERVER)
     pylance = next((name for name in recommended if name.lower() == PYLANCE), None)
     return [
         *(
@@ -204,7 +205,7 @@ def check_format_on_save(project: Project) -> list[SetupFinding]:
     """
     if project.vscode_settings is None:
         return []
-    settings = _mapping(project.vscode_settings)
+    settings = mapping(project.vscode_settings)
     lines = project.vscode_settings_lines
     return [
         SetupFinding(
@@ -226,7 +227,7 @@ def _wrong_formatting(
     extension: str,
 ) -> list[tuple[str, str | bool]]:
     """Return the settings that keep *language* from *extension*, and their values."""
-    block = _mapping(settings.get(f"[{language}]"))
+    block = mapping(settings.get(f"[{language}]"))
     formatter = block.get(FORMATTER, settings.get(FORMATTER))
     on_save = block.get(FORMAT_ON_SAVE, settings.get(FORMAT_ON_SAVE))
     formats = isinstance(formatter, str) and formatter.lower() == extension.lower()
@@ -240,7 +241,7 @@ def check_mise_settings(project: Project) -> list[SetupFinding]:
     """Report a `.vscode/settings.json` that lets mise-vscode write to it."""
     if project.vscode_settings is None or not project.mise:
         return []
-    configures = _mapping(project.vscode_settings).get(MISE_CONFIGURES)
+    configures = mapping(project.vscode_settings).get(MISE_CONFIGURES)
     return (
         []
         if configures is False
@@ -297,7 +298,7 @@ def check_formatters(
             name,
             fix=Recommend(name) if settled else None,
         )
-        for name in formatters(_mapping(project.vscode_settings))
+        for name in formatters(mapping(project.vscode_settings))
         if name.lower() not in wanted
     ]
 
@@ -314,10 +315,10 @@ def check_devcontainer(
     """
     if project.devcontainer is None:
         return []
-    vscode = _mapping(
-        _mapping(_mapping(project.devcontainer).get("customizations")).get("vscode"),
+    vscode = mapping(
+        mapping(mapping(project.devcontainer).get("customizations")).get("vscode"),
     )
-    installed = _strings(vscode.get("extensions"))
+    installed = strings(vscode.get("extensions"))
     lines = project.devcontainer_lines
     line = _line(lines, '"extensions"')
     have = {name.lower() for name in installed}
@@ -368,15 +369,6 @@ def check_devcontainer(
     ]
 
 
-def _mapping(value: object) -> Mapping[str, object]:
-    return cast("Mapping[str, object]", value) if isinstance(value, dict) else {}
-
-
-def _strings(value: object) -> list[str]:
-    items = cast("list[object]", value) if isinstance(value, list) else []
-    return [item for item in items if isinstance(item, str)]
-
-
 def _line(lines: Sequence[str], text: str) -> int:
     """Return the first line (1-based) holding *text*, or 1."""
     pattern = re.compile(re.escape(text), re.IGNORECASE)
@@ -416,7 +408,7 @@ def recommendations(extensions: str) -> list[str]:
         loaded = jsonc.loads(extensions)
     except ValueError:
         return []
-    return _strings(_mapping(loaded).get("recommendations"))
+    return strings(mapping(loaded).get("recommendations"))
 
 
 def with_extensions(devcontainer: str, recommended: Sequence[str]) -> str | None:
@@ -566,7 +558,7 @@ def _inline(
 ) -> str | None:
     """Rewrite a list not held one entry per line as an inline list."""
     try:
-        current = _strings(jsonc.loads("[" + body + "]"))
+        current = strings(jsonc.loads("[" + body + "]"))
     except ValueError:
         return None
     if sorted(n.lower() for n in current) == sorted(n.lower() for n in recommended):

@@ -15,7 +15,7 @@ from stat import S_IXGRP, S_IXOTH, S_IXUSR
 
 from iglootools.claude import plugin
 from iglootools.mise.taskblock import BEGIN_PREFIX
-from iglootools.projectsetup import editor, jsonedit, tomledit, typechecker, yamledit
+from iglootools.projectsetup import jsonedit, tomledit, typechecker, yamledit
 from iglootools.projectsetup.check import check_project
 from iglootools.projectsetup.fixes import (
     AddAfterHeader,
@@ -41,6 +41,7 @@ from iglootools.projectsetup.model import (
     SetupFinding,
     read_project,
 )
+from iglootools.projectsetup.rules import editor
 
 MAX_PASSES = 5
 """How often the project is checked again; two are enough for every rule so far."""

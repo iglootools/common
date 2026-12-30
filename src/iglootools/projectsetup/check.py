@@ -1,18 +1,17 @@
 """
 Every rule of the project-setup guidelines, run over one project.
 
-The rules themselves are in iglootools.projectsetup.rules (the tasks, the Python
-settings, the repository files), iglootools.projectsetup.environment (installing,
-running and shipping), iglootools.projectsetup.editor (VSCode) and
-iglootools.projectsetup.toolconfig (each tool's own configuration); this applies the
-ignore comments over all of them.
+Each rule is in iglootools.projectsetup.rules, by subject; this applies the ignore
+comments over all of them. A finding in a file with `#` comments is silenced as a
+workflow's is (iglootools.ignorecomments), by a comment naming the rule and the reason:
+
+    run = "ruff check ."  # iglootools: ignore=bare-tool <reason>
 """
 
 from pathlib import Path
 
 from iglootools import ignorecomments
-from iglootools.projectsetup import editor, model, rules, toolconfig
-from iglootools.projectsetup.environment import check_environment
+from iglootools.projectsetup import model
 from iglootools.projectsetup.model import (
     GITIGNORE,
     MISE_TOML,
@@ -21,19 +20,47 @@ from iglootools.projectsetup.model import (
     SetupFinding,
     SetupRule,
 )
+from iglootools.projectsetup.rules import editor
+from iglootools.projectsetup.rules.editor import check_editor
+from iglootools.projectsetup.rules.environment import check_environment
+from iglootools.projectsetup.rules.formatting import check_dprint, check_rumdl
+from iglootools.projectsetup.rules.importlinter import (
+    check_boundaries,
+    check_ignore_imports,
+)
+from iglootools.projectsetup.rules.pinning import (
+    check_image_digests,
+    check_mise_lockfile,
+    check_release_age,
+)
+from iglootools.projectsetup.rules.pytestsettings import (
+    check_open_resources,
+    check_patching_fixture,
+    check_pytest_addopts,
+)
+from iglootools.projectsetup.rules.pythonbuild import (
+    check_build_constraints,
+    check_build_hashes,
+    check_python_version,
+    check_ty,
+)
+from iglootools.projectsetup.rules.renovate import check_renovate, check_renovate_tool
+from iglootools.projectsetup.rules.repository import check_claude, check_gitignore
+from iglootools.projectsetup.rules.ruff import check_patching_ban, check_ruff
+from iglootools.projectsetup.rules.tasks import check_file_tasks, check_tasks
 
 
 def check_project(project: Project) -> list[SetupFinding]:
     """Return what *project* breaks, less the findings its comments silence."""
     findings = [
-        *rules.check_tasks(project),
-        *rules.check_python(project),
-        *rules.check_gitignore(project),
-        *rules.check_renovate(project),
-        *rules.check_claude(project),
+        *check_tasks(project),
+        *check_python(project),
+        *check_gitignore(project),
+        *check_renovate(project),
+        *check_claude(project),
         *check_environment(project),
-        *editor.check_editor(project),
-        *toolconfig.check_tool_config(project),
+        *check_editor(project),
+        *check_tool_config(project),
     ]
     known = set(SetupRule)
     commented = {
@@ -76,4 +103,42 @@ def check_project(project: Project) -> list[SetupFinding]:
             for path, found in ignores.items()
             for ignore in ignorecomments.invalid(found, known)
         ),
+    ]
+
+
+def check_python(project: Project) -> list[SetupFinding]:
+    """Check the settings every Python project shares; nothing in any other."""
+    if not project.is_python:
+        return []
+    return [
+        *check_python_version(project),
+        *check_build_constraints(project),
+        *(check_build_hashes(project) if project.builds_package else []),
+        *check_ty(project),
+        *check_patching_ban(project),
+        *check_ignore_imports(project),
+    ]
+
+
+def check_tool_config(project: Project) -> list[SetupFinding]:
+    """Check how each tool is configured, where the project uses it."""
+    return [
+        *(
+            [
+                *check_ruff(project),
+                *check_pytest_addopts(project),
+                *check_open_resources(project),
+                *check_patching_fixture(project),
+                *check_boundaries(project),
+            ]
+            if project.is_python
+            else []
+        ),
+        *check_dprint(project),
+        *check_rumdl(project),
+        *check_mise_lockfile(project),
+        *check_release_age(project),
+        *check_image_digests(project),
+        *check_file_tasks(project),
+        *check_renovate_tool(project),
     ]
