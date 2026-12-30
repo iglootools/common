@@ -6,7 +6,7 @@ Each note is the table's cell as written, its links' targets `({0})`, `({1})` an
 so on, the rules in their order.
 """
 
-from iglootools.docs.doclint import DocRule
+from iglootools.docs.doclint.model import DocRule
 from iglootools.rules import CodeRow, section
 
 DOC_RULE_ROWS: tuple[CodeRow, ...] = (

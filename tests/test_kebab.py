@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from iglootools.docs.cli import format_doc_finding
-from iglootools.docs.doclint import DocFinding, DocRule
+from iglootools.docs.doclint.model import DocFinding, DocRule
 from iglootools.github.settings import SettingKind
 from iglootools.kebab import kebab
 from iglootools.projectsetup.cliwiring import format_finding

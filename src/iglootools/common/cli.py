@@ -24,12 +24,12 @@ from iglootools.common import (
     settingstable,
     usage,
 )
-from iglootools.docs import doclint
 from iglootools.docs.cliwiring import (
     CHECK_OPTION,
     describe_section_error,
     write_or_check,
 )
+from iglootools.docs.doclint import model
 from iglootools.docs.ruletable import DOC_RULE_ROWS
 from iglootools.docs.sections import SectionError, splice
 from iglootools.git.local import GitStepError, git
@@ -191,7 +191,7 @@ def checked_by_cmd(
     kind the rule gave, which is written by hand.
     """
     root = invocation(ctx).root
-    docs = doclint.read_docs(
+    docs = model.read_docs(
         root,
         git(root, "ls-files").splitlines(),
         is_common=True,
