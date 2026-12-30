@@ -32,6 +32,11 @@ Put it in the suite the project's testing strategy,
 
 **Not checked:** judgement.
 
+- The suite has a time budget in CI, and a test that takes it over fails the
+  job, as
+  [workflows.md › Cap how long a pull request waits for CI](../project-setup/workflows.md#cap-how-long-a-pull-request-waits-for-ci)
+  describes.
+
 ### Control what a test needs with a decider, a fake or a cheap real resource
 
 Use the first that fits:

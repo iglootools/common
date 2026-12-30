@@ -32,10 +32,12 @@ and the callers `iglootools github-workflows generate` writes for them, are in
   - [Offer a dry run on every workflow that cuts a release](#offer-a-dry-run-on-every-workflow-that-cuts-a-release)
   - [Build what a release triggers from its tag](#build-what-a-release-triggers-from-its-tag)
   - [Set `timeout-minutes` on every job](#set-timeout-minutes-on-every-job)
+  - [Cap how long a pull request waits for CI](#cap-how-long-a-pull-request-waits-for-ci)
   - [Allow manual dispatch, except where it reaches production](#allow-manual-dispatch-except-where-it-reaches-production)
 - [Rationale](#rationale)
   - [Name every workflow after its own file](#name-every-workflow-after-its-own-file-1)
   - [Pin every action to a commit SHA, with the tag in a trailing comment](#pin-every-action-to-a-commit-sha-with-the-tag-in-a-trailing-comment-1)
+  - [Cap how long a pull request waits for CI](#cap-how-long-a-pull-request-waits-for-ci-1)
   - [Queue runs whose partial state cannot be redone](#queue-runs-whose-partial-state-cannot-be-redone-1)
 <!-- tocstop -->
 
@@ -610,6 +612,39 @@ delaying feedback.
   needs longer says why, with `# arbitre ignore=timeout-too-long <reason>`
   on the line above it.
 
+### Cap how long a pull request waits for CI
+
+Each project sets the longest a pull request may wait for its required checks,
+and writes it in `docs/guidelines/testing.md`. Each job that runs tests has a
+time budget, in seconds, that keeps the pull request within that cap. A job over
+its budget fails, even when every test passes, and lists its slowest tests.
+
+**Why:** CI slows down one reasonable test at a time, and no single change looks
+like the cause. A failed check has the slowdown dealt with when it appears,
+while a report is left for later.
+[Rationale](#cap-how-long-a-pull-request-waits-for-ci-1).
+
+**Not checked:** not written yet.
+
+- **When a job is over its budget**, take the first of these that works:
+  1. Rerun it once, if every test is slower than usual: the runner was.
+  2. Make the slowest tests faster.
+  3. Run tests at the same time, or split them between jobs.
+  4. Move to a scheduled run the tests that repeat what others cover, such as
+     the same suite on a second platform. The project's testing guidelines then
+     say which changes need that run on their branch before the merge.
+  5. Raise the budget, and say why in the commit. When the pull request no
+     longer fits the cap, raising the cap is a decision for the project, not
+     for the change that met it.
+- **Set a budget from measured runs**, at about one and a half times what the
+  tests usually take. Runners differ, and a tighter budget fails at random.
+- **Time the tests, not the job's setup**, so a slow download does not fail a
+  change that did not cause it. The cap covers both, so look at the setup when
+  the budgets are met and the cap is not.
+- **`timeout-minutes` is not a budget.** It
+  [stops a job that hangs](#set-timeout-minutes-on-every-job), is far longer
+  than the job usually takes, and does not say which tests are slow.
+
 ### Allow manual dispatch, except where it reaches production
 
 Give every workflow `workflow_dispatch` and `repository_dispatch` triggers,
@@ -658,6 +693,16 @@ Whoever controls the action's repository can repoint `v4` at new code, and every
 workflow that references it runs that code on its next run. A branch moves by
 design. Only a commit SHA cannot be repointed. Renovate reads the trailing
 comment to learn which version the SHA stands for, and proposes the next one.
+
+### Cap how long a pull request waits for CI
+
+In December 2026, nbkp's CI went from under 2 minutes to 11 in four days, and no
+check reported it. Undoing it took a change of its own: finding which tests ran
+three times, which could wait for a weekly run, and which mostly slept.
+
+A long wait also costs more than the minutes. Changes get grouped to wait once,
+which makes them harder to review, and whoever waits starts something else and
+comes back to it cold.
 
 ### Queue runs whose partial state cannot be redone
 
