@@ -21,11 +21,11 @@ from enum import StrEnum, auto
 from http import HTTPStatus
 from pathlib import Path
 
-from iglootools.git import local, tidying, worktree
+from iglootools.git import local, worktree
 from iglootools.github.client import GitHub, GitHubError, Repository
 from iglootools.pins import COMMON
 from iglootools.process import Run, capture
-from iglootools.pullrequests import merge, pulls
+from iglootools.pullrequests import landing, merge, pulls
 from iglootools.pullrequests.events import Opened, Pushed
 from iglootools.pullrequests.merge import Outcome as MergeOutcome
 from iglootools.versions import Version, parse_version
@@ -260,27 +260,31 @@ def release(
     if Stage.BUMP in found.stages:
         branch = push_bump(root, base, version, run=run, make_dir_fn=make_dir_fn)
         report(Pushed(branch))
-        number = pulls.open_pull(
+        number = landing.propose(
             github,
             repository,
             head=branch,
             base=base,
             title=f"chore: release {version}",
             body=f"Release {version}.",
+            report=report,
         )
-        report(Opened(repository, number))
-        merged = merge.merge_when_green(
+        # The default branch is fast-forwarded last, once the tags are made.
+        merged = landing.land(
+            root,
             github,
             repository,
             number,
+            branch=branch,
+            base=base,
+            skip_fast_forward=True,
+            report=report,
             sleep=sleep,
             now=now,
-            report=report,
-        )
+            run=run,
+        ).merge
         if not merged.merged:
             return Outcome(number, released=False, merge=merged)
-        if local.checkout_of(root, branch, run=run) is None:
-            tidying.clean_local(root, branch, base, run=run)
     tag_release(
         root,
         base,
@@ -315,12 +319,10 @@ def push_bump(
     branch of that name left by an earlier run.
     """
     branch = f"chore/release-{version}"
-    local.git(root, "fetch", "-q", "origin", base, run=run)
-    with worktree.temporary_worktree(
+    with worktree.worktree_at_base(
         root,
-        f"origin/{base}",
+        base,
         name="release",
-        keep_on_failure=False,
         run=run,
         make_dir_fn=make_dir_fn,
     ) as work:
@@ -358,12 +360,10 @@ def tag_release(
     """
     if not {Stage.PLUGIN_TAG, Stage.PLAIN_TAG} & set(stages):
         return
-    local.git(root, "fetch", "-q", "origin", base, run=run)
-    with worktree.temporary_worktree(
+    with worktree.worktree_at_base(
         root,
-        f"origin/{base}",
+        base,
         name="release-tags",
-        keep_on_failure=False,
         run=run,
         make_dir_fn=make_dir_fn,
     ) as work:

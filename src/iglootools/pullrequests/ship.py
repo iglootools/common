@@ -20,7 +20,7 @@ from iglootools.git import commitlint, local
 from iglootools.git.commitlint import Commit
 from iglootools.github.client import GitHub, Repository
 from iglootools.process import Run, capture
-from iglootools.pullrequests import merge, pulls
+from iglootools.pullrequests import landing, merge, pulls
 from iglootools.pullrequests.events import Branched, Opened, Pushed
 from iglootools.pullrequests.merge import Outcome as MergeOutcome
 
@@ -330,13 +330,12 @@ def _open_or_resume(
     if state is pulls.PullState.OPEN and number is not None:
         report(Opened(repository, number, resumed=True))
         return number
-    opened = pulls.open_pull(
+    return landing.propose(
         github,
         repository,
         head=plan.branch,
         base=plan.base,
         title=plan.title,
         body=plan.body,
+        report=report,
     )
-    report(Opened(repository, opened))
-    return opened

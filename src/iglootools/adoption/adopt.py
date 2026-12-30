@@ -10,7 +10,7 @@ from pathlib import Path
 from iglootools import pins
 from iglootools.adoption import callers, renames, toolrenames
 from iglootools.build.locks import FILES, Lock
-from iglootools.git import local, tidying, worktree
+from iglootools.git import local, worktree
 from iglootools.github.client import GitHub, GitHubError, Repository
 from iglootools.kebab import kebab
 from iglootools.parallel import CancelledError
@@ -18,7 +18,7 @@ from iglootools.process import Run, capture
 from iglootools.projectsetup import fixing
 from iglootools.projectsetup.rules import MISE_TOML, SetupFinding, SetupRule
 from iglootools.projectsetup.source import read_source
-from iglootools.pullrequests import merge, pulls
+from iglootools.pullrequests import landing, merge, pulls
 from iglootools.pullrequests.events import Branched, Opened, Pushed
 from iglootools.pullrequests.merge import Outcome as MergeOutcome
 from iglootools.versions import CommitSha, Version
@@ -211,23 +211,6 @@ def newer_pin(root: Path, version: Version, *, run: Run = capture) -> Version | 
 def branch_name(version: Version) -> str:
     """Return the name of the branch that adopts *version*."""
     return f"chore/iglootools-{version}"
-
-
-class Start(StrEnum):
-    """Where an adopt with no pull request yet picks up."""
-
-    NEW = auto()
-    LOCAL = auto()
-    REMOTE = auto()
-
-
-def where_to_start(*, local_branch: bool, remote_branch: bool) -> Start:
-    """Continue from the branch an earlier run left, the remote copy first."""
-    if remote_branch:
-        return Start.REMOTE
-    if local_branch:
-        return Start.LOCAL
-    return Start.NEW
 
 
 def commit_message(
@@ -483,7 +466,7 @@ class Preview:
     workplace: Workplace
     pull_number: int | None = None
     newer: Version | None = None
-    start: Start = Start.NEW
+    start: worktree.Start = worktree.Start.NEW
     moves: tuple[FileChanged | FileFixed | ConfigMoved | FileAdded, ...] = ()
     locks: tuple[Lock, ...] = ()
     tasks: tuple[str, ...] = ()
@@ -529,11 +512,8 @@ def preview(
     newer = newer_pin(root, found.version, run=run)
     if newer is not None:
         return replace(decided, kind=PreviewKind.NEWER_PIN, newer=newer)
-    start = where_to_start(
-        local_branch=local.has_local_branch(root, branch, run=run),
-        remote_branch=local.has_remote_branch(root, branch, run=run),
-    )
-    if start == Start.NEW and not found.changed:
+    start = worktree.read_start(root, branch, run=run)
+    if start == worktree.Start.NEW and not found.changed:
         return replace(decided, kind=PreviewKind.ALREADY_ON_RELEASE)
     moves = (
         *(
@@ -626,10 +606,9 @@ def adopt(
         push_guard or nullcontext(),
         run_task,
     )
-    local.git(root, "fetch", "-q", "origin", base, run=run)
-    with worktree.temporary_worktree(
+    with worktree.worktree_at_base(
         root,
-        f"origin/{base}",
+        base,
         name=f"adopt-{repository.name}",
         keep_on_failure=workplace.keep_worktree,
         run=run,
@@ -644,15 +623,15 @@ def adopt(
         left = plan_setup_fixes(work, {}, run=run).left
     if isinstance(pushed, Outcome):
         return pushed
-    number = pulls.open_pull(
+    number = landing.propose(
         github,
         repository,
         head=branch,
         base=base,
         title=f"chore: move to iglootools {version}",
         body=pull_body(version, left, pushed.failed),
+        report=report,
     )
-    report(Opened(repository, number))
     return _finish(
         root,
         github,
@@ -713,12 +692,9 @@ def _push_change(work: Path, change: _Change, *, run: Run) -> Outcome | _PushedC
     newer = newer_pin(work, change.version, run=run)
     if newer is not None:
         return Outcome(Result.REFUSED, OutcomeKind.NEWER_PIN, version=newer)
-    start = where_to_start(
-        local_branch=local.has_local_branch(work, change.branch, run=run),
-        remote_branch=local.has_remote_branch(work, change.branch, run=run),
-    )
+    start = worktree.read_start(work, change.branch, run=run)
     if (
-        start == Start.NEW
+        start == worktree.Start.NEW
         and not plan(work, change.version, change.sha, run=run).changed
     ):
         return Outcome(
@@ -726,7 +702,7 @@ def _push_change(work: Path, change: _Change, *, run: Run) -> Outcome | _PushedC
             OutcomeKind.ALREADY_ON_RELEASE,
             version=change.version,
         )
-    _switch(work, change.branch, start, run=run)
+    worktree.switch_to(work, change.branch, start, run=run)
     change.report(Branched(change.branch))
     found = plan(work, change.version, change.sha, run=run)
     written = _move_pins(work, found, change.report, run=run)
@@ -778,17 +754,6 @@ def _trusting(root: Path) -> list[str]:
     mise refuses an untrusted mise.toml; this trusts it for the one command.
     """
     return ["env", f"MISE_TRUSTED_CONFIG_PATHS={root}"]
-
-
-def _switch(root: Path, branch: str, start: Start, *, run: Run) -> None:
-    match start:
-        case Start.NEW:
-            local.git(root, "switch", "-q", "-c", branch, run=run)
-        case Start.LOCAL:
-            local.git(root, "switch", "-q", branch, run=run)
-        case Start.REMOTE:
-            local.git(root, "fetch", "-q", "origin", branch, run=run)
-            local.git(root, "switch", "-q", "-C", branch, f"origin/{branch}", run=run)
 
 
 def _move_pins(root: Path, found: Plan, report: Report, *, run: Run) -> list[str]:
@@ -883,57 +848,33 @@ def _finish(
 ) -> Outcome:
     if not merge_it:
         return Outcome(Result.OPENED, OutcomeKind.NOT_MERGED, number)
-    outcome = merge.merge_when_green(
+    landed = landing.land(
+        root,
         github,
         repository,
         number,
+        branch=branch,
+        base=base,
+        skip_fast_forward=workplace.skip_fast_forward,
+        report=report,
         sleep=sleep,
         now=now,
-        report=report,
-    )
-    if not outcome.merged:
-        return Outcome(Result.REFUSED, OutcomeKind.MERGE_ENDED, number, merge=outcome)
-    tidied = tidy_after_merge(
-        root,
-        branch,
-        base,
-        workplace,
-        branch_deleted=outcome.branch_deleted,
         run=run,
     )
-    if tidied is None:
-        return Outcome(Result.MERGED, OutcomeKind.MERGE_ENDED, number, merge=outcome)
-    report(FastForwarded(base, tidied))
-    return Outcome(
+    if not landed.merge.merged:
+        return Outcome(
+            Result.REFUSED,
+            OutcomeKind.MERGE_ENDED,
+            number,
+            merge=landed.merge,
+        )
+    merged = Outcome(
         Result.MERGED,
         OutcomeKind.MERGE_ENDED,
         number,
-        merge=outcome,
-        base=base,
-        fast_forward=tidied,
+        merge=landed.merge,
     )
-
-
-def tidy_after_merge(
-    root: Path,
-    branch: str,
-    base: str,
-    workplace: Workplace,
-    *,
-    branch_deleted: bool,
-    run: Run = capture,
-) -> worktree.FastForward | local.GitStepError | None:
-    """
-    Tidy the checkout at *root* once the pull request merged; return what became of it.
-
-    Deletes the local *branch* when GitHub's copy was deleted, unless a checkout someone
-    switched to *branch* keeps it, since cleaning up would switch that checkout; *base*
-    is fast-forwarded where safe unless *skip_fast_forward*. Returns what that did,
-    as fast_forward_where_safe does, or None when it was not tried.
-    """
-    kept_by = local.checkout_of(root, branch, run=run)
-    if branch_deleted and kept_by is None:
-        tidying.clean_local(root, branch, base, run=run)
-    if workplace.skip_fast_forward:
-        return None
-    return worktree.fast_forward_where_safe(root, base, run=run)
+    if landed.fast_forward is None:
+        return merged
+    report(FastForwarded(base, landed.fast_forward))
+    return replace(merged, base=base, fast_forward=landed.fast_forward)

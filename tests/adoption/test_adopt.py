@@ -6,44 +6,23 @@ from pathlib import Path
 import pytest
 
 from iglootools.adoption import adopt
-from iglootools.adoption.adopt import OutcomeKind, Result, Start
+from iglootools.adoption.adopt import OutcomeKind, Result
 from iglootools.adoption.callers import AdditionKind
 from iglootools.adoption.toolrenames import MINIMUM_MISE
 from iglootools.build.locks import Lock
+from iglootools.git import worktree
 from iglootools.git.local import GitStepError, GitStepFailureKind
-from iglootools.git.worktree import FastForward, FastForwardAction
 from iglootools.github.client import GitHub, Repository
 from iglootools.kebab import kebab
 from iglootools.projectsetup.rules import SetupRule
 from iglootools.pullrequests.events import Branched, Opened, Pushed
 from iglootools.versions import CommitSha, parse_version
-from tests.conftest import UnexpectedCallError, commit, git
+from tests.conftest import UnexpectedCallError
 
 REPO = Repository("iglootools", "nbkp")
 SHA = CommitSha("b" * 40)
 OLD = "a" * 40
 BRANCH = "chore/iglootools-1.33.1"
-
-
-@pytest.mark.parametrize(
-    ("local_branch", "remote_branch", "start"),
-    [
-        (False, False, Start.NEW),
-        (True, False, Start.LOCAL),
-        (False, True, Start.REMOTE),
-        (True, True, Start.REMOTE),
-    ],
-)
-def test_a_run_picks_up_from_the_branch_an_earlier_run_left(
-    *,
-    local_branch: bool,
-    remote_branch: bool,
-    start: Start,
-) -> None:
-    assert (
-        adopt.where_to_start(local_branch=local_branch, remote_branch=remote_branch)
-        == start
-    )
 
 
 class FakeGitHub:
@@ -409,7 +388,7 @@ def test_the_preview_plans_a_new_branch_with_each_file_it_would_change(
         merge_it=True,
         update_plugin=False,
         workplace=workplace,
-        start=Start.NEW,
+        start=worktree.Start.NEW,
         moves=(
             adopt.FileChanged(Path("renovate.json"), 1, 0),
             adopt.FileAdded(
@@ -434,82 +413,6 @@ def test_the_preview_of_an_open_pull_request_resumes_it(tmp_path: Path) -> None:
         run=FakeTools(),
     )
     assert (found.kind, found.pull_number) == (adopt.PreviewKind.RESUME, 9)
-
-
-def _merged_on_origin(clone: Path, branch: str) -> str:
-    """Push *branch* from *clone*, then merge and delete it on origin; return main."""
-    git(clone, "switch", "-q", "-c", branch)
-    commit(clone, "pins")
-    git(clone, "push", "-q", "-u", "origin", branch)
-    git(clone, "switch", "-q", "main")
-    merger = clone.parent / "merger"
-    git(clone.parent, "clone", "-q", str(clone.parent / "origin.git"), str(merger))
-    git(merger, "merge", "-q", "--ff-only", f"origin/{branch}")
-    git(merger, "push", "-q", "origin", "main", f":{branch}")
-    return git(merger, "rev-parse", "HEAD").strip()
-
-
-class TestTidyAfterMerge:
-    def test_the_branch_goes_and_main_is_fast_forwarded(self, clone: Path) -> None:
-        head = _merged_on_origin(clone, BRANCH)
-        said = adopt.tidy_after_merge(
-            clone,
-            BRANCH,
-            "main",
-            adopt.IN_WORKTREE,
-            branch_deleted=True,
-        )
-        assert said == FastForward(FastForwardAction.MERGE, clone)
-        assert git(clone, "rev-parse", "main").strip() == head
-        assert BRANCH not in git(clone, "branch")
-
-    def test_a_checkout_on_the_branch_keeps_it_and_is_not_switched(
-        self,
-        clone: Path,
-    ) -> None:
-        head = _merged_on_origin(clone, BRANCH)
-        git(clone, "switch", "-q", BRANCH)
-        said = adopt.tidy_after_merge(
-            clone,
-            BRANCH,
-            "main",
-            adopt.IN_WORKTREE,
-            branch_deleted=True,
-        )
-        assert said == FastForward(FastForwardAction.MOVE_REF)
-        assert git(clone, "branch", "--show-current").strip() == BRANCH
-        assert git(clone, "rev-parse", "main").strip() == head
-
-    def test_main_with_changes_in_its_checkout_is_left_alone(
-        self,
-        clone: Path,
-    ) -> None:
-        _merged_on_origin(clone, BRANCH)
-        before = git(clone, "rev-parse", "main")
-        (clone / "first").write_text("edited", encoding="utf-8")
-        said = adopt.tidy_after_merge(
-            clone,
-            BRANCH,
-            "main",
-            adopt.IN_WORKTREE,
-            branch_deleted=True,
-        )
-        assert said == FastForward(FastForwardAction.HAS_CHANGES, clone)
-        assert git(clone, "rev-parse", "main") == before
-
-    def test_skip_fast_forward_leaves_main_and_says_nothing(self, clone: Path) -> None:
-        _merged_on_origin(clone, BRANCH)
-        before = git(clone, "rev-parse", "main")
-        said = adopt.tidy_after_merge(
-            clone,
-            BRANCH,
-            "main",
-            adopt.Workplace(skip_fast_forward=True),
-            branch_deleted=True,
-        )
-        assert said is None
-        assert git(clone, "rev-parse", "main") == before
-        assert BRANCH not in git(clone, "branch")
 
 
 def test_adopting_renames_the_commands_the_release_renamed(tmp_path: Path) -> None:

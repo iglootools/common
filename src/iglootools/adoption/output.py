@@ -17,7 +17,6 @@ from iglootools.adoption.adopt import (
     PreviewKind,
     Result,
     RunningTask,
-    Start,
     TaskFailed,
 )
 from iglootools.adoption.adopt_all import (
@@ -35,6 +34,7 @@ from iglootools.claude.output import format_plugin_error
 from iglootools.claude.plugin import PluginError
 from iglootools.git.local import GitStepError
 from iglootools.git.output import format_fast_forward, format_git_step_error
+from iglootools.git.worktree import Start
 from iglootools.github.client import GitHubError
 from iglootools.kebab import kebab
 from iglootools.parallel import CancelledError
