@@ -12,7 +12,7 @@ from iglootools.githubworkflows.workflowfacts import Job, Workflow
 from iglootools.githubworkflows.workflowrules.model import WorkflowFinding, WorkflowRule
 from iglootools.githubworkflows.workflowrules.naming import (
     check_description,
-    check_job_tasks,
+    check_job_name,
     check_name,
 )
 from iglootools.githubworkflows.workflowrules.releasing import (
@@ -86,9 +86,9 @@ def check_workflow(
 
 
 def check_job(workflow: Workflow, job: Job) -> list[WorkflowFinding]:
-    """Check a job's name, its `ci-*` task, and its `jdx/mise-action` steps."""
+    """Check a job's name, and its `jdx/mise-action` steps."""
     return [
-        *check_job_tasks(workflow.path, job),
+        *check_job_name(workflow.path, job),
         *(
             finding
             for step in job.steps

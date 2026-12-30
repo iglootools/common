@@ -28,10 +28,9 @@ _FINDING_MESSAGES: dict[WorkflowRule, str] = {
         "no comment saying how to run it by hand: "
         "add `# {expected} --ref <branch>` above workflow_dispatch"
     ),
-    WorkflowRule.JOB_NAME: ("job {subject!r} runs ci-{expected}: name it {expected!r}"),
-    WorkflowRule.ONE_CI_TASK: (
-        "job {subject!r} runs several ci-* tasks ({expected}): "
-        "run one, which chains the others"
+    WorkflowRule.JOB_NAME: (
+        "job {subject!r} runs one of the project's checks: name it after the command,"
+        " {expected!r}"
     ),
     WorkflowRule.MISE_VERSION_PIN: (
         "pin the mise version in a version: line right under `{marker}`"
@@ -50,8 +49,8 @@ _FINDING_MESSAGES: dict[WorkflowRule, str] = {
         "pass the mise version as an input named {expected!r}, not {subject!r}"
     ),
     WorkflowRule.UV_LOCKED: (
-        "runs a ci-* task without UV_LOCKED: 1 in its env, so a stale uv.lock is "
-        "re-resolved instead of failing"
+        "runs uv, or mise, which syncs with it, without UV_LOCKED: 1 in its env, so a"
+        " stale uv.lock is re-resolved instead of failing"
     ),
     WorkflowRule.RELEASE_QUEUE: (
         "releases, so a cancelled run leaves what no run can redo; queue it instead,"

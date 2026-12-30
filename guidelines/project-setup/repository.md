@@ -150,10 +150,11 @@ of the two jobs that the default branch's `preflight.yml` has.
   person approves, which a single-maintainer project cannot satisfy. Raise it
   when a project has more than one maintainer.
 
-- `preflight` is the job that runs `ci-preflight`, named after its task
-  ([workflows.md](workflows.md#name-each-job-after-the-task-it-runs-without-ci-)).
-  It must run on every pull request: a workflow with `paths` filters never
-  reports on a docs-only change, and the required check then blocks it forever.
+- `preflight` is the job that runs `iglootools repo preflight`, named after its
+  command
+  ([workflows.md](workflows.md#name-each-job-after-the-command-it-runs)). It
+  must run on every pull request: a workflow with `paths` filters never reports
+  on a docs-only change, and the required check then blocks it forever.
 
 - `build` is required beside `preflight`, unless `preflight` is a job that
   waits on the others and lists `build` among them: either way, a package that

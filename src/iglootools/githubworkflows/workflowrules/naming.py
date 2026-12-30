@@ -5,8 +5,7 @@ from pathlib import Path
 from iglootools.githubworkflows.workflowfacts import Job, Workflow
 from iglootools.githubworkflows.workflowrules.model import WorkflowFinding, WorkflowRule
 from iglootools.githubworkflows.workflowrules.reading import (
-    ci_tasks,
-    last_task,
+    check_commands,
     report_line,
 )
 
@@ -46,41 +45,25 @@ def check_description(workflow: Workflow) -> list[WorkflowFinding]:
     )
 
 
-def check_job_tasks(path: Path, job: Job) -> list[WorkflowFinding]:
+def check_job_name(path: Path, job: Job) -> list[WorkflowFinding]:
     """
-    Check that a job runs one `ci-*` task, and is named after it.
+    Check that a job is named after the command it runs, `preflight` or `build`.
 
-    The name is checked only when the task is the job's last step. A job that goes on
-    to an action, such as publishing what `ci-build` built, is named after that.
+    Only when it runs one, as its last step. A job that goes on to an action, such as
+    publishing what `iglootools python build` built, is named after that.
     """
-    tasks = ci_tasks(job)
-    last = job.steps[-1] if job.steps else None
-    named_after = last_task(last) if last is not None else None
-    return [
-        *(
-            [
-                WorkflowFinding(
-                    path,
-                    job.line,
-                    WorkflowRule.ONE_CI_TASK,
-                    subject=job.id,
-                    expected=", ".join(tasks),
-                ),
-            ]
-            if len(tasks) > 1
-            else []
-        ),
-        *(
-            [
-                WorkflowFinding(
-                    path,
-                    job.line,
-                    WorkflowRule.JOB_NAME,
-                    subject=job.id,
-                    expected=named_after.removeprefix("ci-"),
-                ),
-            ]
-            if named_after is not None and named_after.removeprefix("ci-") != job.id
-            else []
-        ),
-    ]
+    commands = [name for step in job.steps for name in check_commands(step)]
+    last = check_commands(job.steps[-1]) if job.steps else []
+    return (
+        [
+            WorkflowFinding(
+                path,
+                job.line,
+                WorkflowRule.JOB_NAME,
+                subject=job.id,
+                expected=commands[0],
+            ),
+        ]
+        if len(commands) == 1 and last == commands and commands[0] != job.id
+        else []
+    )

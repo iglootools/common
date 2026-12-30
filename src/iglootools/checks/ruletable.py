@@ -107,10 +107,6 @@ CHECK_RULES: dict[tuple[Family, str], tuple[Rule, ...]] = {
             "Format Renovate branches in CI",
         ),
         rules.section(
-            "guidelines/project-setup/mise.md",
-            "Give each workflow job one `ci-*` task",
-        ),
-        rules.section(
             "guidelines/project-setup/pypi-publishing.md",
             "Build in CI, and verify before uploading",
         ),
@@ -248,10 +244,6 @@ CHECK_RULES: dict[tuple[Family, str], tuple[Rule, ...]] = {
         rules.section(
             "guidelines/project-setup/iglootools-cli.md",
             "Try a change from a local checkout before releasing it",
-        ),
-        rules.section(
-            "guidelines/project-setup/mise.md",
-            "Give each workflow job one `ci-*` task",
         ),
         rules.section(
             "guidelines/project-setup/pypi-publishing.md",

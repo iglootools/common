@@ -81,7 +81,6 @@ Every task, with its description from `mise.toml`. Regenerate the table with
 | Task | What it does |
 |---|---|
 | `mise run checked-by` | Regenerate the Checked by paragraphs of the guidelines' rules |
-| `mise run ci-preflight` | Install, then run every lint and test (what the preflight workflow runs) |
 | `mise run fmt` | Format every file (rewrites files; lint verifies only) |
 | `mise run fmt-dprint` | Format the JSON, TOML, YAML and Dockerfiles with dprint |
 | `mise run fmt-ruff` | Format the Python with ruff |

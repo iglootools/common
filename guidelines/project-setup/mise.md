@@ -16,7 +16,6 @@ describes, and how CI installs mise is in [workflows.md](workflows.md).
 - [Name tasks by family](#name-tasks-by-family)
 - [Regenerate every lock with the `lock` tasks](#regenerate-every-lock-with-the-lock-tasks)
 - [Generate the task reference from the task descriptions](#generate-the-task-reference-from-the-task-descriptions)
-- [Give each workflow job one `ci-*` task](#give-each-workflow-job-one-ci--task)
 - [Put a multi-line task body in a file task under `mise-tasks/`](#put-a-multi-line-task-body-in-a-file-task-under-mise-tasks)
 - [Lint every shell script with shellcheck](#lint-every-shell-script-with-shellcheck)
 - [Check `mise.lock` in a scratch copy](#check-miselock-in-a-scratch-copy)
@@ -162,16 +161,15 @@ paths = ["tests/e2e/"]
 on-runtime = true
 ```
 
-`--test-runtime` then selects one, for the preflight or for some suites. mise
-passes it on, so no task is needed for each runtime:
+`--test-runtime` then selects one, for the preflight or for some suites:
 
 ```bash
-mise run preflight                               # on docker, the default
-mise run preflight --test-runtime machine
-mise run test-e2e --test-runtime machine
+uv run --no-sync iglootools repo preflight                           # on docker, the default
+uv run --no-sync iglootools repo preflight --test-runtime machine
+uv run --no-sync iglootools repo test e2e --test-runtime machine
 ```
 
-**Why:** the task's name says what runs, and the option says against what. An
+**Why:** the command says what runs, and the option says against what. An
 environment variable would hide the choice, and one with a typo, or left set in
 the shell, would change what a run covers without a word.
 
@@ -186,8 +184,8 @@ the shell, would change what a run covers without a word.
   run on `machine` above does not ask for Docker.
 - **Naming a runtime when no selected suite runs on one is an error**, as in
   `preflight --quick --test-runtime machine` when no quick suite does.
-- **On CI, one `ci-*` task takes the runtime as an argument**, and a job matrix
-  gives it.
+- **On CI, the workflow passes the runtime to `iglootools repo test`**, and a
+  job matrix gives it.
 
 ## Name tasks by family
 
@@ -201,7 +199,6 @@ Name the project's own the same way:
 | `lint-*` | fails without writing anything | `lint-ruff`, `lint-types`, `lint-fmt`, `lint-toc`, `lint-lock-uv` |
 | `test`, `test-*` | runs tests | `test`, `test-unit`, `test-integration` |
 | `preflight`, `preflight-quick` | everything to run before a push | — |
-| `ci-*` | one per workflow job | `ci-preflight`, `ci-build` |
 | a report, named for what it shows | prints, and neither writes nor fails on what it finds | `renovate-dry-run`, `depgraph-mermaid` |
 
 **Why:** a person then finds the same task under the same name in every project.
@@ -214,8 +211,8 @@ Nothing in iglootools depends on a task's name, or on there being one.
   and a check that a generated or locked file is up to date (`lint-toc`,
   `lint-lock-uv`). No task ends in `-check`.
 - **A check of build output belongs to the build**, not to `lint`, which runs
-  without one: `build-verify`, which reads the wheel `build` wrote, runs in
-  `ci-build` after `build`.
+  without one: `iglootools python build` verifies the version of the wheel it
+  wrote.
 - **A family name runs the family**, and a prefix two checks share runs both:
   `lint-fmt` runs `lint-fmt-ruff` and `lint-fmt-dprint`, `lint-lock` every
   `lint-lock-*`, `test-integration` every `test-integration-*` suite.
@@ -283,27 +280,6 @@ renamed. Generated, it leaves `mise.toml` as the one place a task is described.
 - `mise run gen` regenerates it with everything else that is generated, after
   `mise-tasks`.
 
-## Give each workflow job one `ci-*` task
-
-Each workflow job runs one `ci-*` task, which chains the project's ordinary
-tasks and adds no logic of its own: `ci-preflight` (`install`, `preflight`),
-`ci-build` (`install`, `build`, `build-verify`), or several jobs that split
-`preflight` when its parts are slow enough to run side by side.
-
-**Why:** a workflow job is then a single `mise run`, and CI runs exactly what a
-developer can run.
-
-**Checked by:** `lint-github-actions`, `lint-setup`. **Not checked:** judgement.
-
-- **`ci-preflight` does not build**: the build and `build-verify`, which reads
-  what it wrote, are `ci-build`'s. A project that builds a package also runs
-  `ci-build` on every pull request, as a `build` job in `preflight.yml`
-  ([workflows.md](workflows.md#name-each-job-after-the-task-it-runs-without-ci-)),
-  so each one proves the package builds and passes `build-verify`.
-- **A project whose build is itself a check**, such as a static site that fails
-  to build on a broken page, runs the build in `preflight`, and says so in a
-  comment.
-
 ## Put a multi-line task body in a file task under `mise-tasks/`
 
 A `run =` value in `mise.toml` is one command. When a task body needs a second
@@ -353,8 +329,8 @@ task. [Rationale](#put-a-multi-line-task-body-in-a-file-task-under-mise-tasks-1)
   to `mise-tasks/<name>` rather than keeping a one-line task that runs it. Keep
   `scripts/` for programs that are not tasks.
 - **Composition stays in `mise.toml`.** A task that only chains others, through
-  `depends` or `run = [{ task = "..." }]`, is not a script: the `ci-*` tasks
-  stay inline.
+  `depends` or `run = [{ task = "..." }]`, is not a script, and
+  stays inline.
 
 ## Lint every shell script with shellcheck
 

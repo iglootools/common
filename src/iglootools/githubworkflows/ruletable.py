@@ -45,21 +45,17 @@ WORKFLOW_RULE_ROWS: tuple[CodeRow, ...] = (
         "[List every workflow]({0})",
     ),
     CodeRow(
-        (
-            WorkflowRule.JOB_NAME,
-            WorkflowRule.ONE_CI_TASK,
-        ),
+        (WorkflowRule.JOB_NAME,),
         (
             section(
                 "guidelines/project-setup/workflows.md",
-                "Name each job after the task it runs, without `ci-`",
-            ),
-            section(
-                "guidelines/project-setup/workflows.md",
-                "Keep workflows thin: set up the toolchain, then run one `ci-*` task",
+                "Name each job after the command it runs",
             ),
         ),
-        "[Name each job after the task it runs]({0}), [one `ci-*` task]({1})",
+        (
+            "[Name each job after the command it runs]({0}), such as `preflight` or"
+            " `build`"
+        ),
     ),
     CodeRow(
         (WorkflowRule.MISE_VERSION_PIN,),
@@ -150,8 +146,7 @@ WORKFLOW_RULE_ROWS: tuple[CodeRow, ...] = (
         ),
         (
             "[Queue runs whose partial state cannot be redone]({0}), in a workflow that"
-            " publishes to PyPI, calls the shared release workflow, or runs "
-            "`ci-release`, `ci-publish` or `ci-deploy`"
+            " cuts a release, publishes a package or deploys to GitHub Pages"
         ),
     ),
     CodeRow(
@@ -165,7 +160,7 @@ WORKFLOW_RULE_ROWS: tuple[CodeRow, ...] = (
         (
             "[Offer a dry run on every workflow that cuts a release]({0}), in a "
             "workflow with `workflow_dispatch` that calls the shared release workflow "
-            "or runs `ci-release`"
+            "or runs `semantic-release` or `gh release create`"
         ),
     ),
     CodeRow(

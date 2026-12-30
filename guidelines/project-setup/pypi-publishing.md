@@ -344,7 +344,7 @@ release.
 - `UV_DYNAMIC_VERSIONING_BYPASS` is read before any VCS lookup, so it replaces
   the computed version unconditionally.
 - This inline step is one of the CI-only steps
-  [workflows.md](workflows.md#keep-workflows-thin-set-up-the-toolchain-then-run-one-ci--task)
+  [workflows.md](workflows.md#keep-workflows-thin-set-up-the-toolchain-then-run-one-command)
   allows in YAML.
 
 ## When a publish fails
