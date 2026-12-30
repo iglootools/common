@@ -12,7 +12,7 @@ from iglootools.githubworkflows.generate import (
     GenerateErrorKind,
     Pin,
 )
-from iglootools.githubworkflows.workflowrules import check_workflow
+from iglootools.githubworkflows.workflowrules.check import check_workflow
 from iglootools.versions import CommitSha, parse_version
 from tests.conftest import track
 

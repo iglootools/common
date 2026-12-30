@@ -5,7 +5,7 @@ from typer.testing import CliRunner
 
 from iglootools.cli import app
 from iglootools.githubworkflows.cli import format_finding
-from iglootools.githubworkflows.workflowrules import WorkflowFinding, WorkflowRule
+from iglootools.githubworkflows.workflowrules.model import WorkflowFinding, WorkflowRule
 from iglootools.kebab import kebab
 from tests.conftest import track
 

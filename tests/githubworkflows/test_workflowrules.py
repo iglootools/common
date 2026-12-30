@@ -2,15 +2,14 @@ from pathlib import Path
 from textwrap import dedent
 
 from iglootools.githubworkflows import generate, workflowfacts
-from iglootools.githubworkflows.workflowrules import (
-    SHARED_MISE_WORKFLOWS,
-    WorkflowFinding,
-    WorkflowRule,
+from iglootools.githubworkflows.workflowrules.check import check_workflow
+from iglootools.githubworkflows.workflowrules.listing import check_listing
+from iglootools.githubworkflows.workflowrules.model import WorkflowFinding, WorkflowRule
+from iglootools.githubworkflows.workflowrules.shared import (
     check_dependency_submission,
-    check_listing,
     check_shared_workflows,
-    check_workflow,
 )
+from iglootools.githubworkflows.workflowrules.toolsetup import SHARED_MISE_WORKFLOWS
 from iglootools.versions import CommitSha, parse_version
 
 MARKER = "# renovate: datasource=github-releases depName=jdx/mise"
