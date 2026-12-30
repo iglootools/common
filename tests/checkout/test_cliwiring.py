@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from iglootools.checkout.cli import statustable, syncreport
+from iglootools.checkout.cliwiring import statustable, syncreport
 from iglootools.checkout.clone import CloneAction, CloneResult
 from iglootools.checkout.status import RepositoryStatus
 from iglootools.checkout.sync import (

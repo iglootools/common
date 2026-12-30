@@ -19,7 +19,7 @@ from iglootools import pins, rules
 from iglootools.adoption import (
     adopt as adoption,
     adopt_all as everywhere,
-    cli as adoption_cli,
+    cliwiring as adoption_wiring,
     events as adoption_events,
     outcome as adoption_outcome,
     output as adoption_output,
@@ -150,7 +150,7 @@ def _adopt_mark(outcome: adoption_outcome.Outcome) -> Mark:
 @app.command("adopt-common", epilog=rules_epilog(rules.ADOPT_COMMON))
 def adopt_common_cmd(
     ctx: typer.Context,
-    version: Annotated[str | None, adoption_cli.ADOPTED_VERSION_ARGUMENT] = None,
+    version: Annotated[str | None, adoption_wiring.ADOPTED_VERSION_ARGUMENT] = None,
     only: Annotated[
         list[str] | None,
         typer.Option("--only", help="Adopt only this project; repeat."),
@@ -162,12 +162,15 @@ def adopt_common_cmd(
     *,
     cache_ttl: Annotated[str, CACHE_TTL_OPTION] = DEFAULT_MAX_AGE,
     refresh: Annotated[bool, REFRESH_OPTION] = False,
-    no_merge: Annotated[bool, adoption_cli.NO_MERGE_OPTION] = False,
+    no_merge: Annotated[bool, adoption_wiring.NO_MERGE_OPTION] = False,
     dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
-    skip_plugin: Annotated[bool, adoption_cli.SKIP_PLUGIN_OPTION] = False,
-    latest: Annotated[bool, adoption_cli.LATEST_OPTION] = False,
-    keep_worktree: Annotated[bool, adoption_cli.KEEP_WORKTREE_OPTION] = False,
-    skip_fast_forward: Annotated[bool, adoption_cli.SKIP_FAST_FORWARD_OPTION] = False,
+    skip_plugin: Annotated[bool, adoption_wiring.SKIP_PLUGIN_OPTION] = False,
+    latest: Annotated[bool, adoption_wiring.LATEST_OPTION] = False,
+    keep_worktree: Annotated[bool, adoption_wiring.KEEP_WORKTREE_OPTION] = False,
+    skip_fast_forward: Annotated[
+        bool,
+        adoption_wiring.SKIP_FAST_FORWARD_OPTION,
+    ] = False,
 ) -> None:
     """
     Move every project of the workspace to a release of iglootools/common, at once.
@@ -190,7 +193,7 @@ def adopt_common_cmd(
     ensure(ctx, requirements.COMMON)
     session = start_session(ctx, cache_ttl=cache_ttl, refresh=refresh)
     github, workspace = session.github, session.workspace
-    release = adoption_cli.adopted_version_or_exit(github, version, latest=latest)
+    release = adoption_wiring.adopted_version_or_exit(github, version, latest=latest)
     try:
         with spinning("Finding the projects that pin iglootools/common"):
             sha = pins.tag_commit(github, release)
@@ -432,5 +435,5 @@ def _report_all(
     """
     _summarise(selected, outcomes)
     on_release = [(p.name, p.root) for p in selected if outcomes[p.name].on_release]
-    plugins_ok = skip_plugin or adoption_cli.update_plugins(on_release, version)
+    plugins_ok = skip_plugin or adoption_wiring.update_plugins(on_release, version)
     return plugins_ok and all(outcome.succeeded for outcome in outcomes.values())

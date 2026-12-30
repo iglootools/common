@@ -13,7 +13,7 @@ from iglootools.cliwiring.console import (
 )
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION
-from iglootools.dependencies import cli as dependencies_cli
+from iglootools.dependencies import cliwiring as dependencies_wiring
 from iglootools.repo.cli.app import app
 from iglootools.repo.cli.repository import this_repository
 
@@ -25,7 +25,7 @@ from iglootools.repo.cli.repository import this_repository
 def renovate_cmd(
     ctx: typer.Context,
     *,
-    merge_them: Annotated[bool, dependencies_cli.MERGE_OPTION] = False,
+    merge_them: Annotated[bool, dependencies_wiring.MERGE_OPTION] = False,
     dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
     output: OUTPUT_OPTION = OutputFormat.HUMAN,
     file: FILE_OPTION = None,
@@ -42,8 +42,8 @@ def renovate_cmd(
     with spinning(
         f"Reading the Renovate and Dependabot pull requests of {repository.name}",
     ):
-        pulls, problem = dependencies_cli.renovate_pulls(github, repository)
-    if not dependencies_cli.finish_renovate(
+        pulls, problem = dependencies_wiring.renovate_pulls(github, repository)
+    if not dependencies_wiring.finish_renovate(
         github,
         pulls,
         [problem] if problem else [],

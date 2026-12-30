@@ -10,7 +10,7 @@ from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import invocation
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
-from iglootools.projectsetup import cli as setup_cli
+from iglootools.projectsetup import cliwiring as setup_wiring
 from iglootools.repo.cli.app import app
 
 
@@ -18,8 +18,8 @@ from iglootools.repo.cli.app import app
 def lint_setup_cmd(
     ctx: typer.Context,
     *,
-    fix: Annotated[bool, setup_cli.FIX_OPTION] = False,
-    dry_run: Annotated[bool, setup_cli.FIX_DRY_RUN_OPTION] = False,
+    fix: Annotated[bool, setup_wiring.FIX_OPTION] = False,
+    dry_run: Annotated[bool, setup_wiring.FIX_DRY_RUN_OPTION] = False,
 ) -> None:
     """
     Fail when the project's own files break a rule of the project-setup guidelines.
@@ -34,9 +34,9 @@ def lint_setup_cmd(
     With --fix, first makes every change with one right result, keeping the files'
     comments, then fails on what is left, saying why each needs a person.
     """
-    setup_cli.require_fix_or_exit(fix=fix, dry_run=dry_run)
+    setup_wiring.require_fix_or_exit(fix=fix, dry_run=dry_run)
     ensure(ctx, (requirements.GIT,))
-    findings, lines = setup_cli.check_or_fix(
+    findings, lines = setup_wiring.check_or_fix(
         invocation(ctx).root,
         fix=fix,
         dry_run=dry_run,

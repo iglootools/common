@@ -8,7 +8,7 @@ import typer
 from iglootools import pins, rules
 from iglootools.adoption import (
     adopt as adoption,
-    cli as adoption_cli,
+    cliwiring as adoption_wiring,
     outcome as adoption_outcome,
     output as adoption_output,
     planning,
@@ -29,15 +29,18 @@ from iglootools.repo.cli.app import app
 @app.command("adopt-common", epilog=rules_epilog(rules.ADOPT_COMMON))
 def adopt_common_cmd(
     ctx: typer.Context,
-    version: Annotated[str | None, adoption_cli.ADOPTED_VERSION_ARGUMENT] = None,
+    version: Annotated[str | None, adoption_wiring.ADOPTED_VERSION_ARGUMENT] = None,
     repo: Annotated[str | None, REPO_OPTION] = None,
     *,
-    no_merge: Annotated[bool, adoption_cli.NO_MERGE_OPTION] = False,
+    no_merge: Annotated[bool, adoption_wiring.NO_MERGE_OPTION] = False,
     dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
-    skip_plugin: Annotated[bool, adoption_cli.SKIP_PLUGIN_OPTION] = False,
-    latest: Annotated[bool, adoption_cli.LATEST_OPTION] = False,
-    keep_worktree: Annotated[bool, adoption_cli.KEEP_WORKTREE_OPTION] = False,
-    skip_fast_forward: Annotated[bool, adoption_cli.SKIP_FAST_FORWARD_OPTION] = False,
+    skip_plugin: Annotated[bool, adoption_wiring.SKIP_PLUGIN_OPTION] = False,
+    latest: Annotated[bool, adoption_wiring.LATEST_OPTION] = False,
+    keep_worktree: Annotated[bool, adoption_wiring.KEEP_WORKTREE_OPTION] = False,
+    skip_fast_forward: Annotated[
+        bool,
+        adoption_wiring.SKIP_FAST_FORWARD_OPTION,
+    ] = False,
 ) -> None:
     """
     Move every pin on iglootools/common to a release, through a pull request.
@@ -62,7 +65,7 @@ def adopt_common_cmd(
     )
     root = invocation(ctx).root
     repository, github = github_session(ctx, repo)
-    release = adoption_cli.adopted_version_or_exit(github, version, latest=latest)
+    release = adoption_wiring.adopted_version_or_exit(github, version, latest=latest)
     try:
         sha = pins.tag_commit(github, release)
         if dry_run:
@@ -115,5 +118,5 @@ def adopt_common_cmd(
     said = adoption_output.format_adopt_outcome(outcome)
     say(marked(Mark.OK, f"{repository.slug}{where}: {said}."))
     on_release = [(repository.name, root)] if outcome.on_release else []
-    if not skip_plugin and not adoption_cli.update_plugins(on_release, release):
+    if not skip_plugin and not adoption_wiring.update_plugins(on_release, release):
         raise typer.Exit(1)

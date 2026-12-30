@@ -2,7 +2,7 @@
 What `repo github-settings` and `workspace github-settings` share.
 
 Printing the settings each repository was found with, and applying the fixes. The
-repository a command works on and an authenticated client are cliwiring's.
+repository a command works on and an authenticated client are session's.
 """
 
 import json

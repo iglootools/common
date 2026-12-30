@@ -8,7 +8,7 @@ from textwrap import dedent
 import pytest
 
 from iglootools.cliwiring.console import OutputFormat
-from iglootools.github import cli as github_cli, settings
+from iglootools.github import settings
 from iglootools.github.client import (
     GitHub,
     GitHubError,
@@ -16,6 +16,7 @@ from iglootools.github.client import (
     Json,
     Repository,
 )
+from iglootools.github.cliwiring import settings as settings_wiring
 from iglootools.github.settings import (
     OrganizationCheckKind,
     Request,
@@ -326,14 +327,14 @@ class TestApply:
             ("conditions",),
             unprotected=("refs/tags/x--v*",),
         )
-        line = github_cli.format_unprotected(check, dry_run=True).plain
+        line = settings_wiring.format_unprotected(check, dry_run=True).plain
         assert "would stop protecting refs/tags/x--v*" in line
 
     def test_a_dry_run_sends_nothing_and_fails_on_drift(self) -> None:
         transport = FakeGitHub(_answers(token="write"))
         github = GitHub("t", transport)
         found = settings.review(github, REPO)
-        assert not github_cli.finish_settings(
+        assert not settings_wiring.finish_settings(
             [found],
             [],
             dry_run=True,
@@ -351,7 +352,7 @@ class TestApply:
             Repository("iglootools", "x"),
             error=GitHubError(GitHubErrorKind.REQUEST_FAILED, "403", 403),
         )
-        assert not github_cli.finish_settings(
+        assert not settings_wiring.finish_settings(
             [found, unread],
             [],
             dry_run=False,
@@ -365,7 +366,7 @@ class TestApply:
         transport = FakeGitHub(_answers(token="write"))
         github = GitHub("t", transport)
         found = settings.review(github, REPO)
-        assert github_cli.finish_settings(
+        assert settings_wiring.finish_settings(
             [found],
             [],
             dry_run=False,
@@ -379,7 +380,7 @@ class TestApply:
         transport = FakeGitHub(_answers(token="write"))
         github = GitHub("t", transport)
         found = settings.review(github, REPO)
-        assert not github_cli.finish_settings(
+        assert not settings_wiring.finish_settings(
             [found],
             [],
             dry_run=False,
@@ -395,7 +396,7 @@ class TestApply:
         github = GitHub("t", transport)
         found = settings.review(github, REPO)
         out = tmp_path / "settings.json"
-        github_cli.finish_settings(
+        settings_wiring.finish_settings(
             [found],
             [],
             dry_run=True,

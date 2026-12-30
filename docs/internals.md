@@ -275,30 +275,31 @@ The shared command lives in `src/iglootools/`, one package per domain
 `dependencies`, `docs`, `git`, `github`, `githubworkflows`, `mise`, `preflight`,
 `projectsetup`, `pullrequests`, `python`, `repo`, `shell`, `workspace`). A
 package prints only from its `cli` module, or its `cli` package of several
-modules as `checkout`, `repo` and `workspace` have, through the helpers in
-`cliwiring`. What several packages share and no domain owns is a top-level
-module: the project a command works on (`project.py`, `projectsettings.py`), the
-sections of common's documents that settings and commands cite (`rules.py`), the
-pins on common (`pins.py`), its releases and commits as types (`versions.py`),
-running work in parallel (`parallel.py`), running a command (`process.py`),
-reading files (`jsonc.py`, `ignorecomments.py`), and finding which import names
-a package provides (`distributions.py`). No package imports another that imports
-it back, nor a module a sibling that imports it back, outside the CLI: the
+modules as `repo` and `workspace` have, and from the `cliwiring` modules. What
+several packages share and no domain owns is a top-level module: the project a
+command works on (`project.py`, `projectsettings.py`), the sections of common's
+documents that settings and commands cite (`rules.py`), the pins on common
+(`pins.py`), its releases and commits as types (`versions.py`), running work in
+parallel (`parallel.py`), running a command (`process.py`), reading files
+(`jsonc.py`, `ignorecomments.py`), and finding which import names a package
+provides (`distributions.py`). No package imports another that imports it back,
+nor a module a sibling that imports it back, outside the CLI: the
 `acyclic_siblings` contract fails on a cycle. The layout is flat, so the layers
 of [cli.md › Layers](../guidelines/coding/cli.md#layers) are modules, not
 packages:
 
 - **Presentation** is each package's `cli` module, the `output` module that
-  words its results, `cliwiring` with the helpers every command shares, and the
-  root app, `cli.py`. Only presentation imports Rich, Typer or an `output`
-  module.
+  words its results, the `cliwiring` modules below, and the root app, `cli.py`.
+  Only presentation imports Rich, Typer or an `output` module.
 - **The top-level `cliwiring` holds what every command shares**, one module per
   thing: `console` prints, `invocation` says what the command runs on, and
   `epilog` cites the guidelines in `--help`. It imports no package: what is
   about one is in that package's own.
 - **A package's own `cliwiring` holds the CLI code that other packages' commands
   use**: `github.cliwiring` opens GitHub, `preflight.cliwiring` checks a
-  command's requirements, and `docs.cliwiring` regenerates a document's part. It
+  command's requirements, `docs.cliwiring` regenerates a document's part, and
+  `adoption`, `checkout`, `dependencies` and `projectsetup` have there what
+  their `repo` and `workspace` commands both take and print. It
   builds on the top-level one, and `acyclic_siblings` fails on an import the
   other way. What only a package's own commands share stays in its `cli`, as
   `workspace/cli/session.py` does.
@@ -307,8 +308,8 @@ packages:
   it gathers what they may import, and nothing here imports it.
 - **`repo` and `workspace` are composed** from other packages' commands and
   options (`repo lint` is `checks`'), so they are the only `cli` modules that
-  import another package's; `adoption`, `build`, `checkout`, `checks`,
-  `dependencies`, `github` and `projectsetup` have no Typer app of their own.
+  import another package's: `build` and `checks` have commands but no Typer app
+  of their own.
 - **`repo` and `workspace` never import each other**: what a command does to one
   checkout, with its options and its printing, is `checkout`'s, and a contract
   fails on an import between the two.

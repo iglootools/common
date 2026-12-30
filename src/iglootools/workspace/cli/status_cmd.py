@@ -6,8 +6,8 @@ import typer
 
 from iglootools import parallel, rules
 from iglootools.checkout import clone, status
-from iglootools.checkout.cli.options import FETCH_OPTION
-from iglootools.checkout.cli.statustable import show_status
+from iglootools.checkout.cliwiring.options import FETCH_OPTION
+from iglootools.checkout.cliwiring.statustable import show_status
 from iglootools.cliwiring.console import (
     FILE_OPTION,
     OUTPUT_OPTION,

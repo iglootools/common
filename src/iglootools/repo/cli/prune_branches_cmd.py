@@ -6,7 +6,7 @@ import typer
 
 from iglootools import rules
 from iglootools.checkout import sync
-from iglootools.checkout.cli import options, syncreport
+from iglootools.checkout.cliwiring import options, syncreport
 from iglootools.claude import plugins
 from iglootools.cliwiring.console import spinning
 from iglootools.cliwiring.epilog import rules_epilog

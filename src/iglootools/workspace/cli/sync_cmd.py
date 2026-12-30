@@ -5,16 +5,16 @@ from typing import Annotated
 import typer
 
 from iglootools import parallel, rules
-from iglootools.adoption import cli as adoption_cli, fromrelease
+from iglootools.adoption import cliwiring as adoption_wiring, fromrelease
 from iglootools.checkout import clone, sync
-from iglootools.checkout.cli.options import (
+from iglootools.checkout.cliwiring.options import (
     ADOPT_COMMON_OPTION,
     FORCE_OPTION,
     SKIP_INSTALL_OPTION,
     SKIP_PLUGINS_OPTION,
     VERBOSE_OPTION,
 )
-from iglootools.checkout.cli.syncreport import (
+from iglootools.checkout.cliwiring.syncreport import (
     bring_plugins_up_to_date,
     print_sync,
 )
@@ -98,7 +98,7 @@ def sync_cmd(
     adopted = (
         not adopt_common
         or setup.release is None
-        or adoption_cli.adopt_from_release(
+        or adoption_wiring.adopt_from_release(
             fromrelease.Scope.WORKSPACE,
             session.workspace,
             setup.release,

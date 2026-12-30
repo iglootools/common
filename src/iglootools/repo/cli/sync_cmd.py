@@ -6,9 +6,9 @@ from typing import Annotated
 import typer
 
 from iglootools import pins, rules
-from iglootools.adoption import cli as adoption_cli, fromrelease
+from iglootools.adoption import cliwiring as adoption_wiring, fromrelease
 from iglootools.checkout import clone, sync
-from iglootools.checkout.cli import options, syncreport
+from iglootools.checkout.cliwiring import options, syncreport
 from iglootools.claude import plugins
 from iglootools.cliwiring.console import spinning
 from iglootools.cliwiring.epilog import rules_epilog
@@ -58,7 +58,7 @@ def sync_cmd(
         or newest is None
         or fetched is not None
         or repository.repository == pins.COMMON
-        or adoption_cli.adopt_from_release(
+        or adoption_wiring.adopt_from_release(
             fromrelease.Scope.REPO,
             root,
             newest,
