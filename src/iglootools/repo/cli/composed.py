@@ -32,7 +32,7 @@ app.command("lock", epilog=rules_epilog(rules.RUN_THE_CHECKS, rules.REGENERATE_L
 app.command("test", epilog=rules_epilog(rules.RUN_THE_CHECKS, rules.TEST_RUNTIMES))(
     checks_cli.run_tests,
 )
-app.command("mise-tasks", epilog=rules_epilog(rules.RUN_THE_CHECKS))(
+app.command("mise-tasks", epilog=rules_epilog(rules.MISE_TASKS))(
     checks_cli.mise_tasks,
 )
 app.command("checks", epilog=rules_epilog(rules.RUN_THE_CHECKS))(checks_cli.checks_cmd)

@@ -20,6 +20,7 @@ from iglootools.checks.registry import assemble, generators, suites
 from iglootools.docs import tables as docs_tables, taskdocs
 from iglootools.docs.sections import splice
 from iglootools.githubworkflows import generate, lint
+from iglootools.mise.taskblock import BEGIN_PREFIX
 from iglootools.process import Run, capture
 from iglootools.project import ProjectError, load_settings
 from iglootools.versions import CommitSha, Version
@@ -82,12 +83,18 @@ def mise_tasks(
     """
     Return mise.toml with the release's tasks for the checks, where they differ.
 
+    Nothing in a project that has not generated them: they are a shorthand it may do
+    without.
+
     The checks that apply are the release's, so a check it adds reaches the project
     with its task (mise.md › Run the checks through iglootools). *texts* holds the files
     adopting already rewrites, by absolute path.
     """
     path = root / "mise.toml"
     if not path.is_file():
+        return {}
+    current = texts.get(path) or path.read_text(encoding="utf-8")
+    if BEGIN_PREFIX not in current:
         return {}
     listed = run(["git", "ls-files"], root)
     try:
@@ -100,7 +107,6 @@ def mise_tasks(
     except ProjectError, suites.UnknownNeedError, assemble.TakenNameError:
         return {}
     generated = [*misetasks.aliases(checks), *misetasks.reports(context)]
-    current = texts.get(path) or path.read_text(encoding="utf-8")
     updated = misetasks.splice(
         current,
         misetasks.render(generated),

@@ -279,7 +279,7 @@ CHECK_RULES: dict[tuple[Family, str], tuple[Rule, ...]] = {
     (Family.FMT, "eslint"): (),
     (Family.FMT, "dprint"): (rules.ONE_TOOL_PER_FILE_TYPE,),
     (Family.FMT, "rumdl"): (rules.ONE_TOOL_PER_FILE_TYPE,),
-    (Family.GEN, "mise-tasks"): (_CHECK,),
+    (Family.GEN, "mise-tasks"): (rules.MISE_TASKS,),
     (Family.GEN, "workflows"): (
         rules.GENERATE_CALLERS,
         rules.RETRY_SCHEDULED,

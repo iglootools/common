@@ -422,8 +422,9 @@ def mise_tasks(
 
     One task per check, group and family, and renovate-dry-run where there is a
     renovate.json, each running the iglootools command, so the tasks are the same in
-    every project and follow each release. Without the markers,
-    the hand-written tasks they replace are removed and the block is added at the end.
+    every project that has them and follow each release. A project may do without: the
+    block is added at the end of a mise.toml that lacks it, and kept up to date from
+    then on. The hand-written tasks it replaces are removed.
     """
     root = invocation(ctx).root
     path = root / "mise.toml"

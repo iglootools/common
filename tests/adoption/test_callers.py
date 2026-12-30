@@ -7,6 +7,7 @@ from iglootools.adoption import callers, planning
 from iglootools.claude import plugin
 from iglootools.docs import taskdocs
 from iglootools.githubworkflows import generate
+from iglootools.mise.taskblock import BEGIN_MARKER, END_MARKER
 from iglootools.versions import CommitSha, parse_version
 
 SHA = CommitSha("0123456789abcdef0123456789abcdef01234567")
@@ -200,13 +201,22 @@ def _listing(files: Sequence[str]) -> Callable[..., subprocess.CompletedProcess[
 
 def test_adopting_generates_the_mise_tasks_once(tmp_path: Path) -> None:
     mise = tmp_path / "mise.toml"
-    mise.write_text('[tasks.lint]\nrun = [{ task = "lint-ruff" }]\n', encoding="utf-8")
+    mise.write_text(
+        f'[tasks.lint]\nrun = [{{ task = "x" }}]\n\n{BEGIN_MARKER}\n{END_MARKER}\n',
+        encoding="utf-8",
+    )
     run = _listing(["mise.toml", "mise.lock"])
     additions = callers.mise_tasks(tmp_path, {}, run=run)
     text = additions[mise].text
     assert "[tasks.lint-lock-mise]" in text
-    assert "lint-ruff" not in text
+    assert '{ task = "x" }' not in text
     assert callers.mise_tasks(tmp_path, {mise: text}, run=run) == {}
+
+
+def test_adopting_adds_no_mise_tasks_to_a_project_without_them(tmp_path: Path) -> None:
+    (tmp_path / "mise.toml").write_text("[tools]\n", encoding="utf-8")
+    run = _listing(["mise.toml", "mise.lock"])
+    assert callers.mise_tasks(tmp_path, {}, run=run) == {}
 
 
 _REFERENCE = f"""\

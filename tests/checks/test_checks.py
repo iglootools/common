@@ -11,6 +11,8 @@ from iglootools.checks import cli as checks_cli, misetasks, model, ruletable, ru
 from iglootools.checks.model import Context, Family
 from iglootools.checks.registry import assemble, generators, lint, suites
 from iglootools.cliwiring.invocation import Invocation
+from iglootools.docs import taskdocs
+from iglootools.mise import taskblock
 from iglootools.preflight import requirements
 from iglootools.project import (
     OwnCommand,
@@ -679,6 +681,14 @@ class TestRules:
             "<!-- BEGIN MODULE OVERVIEW -->\n",
             encoding="utf-8",
         )
+        (tmp_path / "docs/building-and-testing.md").write_text(
+            f"{taskdocs.BEGIN_MARKER}\n",
+            encoding="utf-8",
+        )
+        (tmp_path / "mise.toml").write_text(
+            f"{taskblock.BEGIN_MARKER}\n",
+            encoding="utf-8",
+        )
         context = Context(
             tmp_path,
             TRACKED
@@ -718,6 +728,10 @@ class TestRules:
             for check in self._every_check(tmp_path / str(common), common=common)
         }
         assert set(ruletable.CHECK_RULES) - names == set()
+
+    def test_a_project_without_mise_tasks_is_not_asked_for_them(self) -> None:
+        names = _names(_context(), Family.GEN) + _names(_context(), Family.LINT)
+        assert {"mise-tasks", "taskdocs"} & set(names) == set()
 
     def test_an_own_command_names_no_rule(self) -> None:
         settings = Settings(commands=(_own("lint", "configdocs", "x"),))
