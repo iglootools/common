@@ -16,12 +16,13 @@ from iglootools.build import cli as build_cli, tasks
 from iglootools.checkout import clone
 from iglootools.cliwiring.console import Mark, marked, progress, say, tally, warn
 from iglootools.cliwiring.epilog import rules_epilog
-from iglootools.cliwiring.invocation import DRY_RUN_OPTION, ensure
+from iglootools.cliwiring.invocation import DRY_RUN_OPTION
 from iglootools.github.repositories import (
     DEFAULT_MAX_AGE,
     OrganizationRepository,
 )
 from iglootools.preflight import requirements
+from iglootools.preflight.cliwiring import ensure
 from iglootools.workspace import output, run
 from iglootools.workspace.cli.app import app
 from iglootools.workspace.cli.options import CACHE_TTL_OPTION, REFRESH_OPTION

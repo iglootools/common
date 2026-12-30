@@ -5,8 +5,9 @@ import typer
 from iglootools import pins, rules
 from iglootools.cliwiring.console import Mark, marked, say, warn
 from iglootools.cliwiring.epilog import rules_epilog
-from iglootools.cliwiring.invocation import ensure, invocation
+from iglootools.cliwiring.invocation import invocation
 from iglootools.preflight import requirements
+from iglootools.preflight.cliwiring import ensure
 from iglootools.repo.cli.app import app
 
 

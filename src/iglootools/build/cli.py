@@ -10,8 +10,9 @@ import typer
 
 from iglootools.build import tasks
 from iglootools.cliwiring.console import say, warn
-from iglootools.cliwiring.invocation import ensure, invocation
+from iglootools.cliwiring.invocation import invocation
 from iglootools.preflight import requirements
+from iglootools.preflight.cliwiring import ensure
 
 DRY_RUN_OPTION = typer.Option(
     "--dry-run",

@@ -29,10 +29,11 @@ from iglootools.adoption import (
 from iglootools.claude import output as claude_output, plugin
 from iglootools.cliwiring.console import Mark, marked, say, spinning, styled, warn
 from iglootools.cliwiring.epilog import rules_epilog
-from iglootools.cliwiring.invocation import DRY_RUN_OPTION, ensure, tool_runner
+from iglootools.cliwiring.invocation import DRY_RUN_OPTION, tool_runner
 from iglootools.github.client import GitHub, GitHubError
 from iglootools.github.repositories import DEFAULT_MAX_AGE
 from iglootools.preflight import requirements
+from iglootools.preflight.cliwiring import ensure
 from iglootools.pullrequests import events, merge
 from iglootools.versions import CommitSha, Version
 from iglootools.workspace.cli.app import app

@@ -1,11 +1,12 @@
 """
 Importing core code loads neither Rich nor Typer.
 
-The layout is flat: a group's CLI is its `cli` module and its wording its `output`
-module, and the shared CLI helpers are the top-level `cliwiring` package. Everything
-else is core, and core code never imports presentation. The import-linter contracts
-in pyproject.toml forbid that edge, but they skip a module that is both a source and
-a target, so this asserts the outcome too.
+The layout is flat: a group's CLI is its `cli` module, what other groups' commands use
+of its CLI its `cliwiring` module, and its wording its `output` module; what every
+command shares is the top-level `cliwiring` package. Everything else is core, and core
+code never imports presentation. The import-linter contracts in pyproject.toml forbid
+that edge, but they skip a module that is both a source and a target, so this asserts
+the outcome too.
 
 Each group is checked in a fresh interpreter, since the test process itself has long
 since imported everything.
@@ -26,7 +27,7 @@ PRESENTATION_MODULES = ["rich", "typer"]
 NON_CORE_MODULES = {"api", "cli", "cliwiring"}
 """Top-level modules that are presentation, not core."""
 
-NON_CORE_PARTS = {"cli", "output"}
+NON_CORE_PARTS = {"cli", "cliwiring", "output"}
 """Modules of a group that are presentation, not core."""
 
 CORE_GROUPS = sorted(

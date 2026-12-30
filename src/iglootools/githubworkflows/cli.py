@@ -22,14 +22,9 @@ from iglootools import rules
 from iglootools.checks import model, registry
 from iglootools.cliwiring.console import Mark, marked, say, warn
 from iglootools.cliwiring.epilog import rules_epilog
-from iglootools.cliwiring.githubsession import github_session
-from iglootools.cliwiring.invocation import (
-    ensure,
-    invocation,
-    relative_path,
-    tool_settings,
-)
+from iglootools.cliwiring.invocation import invocation, relative_path, tool_settings
 from iglootools.github.client import GitHub, GitHubError
+from iglootools.github.cliwiring.session import github_session
 from iglootools.githubworkflows import (
     generate,
     linkreport,
@@ -46,6 +41,7 @@ from iglootools.githubworkflows.actions import (
 )
 from iglootools.kebab import kebab
 from iglootools.preflight import requirements
+from iglootools.preflight.cliwiring import ensure
 
 app = typer.Typer(
     help="Lint the project's GitHub Actions workflows, and run their shared steps.",

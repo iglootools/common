@@ -220,6 +220,7 @@ forbidden_modules = [
   "iglootools.cli",
   "iglootools.*.cli",
   "iglootools.cliwiring",
+  "iglootools.*.cliwiring",
   "iglootools.api", # for the projects' own commands: nothing here imports it
 ]
 ignore_imports = [
@@ -229,6 +230,8 @@ ignore_imports = [
   "iglootools.*.cli -> **",
   "iglootools.*.cli.** -> **",
   "iglootools.cliwiring.** -> **",
+  "iglootools.*.cliwiring -> **",
+  "iglootools.*.cliwiring.** -> **",
 ]
 
 [[tool.importlinter.contracts]]
@@ -240,6 +243,7 @@ allowed_importers = [
   "iglootools.cli",
   "iglootools.cliwiring",
   "iglootools.*.cli",
+  "iglootools.*.cliwiring",
 ]
 
 [[tool.importlinter.contracts]]
@@ -250,14 +254,20 @@ allowed_importers = [
   "iglootools.cli",
   "iglootools.*.cli",
   "iglootools.cliwiring",
+  "iglootools.*.cliwiring",
   "iglootools.*.output",
 ]
 
 [[tool.importlinter.contracts]]
 name = "Only the CLI modules and the projects' interface use the shared CLI wiring"
 type = "protected"
-protected_modules = ["iglootools.cliwiring"]
-allowed_importers = ["iglootools.api", "iglootools.cli", "iglootools.*.cli"]
+protected_modules = ["iglootools.cliwiring", "iglootools.*.cliwiring"]
+allowed_importers = [
+  "iglootools.api",
+  "iglootools.cli",
+  "iglootools.*.cli",
+  "iglootools.*.cliwiring",
+]
 
 # The standard "only the root app imports a CLI sub-app" and "CLI sub-apps do not import
 # each other" become one contract here: `repo` and `workspace` are composed from other

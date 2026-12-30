@@ -17,16 +17,12 @@ from iglootools.adoption import (
 from iglootools.claude import plugin
 from iglootools.cliwiring.console import Mark, marked, say, warn
 from iglootools.cliwiring.epilog import rules_epilog
-from iglootools.cliwiring.githubsession import REPO_OPTION, github_session
-from iglootools.cliwiring.invocation import (
-    DRY_RUN_OPTION,
-    ensure,
-    invocation,
-    tool_runner,
-)
+from iglootools.cliwiring.invocation import DRY_RUN_OPTION, invocation, tool_runner
 from iglootools.git.local import GitStepError
 from iglootools.github.client import GitHubError
+from iglootools.github.cliwiring.session import REPO_OPTION, github_session
 from iglootools.preflight import requirements
+from iglootools.preflight.cliwiring import ensure
 from iglootools.repo.cli.app import app
 
 

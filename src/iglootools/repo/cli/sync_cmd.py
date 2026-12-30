@@ -12,9 +12,10 @@ from iglootools.checkout.cli import options, syncreport
 from iglootools.claude import plugins
 from iglootools.cliwiring.console import spinning
 from iglootools.cliwiring.epilog import rules_epilog
-from iglootools.cliwiring.invocation import DRY_RUN_OPTION, ensure, tool_runner
+from iglootools.cliwiring.invocation import DRY_RUN_OPTION, tool_runner
 from iglootools.github.client import GitHub, GitHubError
 from iglootools.preflight import requirements
+from iglootools.preflight.cliwiring import ensure
 from iglootools.repo.cli.app import app
 from iglootools.repo.cli.repository import this_repository
 from iglootools.versions import Version

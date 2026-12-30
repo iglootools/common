@@ -8,14 +8,8 @@ import typer
 
 from iglootools import rules
 from iglootools.cliwiring.console import say, warn
-from iglootools.cliwiring.documents import (
-    CHECK_OPTION,
-    describe_section_error,
-    write_or_check,
-)
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import (
-    ensure,
     invocation,
     project,
     relative_path,
@@ -29,11 +23,17 @@ from iglootools.docs import (
     taskdocs,
     toc as tocs,
 )
+from iglootools.docs.cliwiring import (
+    CHECK_OPTION,
+    describe_section_error,
+    write_or_check,
+)
 from iglootools.docs.sections import SectionError, splice
 from iglootools.git.local import GitStepError, git
 from iglootools.github.client import GitHubError, origin_repository
 from iglootools.kebab import kebab
 from iglootools.preflight import requirements
+from iglootools.preflight.cliwiring import ensure
 from iglootools.process import capture
 from iglootools.project import Project
 

@@ -21,11 +21,12 @@ from iglootools.checkout.cli.syncreport import (
 from iglootools.claude import plugins
 from iglootools.cliwiring.console import progress, warn
 from iglootools.cliwiring.epilog import rules_epilog
-from iglootools.cliwiring.invocation import DRY_RUN_OPTION, ensure, tool_runner
+from iglootools.cliwiring.invocation import DRY_RUN_OPTION, tool_runner
 from iglootools.github.repositories import (
     DEFAULT_MAX_AGE,
 )
 from iglootools.preflight import requirements
+from iglootools.preflight.cliwiring import ensure
 from iglootools.workspace.cli.app import app
 from iglootools.workspace.cli.clone_cmd import clone_all
 from iglootools.workspace.cli.options import CACHE_TTL_OPTION, REFRESH_OPTION

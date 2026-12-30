@@ -9,11 +9,12 @@ import typer
 from iglootools import rules
 from iglootools.cliwiring.console import say, warn
 from iglootools.cliwiring.epilog import rules_epilog
-from iglootools.cliwiring.githubsession import REPO_OPTION, github_session
-from iglootools.cliwiring.invocation import DRY_RUN_OPTION, ensure, invocation
+from iglootools.cliwiring.invocation import DRY_RUN_OPTION, invocation
 from iglootools.git import local, output, tidying, worktree
 from iglootools.github.client import GitHub, GitHubError, Repository, origin_repository
+from iglootools.github.cliwiring.session import REPO_OPTION, github_session
 from iglootools.preflight import requirements
+from iglootools.preflight.cliwiring import ensure
 from iglootools.pullrequests import merge, output as pullrequests_output
 from iglootools.repo.cli.app import app
 from iglootools.versions import CommitSha

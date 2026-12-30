@@ -292,11 +292,16 @@ packages:
   words its results, `cliwiring` with the helpers every command shares, and the
   root app, `cli.py`. Only presentation imports Rich, Typer or an `output`
   module.
-- **`cliwiring` is one module per thing a command shares**: `console` prints,
-  `invocation` says what the command runs on and checks its requirements,
-  `githubsession` opens GitHub, `documents` regenerates a document's part, and
-  `epilog` cites the guidelines in `--help`. It imports no group's CLI, and
-  nothing of `workspace`.
+- **The top-level `cliwiring` holds what every command shares**, one module per
+  thing: `console` prints, `invocation` says what the command runs on, and
+  `epilog` cites the guidelines in `--help`. It imports no package: what is
+  about one is in that package's own.
+- **A package's own `cliwiring` holds the CLI code that other packages' commands
+  use**: `github.cliwiring` opens GitHub, `preflight.cliwiring` checks a
+  command's requirements, and `docs.cliwiring` regenerates a document's part. It
+  builds on the top-level one, and `acyclic_siblings` fails on an import the
+  other way. What only a package's own commands share stays in its `cli`, as
+  `workspace/cli/session.py` does.
 - **`api.py` is for the projects' own commands**
   ([iglootools-cli.md](../guidelines/project-setup/iglootools-cli.md#import-only-iglootoolsapi)):
   it gathers what they may import, and nothing here imports it.
@@ -322,7 +327,7 @@ Every program and credential a command depends on (git, a GitHub token, mise,
 `claude`) is declared once, with what it is for and how to get it, in
 [src/iglootools/preflight/requirements.py](../src/iglootools/preflight/requirements.py),
 which also groups them by the subsystem that needs them. A command calls
-`ensure` in `cliwiring/invocation.py` with its subsystem's group before its
+`ensure` in `preflight/cliwiring.py` with its subsystem's group before its
 first change. Anything missing stops it with exit 1, how to fix each, and a
 pointer to `iglootools preflight`, which checks every requirement at once and
 says which commands need each one. No command runs `preflight` itself.

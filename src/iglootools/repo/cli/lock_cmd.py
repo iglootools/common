@@ -8,9 +8,10 @@ import typer
 
 from iglootools.build import cli as build_cli, locks
 from iglootools.cliwiring.console import Mark, marked, say, warn
-from iglootools.cliwiring.invocation import ensure, invocation
+from iglootools.cliwiring.invocation import invocation
 from iglootools.git import local
 from iglootools.preflight import requirements
+from iglootools.preflight.cliwiring import ensure
 from iglootools.process import capture
 from iglootools.repo.cli.app import app
 

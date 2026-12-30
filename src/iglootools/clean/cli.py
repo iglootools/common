@@ -10,15 +10,11 @@ from iglootools.clean import leftovers as core
 from iglootools.clean.output import format_leftovers
 from iglootools.clean.owntasks import run_own_tasks
 from iglootools.cliwiring.console import Mark, marked, say, spinning, warn
-from iglootools.cliwiring.invocation import (
-    ensure,
-    invocation,
-    relative_path,
-    tool_settings,
-)
+from iglootools.cliwiring.invocation import invocation, relative_path, tool_settings
 from iglootools.git.local import GitStepError
 from iglootools.git.worktreelist import worktrees
 from iglootools.preflight import requirements
+from iglootools.preflight.cliwiring import ensure
 from iglootools.sizes import format_size
 
 

@@ -12,13 +12,14 @@ from iglootools.cliwiring.console import (
     spinning,
 )
 from iglootools.cliwiring.epilog import rules_epilog
-from iglootools.cliwiring.githubsession import REPO_OPTION, github_session
-from iglootools.cliwiring.invocation import DRY_RUN_OPTION, ensure
+from iglootools.cliwiring.invocation import DRY_RUN_OPTION
 from iglootools.github import (
     cli as github_cli,
     settings,
 )
+from iglootools.github.cliwiring.session import REPO_OPTION, github_session
 from iglootools.preflight import requirements
+from iglootools.preflight.cliwiring import ensure
 from iglootools.repo.cli.app import app
 
 

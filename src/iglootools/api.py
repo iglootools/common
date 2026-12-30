@@ -14,7 +14,7 @@ import typer
 
 from iglootools.clean.leftovers import disk_usage
 from iglootools.cliwiring.console import Mark, marked, say, warn
-from iglootools.cliwiring.documents import (
+from iglootools.docs.cliwiring import (
     CHECK_OPTION,
     describe_section_error,
     write_or_check,
