@@ -21,7 +21,7 @@ from iglootools.cliwiring.documents import (
 )
 from iglootools.docs.sections import SectionError, markers, splice
 from iglootools.docs.tables import render_table
-from iglootools.git.local import worktrees
+from iglootools.git.worktreelist import worktrees
 from iglootools.project import (
     ProjectError,
     Runtime,

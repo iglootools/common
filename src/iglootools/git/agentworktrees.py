@@ -14,6 +14,7 @@ from pathlib import Path
 
 from iglootools.git import local
 from iglootools.git.local import count_ahead
+from iglootools.git.worktreelist import Worktree, list_worktrees
 from iglootools.process import Run, capture
 
 CLAUDE_WORKTREES = Path(".claude", "worktrees")
@@ -98,52 +99,32 @@ def gather_worktrees(
     left out: `git worktree prune` is what forgets it. Raises GitStepError when git
     cannot say what a worktree holds.
     """
-    entries = _worktree_entries(root, run=run)
-    main = _worktree_path(entries[0])
+    main, *linked = list_worktrees(root, run=run)
+    main_path = main.path.resolve()
     here = Path(local.git(root, "rev-parse", "--show-toplevel", run=run).strip())
     return [
-        _agent_worktree(main, lines, default_branch, run=run)
-        for lines in entries[1:]
-        if _worktree_path(lines).is_relative_to(main / CLAUDE_WORKTREES)
-        and _worktree_path(lines) != here.resolve()
-        and not any(line.startswith("prunable") for line in lines)
+        _agent_worktree(main_path, found, default_branch, run=run)
+        for found in linked
+        if found.path.resolve().is_relative_to(main_path / CLAUDE_WORKTREES)
+        and found.path.resolve() != here.resolve()
+        and not found.prunable
     ]
-
-
-def _worktree_entries(root: Path, *, run: Run) -> list[list[str]]:
-    """Return `git worktree list --porcelain`'s entries as lines, the main one first."""
-    listed = local.git(root, "worktree", "list", "--porcelain", run=run)
-    return [lines for lines in map(str.splitlines, listed.split("\n\n")) if lines]
-
-
-def _worktree_path(lines: list[str]) -> Path:
-    return Path(lines[0].removeprefix("worktree ")).resolve()
 
 
 def _agent_worktree(
     main: Path,
-    lines: list[str],
+    found: Worktree,
     default_branch: str,
     *,
     run: Run,
 ) -> AgentWorktree:
-    path = _worktree_path(lines)
-    head = next(
-        line.removeprefix("HEAD ") for line in lines if line.startswith("HEAD ")
-    )
+    path = found.path.resolve()
     return AgentWorktree(
         path=path.relative_to(main),
-        branch=next(
-            (
-                line.removeprefix("branch refs/heads/")
-                for line in lines
-                if line.startswith("branch ")
-            ),
-            "",
-        ),
-        locked=any(line.startswith("locked") for line in lines),
+        branch=found.branch,
+        locked=found.locked,
         changed=bool(local.git(path, "status", "--porcelain", run=run).strip()),
-        ahead=count_ahead(main, default_branch, head, run=run),
+        ahead=count_ahead(main, default_branch, found.head, run=run),
     )
 
 
@@ -194,7 +175,7 @@ def remove_worktrees(
     or forget them.
     """
     local.git(root, "worktree", "prune", run=run)
-    main = _worktree_path(_worktree_entries(root, run=run)[0])
+    main = list_worktrees(root, run=run)[0].path.resolve()
     removed = [
         (decision, _remove_worktree(main, decision, run=run))
         for decision in planned.removed

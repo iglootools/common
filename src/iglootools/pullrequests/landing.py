@@ -10,7 +10,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from iglootools.git import local, tidying, worktree
+from iglootools.git import local, tidying, worktree, worktreelist
 from iglootools.github.client import GitHub, Repository
 from iglootools.process import Run, capture
 from iglootools.pullrequests import merge, pulls
@@ -113,7 +113,7 @@ def tidy_after_merge(
     is fast-forwarded where safe unless *skip_fast_forward*. Returns what that did,
     as fast_forward_where_safe does, or None when it was not tried.
     """
-    kept_by = local.checkout_of(root, branch, run=run)
+    kept_by = worktreelist.checkout_of(root, branch, run=run)
     if branch_deleted and kept_by is None:
         tidying.clean_local(root, branch, base, run=run)
     if skip_fast_forward:

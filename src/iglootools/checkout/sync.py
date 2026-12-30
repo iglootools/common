@@ -21,6 +21,7 @@ from iglootools.checkout.clone import CloneFailure, fetch_origin
 from iglootools.git import agentworktrees, local, worktree
 from iglootools.git.local import GitStepError
 from iglootools.git.worktree import FastForwardAction
+from iglootools.git.worktreelist import Worktree, list_worktrees
 from iglootools.github.client import GitHub, GitHubError
 from iglootools.github.repositories import OrganizationRepository
 from iglootools.process import Run, capture
@@ -899,34 +900,25 @@ def other_worktrees(
     its path relative to it, and carries why prune kept it when *kept_because*, keyed
     by that relative path, says.
     """
-    entries = local.git(path, "worktree", "list", "--porcelain", run=run).split("\n\n")
     here = path.resolve()
     reasons = kept_because or {}
     return [
-        _other_worktree(lines, here, reasons)
-        for lines in map(str.splitlines, entries)
-        if lines and Path(lines[0].removeprefix("worktree ")).resolve() != here
+        _other_worktree(found, here, reasons)
+        for found in list_worktrees(path, run=run)
+        if found.path.resolve() != here
     ]
 
 
 def _other_worktree(
-    lines: list[str],
+    found: Worktree,
     here: Path,
     reasons: Mapping[Path, agentworktrees.WorktreeDecision],
 ) -> OtherWorktree:
-    where = Path(lines[0].removeprefix("worktree ")).resolve()
+    where = found.path.resolve()
     shown = where.relative_to(here) if where.is_relative_to(here) else where
-    branch = next(
-        (
-            line.removeprefix("branch refs/heads/")
-            for line in lines
-            if line.startswith("branch ")
-        ),
-        "",
-    )
     return OtherWorktree(
         shown,
-        branch,
-        locked=any(line.startswith("locked") for line in lines),
+        found.branch,
+        locked=found.locked,
         kept=reasons.get(shown),
     )

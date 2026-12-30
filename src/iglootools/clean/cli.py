@@ -16,7 +16,8 @@ from iglootools.cliwiring.invocation import (
     relative_path,
     tool_settings,
 )
-from iglootools.git.local import GitStepError, worktrees
+from iglootools.git.local import GitStepError
+from iglootools.git.worktreelist import worktrees
 from iglootools.preflight import requirements
 from iglootools.sizes import format_size
 
