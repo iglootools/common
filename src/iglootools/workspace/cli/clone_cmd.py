@@ -9,6 +9,7 @@ import typer
 from rich.text import Text
 
 from iglootools import parallel, rules
+from iglootools.checkout import clone, output as checkout_output
 from iglootools.cliwiring import (
     Mark,
     marked,
@@ -22,7 +23,6 @@ from iglootools.github.repositories import (
     DEFAULT_MAX_AGE,
     OrganizationRepository,
 )
-from iglootools.workspace import clone, output
 from iglootools.workspace.cli.app import app
 from iglootools.workspace.cli.options import (
     CACHE_TTL_OPTION,
@@ -110,7 +110,7 @@ def _print_clone(results: Sequence[clone.CloneResult], *, dry_run: bool) -> bool
                 say(marked(Mark.SKIPPED, f"{result.name}: already cloned"))
             case clone.CloneAction.FAILED:
                 failure = (
-                    output.format_clone_failure(result.failure)
+                    checkout_output.format_clone_failure(result.failure)
                     if result.failure
                     else ""
                 )

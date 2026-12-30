@@ -13,6 +13,7 @@ from rich.text import Text
 
 from iglootools import parallel, process, rules
 from iglootools.build import cli as build_cli, tasks
+from iglootools.checkout import clone
 from iglootools.cliwiring import (
     Mark,
     ensure,
@@ -28,7 +29,7 @@ from iglootools.github.repositories import (
     OrganizationRepository,
 )
 from iglootools.preflight import requirements
-from iglootools.workspace import clone, output, run
+from iglootools.workspace import output, run
 from iglootools.workspace.cli.app import app
 from iglootools.workspace.cli.options import (
     CACHE_TTL_OPTION,

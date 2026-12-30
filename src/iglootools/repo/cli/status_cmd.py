@@ -7,6 +7,7 @@ from typing import Annotated
 import typer
 
 from iglootools import rules
+from iglootools.checkout import status
 from iglootools.cliwiring import (
     FILE_OPTION,
     OUTPUT_OPTION,
@@ -17,7 +18,6 @@ from iglootools.cliwiring import (
 )
 from iglootools.repo.cli.app import app
 from iglootools.repo.cli.repository import this_repository
-from iglootools.workspace import status
 from iglootools.workspace.cli import (
     options as workspace_options,
     status_cmd as workspace_status,

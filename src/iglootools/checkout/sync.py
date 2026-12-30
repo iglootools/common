@@ -17,6 +17,7 @@ from enum import StrEnum, auto
 from pathlib import Path
 
 from iglootools import pins
+from iglootools.checkout.clone import CloneFailure
 from iglootools.git import local, worktree
 from iglootools.git.local import GitStepError
 from iglootools.git.worktree import FastForwardAction
@@ -25,7 +26,6 @@ from iglootools.github.client import GitHub, GitHubError
 from iglootools.github.repositories import OrganizationRepository
 from iglootools.process import Run, capture
 from iglootools.versions import Version, parse_version
-from iglootools.workspace.clone import CloneFailure
 
 
 class SyncStepKind(StrEnum):

@@ -12,6 +12,7 @@ from rich.table import Table
 from rich.text import Text
 
 from iglootools import parallel, rules
+from iglootools.checkout import clone, output as checkout_output, status
 from iglootools.cliwiring import (
     FILE_OPTION,
     OUTPUT_OPTION,
@@ -28,7 +29,6 @@ from iglootools.cliwiring import (
 from iglootools.github.repositories import (
     DEFAULT_MAX_AGE,
 )
-from iglootools.workspace import clone, output, status
 from iglootools.workspace.cli.app import app
 from iglootools.workspace.cli.options import (
     CACHE_TTL_OPTION,
@@ -94,7 +94,9 @@ def _status_json(row: status.RepositoryStatus) -> dict[str, object]:
             for field in dataclasses.fields(row)
             if field.name != "problem"
         },
-        "problem": output.format_status_problem(row.problem) if row.problem else "",
+        "problem": checkout_output.format_status_problem(row.problem)
+        if row.problem
+        else "",
     }
 
 
@@ -114,7 +116,7 @@ def print_status(found: Sequence[status.RepositoryStatus], file: Path | None) ->
             Console(file=handle, highlight=False, width=200).print(table)
     for row in found:
         if row.problem:
-            problem = output.format_status_problem(row.problem)
+            problem = checkout_output.format_status_problem(row.problem)
             warn(marked(Mark.FAILED, f"{row.name}: {problem}"))
 
 

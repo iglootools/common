@@ -8,6 +8,7 @@ import typer
 
 from iglootools import pins, process, rules
 from iglootools.adoption import cli as adoption_cli, fromrelease
+from iglootools.checkout import clone, sync
 from iglootools.claude import plugins
 from iglootools.cliwiring import (
     ensure,
@@ -19,7 +20,7 @@ from iglootools.preflight import requirements
 from iglootools.repo.cli.app import app
 from iglootools.repo.cli.repository import this_repository
 from iglootools.versions import Version
-from iglootools.workspace import clone, sync, toolchain
+from iglootools.workspace import toolchain
 from iglootools.workspace.cli import (
     options as workspace_options,
     sync_cmd as workspace_sync,

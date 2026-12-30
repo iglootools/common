@@ -23,12 +23,12 @@ from pathlib import Path
 
 from iglootools import parallel, pins
 from iglootools.adoption import adopt
+from iglootools.checkout import clone
 from iglootools.git import local
 from iglootools.github import contents
 from iglootools.github.client import GitHub, GitHubError, Repository
 from iglootools.github.repositories import ORGANIZATION, OrganizationRepository
 from iglootools.process import Run, capture
-from iglootools.workspace import clone
 
 
 @dataclass(frozen=True)

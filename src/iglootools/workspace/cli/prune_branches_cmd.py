@@ -6,6 +6,7 @@ from typing import Annotated
 import typer
 
 from iglootools import parallel, rules
+from iglootools.checkout import clone, sync
 from iglootools.claude import plugins
 from iglootools.cliwiring import (
     progress,
@@ -16,7 +17,7 @@ from iglootools.github.repositories import (
     DEFAULT_MAX_AGE,
     OrganizationRepository,
 )
-from iglootools.workspace import clone, sync, toolchain
+from iglootools.workspace import toolchain
 from iglootools.workspace.cli.app import app
 from iglootools.workspace.cli.options import (
     CACHE_TTL_OPTION,

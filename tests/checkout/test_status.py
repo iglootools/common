@@ -2,10 +2,10 @@ import json
 from collections.abc import Mapping
 from pathlib import Path
 
+from iglootools.checkout import status
+from iglootools.checkout.status import RepositoryStatus
 from iglootools.github.client import GitHub, GitHubError
 from iglootools.github.repositories import OrganizationRepository
-from iglootools.workspace import status
-from iglootools.workspace.status import RepositoryStatus
 from tests.conftest import advance_origin, commit, git
 
 CHECKOUT = OrganizationRepository(

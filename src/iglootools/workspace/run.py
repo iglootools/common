@@ -17,9 +17,9 @@ from enum import StrEnum, auto
 from pathlib import Path
 
 from iglootools.build import tasks
+from iglootools.checkout import clone
 from iglootools.github.repositories import OrganizationRepository
 from iglootools.process import RunLogged
-from iglootools.workspace import clone
 
 TAIL_LINES = 20
 

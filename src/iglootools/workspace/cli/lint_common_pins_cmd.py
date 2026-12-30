@@ -5,6 +5,7 @@ from typing import Annotated
 import typer
 
 from iglootools import pins, rules
+from iglootools.checkout import clone
 from iglootools.cliwiring import (
     Mark,
     marked,
@@ -13,7 +14,6 @@ from iglootools.cliwiring import (
     warn,
 )
 from iglootools.github.repositories import DEFAULT_MAX_AGE
-from iglootools.workspace import clone
 from iglootools.workspace.cli.app import app
 from iglootools.workspace.cli.options import (
     CACHE_TTL_OPTION,

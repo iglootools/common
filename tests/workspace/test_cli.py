@@ -3,6 +3,18 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
+from iglootools.checkout.clone import CloneAction, CloneResult
+from iglootools.checkout.status import RepositoryStatus
+from iglootools.checkout.sync import (
+    SyncPlan,
+    SyncProblem,
+    SyncProblemKind,
+    SyncResult,
+    SyncStep,
+    SyncStepKind,
+    SyncWarning,
+    SyncWarningKind,
+)
 from iglootools.claude.plugins import (
     PluginAction,
     PluginStep,
@@ -18,18 +30,6 @@ from iglootools.workspace.cli import (
     sync_cmd as workspace_sync,
 )
 from iglootools.workspace.cli.sync_cmd import WORKSPACE_PROJECT
-from iglootools.workspace.clone import CloneAction, CloneResult
-from iglootools.workspace.status import RepositoryStatus
-from iglootools.workspace.sync import (
-    SyncPlan,
-    SyncProblem,
-    SyncProblemKind,
-    SyncResult,
-    SyncStep,
-    SyncStepKind,
-    SyncWarning,
-    SyncWarningKind,
-)
 from iglootools.workspace.toolchain import SetupResult, SetupStep, SetupStepKind
 
 runner = CliRunner()

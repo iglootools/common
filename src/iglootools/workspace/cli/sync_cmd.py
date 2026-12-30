@@ -11,6 +11,7 @@ from rich.text import Text
 
 from iglootools import parallel, process, rules
 from iglootools.adoption import cli as adoption_cli, fromrelease
+from iglootools.checkout import clone, output as checkout_output, sync
 from iglootools.claude import output as claude_output, plugins
 from iglootools.claude.plugin import PluginError
 from iglootools.cliwiring import (
@@ -28,7 +29,7 @@ from iglootools.github.repositories import (
     DEFAULT_MAX_AGE,
 )
 from iglootools.preflight import requirements
-from iglootools.workspace import clone, output, sync, toolchain
+from iglootools.workspace import output, toolchain
 from iglootools.workspace.cli.app import app
 from iglootools.workspace.cli.clone_cmd import clone_all
 from iglootools.workspace.cli.options import (
@@ -206,7 +207,7 @@ def print_sync(
     label = "[dry-run] " if dry_run else ""
     print_setup(setup, dry_run=dry_run, verbose=verbose)
     clone_problems = [
-        f"{r.name}: {output.format_clone_failure(r.failure)}"
+        f"{r.name}: {checkout_output.format_clone_failure(r.failure)}"
         for r in cloned
         if r.failure
     ]
@@ -249,7 +250,7 @@ def print_sync(
             warn(
                 marked(
                     Mark.WARNING,
-                    output.format_sync_warning(warning, dry_run=dry_run),
+                    checkout_output.format_sync_warning(warning, dry_run=dry_run),
                     indent=1,
                 ),
             )
@@ -329,11 +330,11 @@ def _sync_block(
     Unless *verbose*, the header is the name alone, with a colon when warnings or
     problems follow it.
     """
-    done = output.format_sync_done(result, dry_run=dry_run)
+    done = checkout_output.format_sync_done(result, dry_run=dry_run)
     lines = [
         *done,
-        *(output.format_kept_branch(decision) for decision in result.kept),
-        *(output.format_other_worktree(found) for found in result.worktrees),
+        *(checkout_output.format_kept_branch(decision) for decision in result.kept),
+        *(checkout_output.format_other_worktree(found) for found in result.worktrees),
         *(
             claude_output.format_plugin_step(step, dry_run=dry_run)
             for step in steps
@@ -341,7 +342,7 @@ def _sync_block(
         ),
     ]
     problems = [
-        *output.format_sync_problems(result),
+        *checkout_output.format_sync_problems(result),
         *(
             f"{step.plugin}: "
             f"{claude_output.format_plugin_step_problem(step, step.problem)}"

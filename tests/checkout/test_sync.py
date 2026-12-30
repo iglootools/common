@@ -6,6 +6,16 @@ from pathlib import Path
 
 import pytest
 
+from iglootools.checkout import sync
+from iglootools.checkout.sync import (
+    MISE_STEPS,
+    SyncProblem,
+    SyncProblemKind,
+    SyncStep,
+    SyncStepKind,
+    SyncWarning,
+    SyncWarningKind,
+)
 from iglootools.git.worktree import BaseState, FastForwardAction
 from iglootools.github.client import GitHub
 from iglootools.github.prune import (
@@ -18,16 +28,6 @@ from iglootools.github.prune import (
 )
 from iglootools.github.repositories import OrganizationRepository
 from iglootools.versions import parse_version
-from iglootools.workspace import sync
-from iglootools.workspace.sync import (
-    MISE_STEPS,
-    SyncProblem,
-    SyncProblemKind,
-    SyncStep,
-    SyncStepKind,
-    SyncWarning,
-    SyncWarningKind,
-)
 from tests.conftest import UnexpectedCallError, commit, git, track
 
 REPOSITORY = OrganizationRepository(
