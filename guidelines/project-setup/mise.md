@@ -51,7 +51,7 @@ run = "uv run --no-sync iglootools repo lint types"
 and a fix or a new check reaches a project with the release it adopts. However a
 run starts, each check runs once.
 
-**Checked by:** `lint-mise-tasks`, `lint-setup`.
+**Checked by:** `lint-mise-tasks`.
 
 - **Which checks apply follows from the project's files**: the Python checks
   where pyproject.toml has a `[build-system]` or a uv workspace, `boundaries`
@@ -171,7 +171,8 @@ the shell, would change what a run covers without a word.
 
 ## Name tasks by family
 
-Name every task by its family, so the name says whether it writes:
+The generated tasks are named by family, so the name says whether a task writes.
+Name the project's own the same way:
 
 | Family | What it does | Examples |
 |---|---|---|
@@ -183,9 +184,10 @@ Name every task by its family, so the name says whether it writes:
 | `ci-*` | one per workflow job | `ci-preflight`, `ci-build` |
 | a report, named for what it shows | prints, and neither writes nor fails on what it finds | `renovate-dry-run`, `depgraph-mermaid` |
 
-**Why:** the same command then does the same thing in every project.
+**Why:** a person then finds the same task under the same name in every project.
+Nothing in iglootools depends on a task's name, or on there being one.
 
-**Checked by:** `lint-setup`.
+**Not checked:** judgement.
 
 - **Anything that fails without writing is a lint**: a linter, the type checker,
   import contracts, unused code, a formatter run as a check (`lint-fmt-ruff`),

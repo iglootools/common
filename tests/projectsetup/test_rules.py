@@ -104,9 +104,6 @@ only-include = ["src/demo"]
 [tool.hatch.build]
 exclude = [".DS_Store"]
 
-[tool.iglootools.tasks]
-test = ["test-slow"]
-
 [tool.uv]
 exclude-newer = "14 days"
 build-constraint-dependencies = ["hatchling==1.33.0"]
@@ -283,40 +280,9 @@ def test_a_compliant_project_has_no_findings(tmp_path: Path) -> None:
 
 
 class TestTasks:
-    def test_an_own_lint_the_family_does_not_run_is_reported(
-        self,
-        tmp_path: Path,
-    ) -> None:
-        mise = MISE + '\n[tasks.lint-extra]\nrun = "dprint check"\n'
-        assert lint_files(tmp_path, **{"mise.toml": mise}) == [
-            SetupRule.TASK_UNREACHED,
-        ]
-
-    def test_an_own_lint_listed_with_its_family_passes(self, tmp_path: Path) -> None:
-        mise = MISE + '\n[tasks.lint-extra]\nrun = "dprint check"\n'
-        pyproject = PYPROJECT.replace(
-            'test = ["test-slow"]',
-            'test = ["test-slow"]\nlint = ["lint-extra"]',
-        )
-        assert (
-            lint_files(tmp_path, **{"mise.toml": mise, "pyproject.toml": pyproject})
-            == []
-        )
-
-    def test_a_quick_own_test_counts_as_listed(self, tmp_path: Path) -> None:
-        pyproject = PYPROJECT.replace(
-            'test = ["test-slow"]',
-            'test-quick = ["test-slow"]',
-        )
-        assert lint_files(tmp_path, **{"pyproject.toml": pyproject}) == []
-
-    def test_a_missing_preflight_is_reported(self, tmp_path: Path) -> None:
-        mise = MISE.replace("[tasks.preflight-quick]", "[tasks.quick]")
-        assert SetupRule.TASK_MISSING in lint_files(tmp_path, **{"mise.toml": mise})
-
-    def test_an_old_name_is_reported(self, tmp_path: Path) -> None:
-        mise = MISE + '\n[tasks.format]\nrun = "dprint fmt"\n'
-        assert lint_files(tmp_path, **{"mise.toml": mise}) == [SetupRule.TASK_NAME]
+    def test_no_task_is_asked_for_by_name(self, tmp_path: Path) -> None:
+        mise = MISE.split("[tasks.install]", maxsplit=1)[0]
+        assert lint_files(tmp_path, **{"mise.toml": mise}) == []
 
     def test_two_commands_in_one_task_are_reported(self, tmp_path: Path) -> None:
         mise = MISE + '\n[tasks.docs]\nrun = ["echo a", "echo b"]\n'
@@ -334,12 +300,6 @@ class TestTasks:
             'run = ["ruff check .", "pytest"]',
         )
         assert lint_files(tmp_path, **{"mise.toml": mise}) == []
-
-    def test_an_unlisted_file_task_is_reported(self, tmp_path: Path) -> None:
-        assert lint_files(
-            tmp_path,
-            **{"mise-tasks/lint-links": SHELL_TASK},
-        ) == [SetupRule.TASK_UNREACHED]
 
 
 @pytest.mark.parametrize(
@@ -706,38 +666,6 @@ class TestEnvironment:
     def test_an_unpinned_formatter_is_reported(self, tmp_path: Path) -> None:
         mise = MISE.replace('rumdl = "0.3.5"\n', "")
         assert lint_files(tmp_path, **{"mise.toml": mise}) == [SetupRule.FORMAT_TOOLS]
-
-    def test_a_preflight_workflow_needs_ci_preflight(self, tmp_path: Path) -> None:
-        assert lint_files(
-            tmp_path,
-            **{".github/workflows/preflight.yml": "name: preflight\n"},
-        ) == [SetupRule.TASK_MISSING]
-
-    def test_a_preflight_split_into_jobs_needs_no_ci_preflight(
-        self,
-        tmp_path: Path,
-    ) -> None:
-        mise = MISE + (
-            '\n[tasks.ci-preflight-quick]\nrun = [{ task = "install" },'
-            ' { task = "preflight-quick" }]\n'
-        )
-        assert (
-            lint_files(
-                tmp_path,
-                **{"mise.toml": mise, ".github/workflows/preflight.yml": "name: x\n"},
-            )
-            == []
-        )
-
-    def test_a_ci_preflight_that_skips_install_is_reported(
-        self,
-        tmp_path: Path,
-    ) -> None:
-        mise = MISE + '\n[tasks.ci-preflight]\nrun = [{ task = "preflight" }]\n'
-        assert lint_files(
-            tmp_path,
-            **{"mise.toml": mise, ".github/workflows/preflight.yml": "name: x\n"},
-        ) == [SetupRule.TASK_UNREACHED]
 
     def test_ty_without_the_venv_is_reported(self, tmp_path: Path) -> None:
         pyproject = PYPROJECT.replace('python = ".venv"\n', "")

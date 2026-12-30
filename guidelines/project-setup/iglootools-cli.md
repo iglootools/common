@@ -125,7 +125,6 @@ checks the code against one version and runs it on another.
 
   | Rule | Checks |
   |---|---|
-  | `task-missing`, `task-unreached`, `task-name` | [Run the checks through iglootools](mise.md#run-the-checks-through-iglootools) and [Name tasks by family](mise.md#name-tasks-by-family): the preflights, `lint`, `fmt`, `mise-tasks` and `taskdocs` exist, `ci-preflight` where there is a `preflight.yml`, and `install` and `reinstall` in a Python project; `[tool.iglootools.tasks]` lists each own `lint-*`, `fmt-*`, `test-*` or `lock-*` task, and `ci-preflight` runs `install` and `preflight` |
   | `multi-line-task` | [Put a multi-line task body in a file task](mise.md#put-a-multi-line-task-body-in-a-file-task-under-mise-tasks) |
   | `bare-tool` | [Invoke tools through `uv run --no-sync`](python-tooling.md#invoke-tools-through-uv-run---no-sync-tool-in-mise-tasks-not-bare) |
   | `uv-interpreter` | [Pin uv to mise's interpreter by absolute path](python-tooling.md#pin-uv-to-mises-interpreter-by-absolute-path), where there is a `uv.lock` |

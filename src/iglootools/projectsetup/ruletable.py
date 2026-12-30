@@ -11,28 +11,6 @@ from iglootools.rules import CodeRow, section
 
 SETUP_RULE_ROWS: tuple[CodeRow, ...] = (
     CodeRow(
-        (
-            SetupRule.TASK_MISSING,
-            SetupRule.TASK_UNREACHED,
-            SetupRule.TASK_NAME,
-        ),
-        (
-            section(
-                "guidelines/project-setup/mise.md",
-                "Run the checks through iglootools",
-            ),
-            section("guidelines/project-setup/mise.md", "Name tasks by family"),
-        ),
-        (
-            "[Run the checks through iglootools]({0}) and [Name tasks by family]({1}): "
-            "the preflights, `lint`, `fmt`, `mise-tasks` and `taskdocs` exist, "
-            "`ci-preflight` where there is a `preflight.yml`, and `install` and "
-            "`reinstall` in a Python project; `[tool.iglootools.tasks]` lists each own "
-            "`lint-*`, `fmt-*`, `test-*` or `lock-*` task, and `ci-preflight` runs "
-            "`install` and `preflight`"
-        ),
-    ),
-    CodeRow(
         (SetupRule.MULTI_LINE_TASK,),
         (
             section(

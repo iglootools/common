@@ -7,7 +7,6 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from enum import StrEnum, auto
-from functools import reduce
 from itertools import accumulate
 from pathlib import Path
 from typing import cast
@@ -23,9 +22,6 @@ from iglootools.projectsetup.fixes import (
 class SetupRule(StrEnum):
     """A rule of the project-setup guidelines a project breaks."""
 
-    TASK_MISSING = auto()
-    TASK_UNREACHED = auto()
-    TASK_NAME = auto()
     MULTI_LINE_TASK = auto()
     BARE_TOOL = auto()
     PYTHON_VERSION = auto()
@@ -133,16 +129,10 @@ RUMDL = Path(".rumdl.toml")
 PNPM_WORKSPACE = Path("pnpm-workspace.yaml")
 
 
-PREFLIGHT_WORKFLOW = ".github/workflows/preflight.yml"
-
-
 COMMON_PACKAGE = "iglootools"
 
 
 _RUNS_GIT = re.compile(r"""[\[(]\s*["']git["']\s*,""")
-
-
-_MISE_RUN = re.compile(r"\bmise run ([\w:-]+)")
 
 
 REFACTORING_SCRIPTS = "tmp-refactoring/"
@@ -236,11 +226,6 @@ class Project:
             for line, generated in zip(self.mise_lines, inside, strict=True)
             if generated and (match := taskblock.TASK_HEADER.match(line)) is not None
         )
-
-    def own_tasks(self, family: str) -> list[str]:
-        """Return the own tasks `[tool.iglootools.tasks]` lists for *family*."""
-        listed = table(self.pyproject, "tool", "iglootools", "tasks").get(family, [])
-        return [name for name in cast("list[object]", listed) if isinstance(name, str)]
 
     @property
     def manages_python(self) -> bool:
@@ -420,63 +405,9 @@ def task_line(project: Project, name: str) -> int:
     )
 
 
-def task_references(project: Project, name: str) -> list[str]:
-    """Return the tasks *name* runs: its `depends`, its `run` entries, `mise run`."""
-    if name in project.file_tasks:
-        return [
-            *_MISE_RUN.findall(project.file_tasks[name]),
-            *_depends(project, name),
-        ]
-    return [
-        *_depends(project, name),
-        *(
-            reference
-            for entry in _run_entries(project.tasks.get(name, {}))
-            for reference in _entry_references(entry)
-        ),
-    ]
-
-
 def _run_entries(task: Mapping[str, object]) -> list[object]:
     run = task.get("run", [])
     return cast("list[object]", run) if isinstance(run, list) else [run]
-
-
-def _entry_references(entry: object) -> list[str]:
-    match entry:
-        case str():
-            return [name.split()[0] for name in _MISE_RUN.findall(entry)]
-        case {"task": str(name)}:
-            return [name.split()[0]]
-        case {"tasks": list()}:
-            names = cast("list[object]", cast("dict[str, object]", entry)["tasks"])
-            return [str(name).split()[0] for name in names]
-        case _:
-            return []
-
-
-def reached_from(project: Project, start: str) -> frozenset[str]:
-    """Return every task *start* runs, directly or through other tasks, and itself."""
-
-    def visit(seen: frozenset[str], name: str) -> frozenset[str]:
-        return (
-            seen
-            if name in seen
-            else reduce(visit, task_references(project, name), seen | {name})
-        )
-
-    return visit(frozenset(), start)
-
-
-def _depends(project: Project, name: str) -> list[str]:
-    if name in project.file_tasks:
-        found = re.findall(
-            r"#\s*MISE\s+depends\s*=\s*\[([^\]]*)\]",
-            project.file_tasks[name],
-        )
-        return [item.strip().strip("\"'") for text in found for item in text.split(",")]
-    depends = project.tasks.get(name, {}).get("depends", [])
-    return [depends] if isinstance(depends, str) else cast("list[str]", depends)
 
 
 def task_commands(task: Mapping[str, object]) -> list[str]:
