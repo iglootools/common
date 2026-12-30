@@ -1,6 +1,5 @@
 """The `iglootools workspace adopt-common` command, and its live board."""
 
-import os
 import threading
 import time
 from collections.abc import Callable, Sequence
@@ -16,7 +15,7 @@ from rich.spinner import Spinner
 from rich.table import Table
 from rich.text import Text
 
-from iglootools import pins, process, rules
+from iglootools import pins, rules
 from iglootools.adoption import (
     adopt as adoption,
     adopt_all as everywhere,
@@ -32,6 +31,7 @@ from iglootools.cliwiring import (
     say,
     spinning,
     styled,
+    tool_runner,
     warn,
 )
 from iglootools.github import (
@@ -417,9 +417,7 @@ def _run_everywhere(
             report=report,
             sleep=sleep,
             now=time.monotonic,
-            run_task=process.captured(
-                process.child_environment(os.environ),
-            ),
+            run_task=tool_runner(),
             push_guard=push_guard,
             workplace=workplace,
         )

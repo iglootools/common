@@ -22,6 +22,7 @@ from rich.progress import (
 )
 from rich.text import Text
 
+from iglootools import process
 from iglootools.docs.sections import SectionError, SectionErrorKind
 from iglootools.github.client import (
     GitHub,
@@ -77,6 +78,11 @@ FILE_OPTION = Annotated[
     Path | None,
     typer.Option("--file", "-f", help="Write the result to this file, not stdout."),
 ]
+DRY_RUN_OPTION = typer.Option(
+    "--dry-run",
+    "-n",
+    help="Say what would be done, change nothing.",
+)
 
 
 def emit(text: str, file: Path | None) -> None:
@@ -432,6 +438,11 @@ def ensure(ctx: typer.Context, needed: Sequence[requirements.Requirement]) -> No
     if missing:
         warn("Run `iglootools preflight` to check everything.")
         raise typer.Exit(1)
+
+
+def tool_runner() -> process.Run:
+    """Return what runs a checkout's own tools: captured, without our environment."""
+    return process.captured(process.child_environment(os.environ))
 
 
 def resolve_workspace_or_exit(

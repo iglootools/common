@@ -17,7 +17,7 @@ from enum import StrEnum, auto
 from pathlib import Path
 
 from iglootools import pins
-from iglootools.checkout.clone import CloneFailure
+from iglootools.checkout.clone import CloneFailure, fetch_origin
 from iglootools.git import local, worktree
 from iglootools.git.local import GitStepError
 from iglootools.git.worktree import FastForwardAction
@@ -372,6 +372,20 @@ def prune_one(
         run=run,
         tools=capture,
     )
+
+
+def prune_checkout(
+    path: Path,
+    repository: OrganizationRepository,
+    github: GitHub,
+    *,
+    dry_run: bool,
+) -> SyncResult:
+    """Fetch the checkout at *path*, unless *dry_run*, then prune it as prune_one()."""
+    fetched = None if dry_run else fetch_origin(path)
+    if fetched:
+        return SyncResult(repository.name, problems=[fetched])
+    return prune_one(path, repository, github, dry_run=dry_run)
 
 
 @dataclass(frozen=True)

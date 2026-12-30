@@ -6,6 +6,7 @@ import typer
 
 from iglootools import parallel, rules
 from iglootools.cliwiring import (
+    DRY_RUN_OPTION,
     FILE_OPTION,
     OUTPUT_OPTION,
     OutputFormat,
@@ -17,11 +18,7 @@ from iglootools.cliwiring import (
 from iglootools.github import cli as github_cli, settings
 from iglootools.github.repositories import DEFAULT_MAX_AGE, ORGANIZATION
 from iglootools.workspace.cli.app import app
-from iglootools.workspace.cli.options import (
-    CACHE_TTL_OPTION,
-    DRY_RUN_OPTION,
-    REFRESH_OPTION,
-)
+from iglootools.workspace.cli.options import CACHE_TTL_OPTION, REFRESH_OPTION
 from iglootools.workspace.cli.session import start_session
 
 

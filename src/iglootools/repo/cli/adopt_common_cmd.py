@@ -1,12 +1,11 @@
 """The `iglootools repo adopt-common` command."""
 
-import os
 import time
 from typing import Annotated
 
 import typer
 
-from iglootools import pins, process, rules
+from iglootools import pins, rules
 from iglootools.adoption import (
     adopt as adoption,
     cli as adoption_cli,
@@ -22,6 +21,7 @@ from iglootools.cliwiring import (
     marked,
     rules_epilog,
     say,
+    tool_runner,
     warn,
 )
 from iglootools.git.local import GitStepError
@@ -100,9 +100,7 @@ def adopt_common_cmd(
             report=lambda event: say(adoption_output.format_adopt_event(event)),
             sleep=time.sleep,
             now=time.monotonic,
-            run_task=process.captured(
-                process.child_environment(os.environ),
-            ),
+            run_task=tool_runner(),
             workplace=workplace,
         )
     except (

@@ -1,32 +1,26 @@
 """The `iglootools workspace prune-branches` command."""
 
-from pathlib import Path
 from typing import Annotated
 
 import typer
 
 from iglootools import parallel, rules
-from iglootools.checkout import clone, sync
+from iglootools.checkout import clone
+from iglootools.checkout.cli.options import VERBOSE_OPTION
+from iglootools.checkout.cli.syncreport import print_sync
+from iglootools.checkout.sync import prune_checkout
 from iglootools.claude import plugins
 from iglootools.cliwiring import (
+    DRY_RUN_OPTION,
     progress,
     rules_epilog,
 )
-from iglootools.github.client import GitHub
 from iglootools.github.repositories import (
     DEFAULT_MAX_AGE,
-    OrganizationRepository,
 )
-from iglootools.workspace import toolchain
 from iglootools.workspace.cli.app import app
-from iglootools.workspace.cli.options import (
-    CACHE_TTL_OPTION,
-    DRY_RUN_OPTION,
-    REFRESH_OPTION,
-    VERBOSE_OPTION,
-)
+from iglootools.workspace.cli.options import CACHE_TTL_OPTION, REFRESH_OPTION
 from iglootools.workspace.cli.session import start_session
-from iglootools.workspace.cli.sync_cmd import print_sync
 
 
 @app.command("prune-branches", epilog=rules_epilog(rules.CLEAN_UP_BRANCHES))
@@ -67,7 +61,6 @@ def prune_branches_cmd(
             on_done=lambda repository, _: done(repository.name),
         )
     if not print_sync(
-        toolchain.SetupResult(),
         [],
         pruned,
         plugins.PluginSync([], []),
@@ -76,17 +69,3 @@ def prune_branches_cmd(
         did="pruned",
     ):
         raise typer.Exit(1)
-
-
-def prune_checkout(
-    path: Path,
-    repository: OrganizationRepository,
-    github: GitHub,
-    *,
-    dry_run: bool,
-) -> sync.SyncResult:
-    """Fetch the checkout at *path*, unless *dry_run*, then prune its merged ones."""
-    fetched = None if dry_run else clone.fetch_origin(path)
-    if fetched:
-        return sync.SyncResult(repository.name, problems=[fetched])
-    return sync.prune_one(path, repository, github, dry_run=dry_run)

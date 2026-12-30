@@ -6,6 +6,7 @@ import typer
 
 from iglootools import rules
 from iglootools.cliwiring import (
+    DRY_RUN_OPTION,
     FILE_OPTION,
     OUTPUT_OPTION,
     REPO_OPTION,
@@ -21,9 +22,6 @@ from iglootools.github import (
 )
 from iglootools.preflight import requirements
 from iglootools.repo.cli.app import app
-from iglootools.workspace.cli import (
-    options as workspace_options,
-)
 
 
 @app.command("github-settings", epilog=rules_epilog(rules.GITHUB_SETTINGS))
@@ -31,7 +29,7 @@ def github_settings_cmd(
     ctx: typer.Context,
     repo: Annotated[str | None, REPO_OPTION] = None,
     *,
-    dry_run: Annotated[bool, workspace_options.DRY_RUN_OPTION] = False,
+    dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
     audit: Annotated[bool, github_cli.AUDIT_OPTION] = False,
     output: OUTPUT_OPTION = OutputFormat.HUMAN,
     file: FILE_OPTION = None,

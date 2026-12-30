@@ -11,6 +11,7 @@ from rich.text import Text
 from iglootools import parallel, rules
 from iglootools.checkout import clone, output as checkout_output
 from iglootools.cliwiring import (
+    DRY_RUN_OPTION,
     Mark,
     marked,
     progress,
@@ -24,11 +25,7 @@ from iglootools.github.repositories import (
     OrganizationRepository,
 )
 from iglootools.workspace.cli.app import app
-from iglootools.workspace.cli.options import (
-    CACHE_TTL_OPTION,
-    DRY_RUN_OPTION,
-    REFRESH_OPTION,
-)
+from iglootools.workspace.cli.options import CACHE_TTL_OPTION, REFRESH_OPTION
 from iglootools.workspace.cli.session import start_session
 
 

@@ -7,6 +7,7 @@ import typer
 
 from iglootools import rules
 from iglootools.cliwiring import (
+    DRY_RUN_OPTION,
     FILE_OPTION,
     OUTPUT_OPTION,
     Mark,
@@ -20,9 +21,6 @@ from iglootools.cliwiring import (
 from iglootools.dependencies import cli as dependencies_cli
 from iglootools.repo.cli.app import app
 from iglootools.repo.cli.repository import this_repository
-from iglootools.workspace.cli import (
-    options as workspace_options,
-)
 
 
 @app.command(
@@ -33,7 +31,7 @@ def renovate_cmd(
     ctx: typer.Context,
     *,
     merge_them: Annotated[bool, dependencies_cli.MERGE_OPTION] = False,
-    dry_run: Annotated[bool, workspace_options.DRY_RUN_OPTION] = False,
+    dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
     output: OUTPUT_OPTION = OutputFormat.HUMAN,
     file: FILE_OPTION = None,
 ) -> None:

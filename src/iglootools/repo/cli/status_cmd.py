@@ -8,6 +8,7 @@ import typer
 
 from iglootools import rules
 from iglootools.checkout import status
+from iglootools.checkout.cli import options, statustable
 from iglootools.cliwiring import (
     FILE_OPTION,
     OUTPUT_OPTION,
@@ -18,17 +19,13 @@ from iglootools.cliwiring import (
 )
 from iglootools.repo.cli.app import app
 from iglootools.repo.cli.repository import this_repository
-from iglootools.workspace.cli import (
-    options as workspace_options,
-    status_cmd as workspace_status,
-)
 
 
 @app.command("status", epilog=rules_epilog(rules.WORK_ACROSS_PROJECTS))
 def status_cmd(
     ctx: typer.Context,
     *,
-    fetch: Annotated[bool, workspace_options.FETCH_OPTION] = True,
+    fetch: Annotated[bool, options.FETCH_OPTION] = True,
     output: OUTPUT_OPTION = OutputFormat.HUMAN,
     file: FILE_OPTION = None,
 ) -> None:
@@ -47,6 +44,6 @@ def status_cmd(
         case OutputFormat.JSON:
             emit(json.dumps(dataclasses.asdict(found), indent=2), file)
         case OutputFormat.HUMAN:
-            workspace_status.print_status([found], file)
+            statustable.print_status([found], file)
     if found.problem:
         raise typer.Exit(1)

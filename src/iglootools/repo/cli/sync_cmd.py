@@ -1,42 +1,39 @@
 """The `iglootools repo sync` command."""
 
-import os
 from dataclasses import replace
 from typing import Annotated
 
 import typer
 
-from iglootools import pins, process, rules
+from iglootools import pins, rules
 from iglootools.adoption import cli as adoption_cli, fromrelease
 from iglootools.checkout import clone, sync
+from iglootools.checkout.cli import options, syncreport
 from iglootools.claude import plugins
 from iglootools.cliwiring import (
+    DRY_RUN_OPTION,
     ensure,
     rules_epilog,
     spinning,
+    tool_runner,
 )
 from iglootools.github.client import GitHub, GitHubError
 from iglootools.preflight import requirements
 from iglootools.repo.cli.app import app
 from iglootools.repo.cli.repository import this_repository
 from iglootools.versions import Version
-from iglootools.workspace import toolchain
-from iglootools.workspace.cli import (
-    options as workspace_options,
-    sync_cmd as workspace_sync,
-)
 
 
 @app.command("sync", epilog=rules_epilog(rules.WORK_ACROSS_PROJECTS))
 def sync_cmd(
     ctx: typer.Context,
     *,
-    skip_plugins: Annotated[bool, workspace_options.SKIP_PLUGINS_OPTION] = False,
-    skip_install: Annotated[bool, workspace_options.SKIP_INSTALL_OPTION] = False,
-    force: Annotated[bool, workspace_options.FORCE_OPTION] = False,
-    adopt_common: Annotated[bool, workspace_options.ADOPT_COMMON_OPTION] = False,
-    verbose: Annotated[bool, workspace_options.VERBOSE_OPTION] = False,
-    dry_run: Annotated[bool, workspace_options.DRY_RUN_OPTION] = False,
+    skip_plugins: Annotated[bool, options.SKIP_PLUGINS_OPTION] = False,
+    skip_install: Annotated[bool, options.SKIP_INSTALL_OPTION] = False,
+    force: Annotated[bool, options.FORCE_OPTION] = False,
+    adopt_common: Annotated[bool, options.ADOPT_COMMON_OPTION] = False,
+    verbose: Annotated[bool, options.VERBOSE_OPTION] = False,
+    dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
 ) -> None:
     """
     Bring this checkout in line with GitHub, as workspace sync does for every one.
@@ -84,9 +81,7 @@ def sync_cmd(
                     dry_run=dry_run,
                     install=not skip_install,
                     newest_common=newest,
-                    tools=process.captured(
-                        process.child_environment(os.environ),
-                    ),
+                    tools=tool_runner(),
                 ),
             ]
         )
@@ -102,14 +97,13 @@ def sync_cmd(
     plugin_sync = (
         plugins.PluginSync([], [])
         if skip_plugins
-        else workspace_sync.bring_plugins_up_to_date(
+        else syncreport.bring_plugins_up_to_date(
             [(repository.name, root)],
             root,
             dry_run=dry_run,
         )
     )
-    ok = workspace_sync.print_sync(
-        toolchain.SetupResult(),
+    ok = syncreport.print_sync(
         cloned,
         synced,
         plugin_sync,

@@ -1,15 +1,14 @@
 """Set the workspace's own toolchain up, and say what that did."""
 
-import os
 from dataclasses import replace
 from pathlib import Path
 
-from iglootools import process
 from iglootools.cliwiring import (
     Mark,
     marked,
     say,
     spinning,
+    tool_runner,
     warn,
 )
 from iglootools.github.client import GitHub, GitHubError
@@ -40,7 +39,7 @@ def set_up_workspace(
         result = toolchain.set_up(
             workspace,
             steps,
-            run=process.captured(process.child_environment(os.environ)),
+            run=tool_runner(),
         )
         return replace(result, release=found.version)
 
