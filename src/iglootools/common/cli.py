@@ -11,6 +11,7 @@ from typer.core import TyperArgument, TyperCommand, TyperGroup
 from iglootools import pins, projectsettings, rules
 from iglootools.cliwiring import (
     CHECK_OPTION,
+    DRY_RUN_OPTION,
     describe_section_error,
     ensure,
     github_session,
@@ -60,10 +61,7 @@ def release(
     ctx: typer.Context,
     version: Annotated[str, VERSION_ARGUMENT],
     *,
-    dry_run: Annotated[
-        bool,
-        typer.Option("--dry-run", "-n", help="Say what it would do, and stop."),
-    ] = False,
+    dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
 ) -> None:
     """
     Cut a release of iglootools/common: bump, merge once green, tag both ways.

@@ -9,6 +9,7 @@ import typer
 
 from iglootools import rules
 from iglootools.cliwiring import (
+    DRY_RUN_OPTION,
     Mark,
     ensure,
     github_session,
@@ -59,10 +60,7 @@ def ship_cmd(
         int,
         typer.Option(help="Give up on the checks after this many seconds.", min=1),
     ] = 1800,
-    dry_run: Annotated[
-        bool,
-        typer.Option("--dry-run", "-n", help="Say what it would do, and stop."),
-    ] = False,
+    dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
 ) -> None:
     """
     Ship the commits checked out: branch, rebase, open a pull request, merge once green.

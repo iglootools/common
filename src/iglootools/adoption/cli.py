@@ -32,6 +32,11 @@ SKIP_PLUGIN_OPTION = typer.Option(
     help="Leave the Claude Code plugin installed for the project as it is.",
 )
 
+NO_MERGE_OPTION = typer.Option(
+    "--no-merge",
+    help="Open each pull request, do not merge it.",
+)
+
 KEEP_WORKTREE_OPTION = typer.Option(
     "--keep-worktree",
     help="Keep the temporary worktree when a step in it fails, to inspect.",

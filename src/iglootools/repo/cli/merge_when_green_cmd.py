@@ -8,6 +8,7 @@ import typer
 
 from iglootools import rules
 from iglootools.cliwiring import (
+    DRY_RUN_OPTION,
     REPO_OPTION,
     ensure,
     github_session,
@@ -41,10 +42,7 @@ def merge_when_green(
         bool,
         typer.Option("--keep-branch", help="Do not delete the branch."),
     ] = False,
-    dry_run: Annotated[
-        bool,
-        typer.Option("--dry-run", "-n", help="Say what it would do, and stop."),
-    ] = False,
+    dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
 ) -> None:
     """
     Merge a pull request once every check has passed, then delete its branch.

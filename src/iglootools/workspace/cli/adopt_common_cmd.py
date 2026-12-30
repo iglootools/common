@@ -28,6 +28,7 @@ from iglootools.adoption import (
 )
 from iglootools.claude import output as claude_output, plugin
 from iglootools.cliwiring import (
+    DRY_RUN_OPTION,
     Mark,
     ensure,
     marked,
@@ -169,14 +170,8 @@ def adopt_common_cmd(
     *,
     cache_ttl: Annotated[str, CACHE_TTL_OPTION] = DEFAULT_MAX_AGE,
     refresh: Annotated[bool, REFRESH_OPTION] = False,
-    no_merge: Annotated[
-        bool,
-        typer.Option("--no-merge", help="Open the pull requests, do not merge them."),
-    ] = False,
-    dry_run: Annotated[
-        bool,
-        typer.Option("--dry-run", "-n", help="Check and plan, change nothing."),
-    ] = False,
+    no_merge: Annotated[bool, adoption_cli.NO_MERGE_OPTION] = False,
+    dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
     skip_plugin: Annotated[bool, adoption_cli.SKIP_PLUGIN_OPTION] = False,
     latest: Annotated[bool, adoption_cli.LATEST_OPTION] = False,
     keep_worktree: Annotated[bool, adoption_cli.KEEP_WORKTREE_OPTION] = False,

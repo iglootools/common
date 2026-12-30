@@ -16,6 +16,7 @@ from iglootools.adoption import (
 )
 from iglootools.claude import plugin
 from iglootools.cliwiring import (
+    DRY_RUN_OPTION,
     REPO_OPTION,
     Mark,
     ensure,
@@ -39,14 +40,8 @@ def adopt_common_cmd(
     version: Annotated[str | None, adoption_cli.ADOPTED_VERSION_ARGUMENT] = None,
     repo: Annotated[str | None, REPO_OPTION] = None,
     *,
-    no_merge: Annotated[
-        bool,
-        typer.Option("--no-merge", help="Open the pull request, do not merge it."),
-    ] = False,
-    dry_run: Annotated[
-        bool,
-        typer.Option("--dry-run", "-n", help="Show the pins that would move."),
-    ] = False,
+    no_merge: Annotated[bool, adoption_cli.NO_MERGE_OPTION] = False,
+    dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
     skip_plugin: Annotated[bool, adoption_cli.SKIP_PLUGIN_OPTION] = False,
     latest: Annotated[bool, adoption_cli.LATEST_OPTION] = False,
     keep_worktree: Annotated[bool, adoption_cli.KEEP_WORKTREE_OPTION] = False,
