@@ -1,8 +1,13 @@
 """Word what happens to pull requests and their branches, for the CLI modules."""
 
+from collections.abc import Sequence
+
+from iglootools.github.client import Repository
 from iglootools.pullrequests.events import Branched, Opened, Pushed
 from iglootools.pullrequests.merge import (
     Action,
+    Check,
+    Look,
     Outcome,
     OutcomeKind,
     Preview,
@@ -153,6 +158,26 @@ def format_merge_preview(found: Preview) -> list[str]:
             ]
         case Action.MERGE:
             return [f"Would {merge_line}", *cleanup]
+
+
+def format_watch_outcome(look: Look) -> str:
+    """Return how watching a pull request's checks ended, as a clause."""
+    said = format_verdict(look.verdict)
+    match look.verdict.action:
+        case Action.WAIT:
+            return f"timed out, {said}"
+        case Action.DONE | Action.MERGE | Action.REFUSE:
+            return f"{said} (head {look.pull.head_sha[:7]})"
+
+
+def format_log_hints(checks: Sequence[Check], repository: Repository) -> list[str]:
+    """Return, for each failed check GitHub Actions ran, how to read its log."""
+    return [
+        f"Run 'gh run view --job {check.job} --log-failed --repo {repository.slug}'"
+        f" to see why {check.name} failed."
+        for check in checks
+        if check.job is not None
+    ]
 
 
 def format_event(event: Branched | Pushed | Opened | Waiting) -> str:

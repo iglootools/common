@@ -74,6 +74,19 @@ def test_a_required_check_that_has_not_started_is_waited_for() -> None:
     )
 
 
+@pytest.mark.parametrize("required", [frozenset({"preflight"}), frozenset[str]()])
+def test_a_conflict_that_keeps_checks_from_starting_is_refused_once_settled(
+    required: frozenset[str],
+) -> None:
+    conflicting = replace(OPEN, mergeable_state="dirty")
+    assert _assess(conflicting, (), required).action == Action.WAIT
+    assert _assess(conflicting, (), required, settled=True) == Verdict(
+        Action.REFUSE,
+        VerdictKind.CONFLICTS,
+        base_ref="main",
+    )
+
+
 def test_a_repository_without_checks_merges_once_settled() -> None:
     assert _assess(checks=(), required=frozenset(), settled=True).action == Action.MERGE
 
@@ -268,6 +281,13 @@ def test_a_replaced_run_is_judged_once_it_has_ended() -> None:
     assert checks == [Check("build", done=False, failed=False), RUNNING]
 
 
+@pytest.mark.parametrize(("app", "job"), [("github-actions", 42), ("codecov", None)])
+def test_only_a_check_github_actions_ran_has_a_job(app: str, job: int | None) -> None:
+    run = {**RUN_FAILED, "id": 42, "app": {"slug": app}}
+    checks = merge.parse_checks({"check_runs": [run]}, {})
+    assert checks == [Check("preflight", done=True, failed=True, job=job)]
+
+
 def test_required_checks_come_from_the_rulesets() -> None:
     rules = [
         {"type": "deletion"},
@@ -303,11 +323,14 @@ class FakeGitHub:
         check_states: list[list[dict[str, object]]],
         rules_status: int = 200,
         merge_states: list[str] | None = None,
+        *,
+        draft: bool = False,
         head_repository: str = OPEN.head_repository,
         workflow_runs: list[dict[str, object]] | None = None,
     ) -> None:
         self.workflow_runs = workflow_runs or []
         self.head_repository = head_repository
+        self.draft = draft
         self.check_states = check_states
         self.rules_status = rules_status
         self.merge_states = merge_states or ["clean"]
@@ -337,6 +360,7 @@ class FakeGitHub:
                     merged=self.merged,
                     state="closed" if self.merged else "open",
                     mergeable_state=state,
+                    draft=self.draft,
                     head_repository=self.head_repository,
                 )
                 return 200, json.dumps(_pull_json(pull)).encode()
@@ -573,3 +597,59 @@ def test_time_spent_waiting_for_checks_does_not_use_up_the_grace() -> None:
     )
     outcome = _run(fake, Clock(), block_grace=30)
     assert outcome.merged
+
+
+def _watch(
+    fake: FakeGitHub,
+    clock: Clock,
+    timeout: float = 1800,
+    expected_head: CommitSha | None = None,
+) -> merge.Look:
+    return merge.wait_for_verdict(
+        GitHub("token", transport=fake),
+        REPO,
+        7,
+        checks_only=True,
+        sleep=clock.sleep,
+        now=clock.now,
+        report=lambda _event: None,
+        timeout=timeout,
+        expected_head=expected_head,
+    )
+
+
+class TestWatchingTheChecksAlone:
+    def test_waits_for_every_check_and_changes_nothing(self) -> None:
+        fake, clock = FakeGitHub([[], [RUN_PENDING], [RUN_PASSED]]), Clock()
+        look = _watch(fake, clock)
+        assert look.verdict == Verdict(Action.DONE, VerdictKind.CHECKS_PASSED)
+        assert clock.sleeps == [30, 60]
+        assert {method for method, _, _ in fake.calls} == {"GET"}
+
+    def test_a_draft_blocked_by_a_review_still_passes(self) -> None:
+        fake = FakeGitHub([[RUN_PASSED]], merge_states=["blocked"], draft=True)
+        assert _watch(fake, Clock()).verdict.action == Action.DONE
+
+    def test_a_failure_names_the_job_that_failed(self) -> None:
+        failed = {**RUN_FAILED, "id": 42, "app": {"slug": "github-actions"}}
+        look = _watch(FakeGitHub([[RUN_PENDING, failed]]), Clock())
+        assert look.verdict.kind == VerdictKind.CHECKS_FAILED
+        assert [check.job for check in look.failed] == [42]
+
+    def test_the_checks_of_the_commit_before_the_push_are_not_judged(self) -> None:
+        clock = Clock()
+        _watch(FakeGitHub([[RUN_PASSED]]), clock, expected_head=CommitSha("def456"))
+        assert clock.time >= 60
+
+    def test_a_conflict_ends_the_wait_for_checks_that_never_start(self) -> None:
+        look = _watch(FakeGitHub([[]], merge_states=["dirty"]), Clock())
+        assert look.verdict.kind == VerdictKind.CONFLICTS
+
+    def test_the_timeout_returns_what_it_still_waited_for(self) -> None:
+        look = _watch(FakeGitHub([[RUN_PENDING]]), Clock(), timeout=30)
+        assert look.verdict.action == Action.WAIT
+
+    def test_one_look_does_not_take_missing_checks_for_none(self) -> None:
+        github = GitHub("token", transport=FakeGitHub([[]], rules_status=403))
+        look = merge.look_at_checks(github, REPO, 7)
+        assert look.verdict.kind == VerdictKind.NO_CHECKS_YET

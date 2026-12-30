@@ -11,13 +11,18 @@ from iglootools.cliwiring.console import say, warn
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION, invocation
 from iglootools.git import local, output, tidying, worktree
-from iglootools.github.client import GitHub, GitHubError, Repository, origin_repository
+from iglootools.github.client import GitHub, GitHubError, Repository
 from iglootools.github.cliwiring.session import REPO_OPTION, github_session
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
 from iglootools.pullrequests import merge, output as pullrequests_output
 from iglootools.repo.cli.app import app
-from iglootools.versions import CommitSha
+from iglootools.repo.cli.pullrequest import (
+    PULL_ARGUMENT,
+    TIMEOUT_OPTION,
+    is_origin,
+    pushed_head,
+)
 
 
 @app.command(
@@ -26,12 +31,9 @@ from iglootools.versions import CommitSha
 )
 def merge_when_green(
     ctx: typer.Context,
-    pr: Annotated[int, typer.Argument(help="Number of the pull request.", min=1)],
+    pr: Annotated[int, PULL_ARGUMENT],
     repo: Annotated[str | None, REPO_OPTION] = None,
-    timeout: Annotated[
-        int,
-        typer.Option(help="Give up after this many seconds.", min=1),
-    ] = 1800,
+    timeout: Annotated[int, TIMEOUT_OPTION] = 1800,
     *,
     keep_branch: Annotated[
         bool,
@@ -68,7 +70,7 @@ def merge_when_green(
             ),
             timeout=timeout,
             delete_branch=not keep_branch,
-            expected_head=_pushed_head(ctx, github, repository, pr),
+            expected_head=pushed_head(ctx, github, repository, pr),
         )
     except GitHubError as error:
         warn(f"{repository.slug}#{pr}: {error.detail}")
@@ -80,7 +82,7 @@ def merge_when_green(
     say(f"{repository.slug}#{pr}: {pullrequests_output.format_merge_outcome(outcome)}.")
     if outcome.branch_deleted:
         say(f"Deleted {outcome.pull.head_ref} on GitHub.")
-    if outcome.branch_deleted and _is_origin(ctx, repository):
+    if outcome.branch_deleted and is_origin(ctx, repository):
         tidy_checkout(
             invocation(ctx).root,
             outcome.pull.head_ref,
@@ -104,14 +106,6 @@ def _preview_merge(
         say(f"[dry-run] {repository.slug}#{pr}: {line}")
     if found.verdict.action == merge.Action.REFUSE:
         raise typer.Exit(1)
-
-
-def _is_origin(ctx: typer.Context, repository: Repository) -> bool:
-    """Whether the checkout under --root is a clone of *repository*."""
-    try:
-        return origin_repository(invocation(ctx).root) == repository
-    except GitHubError:
-        return False
 
 
 def tidy_checkout(root: Path, branch: str, base: str) -> None:
@@ -145,16 +139,3 @@ def tidy_checkout(root: Path, branch: str, base: str) -> None:
         say(f"In {cleanup.base_checkout}: {said}.")
         top = local.git(root, "rev-parse", "--show-toplevel").strip()
         say(f"Remove this worktree with: git worktree remove {top}")
-
-
-def _pushed_head(
-    ctx: typer.Context,
-    github: GitHub,
-    repository: Repository,
-    pr: int,
-) -> CommitSha | None:
-    """Return the commit this clone last pushed to *pr*'s branch; None from another."""
-    if not _is_origin(ctx, repository):
-        return None
-    branch = merge.fetch_pull(github, repository, pr).head_ref
-    return local.resolve_pushed_head(invocation(ctx).root, branch)

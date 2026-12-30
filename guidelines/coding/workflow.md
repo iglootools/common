@@ -141,10 +141,10 @@ pull request they do not belong to.
 ### Watch the checks after each push, and fix what fails
 
 After pushing a branch that has a pull request, follow its checks until they
-finish: `gh pr checks <pr> --watch`, or `merge-when-green` in autonomous work.
-When one fails, read its log (`gh run view <run> --log-failed`), fix the cause,
-and push again. A failure the branch caused is folded into the commit that
-caused it, as
+finish: `iglootools repo watch-ci <pr>`, or `merge-when-green` in autonomous
+work. When one fails, read its log with the command `watch-ci` prints, fix the
+cause, and push again. A failure the branch caused is folded into the commit
+that caused it, as
 [git.md › Fold rework into the commit it corrects](git.md#fold-rework-into-the-commit-it-corrects)
 describes.
 
@@ -153,6 +153,8 @@ autonomous work it stops everything queued behind it.
 
 **Not checked:** process.
 
+- **Not `gh pr checks <pr> --watch`**: right after a push it can find no checks
+  and stop, or judge the commit that a force-push replaced.
 - **A failure the branch did not cause**, such as a flaky test or an outage,
   is rerun once (`gh run rerun <run> --failed`). When it fails again, it is
   reported to the person, not worked around.
