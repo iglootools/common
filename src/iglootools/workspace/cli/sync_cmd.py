@@ -6,7 +6,7 @@ import typer
 
 from iglootools import parallel, rules
 from iglootools.adoption import cliwiring as adoption_wiring, fromrelease
-from iglootools.checkout import clone, sync
+from iglootools.checkout import clone
 from iglootools.checkout.cliwiring.options import (
     ADOPT_COMMON_OPTION,
     FORCE_OPTION,
@@ -18,6 +18,7 @@ from iglootools.checkout.cliwiring.syncreport import (
     bring_plugins_up_to_date,
     print_sync,
 )
+from iglootools.checkout.sync import syncing
 from iglootools.claude import plugins
 from iglootools.cliwiring.console import progress, warn
 from iglootools.cliwiring.epilog import rules_epilog
@@ -114,7 +115,7 @@ def sync_cmd(
     with progress("Syncing", [r.name for r in present]) as done:
         synced = parallel.each(
             present,
-            lambda repository: sync.sync_one(
+            lambda repository: syncing.sync_one(
                 clone.checkout_path(session.workspace, repository),
                 repository,
                 session.github,

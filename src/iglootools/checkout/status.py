@@ -10,7 +10,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from iglootools.checkout import clone
-from iglootools.checkout.sync import other_worktrees
+from iglootools.checkout.otherworktrees import other_worktrees
 from iglootools.dependencies.renovate import RENOVATE
 from iglootools.git import local
 from iglootools.git.local import GitStepError

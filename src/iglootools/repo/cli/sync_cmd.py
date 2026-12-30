@@ -7,8 +7,9 @@ import typer
 
 from iglootools import pins, rules
 from iglootools.adoption import cliwiring as adoption_wiring, fromrelease
-from iglootools.checkout import clone, sync
+from iglootools.checkout import clone
 from iglootools.checkout.cliwiring import options, syncreport
+from iglootools.checkout.sync import syncing
 from iglootools.claude import plugins
 from iglootools.cliwiring.console import spinning
 from iglootools.cliwiring.epilog import rules_epilog
@@ -70,7 +71,7 @@ def sync_cmd(
             []
             if fetched
             else [
-                sync.sync_one(
+                syncing.sync_one(
                     root,
                     repository,
                     github,

@@ -6,7 +6,8 @@ from pathlib import Path
 
 from rich.text import Text
 
-from iglootools.checkout import clone, output as checkout_output, sync
+from iglootools.checkout import clone, output as checkout_output
+from iglootools.checkout.sync import model
 from iglootools.claude import output as claude_output, plugins
 from iglootools.claude.plugin import PluginError
 from iglootools.cliwiring.console import Mark, marked, say, spinning, tally, warn
@@ -39,7 +40,7 @@ def bring_plugins_up_to_date(
 
 def print_sync(
     cloned: Sequence[clone.CloneResult],
-    synced: Sequence[sync.SyncResult],
+    synced: Sequence[model.SyncResult],
     plugin_sync: plugins.PluginSync,
     *,
     verbose: bool,
@@ -169,7 +170,7 @@ def _outside_done(
 
 
 def _sync_block(
-    result: sync.SyncResult,
+    result: model.SyncResult,
     steps: Sequence[plugins.PluginStep],
     *,
     verbose: bool,
@@ -211,7 +212,7 @@ def _sync_block(
 
 
 def _sync_header(
-    result: sync.SyncResult,
+    result: model.SyncResult,
     done: Sequence[str],
     problems: Sequence[str],
     *,

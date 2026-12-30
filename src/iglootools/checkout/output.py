@@ -3,9 +3,9 @@
 import shlex
 
 from iglootools.checkout.clone import CloneFailure, CloneFailureKind
+from iglootools.checkout.otherworktrees import OtherWorktree
 from iglootools.checkout.status import StatusProblem
-from iglootools.checkout.sync import (
-    OtherWorktree,
+from iglootools.checkout.sync.model import (
     SyncFailure,
     SyncProblem,
     SyncProblemKind,

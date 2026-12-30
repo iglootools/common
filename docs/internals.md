@@ -532,7 +532,7 @@ them, and the reverse. A command added to one group alone leaves the other
 without it until someone notices. The test makes adding a command to one group
 a choice, with its reason written down, not something nobody noticed.
 
-- **Both forms share one core**, as `sync` shares `checkout/sync.py`. The
+- **Both forms share one core**, as `sync` shares `checkout/sync/`. The
   `workspace` form runs it in each checkout at once, and the `repo` form runs it
   in `--root`. Their options and output match, so neither needs explaining
   apart.

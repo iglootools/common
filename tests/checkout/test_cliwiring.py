@@ -6,7 +6,7 @@ import pytest
 from iglootools.checkout.cliwiring import statustable, syncreport
 from iglootools.checkout.clone import CloneAction, CloneResult
 from iglootools.checkout.status import RepositoryStatus
-from iglootools.checkout.sync import (
+from iglootools.checkout.sync.model import (
     SyncPlan,
     SyncProblem,
     SyncProblemKind,

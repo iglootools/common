@@ -8,7 +8,7 @@ from iglootools import parallel, rules
 from iglootools.checkout import clone
 from iglootools.checkout.cliwiring.options import VERBOSE_OPTION
 from iglootools.checkout.cliwiring.syncreport import print_sync
-from iglootools.checkout.sync import prune_checkout
+from iglootools.checkout.sync.syncing import prune_checkout
 from iglootools.claude import plugins
 from iglootools.cliwiring.console import progress
 from iglootools.cliwiring.epilog import rules_epilog
