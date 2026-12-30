@@ -18,11 +18,11 @@ from pathlib import Path
 
 from iglootools.git import commitlint, local
 from iglootools.git.commitlint import Commit
-from iglootools.github import merge, prune, pulls
 from iglootools.github.client import GitHub, Repository
-from iglootools.github.events import Branched, Opened, Pushed
-from iglootools.github.merge import Outcome as MergeOutcome
 from iglootools.process import Run, capture
+from iglootools.pullrequests import merge, pulls
+from iglootools.pullrequests.events import Branched, Opened, Pushed
+from iglootools.pullrequests.merge import Outcome as MergeOutcome
 
 BRANCH_SLUG_MAX_LENGTH = 50
 """How much of a commit's description its branch name keeps, cut between words."""
@@ -326,8 +326,8 @@ def _open_or_resume(
     plan: ShipPlan,
     report: Report,
 ) -> int:
-    state, number = prune.latest_pull(github, repository, plan.branch)
-    if state is prune.PullState.OPEN and number is not None:
+    state, number = pulls.latest_pull(github, repository, plan.branch)
+    if state is pulls.PullState.OPEN and number is not None:
         report(Opened(repository, number, resumed=True))
         return number
     opened = pulls.open_pull(

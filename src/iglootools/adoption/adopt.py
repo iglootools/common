@@ -11,16 +11,16 @@ from iglootools import pins
 from iglootools.adoption import callers, renames, toolrenames
 from iglootools.build.locks import FILES, Lock
 from iglootools.git import local, worktree
-from iglootools.github import merge, prune, pulls
 from iglootools.github.client import GitHub, GitHubError, Repository
-from iglootools.github.events import Branched, Opened, Pushed
-from iglootools.github.merge import Outcome as MergeOutcome
 from iglootools.kebab import kebab
 from iglootools.parallel import CancelledError
 from iglootools.process import Run, capture
 from iglootools.projectsetup import fixing
 from iglootools.projectsetup.rules import MISE_TOML, SetupFinding, SetupRule
 from iglootools.projectsetup.source import read_source
+from iglootools.pullrequests import merge, pulls
+from iglootools.pullrequests.events import Branched, Opened, Pushed
+from iglootools.pullrequests.merge import Outcome as MergeOutcome
 from iglootools.versions import CommitSha, Version
 
 
@@ -507,7 +507,7 @@ def preview(
     on the release.
     """
     branch = branch_name(found.version)
-    state, number = prune.latest_pull(github, repository, branch)
+    state, number = pulls.latest_pull(github, repository, branch)
     decided = Preview(
         PreviewKind.CHANGE,
         found.version,
@@ -518,13 +518,13 @@ def preview(
         pull_number=number,
     )
     match state:
-        case prune.PullState.MERGED:
+        case pulls.PullState.MERGED:
             return replace(decided, kind=PreviewKind.ALREADY_MERGED)
-        case prune.PullState.CLOSED:
+        case pulls.PullState.CLOSED:
             return replace(decided, kind=PreviewKind.CLOSED_UNMERGED)
-        case prune.PullState.OPEN:
+        case pulls.PullState.OPEN:
             return replace(decided, kind=PreviewKind.RESUME)
-        case prune.PullState.NONE:
+        case pulls.PullState.NONE:
             pass  # no pull request yet: plan one below
     newer = newer_pin(root, found.version, run=run)
     if newer is not None:
@@ -588,19 +588,19 @@ def adopt(
     in the worktree is raised as a KeptWorktreeError saying where it was kept.
     """
     branch = branch_name(version)
-    state, number = prune.latest_pull(github, repository, branch)
+    state, number = pulls.latest_pull(github, repository, branch)
     base = pulls.default_branch(github, repository)
     match state:
-        case prune.PullState.MERGED:
+        case pulls.PullState.MERGED:
             return Outcome(Result.UP_TO_DATE, OutcomeKind.ALREADY_MERGED, number)
-        case prune.PullState.CLOSED:
+        case pulls.PullState.CLOSED:
             return Outcome(
                 Result.REFUSED,
                 OutcomeKind.CLOSED_UNMERGED,
                 number,
                 branch=branch,
             )
-        case prune.PullState.OPEN if number is not None:
+        case pulls.PullState.OPEN if number is not None:
             report(Opened(repository, number, resumed=True))
             return _finish(
                 root,
@@ -616,7 +616,7 @@ def adopt(
                 now=now,
                 run=run,
             )
-        case prune.PullState.OPEN | prune.PullState.NONE:
+        case pulls.PullState.OPEN | pulls.PullState.NONE:
             pass  # nothing to resume: open one below
     change = _Change(
         version,

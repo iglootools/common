@@ -7,10 +7,10 @@ from iglootools.adoption.adopt_all import ProblemKind, ProjectProblem, SkipKind,
 from iglootools.adoption.callers import AdditionKind
 from iglootools.build.locks import Lock
 from iglootools.git.worktree import FastForward, FastForwardAction
-from iglootools.github import merge
 from iglootools.github.client import GitHubError, GitHubErrorKind
 from iglootools.parallel import CancelledError
 from iglootools.projectsetup.rules import SetupRule
+from iglootools.pullrequests import merge
 from iglootools.versions import CommitSha, parse_version
 
 PULL = merge.PullRequest(

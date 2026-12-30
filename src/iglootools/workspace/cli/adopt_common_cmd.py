@@ -34,13 +34,10 @@ from iglootools.cliwiring import (
     tool_runner,
     warn,
 )
-from iglootools.github import (
-    events,
-    merge,
-)
 from iglootools.github.client import GitHub, GitHubError
 from iglootools.github.repositories import DEFAULT_MAX_AGE
 from iglootools.preflight import requirements
+from iglootools.pullrequests import events, merge
 from iglootools.versions import CommitSha, Version
 from iglootools.workspace.cli.app import app
 from iglootools.workspace.cli.options import (

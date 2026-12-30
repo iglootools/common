@@ -3,9 +3,9 @@ from collections.abc import Mapping
 
 from iglootools.dependencies import renovate
 from iglootools.dependencies.updates import Update
-from iglootools.github import merge
 from iglootools.github.client import GitHub
 from iglootools.github.repositories import OrganizationRepository
+from iglootools.pullrequests import merge
 from tests.conftest import UnexpectedCallError
 
 NBKP = OrganizationRepository(

@@ -13,8 +13,8 @@ from iglootools.checkout.sync import (
     SyncWarning,
     SyncWarningKind,
 )
-from iglootools.github import prune
 from iglootools.github.client import Repository
+from iglootools.pullrequests import prune, pulls
 from iglootools.versions import parse_version
 
 
@@ -24,7 +24,7 @@ def _merged(name: str) -> prune.Decision:
         on_remote=True,
         local=False,
         protected=False,
-        pull=prune.PullState.MERGED,
+        pull=pulls.PullState.MERGED,
         pull_number=7,
     )
     return prune.decide(branch, "main")
@@ -64,7 +64,7 @@ def _opened(name: str) -> prune.Decision:
         on_remote=True,
         local=True,
         protected=False,
-        pull=prune.PullState.OPEN,
+        pull=pulls.PullState.OPEN,
         pull_number=8,
     )
     return prune.decide(branch, "main")

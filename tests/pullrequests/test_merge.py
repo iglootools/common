@@ -5,9 +5,9 @@ from typing import TypedDict, Unpack
 
 import pytest
 
-from iglootools.github import merge
 from iglootools.github.client import GitHub, Repository
-from iglootools.github.merge import (
+from iglootools.pullrequests import merge
+from iglootools.pullrequests.merge import (
     Action,
     Check,
     OutcomeKind,

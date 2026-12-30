@@ -13,9 +13,9 @@ from iglootools.build.locks import Lock
 from iglootools.git.local import GitStepError, GitStepFailureKind
 from iglootools.git.worktree import FastForward, FastForwardAction
 from iglootools.github.client import GitHub, Repository
-from iglootools.github.events import Branched, Opened, Pushed
 from iglootools.kebab import kebab
 from iglootools.projectsetup.rules import SetupRule
+from iglootools.pullrequests.events import Branched, Opened, Pushed
 from iglootools.versions import CommitSha, parse_version
 from tests.conftest import UnexpectedCallError, commit, git
 

@@ -22,9 +22,9 @@ from iglootools.git.output import (
     format_worktree_prune_problems,
     format_worktree_reason,
 )
-from iglootools.github import prune
 from iglootools.github.client import GitHubError
-from iglootools.github.output import (
+from iglootools.pullrequests import prune
+from iglootools.pullrequests.output import (
     format_decision_reason,
     format_pruned_done,
     format_pruned_problems,

@@ -4,9 +4,10 @@ from pathlib import Path
 
 import pytest
 
-from iglootools.github import prune
 from iglootools.github.client import GitHub, Repository
-from iglootools.github.prune import Branch, DecisionReason, PullState
+from iglootools.pullrequests import prune
+from iglootools.pullrequests.prune import Branch, DecisionReason
+from iglootools.pullrequests.pulls import PullState
 from tests.conftest import UnexpectedCallError, commit, git
 
 REPO = Repository("iglootools", "nbkp")

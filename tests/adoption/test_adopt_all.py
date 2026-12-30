@@ -18,9 +18,9 @@ from iglootools.adoption.adopt_all import (
 )
 from iglootools.checkout.clone import CloneFailure, CloneFailureKind
 from iglootools.github.client import GitHub, GitHubError, GitHubErrorKind, Repository
-from iglootools.github.events import Opened
 from iglootools.github.repositories import OrganizationRepository
 from iglootools.parallel import CancelledError
+from iglootools.pullrequests.events import Opened
 from tests.conftest import UnexpectedCallError
 
 ORIGINS = {

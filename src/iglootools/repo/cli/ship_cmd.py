@@ -20,9 +20,9 @@ from iglootools.cliwiring import (
 )
 from iglootools.git import output
 from iglootools.git.local import GitStepError
-from iglootools.github import output as github_output, pulls, ship
 from iglootools.github.client import GitHubError, Repository
 from iglootools.preflight import requirements
+from iglootools.pullrequests import output as pullrequests_output, pulls, ship
 from iglootools.repo.cli.app import app
 from iglootools.repo.cli.merge_when_green_cmd import tidy_checkout
 
@@ -90,7 +90,7 @@ def ship_cmd(
             _refuse(planned)
             return
         if dry_run:
-            for line in github_output.format_ship_preview(
+            for line in pullrequests_output.format_ship_preview(
                 planned,
                 merge_it=not no_merge,
             ):
@@ -102,7 +102,7 @@ def ship_cmd(
             repository,
             planned,
             merge_it=not no_merge,
-            report=lambda event: say(github_output.format_event(event)),
+            report=lambda event: say(pullrequests_output.format_event(event)),
             sleep=time.sleep,
             now=time.monotonic,
             timeout=timeout,
@@ -114,7 +114,7 @@ def ship_cmd(
 
 def _refuse(refusal: ship.Refusal) -> None:
     """Say why nothing ships, and exit 1 unless there was nothing to do."""
-    said = github_output.format_ship_refusal(refusal)
+    said = pullrequests_output.format_ship_refusal(refusal)
     if refusal.kind is ship.RefusalKind.NOTHING_TO_SHIP:
         say(said)
         return
@@ -128,7 +128,7 @@ def _print_result(repository: Repository, result: ship.ShipResult) -> None:
     if result.merge is None:
         say(marked(Mark.OK, f"{where}: open, not merged."))
         return
-    said = github_output.format_merge_outcome(result.merge)
+    said = pullrequests_output.format_merge_outcome(result.merge)
     if not result.merge.merged:
         warn(marked(Mark.FAILED, f"{where}: not merged, {said}."))
         raise typer.Exit(1)
@@ -147,5 +147,5 @@ def _exiting_on_failure(repository: Repository) -> Generator[None]:
         warn(marked(Mark.FAILED, output.format_git_step_error(error)))
         raise typer.Exit(1) from error
     except ship.RebaseError as error:
-        warn(marked(Mark.FAILED, github_output.format_rebase_error(error)))
+        warn(marked(Mark.FAILED, pullrequests_output.format_rebase_error(error)))
         raise typer.Exit(1) from error

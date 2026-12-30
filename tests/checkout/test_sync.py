@@ -19,14 +19,9 @@ from iglootools.checkout.sync import (
 from iglootools.git.agentworktrees import WorktreeReason
 from iglootools.git.worktree import BaseState, FastForwardAction
 from iglootools.github.client import GitHub
-from iglootools.github.prune import (
-    Branch,
-    DecisionReason,
-    LocalKeepKind,
-    PullState,
-    plan,
-)
 from iglootools.github.repositories import OrganizationRepository
+from iglootools.pullrequests.prune import Branch, DecisionReason, LocalKeepKind, plan
+from iglootools.pullrequests.pulls import PullState
 from iglootools.versions import parse_version
 from tests.conftest import UnexpectedCallError, commit, git, track
 

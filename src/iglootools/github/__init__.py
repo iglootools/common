@@ -1,1 +1,1 @@
-"""Work with GitHub: its client, pull requests, branches and repository settings."""
+"""Work with GitHub: its client, the repositories, their contents and settings."""

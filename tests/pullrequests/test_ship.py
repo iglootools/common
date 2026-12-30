@@ -7,10 +7,10 @@ import pytest
 
 from iglootools.git.commitlint import Commit
 from iglootools.git.local import GitStepError
-from iglootools.github import ship
 from iglootools.github.client import GitHub, Repository
-from iglootools.github.events import Branched, Opened, Pushed
-from iglootools.github.ship import CheckoutState, Refusal, RefusalKind, ShipPlan
+from iglootools.pullrequests import ship
+from iglootools.pullrequests.events import Branched, Opened, Pushed
+from iglootools.pullrequests.ship import CheckoutState, Refusal, RefusalKind, ShipPlan
 from iglootools.versions import CommitSha
 from tests.conftest import UnexpectedCallError, advance_origin, commit, git
 

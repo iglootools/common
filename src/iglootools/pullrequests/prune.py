@@ -22,18 +22,10 @@ from urllib.parse import quote
 from iglootools.git.local import count_ahead
 from iglootools.github.client import GitHub, GitHubError, Repository
 from iglootools.process import Run, capture
+from iglootools.pullrequests.pulls import PullState, latest_pull
 
 CLAUDE_BRANCH_PREFIX = "worktree-"
 """Claude Code names the branch of such a worktree after it: worktree-<directory>."""
-
-
-class PullState(StrEnum):
-    """The state of a branch's latest pull request, NONE when it has none."""
-
-    NONE = auto()
-    OPEN = auto()
-    MERGED = auto()
-    CLOSED = auto()
 
 
 @dataclass(frozen=True)
@@ -136,25 +128,6 @@ def plan(branches: Sequence[Branch], default_branch: str) -> list[Decision]:
 
 def _name(branch: Branch) -> str:
     return branch.name
-
-
-def latest_pull(
-    github: GitHub,
-    repository: Repository,
-    branch: str,
-) -> tuple[PullState, int | None]:
-    """Return the state of the most recent pull request whose head is *branch*."""
-    pulls = github.get(
-        f"/repos/{repository.slug}/pulls?state=all&head={repository.owner}:{branch}"
-        "&sort=created&direction=desc&per_page=1",
-    )
-    if not pulls:
-        return PullState.NONE, None
-    latest = pulls[0]
-    if latest.get("merged_at"):
-        return PullState.MERGED, int(latest["number"])
-    state = PullState.OPEN if latest["state"] == "open" else PullState.CLOSED
-    return state, int(latest["number"])
 
 
 def gather(

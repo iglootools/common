@@ -17,9 +17,9 @@ from iglootools.cliwiring import (
     warn,
 )
 from iglootools.git import local, output, worktree
-from iglootools.github import merge, output as github_output
 from iglootools.github.client import GitHub, GitHubError, Repository, origin_repository
 from iglootools.preflight import requirements
+from iglootools.pullrequests import merge, output as pullrequests_output
 from iglootools.repo.cli.app import app
 from iglootools.versions import CommitSha
 
@@ -71,7 +71,7 @@ def merge_when_green(
             sleep=time.sleep,
             now=time.monotonic,
             report=lambda event: say(
-                f"{repository.slug}#{pr}: {github_output.format_event(event)}",
+                f"{repository.slug}#{pr}: {pullrequests_output.format_event(event)}",
             ),
             timeout=timeout,
             delete_branch=not keep_branch,
@@ -81,10 +81,10 @@ def merge_when_green(
         warn(f"{repository.slug}#{pr}: {error.detail}")
         raise typer.Exit(1) from None
     if not outcome.merged:
-        said = github_output.format_merge_outcome(outcome)
+        said = pullrequests_output.format_merge_outcome(outcome)
         warn(f"{repository.slug}#{pr}: not merged, {said}.")
         raise typer.Exit(1)
-    say(f"{repository.slug}#{pr}: {github_output.format_merge_outcome(outcome)}.")
+    say(f"{repository.slug}#{pr}: {pullrequests_output.format_merge_outcome(outcome)}.")
     if outcome.branch_deleted:
         say(f"Deleted {outcome.pull.head_ref} on GitHub.")
     if outcome.branch_deleted and _is_origin(ctx, repository):
@@ -107,7 +107,7 @@ def _preview_merge(
     except GitHubError as error:
         warn(f"{repository.slug}#{pr}: {error.detail}")
         raise typer.Exit(1) from None
-    for line in github_output.format_merge_preview(found):
+    for line in pullrequests_output.format_merge_preview(found):
         say(f"[dry-run] {repository.slug}#{pr}: {line}")
     if found.verdict.action == merge.Action.REFUSE:
         raise typer.Exit(1)

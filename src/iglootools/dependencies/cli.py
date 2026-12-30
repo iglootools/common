@@ -23,14 +23,11 @@ from iglootools.cliwiring import (
     warn,
 )
 from iglootools.dependencies import output as dependencies_output, renovate
-from iglootools.github import (
-    merge,
-    output as github_output,
-)
 from iglootools.github.client import GitHub, GitHubError
 from iglootools.github.repositories import (
     OrganizationRepository,
 )
+from iglootools.pullrequests import merge, output as pulls_output
 
 MERGE_OPTION = typer.Option(
     "--merge",
@@ -68,7 +65,7 @@ def _verdict_text(pull: renovate.RenovatePull) -> Text:
         merge.Action.REFUSE: Mark.FAILED,
         merge.Action.DONE: Mark.SKIPPED,
     }[pull.verdict.action]
-    reason = github_output.format_verdict(pull.verdict)
+    reason = pulls_output.format_verdict(pull.verdict)
     return styled(f"{pull.verdict.action}: {reason}", mark)
 
 
@@ -80,7 +77,7 @@ def _pull_json(pull: renovate.RenovatePull) -> dict[str, object]:
         "title": pull.title,
         "updates": [dataclasses.asdict(update) for update in pull.updates],
         "action": str(pull.verdict.action) if pull.verdict else None,
-        "reason": github_output.format_verdict(pull.verdict) if pull.verdict else None,
+        "reason": pulls_output.format_verdict(pull.verdict) if pull.verdict else None,
         "problem": pull.error.detail if pull.error else "",
     }
 
@@ -137,7 +134,7 @@ def _merge_pulls(
                 marked(
                     Mark.SKIPPED,
                     f"Leaving {_pull_name(pull)}: "
-                    f"{github_output.format_verdict(pull.verdict)}.",
+                    f"{pulls_output.format_verdict(pull.verdict)}.",
                 ),
             )
     if dry_run:
@@ -166,7 +163,7 @@ def _merge_pulls(
                 now=time.monotonic,
                 report=lambda pull: (
                     lambda event: say(
-                        f"[{_pull_name(pull)}] {github_output.format_event(event)}",
+                        f"[{_pull_name(pull)}] {pulls_output.format_event(event)}",
                     )
                 ),
             )
@@ -187,7 +184,7 @@ def _merge_pulls(
             case merge.Outcome(merged=True):
                 say(marked(Mark.OK, f"{_pull_name(pull)}: merged."))
             case merge.Outcome():
-                reason = github_output.format_merge_outcome(outcome)
+                reason = pulls_output.format_merge_outcome(outcome)
                 warn(marked(Mark.FAILED, f"{_pull_name(pull)}: not merged, {reason}."))
             case GitHubError():
                 warn(
