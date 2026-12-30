@@ -5,7 +5,8 @@ from pathlib import Path
 
 import typer
 
-from iglootools.checks import coverage, model, registry
+from iglootools.checks import coverage, model
+from iglootools.checks.registry import assemble, suites
 from iglootools.project import Settings
 
 FILES_OPTION = typer.Option("--files", help="Name the files each check reads.")
@@ -27,19 +28,19 @@ def coverage_of(root: Path, settings: Settings) -> coverage.Coverage:
     """
     Return every check of the project at *root*, with the files each one reads.
 
-    Raises registry.UnknownNeedError for a test suite needing what nothing checks, and
+    Raises suites.UnknownNeedError for a test suite needing what nothing checks, and
     coverage.ToolConfigError for a dprint.json or .rumdl.toml that cannot be read.
     """
     context = project_context(root, settings)
-    return coverage.compute_coverage(registry.available(context), context)
+    return coverage.compute_coverage(assemble.available(context), context)
 
 
 def format_coverage_error(
-    error: registry.UnknownNeedError | coverage.ToolConfigError,
+    error: suites.UnknownNeedError | coverage.ToolConfigError,
 ) -> str:
     """Return the message for an error coverage_of() raised."""
     match error:
-        case registry.UnknownNeedError():
+        case suites.UnknownNeedError():
             return f"[tool.iglootools.test] {error}."
         case coverage.ToolConfigError():
             cause = error.__cause__ or "not a JSON object"

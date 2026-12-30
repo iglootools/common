@@ -15,7 +15,8 @@ from enum import StrEnum, auto
 from pathlib import Path
 from typing import cast
 
-from iglootools.checks import misetasks, model, registry
+from iglootools.checks import misetasks, model
+from iglootools.checks.registry import assemble, generators, suites
 from iglootools.docs import tables as docs_tables, taskdocs
 from iglootools.docs.sections import splice
 from iglootools.githubworkflows import generate, lint
@@ -95,8 +96,8 @@ def mise_tasks(
             frozenset(listed.stdout.splitlines()),
             load_settings(root),
         )
-        checks = registry.available(context)
-    except ProjectError, registry.UnknownNeedError:
+        checks = assemble.available(context)
+    except ProjectError, suites.UnknownNeedError:
         return {}
     generated = [*misetasks.aliases(checks), *misetasks.reports(context)]
     current = texts.get(path) or path.read_text(encoding="utf-8")
@@ -188,7 +189,7 @@ def generated_workflows(
         )
         found = generate.generate(
             root,
-            registry.workflow_facts(context),
+            generators.workflow_facts(context),
             pin=generate.Pin(version, sha),
         )
     except ProjectError, generate.GenerateError:

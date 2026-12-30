@@ -19,7 +19,8 @@ import typer
 from rich.text import Text
 
 from iglootools import rules
-from iglootools.checks import model, registry
+from iglootools.checks import model
+from iglootools.checks.registry import generators
 from iglootools.cliwiring.console import Mark, marked, say, warn
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import invocation, relative_path, tool_settings
@@ -394,7 +395,7 @@ def generate_cmd(
     try:
         found = generate.generate(
             root,
-            registry.workflow_facts(context),
+            generators.workflow_facts(context),
             pin=generate.resolve_pin(root, is_common=context.is_common),
         )
     except generate.GenerateError as error:

@@ -6,10 +6,11 @@ import pytest
 from typer.testing import CliRunner
 
 from iglootools import rules
-from iglootools.checks import coverage, registry
+from iglootools.checks import coverage
 from iglootools.checks.coverage import compute_coverage
 from iglootools.checks.model import Check, Context, Family, Files, Finder, Kind
 from iglootools.checks.output import NO_FIXED_SET, coverage_json, format_coverage
+from iglootools.checks.registry import assemble, declare, lint
 from iglootools.cli import app
 from iglootools.project import Settings
 from tests.conftest import track
@@ -78,7 +79,7 @@ class TestComputeCoverage:
             ".mise/locks/x/lock.yaml",
         )
         found = compute_coverage(
-            [_check("dprint", registry.DPRINT_FILES)],
+            [_check("dprint", declare.DPRINT_FILES)],
             context,
             find_scripts=_no_scripts,
         )
@@ -89,7 +90,7 @@ class TestComputeCoverage:
         (tmp_path / "dprint.json").write_text("{", encoding="utf-8")
         with pytest.raises(coverage.ToolConfigError) as raised:
             compute_coverage(
-                [_check("dprint", registry.DPRINT_FILES)],
+                [_check("dprint", declare.DPRINT_FILES)],
                 _context(tmp_path),
                 find_scripts=_no_scripts,
             )
@@ -102,7 +103,7 @@ class TestComputeCoverage:
         )
         context = _context(tmp_path, "README.md", "docs/cli-reference.md")
         found = compute_coverage(
-            [_check("markdown", registry.RUMDL_FILES)],
+            [_check("markdown", declare.RUMDL_FILES)],
             context,
             find_scripts=_no_scripts,
         )
@@ -114,7 +115,7 @@ class TestComputeCoverage:
 
         context = _context(tmp_path, "mise-tasks/lint-links", "vendored.sh")
         found = compute_coverage(
-            [_check("shell", registry.SHELL_FILES)],
+            [_check("shell", lint.SHELL_FILES)],
             context,
             find_scripts=find_scripts,
         )
@@ -134,10 +135,10 @@ class TestRegistry:
             "tests/test_a.py",
             pyproject={"project": {"name": "a"}, "build-system": {}},
         )
-        files = {(c.family, c.name): c.files for c in registry.available(context)}
+        files = {(c.family, c.name): c.files for c in assemble.available(context)}
         assert files[Family.TEST, "pytest"] is None
         assert files[Family.LINT, "commits"] is None
-        assert files[Family.LINT, "ruff"] == registry.PYTHON_FILES
+        assert files[Family.LINT, "ruff"] == declare.PYTHON_FILES
         assert files[Family.LINT, "shell"] == Files(
             ("**/*.sh", "**/*.bash"),
             finder=Finder.SHELL,
@@ -151,7 +152,7 @@ class TestRegistry:
                 "tool": {"ty": {"src": {"include": ["src", "tests/"]}}},
             },
         )
-        (types,) = [c for c in registry.available(context) if c.name == "types"]
+        (types,) = [c for c in assemble.available(context) if c.name == "types"]
         assert types.files == Files(
             ("src/**/*.py", "src/**/*.pyi", "tests/**/*.py", "tests/**/*.pyi"),
         )

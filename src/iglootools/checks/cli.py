@@ -16,7 +16,7 @@ from typing import Annotated
 import typer
 
 from iglootools.build import tasks
-from iglootools.checks import coverage, misetasks, model, registry, runner
+from iglootools.checks import coverage, misetasks, model, runner
 from iglootools.checks.cliwiring import (
     FILES_OPTION,
     coverage_of,
@@ -25,6 +25,7 @@ from iglootools.checks.cliwiring import (
 )
 from iglootools.checks.model import Check, Family, Kind
 from iglootools.checks.output import coverage_json, format_coverage
+from iglootools.checks.registry import assemble, suites
 from iglootools.cliwiring.console import (
     FILE_OPTION,
     OUTPUT_OPTION,
@@ -56,7 +57,7 @@ FAIL_FAST_OPTION = typer.Option(
 )
 QUICK_OPTION = typer.Option("--quick", help="Run only the quick tests.")
 TEST_RUNTIME_OPTION = typer.Option(
-    registry.RUNTIME_OPTION,
+    suites.RUNTIME_OPTION,
     help="Run the suites that need a test runtime on this one, of those"
     " pyproject.toml declares; on its default without.",
     show_default=False,
@@ -69,11 +70,11 @@ def _context(ctx: typer.Context) -> model.Context:
 
 def _available(ctx: typer.Context, runtime: str | None = None) -> list[Check]:
     try:
-        return registry.available(replace(_context(ctx), runtime=runtime))
-    except registry.UnknownNeedError as error:
+        return assemble.available(replace(_context(ctx), runtime=runtime))
+    except suites.UnknownNeedError as error:
         warn(f"[tool.iglootools.test] {error}.")
         raise typer.Exit(1) from None
-    except registry.UnknownRuntimeError as error:
+    except suites.UnknownRuntimeError as error:
         known = ", ".join(error.known) or (
             "the project declares none under [tool.iglootools.test.runtimes]"
         )
@@ -467,7 +468,7 @@ def checks_cmd(
     """
     try:
         found = coverage_of(invocation(ctx).root, tool_settings(ctx))
-    except (registry.UnknownNeedError, coverage.ToolConfigError) as error:
+    except (suites.UnknownNeedError, coverage.ToolConfigError) as error:
         warn(format_coverage_error(error))
         raise typer.Exit(1) from None
     match output:
