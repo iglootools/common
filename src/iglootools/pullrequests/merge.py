@@ -1,8 +1,9 @@
 """
 Merge a pull request once every check has passed, then delete its branch.
 
-The decision is a pure function of what GitHub reports (`assess`); the loop around it
-(`merge_when_green`) fetches, sleeps and acts. Each guard was earned:
+The decision is a pure function of what GitHub reports (`assess`, and `assess_checks`
+for the checks alone); the loop around it (`wait_for_verdict`) fetches and sleeps, and
+`merge_when_green` acts. Each guard was earned:
 
 - "No checks reported" means "not yet", never "nothing failed". GitHub registers check
   runs a few seconds after a push, so a loop that trusts an empty list merges too early.
@@ -177,10 +178,6 @@ def assess(
     *block_settled* says whether a block that remains with every check green has
     outlasted its grace period; until then it is waited on.
     """
-    names = {check.name for check in checks}
-    failed = tuple(sorted({check.name for check in checks if check.failed}))
-    pending = tuple(sorted({check.name for check in checks if not check.done}))
-    missing = tuple(sorted(required - names))
     match pull:
         case PullRequest(merged=True):
             return Verdict(Action.DONE, VerdictKind.ALREADY_MERGED)
@@ -190,16 +187,15 @@ def assess(
             return Verdict(Action.REFUSE, VerdictKind.DRAFT)
         case _:
             pass  # open and ready for review: the checks decide
-    if expected_head is not None and pull.head_sha != expected_head and not settled:
-        return Verdict(Action.WAIT, VerdictKind.STALE_HEAD, head=expected_head)
-    if failed:
-        return Verdict(Action.REFUSE, VerdictKind.CHECKS_FAILED, failed)
-    if missing:
-        return Verdict(Action.WAIT, VerdictKind.CHECKS_NOT_STARTED, missing)
-    if pending:
-        return Verdict(Action.WAIT, VerdictKind.CHECKS_PENDING, pending)
-    if not checks and not settled:
-        return Verdict(Action.WAIT, VerdictKind.NO_CHECKS_YET)
+    found = assess_checks(
+        pull,
+        checks,
+        required,
+        settled=settled,
+        expected_head=expected_head,
+    )
+    if found.kind != VerdictKind.CHECKS_PASSED:
+        return found
     match pull.mergeable_state:
         case state if state in MERGEABLE_STATES:
             return Verdict(Action.MERGE, VerdictKind.CHECKS_PASSED)
@@ -221,6 +217,37 @@ def assess(
                 VerdictKind.NOT_MERGEABLE,
                 mergeable_state=other,
             )
+
+
+def assess_checks(
+    pull: PullRequest,
+    checks: Sequence[Check],
+    required: frozenset[str],
+    *,
+    settled: bool,
+    expected_head: CommitSha | None = None,
+) -> Verdict:
+    """
+    Decide whether the checks on the pull request's head commit have passed.
+
+    Reads nothing about whether it may merge, and is done once every check has passed.
+    The parameters are those of `assess`.
+    """
+    names = {check.name for check in checks}
+    failed = tuple(sorted({check.name for check in checks if check.failed}))
+    pending = tuple(sorted({check.name for check in checks if not check.done}))
+    missing = tuple(sorted(required - names))
+    if expected_head is not None and pull.head_sha != expected_head and not settled:
+        return Verdict(Action.WAIT, VerdictKind.STALE_HEAD, head=expected_head)
+    if failed:
+        return Verdict(Action.REFUSE, VerdictKind.CHECKS_FAILED, failed)
+    if missing:
+        return Verdict(Action.WAIT, VerdictKind.CHECKS_NOT_STARTED, missing)
+    if pending:
+        return Verdict(Action.WAIT, VerdictKind.CHECKS_PENDING, pending)
+    if not checks and not settled:
+        return Verdict(Action.WAIT, VerdictKind.NO_CHECKS_YET)
+    return Verdict(Action.DONE, VerdictKind.CHECKS_PASSED)
 
 
 def _full_name(repo: Json) -> str:
@@ -434,6 +461,84 @@ def preview(
     )
 
 
+@dataclass(frozen=True)
+class Look:
+    """What one look at a pull request found: its state, its checks, the verdict."""
+
+    pull: PullRequest
+    checks: tuple[Check, ...]
+    verdict: Verdict
+
+
+def wait_for_verdict(
+    github: GitHub,
+    repository: Repository,
+    number: int,
+    *,
+    checks_only: bool,
+    sleep: Callable[[float], None],
+    now: Callable[[], float],
+    report: Report,
+    timeout: float = 1800,
+    first_interval: float = 30,
+    interval: float = 60,
+    settle: float = 60,
+    block_grace: float = 60,
+    expected_head: CommitSha | None = None,
+) -> Look:
+    """
+    Look at *number* until there is nothing left to wait for, and return the last look.
+
+    Its verdict says to wait only when *timeout* passed first. *checks_only* decides
+    from the checks alone (`assess_checks`), not from whether it may merge (`assess`).
+    *expected_head* is the commit the caller last pushed to the branch, when it knows
+    it: GitHub's head is not trusted until it matches, or the settling period passes.
+    Polls *first_interval* after the first look, then every *interval*: most checks take
+    a minute or more, so polling faster only spends API requests, which several runs in
+    parallel share under one rate limit.
+    """
+    start = now()
+    pull = fetch_pull(github, repository, number)
+    required = fetch_required(github, repository, pull.base_ref)
+    last: Verdict | None = None
+    green_but_blocked_since: float | None = None
+    waited = False
+    while True:
+        checks = tuple(fetch_checks(github, repository, pull.head_sha))
+        settled = now() - start >= settle
+        verdict = (
+            assess_checks(
+                pull,
+                checks,
+                required,
+                settled=settled,
+                expected_head=expected_head,
+            )
+            if checks_only
+            else assess(
+                pull,
+                checks,
+                required,
+                settled=settled,
+                block_settled=green_but_blocked_since is not None
+                and now() - green_but_blocked_since >= block_grace,
+                expected_head=expected_head,
+            )
+        )
+        if verdict.kind != VerdictKind.CLEARING_BLOCK:
+            green_but_blocked_since = None
+        elif green_but_blocked_since is None:
+            green_but_blocked_since = now()
+        if verdict.action != Action.WAIT or now() - start >= timeout:
+            return Look(pull, checks, verdict)
+        if verdict != last:
+            report(Waiting(number, verdict))
+            last = verdict
+        sleep(interval if waited else first_interval)
+        waited = True
+        pull = fetch_pull(github, repository, number)
+
+
 def merge_when_green(
     github: GitHub,
     repository: Repository,
@@ -453,69 +558,49 @@ def merge_when_green(
     """
     Wait for *number*'s checks, merge it with a merge commit, and delete its branch.
 
-    *expected_head* is the commit the caller last pushed to the branch, when it knows
-    it: GitHub's head is not trusted until it matches, or the settling period passes.
-    Returns without merging when a check fails, GitHub refuses, or *timeout* passes.
-    Polls *first_interval* after the first look, then every *interval*: most checks take
-    a minute or more, so polling faster only spends API requests, which several runs in
-    parallel share under one rate limit.
+    Waits as `wait_for_verdict` does, with the same parameters. Returns without merging
+    when a check fails, GitHub refuses, or *timeout* passes.
     """
-    start = now()
-    pull = fetch_pull(github, repository, number)
-    required = fetch_required(github, repository, pull.base_ref)
-    last: Verdict | None = None
-    green_but_blocked_since: float | None = None
-    waited = False
-    while True:
-        checks = fetch_checks(github, repository, pull.head_sha)
-        block_settled = (
-            green_but_blocked_since is not None
-            and now() - green_but_blocked_since >= block_grace
-        )
-        verdict = assess(
-            pull,
-            checks,
-            required,
-            settled=now() - start >= settle,
-            block_settled=block_settled,
-            expected_head=expected_head,
-        )
-        if verdict.kind != VerdictKind.CLEARING_BLOCK:
-            green_but_blocked_since = None
-        elif green_but_blocked_since is None:
-            green_but_blocked_since = now()
-        match verdict.action:
-            case Action.DONE:
-                return _cleaned(
-                    github,
-                    repository,
-                    pull,
-                    OutcomeKind.ALREADY_MERGED,
-                    delete_branch=delete_branch,
-                )
-            case Action.REFUSE:
-                return Outcome(OutcomeKind.REFUSED, pull, verdict)
-            case Action.MERGE:
-                _merge(github, repository, pull)
-                merged = fetch_pull(github, repository, number)
-                if not merged.merged:
-                    return Outcome(OutcomeKind.NOT_REPORTED_MERGED, merged)
-                return _cleaned(
-                    github,
-                    repository,
-                    merged,
-                    OutcomeKind.MERGED,
-                    delete_branch=delete_branch,
-                )
-            case Action.WAIT:
-                if now() - start >= timeout:
-                    return Outcome(OutcomeKind.TIMED_OUT, pull, verdict)
-                if verdict != last:
-                    report(Waiting(number, verdict))
-                    last = verdict
-                sleep(interval if waited else first_interval)
-                waited = True
-                pull = fetch_pull(github, repository, number)
+    look = wait_for_verdict(
+        github,
+        repository,
+        number,
+        checks_only=False,
+        sleep=sleep,
+        now=now,
+        report=report,
+        timeout=timeout,
+        first_interval=first_interval,
+        interval=interval,
+        settle=settle,
+        block_grace=block_grace,
+        expected_head=expected_head,
+    )
+    match look.verdict.action:
+        case Action.DONE:
+            return _cleaned(
+                github,
+                repository,
+                look.pull,
+                OutcomeKind.ALREADY_MERGED,
+                delete_branch=delete_branch,
+            )
+        case Action.REFUSE:
+            return Outcome(OutcomeKind.REFUSED, look.pull, look.verdict)
+        case Action.WAIT:
+            return Outcome(OutcomeKind.TIMED_OUT, look.pull, look.verdict)
+        case Action.MERGE:
+            _merge(github, repository, look.pull)
+            merged = fetch_pull(github, repository, number)
+            if not merged.merged:
+                return Outcome(OutcomeKind.NOT_REPORTED_MERGED, merged)
+            return _cleaned(
+                github,
+                repository,
+                merged,
+                OutcomeKind.MERGED,
+                delete_branch=delete_branch,
+            )
 
 
 def _merge(github: GitHub, repository: Repository, pull: PullRequest) -> None:
