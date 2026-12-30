@@ -116,7 +116,10 @@ def lock_build_check_cmd(ctx: typer.Context) -> None:
     root = invocation(ctx).root
     committed = root / locks.BUILD_CONSTRAINTS
     if not committed.is_file():
-        warn(f"No {locks.BUILD_CONSTRAINTS} at {root}: run `mise run lock-build`.")
+        warn(
+            f"No {locks.BUILD_CONSTRAINTS} at {root}:"
+            " run `iglootools repo lock build`.",
+        )
         raise typer.Exit(1)
     tool = _mise_tool(root, "uv")
     env = locks.lock_environment(
@@ -138,7 +141,7 @@ def lock_build_check_cmd(ctx: typer.Context) -> None:
         if fresh.read_text(encoding="utf-8") != committed.read_text(encoding="utf-8"):
             warn(
                 f"{locks.BUILD_CONSTRAINTS} is out of date with"
-                " build-constraint-dependencies: run `mise run lock-build`.",
+                " build-constraint-dependencies: run `iglootools repo lock build`.",
             )
             raise typer.Exit(1)
     say(marked(Mark.OK, f"{locks.BUILD_CONSTRAINTS} is up to date."))

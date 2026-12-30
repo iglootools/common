@@ -6,7 +6,7 @@ its `**Why:**`, each rule has one line naming the checks that enforce it
 (`**Checked by:**`), the kind of reason none does (`**Not checked:**`), or both. In
 common the checks declare the sections they enforce
 (iglootools.checks.ruletable.CHECK_RULES, and each rule-level check's rows), so the
-`**Checked by:**` part is generated from them (`mise run checked-by`), and the
+`**Checked by:**` part is generated from them (`iglootools common checked-by`), and the
 `**Not checked:**` part, written by hand, is kept; in a project both are written by
 hand.
 """

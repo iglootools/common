@@ -35,7 +35,7 @@ _MESSAGES: dict[SetupRule, str] = {
     ),
     SetupRule.BUILD_HASHES: (
         "{subject} is not committed, so the published build installs its backend"
-        " unchecked: run `mise run lock-build` (python-tooling.md › Check the"
+        " unchecked: run `iglootools repo lock build` (python-tooling.md › Check the"
         " published build's backend against hashes)"
     ),
     SetupRule.TY_CONFIG: (
@@ -260,8 +260,8 @@ def format_fix_plan(plan: fixing.SetupFixPlan, *, dry_run: bool) -> list[str]:
         *(
             [
                 (
-                    "Regenerate the locks with `mise run lock`, and format with"
-                    " `mise run fmt`."
+                    "Regenerate the locks with `iglootools repo lock`, and format with"
+                    " `iglootools repo fmt`."
                 ),
             ]
             if plan.changed and not dry_run

@@ -443,8 +443,8 @@ def mise_tasks(
     if check:
         if updated != current:
             warn(
-                "mise.toml's iglootools tasks are out of date. Run `mise run"
-                " mise-tasks` (or `iglootools repo mise-tasks`).",
+                "mise.toml's iglootools tasks are out of date. Run"
+                " `iglootools repo mise-tasks`.",
             )
             raise typer.Exit(1)
         say(f"The {len(generated)} iglootools tasks in mise.toml are up to date.")

@@ -55,9 +55,10 @@ says what was generated and what was not.
 
 **Checked by:** `lint-workflows`.
 
-- **`mise run workflows`** regenerates them, as part of `mise run gen`. The
-  `lint-workflows` check, part of `lint`, fails when one is missing or differs
-  from what the generator writes. Each starts with a comment saying so.
+- **`iglootools github-workflows generate`** regenerates them, as part of
+  `mise run gen`. The `lint-workflows` check, part of `lint`, fails when one is
+  missing or differs from what the generator writes. Each starts with a comment
+  saying so.
 - **The pin is the release `uv.lock` resolved the iglootools command to**, which
   `lint-common-pins` keeps in step with the other pins; in common, a local path.
   The mise version is kept from the file, where Renovate moves it, and a new

@@ -129,9 +129,9 @@ answer.
 
 Common wires both scripts in its own `.claude/settings.json`, as it does not
 load its own plugin. That wiring is generated from
-[hooks/hooks.json](../hooks/hooks.json) by `mise run project-hooks`, and
-`mise run lint-project-hooks` fails when the two disagree. Which of the plugin's
-scripts common wires is declared in
+[hooks/hooks.json](../hooks/hooks.json) by `iglootools common project-hooks`,
+and `mise run lint-project-hooks` fails when the two disagree. Which of the
+plugin's scripts common wires is declared in
 [src/iglootools/common/hooks.py](../src/iglootools/common/hooks.py), which must
 name every script the plugin runs, so a new hook is wired or left out by
 decision.
@@ -189,14 +189,14 @@ Every other iglootools project gets the guidelines from the plugin, which it
 enables in its committed `.claude/settings.json` (see
 [installation.md](installation.md)). Common does not enable the plugin. Its
 `.claude/settings.json` runs the plugin's hooks from the working tree instead,
-generated from `hooks/hooks.json` by `mise run project-hooks`:
+generated from `hooks/hooks.json` by `iglootools common project-hooks`:
 
 | | Another project | Common |
 |---|---|---|
 | The indexes | the `SessionStart` hook injects them from the installed plugin | the same hook, run from the working tree |
 | The guidelines a change reaches | the agent reads them from the installed plugin, as the indexes route it | the same, from the working tree |
 | The other hooks | from the installed plugin | from the working tree, all but the reminder to run `/iglootools:audit-pr` |
-| Audit skills and the auditor agent | from the installed plugin, as `/iglootools:audit-pr` | copies under `.claude/`, as `/audit-pr`, generated from the working tree by `mise run project-skills` |
+| Audit skills and the auditor agent | from the installed plugin, as `/iglootools:audit-pr` | copies under `.claude/`, as `/audit-pr`, generated from the working tree by `iglootools common project-skills` |
 
 Settings files reach every client, so this needs no setup in the terminal, in
 VS Code or anywhere else.
@@ -251,18 +251,18 @@ here is the next release:
   which copy's hooks and skills ran.
 
 Running the hooks from the project, and copies of the skills and agents, avoids
-all four. A new plugin hook fails `mise run project-hooks` until
+all four. A new plugin hook fails `iglootools common project-hooks` until
 `WIRED_IN_PROJECT` in `src/iglootools/common/hooks.py` says whether common wires
 it.
 
 ### Why the skills are copied, and how
 
 Project skills do not fill in `${CLAUDE_PLUGIN_ROOT}`, and have no `iglootools:`
-namespace. So `mise run project-skills` copies `skills/`, `agents/` and the
-runbooks under `audit/` into `.claude/`, rewriting what only a plugin resolves:
-a plugin path becomes a path from the repository root, a runbook is read from
-its copy, and `/iglootools:audit-pr` becomes `/audit-pr`. It refuses a copy that
-would still name `CLAUDE_PLUGIN_ROOT` or an `iglootools:` name, and
+namespace. So `iglootools common project-skills` copies `skills/`, `agents/` and
+the runbooks under `audit/` into `.claude/`, rewriting what only a plugin
+resolves: a plugin path becomes a path from the repository root, a runbook is
+read from its copy, and `/iglootools:audit-pr` becomes `/audit-pr`. It refuses a
+copy that would still name `CLAUDE_PLUGIN_ROOT` or an `iglootools:` name, and
 `lint-project-skills` fails on a copy that differs. Change the plugin's file,
 never the copy: each copy says where it comes from. Why copies rather than
 loading the plugin is

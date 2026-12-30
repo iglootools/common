@@ -209,7 +209,7 @@ def checked_by_cmd(
         case True, True:
             for path in sorted(stale):
                 warn(f"{path}: a rule's Checked by paragraph is out of date.")
-            warn("Run `mise run checked-by` to regenerate them.")
+            warn("Run `iglootools common checked-by` to regenerate them.")
             raise typer.Exit(1)
         case False, True:
             for path, text in sorted(stale.items()):
@@ -258,7 +258,7 @@ def project_hooks_cmd(
         case True, False:
             warn(
                 f"{hooks.PROJECT_SETTINGS} is out of date with {hooks.PLUGIN_HOOKS}. "
-                "Run `mise run project-hooks` to regenerate it.",
+                "Run `iglootools common project-hooks` to regenerate it.",
             )
             raise typer.Exit(1)
         case False, False:
@@ -319,7 +319,7 @@ def project_skills_cmd(
         case True, True:
             for path in (*pending.written, *pending.removed):
                 warn(f"{path} is out of date with the plugin.")
-            warn("Run `mise run project-skills` to regenerate them.")
+            warn("Run `iglootools common project-skills` to regenerate them.")
             raise typer.Exit(1)
         case False, True:
             projectskills.apply(root, copies, pending)
@@ -368,7 +368,12 @@ def usage_table_cmd(
         invocation(ctx).root,
         usage.USAGE_DOCUMENT,
         table,
-        _Section("command table", "usage-table", usage.BEGIN_MARKER, usage.END_MARKER),
+        _Section(
+            "command table",
+            "iglootools common usage-table",
+            usage.BEGIN_MARKER,
+            usage.END_MARKER,
+        ),
         check=check,
     )
 
@@ -391,7 +396,7 @@ def settings_table_cmd(
         settingstable.format_table(projectsettings.SETTINGS),
         _Section(
             "settings table",
-            "settings-table",
+            "iglootools common settings-table",
             settingstable.BEGIN_MARKER,
             settingstable.END_MARKER,
         ),
@@ -436,7 +441,7 @@ def rule_tables_cmd(
             ruletables.format_rule_table(rows, document, indent),
             _Section(
                 "rule table",
-                "rule-tables",
+                "iglootools common rule-tables",
                 ruletables.BEGIN_MARKER,
                 ruletables.END_MARKER,
             ),
@@ -449,8 +454,8 @@ class _Section:
     """A generated section of a document in common: what it is, and its markers."""
 
     name: str
-    task: str
-    """The mise task that regenerates it."""
+    command: str
+    """The command that regenerates it."""
     begin_marker: str
     end_marker: str
 
@@ -489,7 +494,7 @@ def _regenerate_section(
         document,
         wanted,
         name=section.name,
-        task=section.task,
+        command=section.command,
         check=check,
         shown=document_path,
     )

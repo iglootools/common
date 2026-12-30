@@ -15,7 +15,12 @@ from dataclasses import dataclass
 from itertools import pairwise, takewhile
 
 from iglootools.checks.model import Check, Context, Family, groups, task_name
-from iglootools.mise.taskblock import BEGIN_MARKER, END_MARKER, TASK_HEADER
+from iglootools.mise.taskblock import (
+    BEGIN_MARKER,
+    BEGIN_PREFIX,
+    END_MARKER,
+    TASK_HEADER,
+)
 
 COMMAND = "uv run --no-sync iglootools"
 
@@ -154,7 +159,7 @@ def splice(document: str, block: str, names: Sequence[str]) -> str:
     one OBSOLETE lists, and the block is added at the end: how a project's hand-written
     tasks become the generated ones.
     """
-    begin = document.find(BEGIN_MARKER)
+    begin = document.find(BEGIN_PREFIX)
     end = document.find(END_MARKER)
     if begin != -1 and end > begin:
         after = end + len(END_MARKER)

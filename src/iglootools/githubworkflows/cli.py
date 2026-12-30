@@ -412,7 +412,7 @@ def generate_cmd(
             warn(f"{workflow.path} {state}.")
         if stale:
             warn(
-                "Run `mise run workflows` (or `iglootools github-workflows generate`).",
+                "Run `iglootools github-workflows generate`.",
             )
     else:
         for path in generate.write(root, stale):

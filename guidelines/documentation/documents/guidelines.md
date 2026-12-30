@@ -192,7 +192,7 @@ argues.
 - An `iglootools` check with a code per rule (`lint-setup`, `lint-commits`,
   `docs lint`, `github-workflows lint`, `python lint`) declares, beside its
   codes, the sections each code enforces. The table of its rules in the
-  guideline is generated from them by `mise run rule-tables`, and
+  guideline is generated from them by `iglootools common rule-tables`, and
   `lint-rule-tables` fails until it is regenerated.
 
 ### Say which check enforces the rule, or why none does
@@ -221,11 +221,11 @@ waiting to be written.
   the guideline that describes it. A partly checked rule reads
   ``**Checked by:** `lint-ruff`. **Not checked:** judgement.``
 - **In common, the checks are the source**: each declares the sections it
-  enforces (`CHECK_RULES`, and the rows of each check with a code per rule),
-  and `mise run checked-by` writes the `**Checked by:**` part of each line from
-  them, keeping the `**Not checked:**` kind written by hand; `lint-checked-by`
-  holds the lines. Add a rule a check enforces to the check's declaration, not
-  to the line.
+  enforces (`CHECK_RULES`, and the rows of each check with a code per rule), and
+  `iglootools common checked-by` writes the `**Checked by:**` part of each line
+  from them, keeping the `**Not checked:**` kind written by hand;
+  `lint-checked-by` holds the lines. Add a rule a check enforces to the check's
+  declaration, not to the line.
 - **A documented exception carries no line**: it departs from a rule, and is
   no rule itself. `docs lint` knows one by its `**Retires when:**` or
   `**Never retires:**`.

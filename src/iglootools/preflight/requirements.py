@@ -86,7 +86,7 @@ DOCKER = Requirement(
 RENOVATE = Requirement(
     "renovate",
     "looks up the updates of the project's dependencies",
-    "pin `npm:renovate` in mise.toml, and run `mise run renovate-dry-run`",
+    "pin `npm:renovate` in mise.toml",
 )
 
 GITHUB = (GIT, GITHUB_TOKEN)
