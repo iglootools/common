@@ -314,3 +314,5 @@ ignore-names = [
   "main", # the [project.scripts] entry point
   "pytest_*", # hooks pytest calls by name, from a conftest.py
 ]
+# Its fields are read as strings, `fact["line"]`, which deadcode does not see.
+ignore-definitions-if-inherits-from = ["TypedDict"]

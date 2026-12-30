@@ -4,12 +4,10 @@ import pytest
 from typer.testing import CliRunner
 
 from iglootools.cli import app
-from iglootools.githubworkflows.cli import format_finding
+from iglootools.githubworkflows.output import format_finding
 from iglootools.githubworkflows.workflowrules.model import WorkflowFinding, WorkflowRule
 from iglootools.kebab import kebab
 from tests.conftest import track
-
-ROOT = Path("/repo")
 
 runner = CliRunner()
 
@@ -17,7 +15,7 @@ runner = CliRunner()
 @pytest.mark.parametrize("rule", list(WorkflowRule))
 def test_every_rule_has_a_message_naming_it(rule: WorkflowRule) -> None:
     finding = WorkflowFinding(Path("ci.yml"), 3, rule, "subject", "expected")
-    line = format_finding(finding, ROOT)
+    line = format_finding(finding, finding.path)
     assert line.startswith("ci.yml:3: ")
     assert line.endswith(f" [{kebab(rule)}]")
 
@@ -30,7 +28,7 @@ def test_finding_reads_as_path_line_message_rule() -> None:
         subject="checks",
         expected="ci",
     )
-    assert format_finding(finding, ROOT) == (
+    assert format_finding(finding, finding.path) == (
         ".github/workflows/ci.yml:1: name: is 'checks'; name the workflow after its "
         "file: name: ci [workflow-name]"
     )
