@@ -10,15 +10,16 @@ from iglootools.adoption.events import (
     FastForwarded,
     FileAdded,
     FileChanged,
+    Finishing,
+    FinishingFailed,
     Locking,
     Report,
-    RunningTask,
-    TaskFailed,
     fixed_files,
 )
 from iglootools.adoption.outcome import KeptWorktreeError, Outcome, OutcomeKind, Result
 from iglootools.adoption.planning import Plan, newer_pin, plan, plan_setup_fixes
 from iglootools.build.locks import FILES, Lock
+from iglootools.build.owncommands import project_iglootools
 from iglootools.git import local, worktree
 from iglootools.github.client import GitHub, GitHubError, Repository
 from iglootools.kebab import kebab
@@ -39,16 +40,16 @@ def pull_body(
     """
     Return the pull request's description: the move to *version*, and what is *left*.
 
-    *left* are the setup findings adopting could not correct, and *failed* the mise
-    tasks that failed, which whoever finishes the pull request starts from.
+    *left* are the setup findings adopting could not correct, and *failed* the
+    families that failed to write, which whoever finishes the pull request starts from.
     """
     moved = "\n\n".join(
         [
             f"Moves every pin on iglootools/common to {version}.",
             *(
-                f"`mise run {task}` failed while adopting: run it on this branch, and"
-                " commit what it changes."
-                for task in failed
+                f"`iglootools repo {family}` failed while adopting: run it on this"
+                " branch, and commit what it changes."
+                for family in failed
             ),
         ],
     )
@@ -123,7 +124,7 @@ class Workplace:
 
 IN_WORKTREE = Workplace()
 
-TASK_TAIL_LINES = 5
+TAIL_LINES = 5
 """How much of a failed task's output is reported."""
 
 
@@ -139,7 +140,7 @@ def adopt(
     sleep: Callable[[float], None],
     now: Callable[[], float],
     run: Run = capture,
-    run_task: Run = capture,
+    run_command: Run = capture,
     push_guard: AbstractContextManager[object] | None = None,
     workplace: Workplace = IN_WORKTREE,
     make_dir_fn: worktree.MakeDirFn = worktree.make_temporary_dir,
@@ -153,10 +154,11 @@ def adopt(
     branch an earlier run left, commits only what still differs, and does nothing once
     the release is merged or already in place. A pull request for the release that was
     closed without merging is refused, since someone closed it on purpose. *push_guard*
-    serialises pushes when several projects run at once. *run_task* runs the project's
-    own mise tasks, in an environment free of this process's. Raises GitStepError when a
-    git or uv step fails, GitHubError when GitHub does; with *keep_worktree*, a failure
-    in the worktree is raised as a KeptWorktreeError saying where it was kept.
+    serialises pushes when several projects run at once. *run_command* runs the
+    project's own iglootools, in an environment free of this process's. Raises
+    GitStepError when a git or uv step fails, GitHubError when GitHub does; with
+    *keep_worktree*, a failure in the worktree is raised as a KeptWorktreeError saying
+    where it was kept.
     """
     branch = branch_name(version)
     state, number = pulls.latest_pull(github, repository, branch)
@@ -195,7 +197,7 @@ def adopt(
         branch,
         report,
         push_guard or nullcontext(),
-        run_task,
+        run_command,
     )
     with worktree.worktree_at_base(
         root,
@@ -248,12 +250,12 @@ class _Change:
     branch: str
     report: Report
     push_guard: AbstractContextManager[object]
-    run_task: Run
+    run_command: Run
 
 
 @dataclass(frozen=True)
 class _PushedChange:
-    """The change is on GitHub; *failed* are the mise tasks that failed on the way."""
+    """The change is on GitHub; *failed* are the families that failed on the way."""
 
     failed: tuple[str, ...]
 
@@ -297,7 +299,7 @@ def _push_change(work: Path, change: _Change, *, run: Run) -> Outcome | _PushedC
     change.report(Branched(change.branch))
     found = plan(work, change.version, change.sha, run=run)
     written = _move_pins(work, found, change.report, run=run)
-    failed = _run_tasks(work, found.tasks, change)
+    failed = _write_anew(work, found.finishing, change)
     # Only what git tracks already, or adopting wrote: a file a task left behind, in a
     # project that does not ignore it, must not reach a pull request that merges alone.
     changed = local.git(work, "diff", "--name-only", "-z", run=run).split("\0")
@@ -318,22 +320,26 @@ def _push_change(work: Path, change: _Change, *, run: Run) -> Outcome | _PushedC
     return _PushedChange(failed)
 
 
-def _run_tasks(root: Path, tasks: Sequence[str], change: _Change) -> tuple[str, ...]:
+def _write_anew(
+    root: Path,
+    families: Sequence[str],
+    change: _Change,
+) -> tuple[str, ...]:
     """
-    Run each of the project's mise *tasks* at *root*, and return those that failed.
+    Run each of *families* of the project's checks at *root*; return those that failed.
 
-    A failure does not stop the adopt: the pull request's checks report what the task
+    A failure does not stop the adopt: the pull request's checks report what the family
     would have written, and its description says to run it.
     """
     failed: list[str] = []
-    for task in tasks:
-        change.report(RunningTask(task))
-        command = [*_trusting(root), "mise", "run", task]
-        result = change.run_task(command, root)
+    for family in families:
+        change.report(Finishing(family))
+        command = [*_trusting(root), *project_iglootools("repo", family)]
+        result = change.run_command(command, root)
         if result.returncode != 0:
             said = (result.stderr.strip() or result.stdout.strip()).splitlines()
-            change.report(TaskFailed(task, "\n".join(said[-TASK_TAIL_LINES:])))
-            failed.append(task)
+            change.report(FinishingFailed(family, "\n".join(said[-TAIL_LINES:])))
+            failed.append(family)
     return tuple(failed)
 
 

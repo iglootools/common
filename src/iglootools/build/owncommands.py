@@ -24,6 +24,16 @@ def in_environment(*argv: str) -> tuple[str, ...]:
     return ("uv", "run", "--no-sync", *argv)
 
 
+def project_iglootools(*args: str) -> tuple[str, ...]:
+    """
+    Return what runs a project's own iglootools with *args*, from outside it.
+
+    mise puts the tools the project pins on PATH and brings its environment up to date
+    first, so the command is the release the project locks.
+    """
+    return ("mise", "exec", "--", *in_environment("iglootools", *args))
+
+
 def argv_of(command: OwnCommand) -> tuple[str, ...]:
     """
     Return what runs *command*: `iglootools-<project>` in the project's environment.

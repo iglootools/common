@@ -418,13 +418,13 @@ change is written once, with both:
 2. what `lint-setup --fix` corrects (`iglootools.projectsetup.fixing`), which
    adopting calls rather than repeats
    ([ADR-013](architecture-decision-record.md#adr-013--fix-in-every-adoption-what-has-one-right-result));
-3. the workflows and mise tasks the release generates, and the task reference
-   that lists them.
+3. the workflows the release generates, and, in a project that has them, its
+   mise tasks and the task reference that lists them.
 
 Then `mise.lock` is regenerated when the tools changed, and `uv.lock` always.
-`mise run gen` and `mise run fmt` come last, on the release just locked, since a
-release can change what they write. They run the project's own code, in the
-environment `workspace run` gives a task
+The project's `iglootools repo gen` and `repo fmt` come last, on the release
+just locked, since a release can change what they write. They run the project's
+own code, in the environment `workspace run` gives a task
 ([why](#why-run-cleans-the-environment-it-starts-tasks-in)). One that fails does
 not stop the adoption: the pull request says so, and its checks stay red. Only
 files git tracks, or adopting wrote, are committed, so one a task leaves behind

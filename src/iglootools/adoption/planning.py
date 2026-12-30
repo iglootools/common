@@ -25,7 +25,7 @@ class Plan:
     of new ones, and the rest callers.py describes. Each is made on the text the one
     before leaves. *configs* are the renamed tools' configuration files, old path to
     new, relative to the root, *locks* the lock files to regenerate afterwards, and
-    *tasks* the project's mise tasks to run last.
+    *finishing* the families whose checks run last, to write what the release changes.
     """
 
     version: Version
@@ -37,7 +37,7 @@ class Plan:
         default_factory=dict[Path, callers.Addition],
     )
     locks: tuple[Lock, ...] = ()
-    tasks: tuple[str, ...] = ()
+    finishing: tuple[str, ...] = ()
 
     @property
     def changed(self) -> bool:
@@ -104,21 +104,8 @@ def plan(root: Path, version: Version, sha: CommitSha, *, run: Run = capture) ->
             ),
             *((Lock.UV,) if (root / "uv.lock").is_file() else ()),
         ),
-        tasks=_finishing_tasks(root, written),
+        finishing=FINISHING if pins.locks_iglootools(root) else (),
     )
-
-
-def _finishing_tasks(root: Path, texts: Mapping[Path, str]) -> tuple[str, ...]:
-    """Return which of FINISHING_TASKS the project defines, once *texts* are written."""
-    mise = root / MISE_TOML
-    if not mise.is_file():
-        return ()
-    try:
-        text = texts.get(mise) or mise.read_text(encoding="utf-8")
-        defined = tomllib.loads(text).get("tasks", {})
-    except tomllib.TOMLDecodeError:
-        return ()
-    return tuple(task for task in FINISHING_TASKS if task in defined)
 
 
 def plan_setup_fixes(
@@ -164,5 +151,10 @@ def newer_pin(root: Path, version: Version, *, run: Run = capture) -> Version | 
     return None
 
 
-FINISHING_TASKS = ("gen", "fmt")
-"""The mise tasks adopting ends with, for what the release generates or formats anew."""
+FINISHING = ("gen", "fmt")
+"""
+The families adopting ends with, for what the release generates or formats anew.
+
+Both run in a project whose uv.lock has the iglootools command, on the release just
+locked.
+"""

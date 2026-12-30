@@ -18,9 +18,9 @@ from iglootools.adoption.events import (
     FileAdded,
     FileChanged,
     FileFixed,
+    Finishing,
+    FinishingFailed,
     Locking,
-    RunningTask,
-    TaskFailed,
 )
 from iglootools.adoption.outcome import (
     KeptWorktreeError,
@@ -71,10 +71,13 @@ def format_adopt_event(event: AdoptEvent) -> str:
             return f"Moved {event.old} to {event.path}"
         case Locking():
             return f"Updating {FILES[event.lock].written[0]}"
-        case RunningTask():
-            return f"Running mise run {event.task}"
-        case TaskFailed():
-            return f"mise run {event.task} failed, going on without it: {event.said}"
+        case Finishing():
+            return f"Running iglootools repo {event.family}"
+        case FinishingFailed():
+            return (
+                f"iglootools repo {event.family} failed, going on without it:"
+                f" {event.said}"
+            )
         case FastForwarded():
             said = format_fast_forward(event.base, event.result)
             return said[0].upper() + said[1:]
@@ -207,7 +210,7 @@ def _change_lines(found: AdoptPreview) -> list[str]:
         opening + ", in a temporary worktree.",
         *(_move_line(move) for move in found.moves),
         *(f"Would regenerate {FILES[lock].written[0]}." for lock in found.locks),
-        *(f"Would run mise run {task}." for task in found.tasks),
+        *(f"Would run iglootools repo {family}." for family in found.finishing),
         (
             "Would commit what still differs, and push: "
             f"chore: move to iglootools {found.version}."

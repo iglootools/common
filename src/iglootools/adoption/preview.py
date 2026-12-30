@@ -41,7 +41,7 @@ class Preview:
     (ALREADY_MERGED, CLOSED_UNMERGED, RESUME); *newer*, the release already pinned
     (NEWER_PIN); and for CHANGE, *start*, where the branch would come from, *moves*, the
     files it would change or add, as the events a run would report, *locks*, the lock
-    files it would regenerate, and *tasks*, the mise tasks it would run. *merge_it*,
+    files it would regenerate, and *finishing*, the families it would run. *merge_it*,
     *update_plugin* and *workplace* are what the run was asked to do once the pull
     request is open.
     """
@@ -57,7 +57,7 @@ class Preview:
     start: worktree.Start = worktree.Start.NEW
     moves: tuple[FileChanged | FileFixed | ConfigMoved | FileAdded, ...] = ()
     locks: tuple[Lock, ...] = ()
-    tasks: tuple[str, ...] = ()
+    finishing: tuple[str, ...] = ()
 
 
 def preview(
@@ -120,5 +120,5 @@ def preview(
         start=start,
         moves=moves,
         locks=found.locks,
-        tasks=found.tasks,
+        finishing=found.finishing,
     )
