@@ -52,7 +52,7 @@ Its sections, in this order and each only when it has content:
 
 | Section | Holds |
 |---|---|
-| `## Suites` | each suite: its task, its paths, what belongs in it and what it needs (Docker, a real filesystem, the network), and what a test must respect to run in parallel with the others |
+| `## Suites` | each suite: its task, its paths, what belongs in it and what it needs (Docker, a real filesystem, the network), what a test must respect to run in parallel with the others, and [how long a pull request may wait for CI](../../project-setup/workflows.md#cap-how-long-a-pull-request-waits-for-ci) |
 | `## Building blocks` | the deciders, fakes, factories and real resources the tests are built from, and where each lives, in the order [coding/testing.md › Control what a test needs](../../coding/testing.md#control-what-a-test-needs-with-a-decider-a-fake-or-a-cheap-real-resource) sets |
 | `## Rules` | the project's own testing rules, each a `###` heading with its `**Why:**` |
 | `## Patches` | the patch table ([below](#list-every-patch-in-the-patches-table)) |
