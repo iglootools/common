@@ -1,10 +1,16 @@
 from dataclasses import replace
 from pathlib import Path
 
-from iglootools.adoption import adopt, output as adoption_output
-from iglootools.adoption.adopt import Outcome, OutcomeKind, Result
+from iglootools.adoption import (
+    adopt,
+    events,
+    outcome as adoption_outcome,
+    output as adoption_output,
+    preview,
+)
 from iglootools.adoption.adopt_all import ProblemKind, ProjectProblem, SkipKind, Skipped
 from iglootools.adoption.callers import AdditionKind
+from iglootools.adoption.outcome import Outcome, OutcomeKind, Result
 from iglootools.build.locks import Lock
 from iglootools.git.worktree import FastForward, FastForwardAction
 from iglootools.github.client import GitHubError, GitHubErrorKind
@@ -28,7 +34,7 @@ PULL = merge.PullRequest(
 
 
 def test_a_failure_in_a_kept_worktree_says_where_it_is() -> None:
-    error = adopt.KeptWorktreeError(
+    error = adoption_outcome.KeptWorktreeError(
         Path("/work/w"),
         GitHubError(GitHubErrorKind.REQUEST_FAILED, "push failed"),
     )
@@ -73,37 +79,37 @@ def test_a_closed_pull_request_says_how_to_go_on() -> None:
 
 
 def test_a_moved_file_counts_its_pins_and_renamed_commands() -> None:
-    event = adopt.FileChanged(Path("mise.toml"), 1, 2)
+    event = events.FileChanged(Path("mise.toml"), 1, 2)
     assert adoption_output.format_adopt_event(event) == (
         "Changed 1 pin(s) and 2 old name(s) in mise.toml"
     )
 
 
 def test_a_corrected_file_names_the_rules_it_is_corrected_for() -> None:
-    event = adopt.FileFixed(Path(".gitignore"), (SetupRule.GITIGNORE_ENTRY,))
+    event = events.FileFixed(Path(".gitignore"), (SetupRule.GITIGNORE_ENTRY,))
     assert adoption_output.format_adopt_event(event) == (
         "Corrected gitignore-entry in .gitignore"
     )
 
 
 def test_a_fast_forward_event_reads_as_a_sentence() -> None:
-    event = adopt.FastForwarded("main", FastForward(FastForwardAction.MERGE))
+    event = events.FastForwarded("main", FastForward(FastForwardAction.MERGE))
     assert adoption_output.format_adopt_event(event) == "Fast-forwarded main"
 
 
-def _change(workplace: adopt.Workplace) -> adopt.Preview:
-    return adopt.Preview(
-        adopt.PreviewKind.CHANGE,
+def _change(workplace: adopt.Workplace) -> preview.Preview:
+    return preview.Preview(
+        preview.PreviewKind.CHANGE,
         parse_version("1.33.1"),
         "chore/iglootools-1.33.1",
         merge_it=True,
         update_plugin=False,
         workplace=workplace,
         moves=(
-            adopt.FileFixed(Path(".gitignore"), (SetupRule.GITIGNORE_ENTRY,)),
-            adopt.FileFixed(Path("dprint.jsonc"), ()),
-            adopt.ConfigMoved(Path("old.yaml"), Path("new.yaml")),
-            adopt.FileAdded(Path("mise.toml"), AdditionKind.MISE_TASKS),
+            events.FileFixed(Path(".gitignore"), (SetupRule.GITIGNORE_ENTRY,)),
+            events.FileFixed(Path("dprint.jsonc"), ()),
+            events.ConfigMoved(Path("old.yaml"), Path("new.yaml")),
+            events.FileAdded(Path("mise.toml"), AdditionKind.MISE_TASKS),
         ),
         locks=(Lock.UV,),
         tasks=("gen",),
@@ -140,7 +146,7 @@ def test_the_adopt_dry_run_says_where_the_work_is_kept_and_left() -> None:
 def test_the_adopt_dry_run_of_a_merged_release_offers_only_the_plugin() -> None:
     found = replace(
         _change(adopt.IN_WORKTREE),
-        kind=adopt.PreviewKind.ALREADY_MERGED,
+        kind=preview.PreviewKind.ALREADY_MERGED,
         pull_number=9,
         update_plugin=True,
     )
@@ -167,17 +173,17 @@ def test_a_project_left_out_by_only_names_the_option() -> None:
 
 
 def test_a_moved_config_and_a_lock_read_as_sentences() -> None:
-    moved = adopt.ConfigMoved(Path("old.yaml"), Path("new.yaml"))
+    moved = events.ConfigMoved(Path("old.yaml"), Path("new.yaml"))
     assert adoption_output.format_adopt_event(moved) == "Moved old.yaml to new.yaml"
-    assert adoption_output.format_adopt_event(adopt.Locking(Lock.MISE)) == (
+    assert adoption_output.format_adopt_event(events.Locking(Lock.MISE)) == (
         "Updating mise.lock"
     )
 
 
 def test_a_task_s_progress_and_failure_read_as_sentences() -> None:
-    assert adoption_output.format_adopt_event(adopt.RunningTask("gen")) == (
+    assert adoption_output.format_adopt_event(events.RunningTask("gen")) == (
         "Running mise run gen"
     )
-    assert adoption_output.format_adopt_event(adopt.TaskFailed("gen", "no uv")) == (
+    assert adoption_output.format_adopt_event(events.TaskFailed("gen", "no uv")) == (
         "mise run gen failed, going on without it: no uv"
     )

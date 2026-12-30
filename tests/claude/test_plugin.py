@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from iglootools.adoption.adopt import Outcome, OutcomeKind, Result
+from iglootools.adoption.outcome import Outcome, OutcomeKind, Result
 from iglootools.claude import plugin
 from iglootools.claude.plugin import PluginError, PluginFailureKind, Sync
 

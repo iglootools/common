@@ -2,23 +2,6 @@
 
 from collections.abc import Sequence
 
-from iglootools.adoption.adopt import (
-    AdoptEvent,
-    ConfigMoved,
-    FastForwarded,
-    FileAdded,
-    FileChanged,
-    FileFixed,
-    KeptWorktreeError,
-    Locking,
-    Outcome as AdoptOutcome,
-    OutcomeKind,
-    Preview as AdoptPreview,
-    PreviewKind,
-    Result,
-    RunningTask,
-    TaskFailed,
-)
 from iglootools.adoption.adopt_all import (
     RENOVATE_CONFIG,
     ProblemKind,
@@ -28,6 +11,24 @@ from iglootools.adoption.adopt_all import (
     Skipped,
 )
 from iglootools.adoption.callers import AdditionKind
+from iglootools.adoption.events import (
+    AdoptEvent,
+    ConfigMoved,
+    FastForwarded,
+    FileAdded,
+    FileChanged,
+    FileFixed,
+    Locking,
+    RunningTask,
+    TaskFailed,
+)
+from iglootools.adoption.outcome import (
+    KeptWorktreeError,
+    Outcome as AdoptOutcome,
+    OutcomeKind,
+    Result,
+)
+from iglootools.adoption.preview import Preview as AdoptPreview, PreviewKind
 from iglootools.build.locks import FILES
 from iglootools.checkout.output import format_clone_failure
 from iglootools.claude.output import format_plugin_error

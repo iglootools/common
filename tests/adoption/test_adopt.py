@@ -5,9 +5,15 @@ from pathlib import Path
 
 import pytest
 
-from iglootools.adoption import adopt
-from iglootools.adoption.adopt import OutcomeKind, Result
+from iglootools.adoption import (
+    adopt,
+    events as adoption_events,
+    outcome as adoption_outcome,
+    planning,
+    preview,
+)
 from iglootools.adoption.callers import AdditionKind
+from iglootools.adoption.outcome import OutcomeKind, Result
 from iglootools.adoption.toolrenames import MINIMUM_MISE
 from iglootools.build.locks import Lock
 from iglootools.git import worktree
@@ -131,11 +137,11 @@ def _adopt(
     root: Path,
     github: FakeGitHub,
     tools: FakeTools,
-    events: list[adopt.AdoptEvent],
+    events: list[adoption_events.AdoptEvent],
     *,
     workplace: adopt.Workplace = adopt.IN_WORKTREE,
     worktree_dir: Path | None = None,
-) -> adopt.Outcome:
+) -> adoption_outcome.Outcome:
     def make_dir(_prefix: str) -> Path:
         # The fake git adds no files: unless the test separates them, the project
         # directory stands in for the worktree too.
@@ -161,17 +167,21 @@ def _adopt(
 def test_a_first_run_branches_moves_locks_pushes_and_opens(tmp_path: Path) -> None:
     root = _project(tmp_path)
     github, tools = FakeGitHub(), FakeTools()
-    events: list[adopt.AdoptEvent] = []
+    events: list[adoption_events.AdoptEvent] = []
     outcome = _adopt(root, github, tools, events)
-    assert outcome == adopt.Outcome(Result.OPENED, OutcomeKind.NOT_MERGED, 42)
+    assert outcome == adoption_outcome.Outcome(
+        Result.OPENED,
+        OutcomeKind.NOT_MERGED,
+        42,
+    )
     assert events == [
         Branched(BRANCH),
-        adopt.FileChanged(Path("renovate.json"), 1, 0),
-        adopt.FileAdded(
+        adoption_events.FileChanged(Path("renovate.json"), 1, 0),
+        adoption_events.FileAdded(
             Path(".github/workflows/uv-dependency-submission.yml"),
             AdditionKind.GENERATED_WORKFLOW,
         ),
-        adopt.Locking(Lock.UV),
+        adoption_events.Locking(Lock.UV),
         Pushed(BRANCH),
         Opened(REPO, 42),
     ]
@@ -190,7 +200,11 @@ def test_a_merged_pull_request_means_nothing_left_to_do(tmp_path: Path) -> None:
     )
     tools = FakeTools()
     outcome = _adopt(_project(tmp_path), github, tools, [])
-    assert outcome == adopt.Outcome(Result.UP_TO_DATE, OutcomeKind.ALREADY_MERGED, 9)
+    assert outcome == adoption_outcome.Outcome(
+        Result.UP_TO_DATE,
+        OutcomeKind.ALREADY_MERGED,
+        9,
+    )
     assert not [
         c for c in tools.commands if c[:2] in (["git", "switch"], ["git", "push"])
     ]
@@ -199,7 +213,7 @@ def test_a_merged_pull_request_means_nothing_left_to_do(tmp_path: Path) -> None:
 def test_a_pull_request_closed_without_merging_is_refused(tmp_path: Path) -> None:
     github = FakeGitHub([{"number": 9, "state": "closed", "merged_at": None}])
     outcome = _adopt(_project(tmp_path), github, FakeTools(), [])
-    assert outcome == adopt.Outcome(
+    assert outcome == adoption_outcome.Outcome(
         Result.REFUSED,
         OutcomeKind.CLOSED_UNMERGED,
         9,
@@ -212,9 +226,9 @@ def test_an_open_pull_request_is_resumed_without_touching_the_branch(
 ) -> None:
     github = FakeGitHub([{"number": 9, "state": "open", "merged_at": None}])
     tools = FakeTools()
-    events: list[adopt.AdoptEvent] = []
+    events: list[adoption_events.AdoptEvent] = []
     outcome = _adopt(_project(tmp_path), github, tools, events)
-    assert outcome == adopt.Outcome(Result.OPENED, OutcomeKind.NOT_MERGED, 9)
+    assert outcome == adoption_outcome.Outcome(Result.OPENED, OutcomeKind.NOT_MERGED, 9)
     assert events == [Opened(REPO, 9, resumed=True)]
     assert not [
         c for c in tools.commands if c[:2] in (["git", "switch"], ["git", "push"])
@@ -232,7 +246,7 @@ def test_a_branch_pushed_by_an_earlier_run_is_continued(tmp_path: Path) -> None:
 def test_a_project_already_on_a_newer_release_is_not_moved_back(tmp_path: Path) -> None:
     tools = FakeTools()
     outcome = _adopt(_project(tmp_path, version="1.34.0"), FakeGitHub(), tools, [])
-    assert outcome == adopt.Outcome(
+    assert outcome == adoption_outcome.Outcome(
         Result.REFUSED,
         OutcomeKind.NEWER_PIN,
         version=parse_version("1.34.0"),
@@ -329,12 +343,12 @@ class TestInWorktree:
                 worktree_dir=work,
             )
         assert ["git", "worktree", "remove", "--force", str(work)] in tools.commands
-        assert not isinstance(raised.value, adopt.KeptWorktreeError)
+        assert not isinstance(raised.value, adoption_outcome.KeptWorktreeError)
 
     def test_a_failure_keeps_the_worktree_when_asked(self, tmp_path: Path) -> None:
         root, work = self._checkout_and_worktree(tmp_path)
         tools = FakeTools(hijacked="chore/nuxt")
-        with pytest.raises(adopt.KeptWorktreeError) as raised:
+        with pytest.raises(adoption_outcome.KeptWorktreeError) as raised:
             _adopt(
                 root,
                 FakeGitHub(),
@@ -371,18 +385,18 @@ def test_the_preview_plans_a_new_branch_with_each_file_it_would_change(
     root = _project(tmp_path)
     tools = FakeTools()
     workplace = adopt.Workplace(keep_worktree=True)
-    found = adopt.preview(
+    found = preview.preview(
         root,
         GitHub("t", transport=FakeGitHub()),
         REPO,
-        adopt.plan(root, parse_version("1.33.1"), SHA, run=tools),
+        planning.plan(root, parse_version("1.33.1"), SHA, run=tools),
         merge_it=True,
         update_plugin=False,
         workplace=workplace,
         run=tools,
     )
-    assert found == adopt.Preview(
-        adopt.PreviewKind.CHANGE,
+    assert found == preview.Preview(
+        preview.PreviewKind.CHANGE,
         parse_version("1.33.1"),
         BRANCH,
         merge_it=True,
@@ -390,8 +404,8 @@ def test_the_preview_plans_a_new_branch_with_each_file_it_would_change(
         workplace=workplace,
         start=worktree.Start.NEW,
         moves=(
-            adopt.FileChanged(Path("renovate.json"), 1, 0),
-            adopt.FileAdded(
+            adoption_events.FileChanged(Path("renovate.json"), 1, 0),
+            adoption_events.FileAdded(
                 Path(".github/workflows/uv-dependency-submission.yml"),
                 AdditionKind.GENERATED_WORKFLOW,
             ),
@@ -403,16 +417,16 @@ def test_the_preview_plans_a_new_branch_with_each_file_it_would_change(
 def test_the_preview_of_an_open_pull_request_resumes_it(tmp_path: Path) -> None:
     root = _project(tmp_path)
     github = FakeGitHub([{"number": 9, "state": "open", "merged_at": None}])
-    found = adopt.preview(
+    found = preview.preview(
         root,
         GitHub("t", transport=github),
         REPO,
-        adopt.plan(root, parse_version("1.33.1"), SHA, run=FakeTools()),
+        planning.plan(root, parse_version("1.33.1"), SHA, run=FakeTools()),
         merge_it=True,
         update_plugin=True,
         run=FakeTools(),
     )
-    assert (found.kind, found.pull_number) == (adopt.PreviewKind.RESUME, 9)
+    assert (found.kind, found.pull_number) == (preview.PreviewKind.RESUME, 9)
 
 
 def test_adopting_renames_the_commands_the_release_renamed(tmp_path: Path) -> None:
@@ -420,13 +434,13 @@ def test_adopting_renames_the_commands_the_release_renamed(tmp_path: Path) -> No
     task = 'run = "uv run --no-sync iglootools common check-pins"'
     (root / "mise.toml").write_text(f"[tasks.lint-common-pins]\n{task}\n")
     tools = FakeTools()
-    found = adopt.plan(root, parse_version("1.33.1"), SHA, run=tools)
+    found = planning.plan(root, parse_version("1.33.1"), SHA, run=tools)
     assert {
         path.name: (rewritten.changed, rewritten.renamed)
         for path, rewritten in found.files.items()
     } == {"mise.toml": (0, 1), "renovate.json": (1, 0)}
     assert "iglootools repo lint-common-pins" in found.files[root / "mise.toml"].text
-    planned = adopt.preview(
+    planned = preview.preview(
         root,
         GitHub("t", transport=FakeGitHub()),
         REPO,
@@ -435,7 +449,7 @@ def test_adopting_renames_the_commands_the_release_renamed(tmp_path: Path) -> No
         update_plugin=False,
         run=tools,
     )
-    assert adopt.FileChanged(Path("mise.toml"), 0, 1) in planned.moves
+    assert adoption_events.FileChanged(Path("mise.toml"), 0, 1) in planned.moves
 
 
 def test_adopting_makes_the_fixes_of_the_setup_rules(tmp_path: Path) -> None:
@@ -443,9 +457,9 @@ def test_adopting_makes_the_fixes_of_the_setup_rules(tmp_path: Path) -> None:
     common = "https://raw.githubusercontent.com/iglootools/common"
     (root / "mise.toml").write_text(f'x = "{common}/v1.33.0/mise/lint.toml"\n')
     tools = FakeTools()
-    found = adopt.plan(root, parse_version("1.33.1"), SHA, run=tools)
+    found = planning.plan(root, parse_version("1.33.1"), SHA, run=tools)
     [ignored] = [path for path in found.fixes.changed if path == Path(".gitignore")]
-    planned = adopt.preview(
+    planned = preview.preview(
         root,
         GitHub("t", transport=FakeGitHub()),
         REPO,
@@ -454,11 +468,14 @@ def test_adopting_makes_the_fixes_of_the_setup_rules(tmp_path: Path) -> None:
         update_plugin=False,
         run=tools,
     )
-    assert adopt.FileFixed(ignored, (SetupRule.GITIGNORE_ENTRY,)) in planned.moves
+    assert (
+        adoption_events.FileFixed(ignored, (SetupRule.GITIGNORE_ENTRY,))
+        in planned.moves
+    )
 
-    events: list[adopt.AdoptEvent] = []
+    events: list[adoption_events.AdoptEvent] = []
     _adopt(root, FakeGitHub(), tools, events)
-    assert adopt.FileFixed(ignored, (SetupRule.GITIGNORE_ENTRY,)) in events
+    assert adoption_events.FileFixed(ignored, (SetupRule.GITIGNORE_ENTRY,)) in events
     assert (root / ignored).read_text() == found.fixes.files[ignored]
     [add] = [c for c in tools.commands if c[:2] == ["git", "add"]]
     assert ".gitignore" in add
@@ -469,7 +486,7 @@ def test_adopting_makes_the_fixes_of_the_setup_rules(tmp_path: Path) -> None:
 def test_a_fix_keeps_the_pins_adopting_moved(tmp_path: Path) -> None:
     mise = tmp_path / "mise.toml"
     mise.write_text("[tools]\n")
-    fixes = adopt.plan_setup_fixes(
+    fixes = planning.plan_setup_fixes(
         tmp_path,
         {mise: "[tools]\n# moved\n"},
         run=FakeTools(),
@@ -479,7 +496,7 @@ def test_a_fix_keeps_the_pins_adopting_moved(tmp_path: Path) -> None:
 
 def test_a_malformed_project_is_adopted_without_fixes(tmp_path: Path) -> None:
     (tmp_path / "mise.toml").write_text("[tools\n")
-    assert adopt.plan_setup_fixes(tmp_path, {}, run=FakeTools()).changed == ()
+    assert planning.plan_setup_fixes(tmp_path, {}, run=FakeTools()).changed == ()
 
 
 def test_the_pull_request_lists_what_adopting_could_not_correct(tmp_path: Path) -> None:
@@ -489,7 +506,7 @@ def test_the_pull_request_lists_what_adopting_could_not_correct(tmp_path: Path) 
     )
     github = FakeGitHub()
     _adopt(root, github, FakeTools(), [])
-    left = adopt.plan_setup_fixes(root, {}, run=FakeTools()).left
+    left = planning.plan_setup_fixes(root, {}, run=FakeTools()).left
     assert SetupRule.BARE_TOOL in {finding.rule for finding in left}
     assert github.opened["body"] == adopt.pull_body(parse_version("1.33.1"), left)
     assert "- [ ] `bare-tool` in `mise.toml:" in github.opened["body"]
@@ -511,10 +528,10 @@ def test_adopting_carries_a_renamed_tool_with_its_config_and_lock(
     (root / "mise.lock").write_text("lock")
     (root / ".github").mkdir()
     (root / ".github/jactionlint.yaml").write_text("ignores: []\n")
-    tools, events = FakeTools(), list[adopt.AdoptEvent]()
+    tools, events = FakeTools(), list[adoption_events.AdoptEvent]()
     old, new = Path(".github/jactionlint.yaml"), Path(".github/arbitre.yaml")
-    found = adopt.plan(root, parse_version("1.33.1"), SHA, run=tools)
-    planned = adopt.preview(
+    found = planning.plan(root, parse_version("1.33.1"), SHA, run=tools)
+    planned = preview.preview(
         root,
         GitHub("t", transport=FakeGitHub()),
         REPO,
@@ -524,14 +541,14 @@ def test_adopting_carries_a_renamed_tool_with_its_config_and_lock(
         run=tools,
     )
     assert planned.locks == (Lock.MISE, Lock.UV)
-    assert adopt.ConfigMoved(old, new) in planned.moves
+    assert adoption_events.ConfigMoved(old, new) in planned.moves
 
     _adopt(root, FakeGitHub(), tools, events)
     assert 'arbitre = "3.1.0"' in (root / "mise.toml").read_text()
     assert (root / new).read_text() == "ignores: []\n"
     assert not (root / old).exists()
-    assert events.index(adopt.Locking(Lock.MISE)) < events.index(
-        adopt.Locking(Lock.UV),
+    assert events.index(adoption_events.Locking(Lock.MISE)) < events.index(
+        adoption_events.Locking(Lock.UV),
     )
     [add] = [c for c in tools.commands if c[:2] == ["git", "add"]]
     assert {str(old), str(new), "mise.toml", "mise.lock", "uv.lock"} <= set(add)
@@ -547,7 +564,7 @@ def test_adopting_raises_only_a_mise_pin_the_release_cannot_use(
     workflow = root / ".github/workflows/preflight.yml"
     workflow.parent.mkdir(parents=True)
     workflow.write_text(f"with:\n  {marker}\n  version: 2026.9.0\n")
-    found = adopt.plan(root, parse_version("1.33.1"), SHA, run=FakeTools())
+    found = planning.plan(root, parse_version("1.33.1"), SHA, run=FakeTools())
     assert found.files[workflow].changed == 1
     assert f"version: {MINIMUM_MISE}\n" in found.files[workflow].text
 
@@ -561,14 +578,16 @@ def test_adopting_ends_with_the_project_s_generators_and_formatters(
     root = _project(tmp_path)
     (root / "mise.toml").write_text(GENERATING)
     tools = FakeTools(rewritten="docs/cli.md\0README.md\0")
-    events: list[adopt.AdoptEvent] = []
+    events: list[adoption_events.AdoptEvent] = []
     _adopt(root, FakeGitHub(), tools, events)
     trust = ["env", f"MISE_TRUSTED_CONFIG_PATHS={root}"]
     gen, fmt = ([*trust, "mise", "run", task] for task in ("gen", "fmt"))
     [locking] = [c for c in tools.commands if "--upgrade-package" in c]
     ran = [tools.commands.index(command) for command in (locking, gen, fmt)]
     assert ran == sorted(ran)
-    assert events.index(adopt.Locking(Lock.UV)) < events.index(adopt.RunningTask("gen"))
+    assert events.index(adoption_events.Locking(Lock.UV)) < events.index(
+        adoption_events.RunningTask("gen"),
+    )
     [add] = [c for c in tools.commands if c[:2] == ["git", "add"]]
     assert {"docs/cli.md", "README.md", "renovate.json"} <= set(add)
 
@@ -578,17 +597,21 @@ def test_a_failed_generator_is_told_and_does_not_stop_the_adopt(
 ) -> None:
     root = _project(tmp_path)
     (root / "mise.toml").write_text(GENERATING)
-    github, events = FakeGitHub(), list[adopt.AdoptEvent]()
+    github, events = FakeGitHub(), list[adoption_events.AdoptEvent]()
     outcome = _adopt(root, github, FakeTools(failing=["gen"]), events)
     assert outcome.result == Result.OPENED
-    assert adopt.TaskFailed("gen", "no such file") in events
-    assert adopt.RunningTask("fmt") in events
+    assert adoption_events.TaskFailed("gen", "no such file") in events
+    assert adoption_events.RunningTask("fmt") in events
     assert "`mise run gen` failed" in github.opened["body"]
     assert "`mise run fmt` failed" not in github.opened["body"]
 
 
 def test_a_project_without_readable_tasks_runs_none(tmp_path: Path) -> None:
     root = _project(tmp_path)
-    assert adopt.plan(root, parse_version("1.33.1"), SHA, run=FakeTools()).tasks == ()
+    assert (
+        planning.plan(root, parse_version("1.33.1"), SHA, run=FakeTools()).tasks == ()
+    )
     (root / "mise.toml").write_text("[tasks\n")
-    assert adopt.plan(root, parse_version("1.33.1"), SHA, run=FakeTools()).tasks == ()
+    assert (
+        planning.plan(root, parse_version("1.33.1"), SHA, run=FakeTools()).tasks == ()
+    )

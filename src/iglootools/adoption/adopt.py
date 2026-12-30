@@ -1,14 +1,23 @@
 """Move a project to a release of iglootools/common, through a pull request."""
 
-import tomllib
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Sequence
 from contextlib import AbstractContextManager, nullcontext
-from dataclasses import dataclass, field, replace
-from enum import StrEnum, auto
+from dataclasses import dataclass, replace
 from pathlib import Path
 
-from iglootools import pins
-from iglootools.adoption import callers, renames, toolrenames
+from iglootools.adoption.events import (
+    ConfigMoved,
+    FastForwarded,
+    FileAdded,
+    FileChanged,
+    Locking,
+    Report,
+    RunningTask,
+    TaskFailed,
+    fixed_files,
+)
+from iglootools.adoption.outcome import KeptWorktreeError, Outcome, OutcomeKind, Result
+from iglootools.adoption.planning import Plan, newer_pin, plan, plan_setup_fixes
 from iglootools.build.locks import FILES, Lock
 from iglootools.git import local, worktree
 from iglootools.github.client import GitHub, GitHubError, Repository
@@ -16,118 +25,10 @@ from iglootools.kebab import kebab
 from iglootools.parallel import CancelledError
 from iglootools.process import Run, capture
 from iglootools.projectsetup import fixing
-from iglootools.projectsetup.rules import MISE_TOML, SetupFinding, SetupRule
-from iglootools.projectsetup.source import read_source
-from iglootools.pullrequests import landing, merge, pulls
+from iglootools.projectsetup.rules import SetupFinding, SetupRule
+from iglootools.pullrequests import landing, pulls
 from iglootools.pullrequests.events import Branched, Opened, Pushed
-from iglootools.pullrequests.merge import Outcome as MergeOutcome
 from iglootools.versions import CommitSha, Version
-
-
-@dataclass(frozen=True)
-class Plan:
-    """
-    What would move a project to a release of common.
-
-    *files* holds the pin rewrites, *fixes* what the release's setup rules correct, and
-    *additions* what else it writes: the workflows it generates, with the listing rows
-    of new ones, and the rest callers.py describes. Each is made on the text the one
-    before leaves. *configs* are the renamed tools' configuration files, old path to
-    new, relative to the root, *locks* the lock files to regenerate afterwards, and
-    *tasks* the project's mise tasks to run last.
-    """
-
-    version: Version
-    sha: CommitSha
-    files: dict[Path, pins.Rewrite]
-    fixes: fixing.SetupFixPlan = field(default_factory=fixing.SetupFixPlan)
-    configs: Mapping[Path, Path] = field(default_factory=dict[Path, Path])
-    additions: dict[Path, callers.Addition] = field(
-        default_factory=dict[Path, callers.Addition],
-    )
-    locks: tuple[Lock, ...] = ()
-    tasks: tuple[str, ...] = ()
-
-    @property
-    def changed(self) -> bool:
-        """Tell whether any file would change."""
-        return bool(
-            self.files or self.fixes.changed or self.configs or self.additions,
-        )
-
-
-def plan(root: Path, version: Version, sha: CommitSha, *, run: Run = capture) -> Plan:
-    """
-    Plan the files under *root*, as they stand, that change to adopt *version*.
-
-    Each pin on common moves to the release, and each command a release renamed is
-    renamed with it, so the project's own tasks call what the release provides. What
-    `lint-setup --fix` would correct is corrected, and the workflows common generates
-    are written as the release generates them.
-    """
-    paths = sorted(
-        {
-            *pins.candidate_files(root, run=run),
-            *renames.candidate_files(root, run=run),
-            *toolrenames.candidate_files(root, run=run),
-        },
-    )
-    files = {
-        path: rewritten
-        for path in paths
-        for rewritten in [_rewrite(root, path, version, sha)]
-        if rewritten.text != path.read_text(encoding="utf-8")
-    }
-    texts = {path: rewritten.text for path, rewritten in files.items()}
-    fixes = plan_setup_fixes(root, texts, run=run)
-    texts = {**texts, **{root / path: text for path, text in fixes.files.items()}}
-    additions = {
-        **callers.generated_workflows(root, version, sha, texts, run=run),
-        **callers.mise_tasks(root, texts, run=run),
-    }
-    mise = root / "mise.toml"
-    tasks = additions.get(mise)
-    reference = (
-        callers.task_reference(
-            root,
-            mise.read_text(encoding="utf-8"),
-            tasks.text,
-            texts,
-        )
-        if tasks is not None and tasks.kind == callers.AdditionKind.MISE_TASKS
-        else {}
-    )
-    written = {**texts, **{path: addition.text for path, addition in additions.items()}}
-    return Plan(
-        version,
-        sha,
-        files,
-        fixes=fixes,
-        configs=toolrenames.moved_configs(root),
-        additions={**additions, **reference},
-        locks=(
-            *(
-                (Lock.MISE,)
-                if mise in written and toolrenames.needs_locking(root, written[mise])
-                else ()
-            ),
-            *((Lock.UV,) if (root / "uv.lock").is_file() else ()),
-        ),
-        tasks=_finishing_tasks(root, written),
-    )
-
-
-def _finishing_tasks(root: Path, texts: Mapping[Path, str]) -> tuple[str, ...]:
-    """Return which of FINISHING_TASKS the project defines, once *texts* are written."""
-    mise = root / MISE_TOML
-    if not mise.is_file():
-        return ()
-    try:
-        text = texts.get(mise) or mise.read_text(encoding="utf-8")
-        defined = tomllib.loads(text).get("tasks", {})
-    except tomllib.TOMLDecodeError:
-        return ()
-    return tuple(task for task in FINISHING_TASKS if task in defined)
 
 
 def pull_body(
@@ -163,49 +64,6 @@ def pull_body(
         " fix. Fix each one, or document an exception; `iglootools repo lint-setup`"
         f" says what each asks for.\n\n{findings}"
     )
-
-
-def plan_setup_fixes(
-    root: Path,
-    texts: Mapping[Path, str],
-    *,
-    run: Run = capture,
-) -> fixing.SetupFixPlan:
-    """
-    Plan what `lint-setup --fix` would correct at *root*, once *texts* are written.
-
-    *texts* holds the files adopting already rewrites, by absolute path. Nothing in a
-    repository without a mise.toml, which is no project to the setup rules, nor in one
-    whose TOML is malformed, which its own checks report.
-    """
-    if not (root / MISE_TOML).is_file():
-        return fixing.SetupFixPlan()
-    relative = {path.relative_to(root): text for path, text in texts.items()}
-    try:
-        return fixing.plan_fixes(read_source(root, relative, run=run))
-    except tomllib.TOMLDecodeError:
-        return fixing.SetupFixPlan()
-
-
-def _rewrite(root: Path, path: Path, version: Version, sha: CommitSha) -> pins.Rewrite:
-    """Return *path*'s text with its pins moved, and its old names renamed."""
-    moved = pins.rewrite(path.read_text(encoding="utf-8"), version, sha)
-    renamed, commands = renames.rename(moved.text)
-    if path == root / toolrenames.MISE_TOML:
-        renamed, names = toolrenames.rename(renamed)
-        return pins.Rewrite(renamed, moved.changed, commands + names)
-    raised, count = toolrenames.raise_mise(renamed)
-    return pins.Rewrite(raised, moved.changed + count, commands)
-
-
-def newer_pin(root: Path, version: Version, *, run: Run = capture) -> Version | None:
-    """Return the newest release *root* already pins, when newer than *version*."""
-    found, _ = pins.scan(root, run=run)
-    pinned = [r.version for r in found if r.version is not None]
-    newest = max(pinned, default=None)
-    if newest is not None and newest > version:
-        return newest
-    return None
 
 
 def branch_name(version: Version) -> str:
@@ -265,275 +123,8 @@ class Workplace:
 
 IN_WORKTREE = Workplace()
 
-FINISHING_TASKS = ("gen", "fmt")
-"""The mise tasks adopting ends with, for what the release generates or formats anew."""
 TASK_TAIL_LINES = 5
 """How much of a failed task's output is reported."""
-
-
-@dataclass(frozen=True)
-class FileChanged:
-    """A progress event: adopt moved *pins* pins and *renamed* old names in *path*."""
-
-    path: Path
-    pins: int
-    renamed: int
-
-
-@dataclass(frozen=True)
-class FileAdded:
-    """A progress event: adopt added what *kind* names in *path*."""
-
-    path: Path
-    kind: callers.AdditionKind
-
-
-@dataclass(frozen=True)
-class ConfigMoved:
-    """A progress event: adopt moved a renamed tool's configuration to *path*."""
-
-    old: Path
-    path: Path
-
-
-@dataclass(frozen=True)
-class FileFixed:
-    """A progress event: adopt corrected what *rules* report in *path*."""
-
-    path: Path
-    rules: tuple[SetupRule, ...]
-
-
-@dataclass(frozen=True)
-class Locking:
-    """A progress event: adopt is regenerating *lock*."""
-
-    lock: Lock
-
-
-@dataclass(frozen=True)
-class RunningTask:
-    """A progress event: adopt is running the project's mise *task*."""
-
-    task: str
-
-
-@dataclass(frozen=True)
-class TaskFailed:
-    """A progress event: the project's mise *task* failed, its last lines *said*."""
-
-    task: str
-    said: str
-
-
-@dataclass(frozen=True)
-class FastForwarded:
-    """A progress event: after the merge, *base* was fast-forwarded, or left alone."""
-
-    base: str
-    result: worktree.FastForward | local.GitStepError
-
-
-type AdoptEvent = (
-    Branched
-    | Pushed
-    | Opened
-    | FileChanged
-    | FileAdded
-    | FileFixed
-    | ConfigMoved
-    | Locking
-    | RunningTask
-    | TaskFailed
-    | FastForwarded
-    | merge.Waiting
-)
-"""A step of an adopt, as it happens."""
-
-type Report = Callable[[AdoptEvent], None]
-"""Receives each event of an adopt as it happens."""
-
-
-class Result(StrEnum):
-    """How an adopt ended."""
-
-    MERGED = auto()
-    UP_TO_DATE = auto()
-    OPENED = auto()
-    REFUSED = auto()
-
-
-class OutcomeKind(StrEnum):
-    """Why an adopt ended as it did."""
-
-    ALREADY_MERGED = auto()
-    CLOSED_UNMERGED = auto()
-    NEWER_PIN = auto()
-    ALREADY_ON_RELEASE = auto()
-    NOT_MERGED = auto()
-    MERGE_ENDED = auto()
-    INTERRUPTED = auto()
-    FAILED = auto()
-
-
-class KeptWorktreeError(RuntimeError):
-    """
-    A step failed in the adopt's worktree, which was kept at *path* to inspect.
-
-    *error* is the step's failure, also this error's cause.
-    """
-
-    def __init__(
-        self,
-        path: Path,
-        error: GitHubError | local.GitStepError | CancelledError,
-    ) -> None:
-        """Build the error from the kept worktree's path and the step's failure."""
-        super().__init__(path)
-        self.path = path
-        self.error = error
-
-
-type AdoptFailure = (
-    GitHubError | local.GitStepError | CancelledError | KeptWorktreeError
-)
-"""An error that ended one project's adopt, kept with its kind and fields."""
-
-
-@dataclass(frozen=True)
-class Outcome:
-    """
-    How an adopt ended, why, and the pull request it worked on, if any.
-
-    The fields *kind* uses: *version*, the newer release pinned (NEWER_PIN) or the one
-    adopted (ALREADY_ON_RELEASE); *branch*, the closed pull request's (CLOSED_UNMERGED);
-    *merge*, how merge-when-green ended (MERGE_ENDED), and *base* and *fast_forward*,
-    what became of the default branch after it merged, when that was tried; *error*,
-    what stopped it (INTERRUPTED, FAILED).
-    """
-
-    result: Result
-    kind: OutcomeKind
-    pull_number: int | None = None
-    version: Version | None = None
-    branch: str = ""
-    merge: MergeOutcome | None = None
-    base: str = ""
-    fast_forward: worktree.FastForward | local.GitStepError | None = None
-    error: AdoptFailure | None = None
-
-    @property
-    def succeeded(self) -> bool:
-        """Tell whether the adopt ended in anything but a refusal."""
-        return self.result != Result.REFUSED
-
-    @property
-    def on_release(self) -> bool:
-        """Tell whether the project's default branch now pins the release."""
-        return self.result in (Result.MERGED, Result.UP_TO_DATE)
-
-
-class PreviewKind(StrEnum):
-    """Where an adopt would start from, which decides what it would do."""
-
-    ALREADY_MERGED = auto()
-    CLOSED_UNMERGED = auto()
-    RESUME = auto()
-    NEWER_PIN = auto()
-    ALREADY_ON_RELEASE = auto()
-    CHANGE = auto()
-
-
-@dataclass(frozen=True)
-class Preview:
-    """
-    What an adopt would do, from the state a run starts from.
-
-    The fields *kind* uses: *pull_number*, the pull request already there
-    (ALREADY_MERGED, CLOSED_UNMERGED, RESUME); *newer*, the release already pinned
-    (NEWER_PIN); and for CHANGE, *start*, where the branch would come from, *moves*, the
-    files it would change or add, as the events a run would report, *locks*, the lock
-    files it would regenerate, and *tasks*, the mise tasks it would run. *merge_it*,
-    *update_plugin* and *workplace* are what the run was asked to do once the pull
-    request is open.
-    """
-
-    kind: PreviewKind
-    version: Version
-    branch: str
-    merge_it: bool
-    update_plugin: bool
-    workplace: Workplace
-    pull_number: int | None = None
-    newer: Version | None = None
-    start: worktree.Start = worktree.Start.NEW
-    moves: tuple[FileChanged | FileFixed | ConfigMoved | FileAdded, ...] = ()
-    locks: tuple[Lock, ...] = ()
-    tasks: tuple[str, ...] = ()
-
-
-def preview(
-    root: Path,
-    github: GitHub,
-    repository: Repository,
-    found: Plan,
-    *,
-    merge_it: bool,
-    update_plugin: bool,
-    workplace: Workplace = IN_WORKTREE,
-    run: Run = capture,
-) -> Preview:
-    """
-    Decide what adopt would do, from the state a run starts from, changing nothing.
-
-    *update_plugin* says whether the plugin would be updated on every path that ends
-    on the release.
-    """
-    branch = branch_name(found.version)
-    state, number = pulls.latest_pull(github, repository, branch)
-    decided = Preview(
-        PreviewKind.CHANGE,
-        found.version,
-        branch,
-        merge_it=merge_it,
-        update_plugin=update_plugin,
-        workplace=workplace,
-        pull_number=number,
-    )
-    match state:
-        case pulls.PullState.MERGED:
-            return replace(decided, kind=PreviewKind.ALREADY_MERGED)
-        case pulls.PullState.CLOSED:
-            return replace(decided, kind=PreviewKind.CLOSED_UNMERGED)
-        case pulls.PullState.OPEN:
-            return replace(decided, kind=PreviewKind.RESUME)
-        case pulls.PullState.NONE:
-            pass  # no pull request yet: plan one below
-    newer = newer_pin(root, found.version, run=run)
-    if newer is not None:
-        return replace(decided, kind=PreviewKind.NEWER_PIN, newer=newer)
-    start = worktree.read_start(root, branch, run=run)
-    if start == worktree.Start.NEW and not found.changed:
-        return replace(decided, kind=PreviewKind.ALREADY_ON_RELEASE)
-    moves = (
-        *(
-            FileChanged(path.relative_to(root), rewritten.changed, rewritten.renamed)
-            for path, rewritten in found.files.items()
-        ),
-        *_fixed_files(found.fixes),
-        *(ConfigMoved(old, new) for old, new in found.configs.items()),
-        *(
-            FileAdded(path.relative_to(root), addition.kind)
-            for path, addition in found.additions.items()
-        ),
-    )
-    return replace(
-        decided,
-        start=start,
-        moves=moves,
-        locks=found.locks,
-        tasks=found.tasks,
-    )
 
 
 def adopt(
@@ -768,7 +359,7 @@ def _move_pins(root: Path, found: Plan, report: Report, *, run: Run) -> list[str
             FileChanged(path.relative_to(root), rewritten.changed, rewritten.renamed),
         )
     fixing.write_fixes(root, found.fixes)
-    for event in _fixed_files(found.fixes):
+    for event in fixed_files(found.fixes):
         report(event)
     for old, new in found.configs.items():
         (root / old).rename(root / new)
@@ -818,17 +409,6 @@ def _regenerate(root: Path, lock: Lock, *, run: Run) -> None:
             command,
             result.stderr.strip(),
         )
-
-
-def _fixed_files(fixes: fixing.SetupFixPlan) -> list[FileFixed]:
-    """Return an event per file *fixes* changes, with the rules it is changed for."""
-    return [
-        FileFixed(
-            path,
-            tuple(sorted({f.rule for f in fixes.fixed if f.path == path})),
-        )
-        for path in fixes.changed
-    ]
 
 
 def _finish(

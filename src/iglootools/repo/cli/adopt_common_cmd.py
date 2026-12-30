@@ -9,7 +9,10 @@ from iglootools import pins, rules
 from iglootools.adoption import (
     adopt as adoption,
     cli as adoption_cli,
+    outcome as adoption_outcome,
     output as adoption_output,
+    planning,
+    preview,
 )
 from iglootools.claude import plugin
 from iglootools.cliwiring import (
@@ -76,9 +79,9 @@ def adopt_common_cmd(
     try:
         sha = pins.tag_commit(github, release)
         if dry_run:
-            found = adoption.plan(root, release, sha)
+            found = planning.plan(root, release, sha)
             for line in adoption_output.format_adopt_preview(
-                adoption.preview(
+                preview.preview(
                     root,
                     github,
                     repository,
@@ -107,7 +110,7 @@ def adopt_common_cmd(
         GitHubError,
         GitStepError,
         plugin.PluginError,
-        adoption.KeptWorktreeError,
+        adoption_outcome.KeptWorktreeError,
     ) as error:
         detail = adoption_output.format_adopt_failure(error)
         warn(marked(Mark.FAILED, f"{repository.slug}: {detail}"))
