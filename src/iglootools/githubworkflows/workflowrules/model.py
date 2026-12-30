@@ -16,7 +16,6 @@ class WorkflowRule(StrEnum):
     MANUAL_DISPATCH = auto()
     DISPATCH_HINT = auto()
     JOB_NAME = auto()
-    ONE_CI_TASK = auto()
     MISE_VERSION_PIN = auto()
     MISE_INSTALL_ENV = auto()
     CONCURRENCY_MAIN = auto()

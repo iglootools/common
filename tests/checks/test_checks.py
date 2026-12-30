@@ -11,8 +11,11 @@ from iglootools.checks import cli as checks_cli, misetasks, model, ruletable, ru
 from iglootools.checks.model import Context, Family
 from iglootools.checks.registry import assemble, generators, lint, suites
 from iglootools.cliwiring.invocation import Invocation
+from iglootools.docs import taskdocs
+from iglootools.mise import taskblock
 from iglootools.preflight import requirements
 from iglootools.project import (
+    OwnCommand,
     ProjectError,
     RetryPolicy,
     RetryWhen,
@@ -308,21 +311,54 @@ class TestRuntimeOption:
         assert said in result.output
 
 
-def test_own_tasks_join_their_family() -> None:
-    settings = Settings(
-        tasks=(("lint", ("lint-configdocs",)), ("preflight", ("build",))),
+def _own(family: str, name: str, *argv: str) -> OwnCommand:
+    return OwnCommand(family, name, argv, f"Do {name}")
+
+
+class TestOwnCommands:
+    def _available(self, *commands: OwnCommand) -> list[model.Check]:
+        return assemble.available(_context(settings=Settings(commands=commands)))
+
+    def test_they_join_their_family_after_the_built_in_checks(self) -> None:
+        checks = self._available(
+            _own("lint", "profiles", "iglootools-demo", "profiles", "check"),
+            _own("preflight", "build", "pnpm", "build"),
+        )
+        lint, build = [c for c in checks if c.own]
+        assert runner.select(checks, Family.LINT)[-1] == lint
+        assert runner.select(checks, Family.LINT, ["profiles"]) == [lint]
+        assert build in runner.preflight(checks, quick=False)
+        assert build not in runner.preflight(checks, quick=True)
+
+    def test_the_projects_command_line_runs_in_its_environment(self) -> None:
+        checks = self._available(
+            _own("lint", "profiles", "iglootools-demo", "profiles"),
+            _own("preflight", "build", "pnpm", "build"),
+        )
+        assert [c.argv for c in checks if c.own] == [
+            ("uv", "run", "--no-sync", "iglootools-demo", "profiles"),
+            ("pnpm", "build"),
+        ]
+
+    def test_a_generator_is_also_the_lint_that_it_is_up_to_date(self) -> None:
+        checks = self._available(_own("gen", "configdocs", "iglootools-demo", "docs"))
+        gen, lint = [c for c in checks if c.own]
+        assert (gen.family, lint.family) == (Family.GEN, Family.LINT)
+        assert lint.argv == (*gen.argv, "--check")
+        assert lint.fix == (Family.GEN, "configdocs")
+
+    @pytest.mark.parametrize(
+        "commands",
+        [
+            [_own("gen", "toc", "x")],
+            [_own("gen", "configdocs", "x"), _own("lint", "configdocs", "x")],
+            [_own("test", "slow", "x"), _own("test-quick", "slow", "x")],
+        ],
+        ids=["built-in", "lint-of-a-generator", "both-test-families"],
     )
-    checks = assemble.available(_context(settings=settings))
-    own = [c for c in checks if c.own]
-    assert [(c.family, c.name, c.task) for c in own] == [
-        (Family.LINT, "configdocs", "lint-configdocs"),
-        (Family.PREFLIGHT, "build", "build"),
-    ]
-    assert runner.select(checks, Family.LINT, ["configdocs"]) == [own[0]]
-    full = runner.preflight(checks, quick=False)
-    quick = runner.preflight(checks, quick=True)
-    assert own[1] in full
-    assert own[1] not in quick
+    def test_a_name_that_is_taken_is_an_error(self, commands: list[OwnCommand]) -> None:
+        with pytest.raises(assemble.TakenNameError):
+            self._available(*commands)
 
 
 class TestSelect:
@@ -394,10 +430,12 @@ class TestMiseTasks:
             assert name in names
         assert len(names) == len(set(names))
 
-    def test_an_own_task_keeps_its_name(self) -> None:
-        settings = Settings(tasks=(("gen", ("toc",)),))
+    def test_an_own_command_has_a_task_as_any_check(self) -> None:
+        settings = Settings(commands=(_own("gen", "configdocs", "x"),))
         checks = assemble.available(_context(settings=settings))
-        assert "toc" not in [alias.name for alias in misetasks.aliases(checks)]
+        runs = {alias.name: alias.run for alias in misetasks.aliases(checks)}
+        assert runs["configdocs"].endswith("iglootools repo gen configdocs")
+        assert runs["lint-configdocs"].endswith("iglootools repo lint configdocs")
 
     def test_the_renovate_report_needs_a_renovate_config(self) -> None:
         tracked = TRACKED | {"renovate.json"}
@@ -433,6 +471,18 @@ class TestMiseTasks:
             == f'[tools]\n\n{new}\n[tasks.own]\nrun = "x"\n'
         )
 
+    def test_a_hand_written_task_the_block_gains_is_removed(self) -> None:
+        old = misetasks.render([misetasks.Alias("a", "A", "run a")])
+        new = misetasks.render([misetasks.Alias("b", "B", "run b")])
+        document = (
+            '[tasks.x]\nrun = "x"\n\n# by hand\n[tasks.b]\nrun = "b"\n\n'
+            f'{old}\n[tasks.y]\nrun = "y"\n\n[tasks.c]\nrun = "c"\n'
+        )
+        assert (
+            misetasks.splice(document, new, ["b", "c"])
+            == f'[tasks.x]\nrun = "x"\n\n{new}\n[tasks.y]\nrun = "y"\n'
+        )
+
 
 class TestSettings:
     def test_no_pyproject_means_the_defaults(self, tmp_path: Path) -> None:
@@ -443,7 +493,8 @@ class TestSettings:
             '[tool.iglootools.docs]\ntoc-exclude = ["a/**"]\nlint-exclude = ["b/**"]\n'
             '[tool.iglootools.git]\npublished = ["content/**"]\n'
             '[tool.iglootools.test.suites.unit]\npaths = ["tests/"]\nquick = true\n'
-            '[tool.iglootools.tasks]\nlint = ["lint-x"]\n'
+            "[tool.iglootools.commands.lint]\n"
+            'x = { run = "iglootools-demo x \\"a b\\"", description = "Check x" }\n'
             '[tool.iglootools.workflows]\nhand-written = ["check-links.yml"]\n'
             '[tool.iglootools.demo]\nscript = "demo/run.sh"\napt-packages = []\n'
             '[tool.iglootools.links]\npaths = ["./docs/**/*.md", "./README.md"]\n',
@@ -460,7 +511,9 @@ class TestSettings:
         assert settings.suites == (
             Suite("unit", ("tests/",), (), "auto", quick=True, needs=()),
         )
-        assert settings.tasks == (("lint", ("lint-x",)),)
+        assert settings.commands == (
+            OwnCommand("lint", "x", ("iglootools-demo", "x", "a b"), "Check x"),
+        )
 
     def test_the_test_runtimes_are_read(self, tmp_path: Path) -> None:
         (tmp_path / "pyproject.toml").write_text(
@@ -577,13 +630,38 @@ class TestSettings:
             load_settings(tmp_path)
         assert raised.value.setting == setting
 
-    def test_an_unknown_family_is_an_error(self, tmp_path: Path) -> None:
+    @pytest.mark.parametrize(
+        ("command", "setting"),
+        [
+            ('build.x = { run = "x", description = "x" }', "commands.build"),
+            ('lint.x = "x"', "commands.lint.x"),
+            ('lint.X_1 = { run = "x", description = "x" }', "commands.lint.X_1"),
+            ('lint.x = { description = "x" }', "run"),
+            ('lint.x = { run = "\'x", description = "x" }', "run"),
+            ('lint.x = { run = "x" }', "description"),
+        ],
+        ids=[
+            "unknown-family",
+            "not-a-table",
+            "not-a-slug",
+            "no-run",
+            "open-quote",
+            "no-description",
+        ],
+    )
+    def test_an_own_command_that_cannot_run_is_an_error(
+        self,
+        tmp_path: Path,
+        command: str,
+        setting: str,
+    ) -> None:
         (tmp_path / "pyproject.toml").write_text(
-            '[tool.iglootools.tasks]\nbuild = ["x"]\n',
+            f"[tool.iglootools.commands]\n{command}\n",
             encoding="utf-8",
         )
-        with pytest.raises(ProjectError):
+        with pytest.raises(ProjectError) as raised:
             load_settings(tmp_path)
+        assert raised.value.setting == setting
 
 
 def test_an_iglootools_check_reports_its_status(tmp_path: Path) -> None:
@@ -601,6 +679,14 @@ class TestRules:
         (tmp_path / "docs/cli-reference.md").write_text("# CLI\n", encoding="utf-8")
         (tmp_path / "docs/architecture.md").write_text(
             "<!-- BEGIN MODULE OVERVIEW -->\n",
+            encoding="utf-8",
+        )
+        (tmp_path / "docs/building-and-testing.md").write_text(
+            f"{taskdocs.BEGIN_MARKER}\n",
+            encoding="utf-8",
+        )
+        (tmp_path / "mise.toml").write_text(
+            f"{taskblock.BEGIN_MARKER}\n",
             encoding="utf-8",
         )
         context = Context(
@@ -643,7 +729,11 @@ class TestRules:
         }
         assert set(ruletable.CHECK_RULES) - names == set()
 
-    def test_an_own_task_names_no_rule(self) -> None:
-        settings = Settings(tasks=(("lint", ("lint-configdocs",)),))
+    def test_a_project_without_mise_tasks_is_not_asked_for_them(self) -> None:
+        names = _names(_context(), Family.GEN) + _names(_context(), Family.LINT)
+        assert {"mise-tasks", "taskdocs"} & set(names) == set()
+
+    def test_an_own_command_names_no_rule(self) -> None:
+        settings = Settings(commands=(_own("lint", "configdocs", "x"),))
         own = assemble.own(_context(settings=settings))
         assert [check.rules for check in own] == [()]

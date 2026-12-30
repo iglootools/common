@@ -10,7 +10,7 @@ from iglootools.checkout import clone
 from iglootools.checks import cliwiring as checks_wiring
 from iglootools.checks.coverage import Coverage, ToolConfigError
 from iglootools.checks.output import coverage_json, format_coverage
-from iglootools.checks.registry import suites
+from iglootools.checks.registry import assemble, suites
 from iglootools.cliwiring.console import (
     FILE_OPTION,
     OUTPUT_OPTION,
@@ -71,7 +71,11 @@ def checks_cmd(
                     f" 'iglootools --root {path} repo checks' for why",
                 ),
             )
-        except (suites.UnknownNeedError, ToolConfigError) as error:
+        except (
+            suites.UnknownNeedError,
+            assemble.TakenNameError,
+            ToolConfigError,
+        ) as error:
             failed = True
             warn(
                 marked(

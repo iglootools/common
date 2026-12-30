@@ -20,7 +20,7 @@ changed rather than as last released
 
 | Workflow | Runs on | What it runs |
 |---|---|---|
-| `preflight.yml` | every pull request, pushes to `main` | job `preflight`: `mise run ci-preflight` |
+| `preflight.yml` | every pull request, pushes to `main` | job `preflight`: `iglootools repo preflight` |
 | `check-links.yml` | weekly, Monday 18:00 UTC | `reusable-check-links.yml` over the guidelines and documentation |
 | `uv-dependency-submission.yml` | pushes to `main` that change `uv.lock`, weekly, Monday 18:30 UTC | `reusable-uv-dependency-submission.yml`, which submits `uv.lock` to the dependency graph |
 | `retry-scheduled-workflows.yml` | every 3 hours, dispatched by hand | `reusable-retry-scheduled-workflows.yml`, which runs `check-links.yml` again when GitHub had no runner free for it |

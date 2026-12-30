@@ -8,7 +8,7 @@ it into the listing a user reads, or the JSON a script reads.
 from typing import Any
 
 from iglootools.checks.coverage import CheckFiles, Coverage, group_by_type
-from iglootools.checks.model import Family
+from iglootools.checks.model import Family, check_command
 
 NO_FIXED_SET = "no fixed set of files"
 
@@ -44,9 +44,9 @@ def _format_check(found: CheckFiles, *, files: bool) -> list[str]:
     check = found.check
     labels = [
         check.task,
-        *([f"fix: {check.fix}"] if check.fix is not None else []),
+        *([f"fix: {check_command(*check.fix)}"] if check.fix is not None else []),
         *(["quick" if check.quick else "slow"] if check.family == Family.TEST else []),
-        *(["own task"] if check.own else []),
+        *(["own command"] if check.own else []),
     ]
     return [
         f"  {check.name} ({', '.join(labels)}): {check.description}",
@@ -93,7 +93,9 @@ def coverage_json(coverage: Coverage) -> dict[str, Any]:
                 "name": found.check.name,
                 "task": found.check.task,
                 "description": found.check.description,
-                "fix": found.check.fix,
+                "fix": (
+                    None if found.check.fix is None else check_command(*found.check.fix)
+                ),
                 "quick": found.check.quick,
                 "own": found.check.own,
                 "rules": [

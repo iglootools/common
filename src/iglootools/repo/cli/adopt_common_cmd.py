@@ -47,8 +47,8 @@ def adopt_common_cmd(
 
     Moves the reusable workflows (to the release's commit), the iglootools command and
     the Renovate presets, makes the corrections lint-setup --fix makes, writes the
-    workflows and mise tasks the release generates, regenerates the lock files, and runs
-    the project's gen and fmt tasks, in a temporary worktree started from GitHub's
+    workflows the release generates, regenerates the lock files, and runs the project's
+    `iglootools repo gen` and `repo fmt`, in a temporary worktree started from GitHub's
     default branch: the checkout is left as it is, whatever branch it is on and whatever
     changes it has. Then opens a pull request and merges it once every check has passed,
     as merge-when-green does, and fast-forwards the checkout's default branch where that
@@ -93,7 +93,7 @@ def adopt_common_cmd(
             report=lambda event: say(adoption_output.format_adopt_event(event)),
             sleep=time.sleep,
             now=time.monotonic,
-            run_task=tool_runner(),
+            run_command=tool_runner(),
             workplace=workplace,
         )
     except (

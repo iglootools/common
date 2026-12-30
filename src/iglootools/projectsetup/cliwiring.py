@@ -18,15 +18,6 @@ from iglootools.projectsetup.model import SetupFinding, SetupRule
 from iglootools.projectsetup.source import read_source
 
 _MESSAGES: dict[SetupRule, str] = {
-    SetupRule.TASK_MISSING: "no {subject!r} task, which {expected} asks for",
-    SetupRule.TASK_UNREACHED: (
-        "{subject!r} is not run by {expected}: list a project's own task of a"
-        " family under [tool.iglootools.tasks] (mise.md › Run the checks through"
-        " iglootools)"
-    ),
-    SetupRule.TASK_NAME: (
-        "task {subject!r} is named outside the families: rename it (mise.md)"
-    ),
     SetupRule.MULTI_LINE_TASK: (
         "task {subject!r} runs several commands: move them to a file task under "
         "mise-tasks/ (mise.md)"
@@ -44,7 +35,7 @@ _MESSAGES: dict[SetupRule, str] = {
     ),
     SetupRule.BUILD_HASHES: (
         "{subject} is not committed, so the published build installs its backend"
-        " unchecked: run `mise run lock-build` (python-tooling.md › Check the"
+        " unchecked: run `iglootools repo lock build` (python-tooling.md › Check the"
         " published build's backend against hashes)"
     ),
     SetupRule.TY_CONFIG: (
@@ -269,8 +260,8 @@ def format_fix_plan(plan: fixing.SetupFixPlan, *, dry_run: bool) -> list[str]:
         *(
             [
                 (
-                    "Regenerate the locks with `mise run lock`, and format with"
-                    " `mise run fmt`."
+                    "Regenerate the locks with `iglootools repo lock`, and format with"
+                    " `iglootools repo fmt`."
                 ),
             ]
             if plan.changed and not dry_run

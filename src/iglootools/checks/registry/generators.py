@@ -2,7 +2,15 @@
 
 from iglootools.checks.model import Context, Files
 from iglootools.checks.registry.declare import MARKDOWN
+from iglootools.docs.taskdocs import TASK_DOCUMENT
 from iglootools.githubworkflows import generate
+from iglootools.mise.taskblock import BEGIN_PREFIX
+
+
+def _holds(context: Context, path: str, marker: str) -> bool:
+    """Tell whether the project's file at *path* exists and has *marker* in it."""
+    file = context.root / path
+    return file.is_file() and marker in file.read_text(encoding="utf-8")
 
 
 def workflow_facts(context: Context) -> generate.Facts:
@@ -20,9 +28,13 @@ def workflow_facts(context: Context) -> generate.Facts:
 
 
 def generators_of(context: Context) -> list[tuple[str, str, tuple[str, ...], Files]]:
-    """Return each generator that applies: name, what, arguments, files it writes."""
+    """
+    Return each generator that applies: name, what, arguments, files it writes.
+
+    One that fills part of a file applies where the file has the part's markers, so a
+    project without the mise tasks, or their reference, is not asked for either.
+    """
     workflows = generate.wanted(workflow_facts(context))
-    architecture = context.root / "docs/architecture.md"
     cli_reference = (
         context.tool.get("iglootools", {})
         .get("docs", {})
@@ -32,11 +44,17 @@ def generators_of(context: Context) -> list[tuple[str, str, tuple[str, ...], Fil
         )
     )
     return [
-        (
-            "mise-tasks",
-            "the iglootools tasks in mise.toml",
-            ("repo", "mise-tasks"),
-            Files(("mise.toml",)),
+        *(
+            [
+                (
+                    "mise-tasks",
+                    "the iglootools tasks in mise.toml",
+                    ("repo", "mise-tasks"),
+                    Files(("mise.toml",)),
+                ),
+            ]
+            if _holds(context, "mise.toml", BEGIN_PREFIX)
+            else []
         ),
         *(
             [
@@ -77,8 +95,7 @@ def generators_of(context: Context) -> list[tuple[str, str, tuple[str, ...], Fil
                 ),
             ]
             if context.builds_package
-            and architecture.is_file()
-            and "<!-- BEGIN MODULE OVERVIEW" in architecture.read_text(encoding="utf-8")
+            and _holds(context, "docs/architecture.md", "<!-- BEGIN MODULE OVERVIEW")
             else []
         ),
         *(
@@ -133,11 +150,17 @@ def generators_of(context: Context) -> list[tuple[str, str, tuple[str, ...], Fil
             if context.is_common
             else []
         ),
-        (
-            "taskdocs",
-            "the task reference in docs/building-and-testing.md",
-            ("docs", "tasks"),
-            Files(("docs/building-and-testing.md",)),
+        *(
+            [
+                (
+                    "taskdocs",
+                    "the task reference in docs/building-and-testing.md",
+                    ("docs", "tasks"),
+                    Files((TASK_DOCUMENT.as_posix(),)),
+                ),
+            ]
+            if _holds(context, TASK_DOCUMENT.as_posix(), "<!-- BEGIN TASKS")
+            else []
         ),
         (
             "toc",

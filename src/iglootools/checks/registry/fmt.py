@@ -1,5 +1,6 @@
 """The checks of the fmt family, in the order they run."""
 
+from iglootools.build.owncommands import in_environment
 from iglootools.checks.model import (
     Check,
     Context,
@@ -10,7 +11,6 @@ from iglootools.checks.registry.declare import (
     PYTHON_FILES,
     RUMDL_FILES,
     command_check,
-    in_environment,
 )
 
 

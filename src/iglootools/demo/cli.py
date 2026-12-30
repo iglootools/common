@@ -8,11 +8,13 @@ from typing import Annotated
 import typer
 
 from iglootools import rules
+from iglootools.build.cliwiring import run_own_commands
 from iglootools.cliwiring.console import say, warn
 from iglootools.cliwiring.epilog import rules_epilog
-from iglootools.cliwiring.invocation import project, relative_path
+from iglootools.cliwiring.invocation import project, relative_path, tool_settings
 from iglootools.demo import record as recording, upload as uploads
 from iglootools.project import DemoSettings
+from iglootools.projectsettings import DEMO
 
 app = typer.Typer(help="Publish the project's terminal demo.", no_args_is_help=True)
 
@@ -188,7 +190,9 @@ def record_command(
     """
     Record the scripted demo (demo/demo.sh by default) as an asciinema cast.
 
-    Runs in the project's environment, whose installed version names the cast. Publish a
+    Runs in the project's environment, whose installed version names the cast. The
+    project's own commands under tool.iglootools.commands.demo run first, and nothing is
+    recorded when one fails: a check that what the demo calls is there. Publish a
     CI recording afterwards with `iglootools demo upload`.
     """
     proj = project(ctx)
@@ -203,6 +207,8 @@ def record_command(
             f"{relative_path(settings.script, proj.root)} not found: "
             "nothing to record.",
         )
+        raise typer.Exit(1)
+    if not run_own_commands(proj.root, tool_settings(ctx).commands_of(DEMO)):
         raise typer.Exit(1)
     say(f"Recording {shown} ({cast_title})")
     try:

@@ -119,7 +119,7 @@ class FakeTools:
                 return subprocess.CompletedProcess(command, 1, "", "")
             case ["git", "diff", "--name-only", "-z"]:
                 return subprocess.CompletedProcess(command, 0, self.rewritten, "")
-            case [*_, "mise", "run", task] if task in self.failing:
+            case [*_, "iglootools", "repo", family] if family in self.failing:
                 return subprocess.CompletedProcess(command, 1, "", "no such file\n")
             case _:
                 return subprocess.CompletedProcess(command, 0, "", "")
@@ -158,7 +158,7 @@ def _adopt(
         sleep=lambda _seconds: None,
         now=lambda: 0.0,
         run=tools,
-        run_task=tools,
+        run_command=tools,
         workplace=workplace,
         make_dir_fn=make_dir,
     )
@@ -569,24 +569,30 @@ def test_adopting_raises_only_a_mise_pin_the_release_cannot_use(
     assert f"version: {MINIMUM_MISE}\n" in found.files[workflow].text
 
 
-GENERATING = '[tasks.fmt]\nrun = "true"\n\n[tasks.gen]\nrun = "true"\n'
+LOCKED = f"""\
+[[package]]
+name = "iglootools"
+version = "1.33.0"
+source = {{ git = "https://github.com/iglootools/common?rev=v1.33.0#{SHA}" }}
+"""
 
 
 def test_adopting_ends_with_the_project_s_generators_and_formatters(
     tmp_path: Path,
 ) -> None:
     root = _project(tmp_path)
-    (root / "mise.toml").write_text(GENERATING)
+    (root / "uv.lock").write_text(LOCKED)
     tools = FakeTools(rewritten="docs/cli.md\0README.md\0")
     events: list[adoption_events.AdoptEvent] = []
     _adopt(root, FakeGitHub(), tools, events)
     trust = ["env", f"MISE_TRUSTED_CONFIG_PATHS={root}"]
-    gen, fmt = ([*trust, "mise", "run", task] for task in ("gen", "fmt"))
+    own = [*trust, "mise", "exec", "--", "uv", "run", "--no-sync", "iglootools"]
+    gen, fmt = ([*own, "repo", family] for family in ("gen", "fmt"))
     [locking] = [c for c in tools.commands if "--upgrade-package" in c]
     ran = [tools.commands.index(command) for command in (locking, gen, fmt)]
     assert ran == sorted(ran)
     assert events.index(adoption_events.Locking(Lock.UV)) < events.index(
-        adoption_events.RunningTask("gen"),
+        adoption_events.Finishing("gen"),
     )
     [add] = [c for c in tools.commands if c[:2] == ["git", "add"]]
     assert {"docs/cli.md", "README.md", "renovate.json"} <= set(add)
@@ -596,22 +602,17 @@ def test_a_failed_generator_is_told_and_does_not_stop_the_adopt(
     tmp_path: Path,
 ) -> None:
     root = _project(tmp_path)
-    (root / "mise.toml").write_text(GENERATING)
+    (root / "uv.lock").write_text(LOCKED)
     github, events = FakeGitHub(), list[adoption_events.AdoptEvent]()
     outcome = _adopt(root, github, FakeTools(failing=["gen"]), events)
     assert outcome.result == Result.OPENED
-    assert adoption_events.TaskFailed("gen", "no such file") in events
-    assert adoption_events.RunningTask("fmt") in events
-    assert "`mise run gen` failed" in github.opened["body"]
-    assert "`mise run fmt` failed" not in github.opened["body"]
+    assert adoption_events.FinishingFailed("gen", "no such file") in events
+    assert adoption_events.Finishing("fmt") in events
+    assert "`iglootools repo gen` failed" in github.opened["body"]
+    assert "`iglootools repo fmt` failed" not in github.opened["body"]
 
 
-def test_a_project_without_readable_tasks_runs_none(tmp_path: Path) -> None:
+def test_a_project_without_the_command_ends_with_no_family(tmp_path: Path) -> None:
     root = _project(tmp_path)
-    assert (
-        planning.plan(root, parse_version("1.33.1"), SHA, run=FakeTools()).tasks == ()
-    )
-    (root / "mise.toml").write_text("[tasks\n")
-    assert (
-        planning.plan(root, parse_version("1.33.1"), SHA, run=FakeTools()).tasks == ()
-    )
+    found = planning.plan(root, parse_version("1.33.1"), SHA, run=FakeTools())
+    assert found.finishing == ()

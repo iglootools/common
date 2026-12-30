@@ -164,11 +164,11 @@ the rules that keep it, then the one package they are about to change.
 
 ### State each layering rule with its reason, and leave the list to the check
 
-Give each layering rule as a bullet: the rule in bold, then why it exists.
-Name the check that enforces the rules (`mise run lint-boundaries` and the
-import-linter contracts, in a Python project) and say that it, not the
-document, is the source of truth. Name an exception only where the reader needs
-its reason; how the contracts change is
+Give each layering rule as a bullet: the rule in bold, then why it exists. Name
+the check that enforces the rules (`iglootools repo lint boundaries` and the
+import-linter contracts, in a Python project) and say that it, not the document,
+is the source of truth. Name an exception only where the reader needs its
+reason; how the contracts change is
 [python.md › Change the import-linter contracts deliberately](../../coding/python.md#change-the-import-linter-contracts-deliberately-never-to-let-an-edge-through).
 
 **Why:** the check already rejects a broken rule, so the document adds the

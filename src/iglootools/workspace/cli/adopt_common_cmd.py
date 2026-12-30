@@ -121,8 +121,8 @@ def _event_pull(event: adoption_events.AdoptEvent) -> int | None:
             | adoption_events.FileFixed()
             | adoption_events.ConfigMoved()
             | adoption_events.Locking()
-            | adoption_events.RunningTask()
-            | adoption_events.TaskFailed()
+            | adoption_events.Finishing()
+            | adoption_events.FinishingFailed()
             | adoption_events.FastForwarded()
         ):
             return None
@@ -408,7 +408,7 @@ def _run_everywhere(
             report=report,
             sleep=sleep,
             now=time.monotonic,
-            run_task=tool_runner(),
+            run_command=tool_runner(),
             push_guard=push_guard,
             workplace=workplace,
         )

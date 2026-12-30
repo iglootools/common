@@ -7,9 +7,9 @@ from iglootools.githubworkflows.workflowrules.model import WorkflowFinding, Work
 from iglootools.githubworkflows.workflowrules.reading import (
     action,
     called_workflow,
-    ci_tasks,
     job_lines,
     report_line,
+    runs,
 )
 
 PYPI_PUBLISH = "pypa/gh-action-pypi-publish"
@@ -21,12 +21,16 @@ CHECKOUT = "actions/checkout"
 RELEASE_WORKFLOW = "reusable-release.yml"
 
 
-RELEASE_TASKS = frozenset({"ci-release", "ci-publish", "ci-deploy"})
-"""The `ci-*` tasks that write what no later run can redo (workflows.md)."""
+PUBLISHING_ACTIONS = frozenset({PYPI_PUBLISH, "actions/deploy-pages"})
+"""The actions that write what no later run can redo (workflows.md)."""
 
 
-CUT_TASK = "ci-release"
-"""The `ci-*` task that tags a release, as the shared release workflow does."""
+_CUTS = re.compile(r"\b(?:semantic-release|gh release create)\b")
+"""A command that tags a release, as the shared release workflow does."""
+
+
+_PUBLISHES = re.compile(r"\b(?:p?npm|uv|yarn) publish\b|\btwine upload\b")
+"""A command that uploads a package to an index, which takes a version once."""
 
 
 DRY_RUN = "dry-run"
@@ -40,13 +44,11 @@ def releases(workflow: Workflow) -> bool:
     """
     Whether *workflow* writes what a run killed partway leaves for no run to redo.
 
-    It publishes to PyPI, calls the shared release workflow, or runs a `ci-*` task
-    that releases, publishes or deploys.
+    It cuts a release, publishes a package to an index, or deploys to GitHub Pages.
     """
-    return any(
-        any(action(step) == PYPI_PUBLISH for step in job.steps)
-        or called_workflow(job).endswith(RELEASE_WORKFLOW)
-        or RELEASE_TASKS.intersection(ci_tasks(job))
+    return cuts_release(workflow) or any(
+        any(action(step) in PUBLISHING_ACTIONS for step in job.steps)
+        or runs(job, _PUBLISHES)
         for job in workflow.jobs
     )
 
@@ -83,9 +85,14 @@ def check_release_queue(workflow: Workflow) -> list[WorkflowFinding]:
 
 
 def cuts_release(workflow: Workflow) -> bool:
-    """Whether *workflow* tags a release: it calls the shared one or runs ci-release."""
+    """
+    Whether *workflow* tags a release.
+
+    It calls the shared release workflow, or runs semantic-release or `gh release
+    create` itself.
+    """
     return any(
-        called_workflow(job).endswith(RELEASE_WORKFLOW) or CUT_TASK in ci_tasks(job)
+        called_workflow(job).endswith(RELEASE_WORKFLOW) or runs(job, _CUTS)
         for job in workflow.jobs
     )
 
@@ -95,7 +102,7 @@ def check_release_dry_run(workflow: Workflow) -> list[WorkflowFinding]:
     Check that a release started by hand can be rehearsed with a `dry-run` input.
 
     The input is declared on `workflow_dispatch` and used: passed to the shared release
-    workflow, or read by the step running ci-release (workflows.md › Offer a dry run on
+    workflow, or read by the step that releases (workflows.md › Offer a dry run on
     every workflow that cuts a release). A reusable workflow leaves it to its caller.
     """
     if (

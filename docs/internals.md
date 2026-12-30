@@ -44,9 +44,9 @@ every rule.
 The indexes are the only route, for people and agents alike: no skill or table
 in the plugin repeats them, so a trigger is written once, in the row that
 carries it. That is why a row names the files or the change precisely enough to
-recognize it, and why `mise run lint-guideline-indexes` fails on a file missing
-from its directory's index. Why the plugin went this way, rather than loading
-the coding guidelines in full or routing through a skill, is
+recognize it, and why `iglootools repo lint guideline-indexes` fails on a file
+missing from its directory's index. Why the plugin went this way, rather than
+loading the coding guidelines in full or routing through a skill, is
 [ADR-005](architecture-decision-record.md#adr-005--load-only-the-guideline-indexes-into-every-session).
 
 Guidance that is not a rule, such as when to read which file, goes in the
@@ -129,9 +129,9 @@ answer.
 
 Common wires both scripts in its own `.claude/settings.json`, as it does not
 load its own plugin. That wiring is generated from
-[hooks/hooks.json](../hooks/hooks.json) by `mise run project-hooks`, and
-`mise run lint-project-hooks` fails when the two disagree. Which of the plugin's
-scripts common wires is declared in
+[hooks/hooks.json](../hooks/hooks.json) by `iglootools common project-hooks`,
+and `iglootools repo lint project-hooks` fails when the two disagree. Which of
+the plugin's scripts common wires is declared in
 [src/iglootools/common/hooks.py](../src/iglootools/common/hooks.py), which must
 name every script the plugin runs, so a new hook is wired or left out by
 decision.
@@ -189,14 +189,14 @@ Every other iglootools project gets the guidelines from the plugin, which it
 enables in its committed `.claude/settings.json` (see
 [installation.md](installation.md)). Common does not enable the plugin. Its
 `.claude/settings.json` runs the plugin's hooks from the working tree instead,
-generated from `hooks/hooks.json` by `mise run project-hooks`:
+generated from `hooks/hooks.json` by `iglootools common project-hooks`:
 
 | | Another project | Common |
 |---|---|---|
 | The indexes | the `SessionStart` hook injects them from the installed plugin | the same hook, run from the working tree |
 | The guidelines a change reaches | the agent reads them from the installed plugin, as the indexes route it | the same, from the working tree |
 | The other hooks | from the installed plugin | from the working tree, all but the reminder to run `/iglootools:audit-pr` |
-| Audit skills and the auditor agent | from the installed plugin, as `/iglootools:audit-pr` | copies under `.claude/`, as `/audit-pr`, generated from the working tree by `mise run project-skills` |
+| Audit skills and the auditor agent | from the installed plugin, as `/iglootools:audit-pr` | copies under `.claude/`, as `/audit-pr`, generated from the working tree by `iglootools common project-skills` |
 
 Settings files reach every client, so this needs no setup in the terminal, in
 VS Code or anywhere else.
@@ -221,8 +221,8 @@ Common takes the last. What it gives up:
   namespace, so a skill is `/audit-pr` here and `/iglootools:audit-pr`
   everywhere else, and a skill that names another is rewritten in its copy.
 - **Generated files to keep in step.** A change to a hook, skill, agent or
-  runbook needs `mise run gen`, and shows twice in a diff. `lint-project-hooks`
-  and `lint-project-skills` catch a copy left behind.
+  runbook needs `iglootools repo gen`, and shows twice in a diff.
+  `lint-project-hooks` and `lint-project-skills` catch a copy left behind.
 - **The plugin's packaging is not exercised.** Nothing in a normal session loads
   `.claude-plugin/` or resolves `${CLAUDE_PLUGIN_ROOT}`. To try the plugin as
   other projects get it, start a session with `claude --plugin-dir .`, as
@@ -251,18 +251,18 @@ here is the next release:
   which copy's hooks and skills ran.
 
 Running the hooks from the project, and copies of the skills and agents, avoids
-all four. A new plugin hook fails `mise run project-hooks` until
+all four. A new plugin hook fails `iglootools common project-hooks` until
 `WIRED_IN_PROJECT` in `src/iglootools/common/hooks.py` says whether common wires
 it.
 
 ### Why the skills are copied, and how
 
 Project skills do not fill in `${CLAUDE_PLUGIN_ROOT}`, and have no `iglootools:`
-namespace. So `mise run project-skills` copies `skills/`, `agents/` and the
-runbooks under `audit/` into `.claude/`, rewriting what only a plugin resolves:
-a plugin path becomes a path from the repository root, a runbook is read from
-its copy, and `/iglootools:audit-pr` becomes `/audit-pr`. It refuses a copy that
-would still name `CLAUDE_PLUGIN_ROOT` or an `iglootools:` name, and
+namespace. So `iglootools common project-skills` copies `skills/`, `agents/` and
+the runbooks under `audit/` into `.claude/`, rewriting what only a plugin
+resolves: a plugin path becomes a path from the repository root, a runbook is
+read from its copy, and `/iglootools:audit-pr` becomes `/audit-pr`. It refuses a
+copy that would still name `CLAUDE_PLUGIN_ROOT` or an `iglootools:` name, and
 `lint-project-skills` fails on a copy that differs. Change the plugin's file,
 never the copy: each copy says where it comes from. Why copies rather than
 loading the plugin is
@@ -316,7 +316,7 @@ packages:
   values, and never imports presentation.
 
 The import-linter contracts in `pyproject.toml` and `tests/test_core_imports.py`
-enforce these, run by `mise run lint-boundaries` and the tests.
+enforce these, run by `iglootools repo lint boundaries` and the tests.
 Its tests are under `tests/`. How projects install, configure and pin it, and
 how to try a change against one of them before releasing, is in
 [guidelines/project-setup/iglootools-cli.md](../guidelines/project-setup/iglootools-cli.md).
@@ -418,13 +418,13 @@ change is written once, with both:
 2. what `lint-setup --fix` corrects (`iglootools.projectsetup.fixing`), which
    adopting calls rather than repeats
    ([ADR-013](architecture-decision-record.md#adr-013--fix-in-every-adoption-what-has-one-right-result));
-3. the workflows and mise tasks the release generates, and the task reference
-   that lists them.
+3. the workflows the release generates, and, in a project that has them, its
+   mise tasks and the task reference that lists them.
 
 Then `mise.lock` is regenerated when the tools changed, and `uv.lock` always.
-`mise run gen` and `mise run fmt` come last, on the release just locked, since a
-release can change what they write. They run the project's own code, in the
-environment `workspace run` gives a task
+The project's `iglootools repo gen` and `repo fmt` come last, on the release
+just locked, since a release can change what they write. They run the project's
+own code, in the environment `workspace run` gives a task
 ([why](#why-run-cleans-the-environment-it-starts-tasks-in)). One that fails does
 not stop the adoption: the pull request says so, and its checks stay red. Only
 files git tracks, or adopting wrote, are committed, so one a task leaves behind

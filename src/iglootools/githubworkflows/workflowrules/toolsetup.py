@@ -4,7 +4,7 @@ import re
 
 from iglootools.githubworkflows.workflowfacts import Input, Job, Step, Workflow
 from iglootools.githubworkflows.workflowrules.model import WorkflowFinding, WorkflowRule
-from iglootools.githubworkflows.workflowrules.reading import ci_tasks, report_line
+from iglootools.githubworkflows.workflowrules.reading import report_line, runs
 
 MISE_ACTION = "jdx/mise-action"
 
@@ -35,15 +35,18 @@ VERSION_FROM_INPUT = "${{ inputs.version }}"
 _UV_LOCKED = re.compile(r"^\s*UV_LOCKED:")
 
 
+_SYNCS = re.compile(r"\b(?:uv (?:run|sync)|mise (?:run|exec|deps))\b")
+"""A command that syncs the environment from `uv.lock`, or that mise syncs before."""
+
+
 def check_uv_locked(workflow: Workflow) -> list[WorkflowFinding]:
     """
-    Check that a workflow running a `ci-*` task sets `UV_LOCKED`.
+    Check that a workflow running uv, or mise, which syncs with it, sets `UV_LOCKED`.
 
-    Each `ci-*` task installs first, which syncs the environment from `uv.lock`; with
-    UV_LOCKED set, a stale lock fails the sync instead of being re-resolved on the
+    With UV_LOCKED set, a stale lock fails the sync instead of being re-resolved on the
     runner (python-tooling.md › Assert the lock in CI).
     """
-    runs_ci = any(ci_tasks(job) for job in workflow.jobs)
+    syncs = any(runs(job, _SYNCS) for job in workflow.jobs)
     locked = any(_UV_LOCKED.match(line) for line in workflow.lines)
     return (
         [
@@ -54,7 +57,7 @@ def check_uv_locked(workflow: Workflow) -> list[WorkflowFinding]:
                 subject=workflow.path.name,
             ),
         ]
-        if runs_ci and not locked
+        if syncs and not locked
         else []
     )
 

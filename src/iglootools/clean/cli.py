@@ -6,15 +6,16 @@ from typing import Annotated
 
 import typer
 
+from iglootools.build.cliwiring import run_own_commands
 from iglootools.clean import leftovers as core
 from iglootools.clean.output import format_leftovers
-from iglootools.clean.owntasks import run_own_tasks
 from iglootools.cliwiring.console import Mark, marked, say, spinning, warn
 from iglootools.cliwiring.invocation import invocation, relative_path, tool_settings
 from iglootools.git.local import GitStepError
 from iglootools.git.worktreelist import worktrees
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
+from iglootools.projectsettings import CLEAN
 from iglootools.sizes import format_size
 
 
@@ -46,7 +47,7 @@ def clean(
     was renamed or removed. All of it comes back by itself. Files git tracks stay.
 
     With --computer, does the same in every worktree of the project, then runs the
-    project's own tasks listed under tool.iglootools.tasks.clean, for what only the
+    project's own commands under tool.iglootools.commands.clean, for what only the
     project knows about, such as virtual machines and container images. Nothing asks
     first: --dry-run lists what would go.
 
@@ -54,13 +55,17 @@ def clean(
     and their worktrees, which `iglootools repo prune-branches` deletes.
     """
     root = invocation(ctx).root
-    tasks = tool_settings(ctx).clean_tasks if computer else ()
-    if tasks:
+    commands = tool_settings(ctx).commands_of(CLEAN) if computer else ()
+    if commands:
         ensure(ctx, requirements.BUILD)
     found = _find(root, computer=computer)
     _print_found(found, root, dry_run=dry_run)
-    # The project's tasks first: running them compiles bytecode again.
-    own_passed = _run_own_tasks(root, tasks, dry_run=dry_run)
+    # The project's commands first: running them compiles bytecode again.
+    own_passed = run_own_commands(
+        root,
+        commands,
+        options=["--dry-run"] if dry_run else [],
+    )
     deleted = dry_run or _delete(found, root)
     if not (deleted and own_passed):
         raise typer.Exit(1)
@@ -93,14 +98,6 @@ def _print_found(
         if leftovers:
             say(f"  {'this checkout' if checkout == root else checkout}")
             say(indent("\n".join(format_leftovers(checkout, leftovers)), "    "))
-
-
-def _run_own_tasks(root: Path, tasks: tuple[str, ...], *, dry_run: bool) -> bool:
-    """Run each of the project's own *tasks*, and tell whether all passed."""
-    failed = run_own_tasks(root, tasks, dry_run=dry_run)
-    for task in failed:
-        warn(marked(Mark.FAILED, f"mise run {task} failed."))
-    return not failed
 
 
 def _delete(found: dict[Path, list[core.Leftover]], root: Path) -> bool:

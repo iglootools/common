@@ -417,7 +417,7 @@ def task_reference(
         document,
         wanted,
         name="task reference",
-        task="taskdocs",
+        command="iglootools docs tasks",
         check=check,
         shown=taskdocs.TASK_DOCUMENT,
     )

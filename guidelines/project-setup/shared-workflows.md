@@ -55,9 +55,10 @@ says what was generated and what was not.
 
 **Checked by:** `lint-workflows`.
 
-- **`mise run workflows`** regenerates them, as part of `mise run gen`. The
-  `lint-workflows` check, part of `lint`, fails when one is missing or differs
-  from what the generator writes. Each starts with a comment saying so.
+- **`iglootools github-workflows generate`** regenerates them, as part of
+  `iglootools repo gen`. The `lint-workflows` check, part of `lint`, fails when
+  one is missing or differs from what the generator writes. Each starts with a
+  comment saying so.
 - **The pin is the release `uv.lock` resolved the iglootools command to**, which
   `lint-common-pins` keeps in step with the other pins; in common, a local path.
   The mise version is kept from the file, where Renovate moves it, and a new
@@ -215,8 +216,8 @@ it by hand.
 - It runs `dprint fmt` when the repository has a `dprint.json`, and commits what
   it changed with the lock files. Renovate writes `mise.toml`, `dprint.json`,
   `renovate.json` and the workflows in its own style, and without this
-  `dprint check` holds its pull request red until someone runs `mise run fmt` on
-  the branch.
+  `dprint check` holds its pull request red until someone runs
+  `iglootools repo fmt` on the branch.
 - It runs `rumdl fmt .` when the repository has a `.rumdl.toml`. Renovate never
   edits Markdown, but a rumdl bump can bring a rule the Markdown already there
   breaks, as 0.3.5's MD076 did in every project at once. A rule `rumdl fmt`
@@ -392,7 +393,7 @@ project.
 
 **Checked by:** `lint-workflows`.
 
-- It runs `mise run ci-demo-record` and uploads the cast as the `demo-recording`
+- It runs `iglootools demo record` and uploads the cast as the `demo-recording`
   artifact. Its inputs and guards are in `reusable-demo.yml`.
 - It records the release tag, never a branch head: pass
   `tag: ${{ inputs.tag || github.event.client_payload.tag }}` from a `tag` input

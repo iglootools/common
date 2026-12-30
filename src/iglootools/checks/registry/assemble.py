@@ -1,7 +1,10 @@
 """Put the families together: every check that applies to a project."""
 
+import shlex
+from collections import Counter
 from dataclasses import replace
 
+from iglootools.build.owncommands import argv_of
 from iglootools.checks.model import (
     Check,
     Context,
@@ -20,6 +23,8 @@ from iglootools.checks.registry.lint import lint_checks
 from iglootools.checks.registry.locks import locks_of
 from iglootools.checks.registry.suites import runtime_of, suite_check, suites
 from iglootools.checks.ruletable import rules_of
+from iglootools.project import OwnCommand
+from iglootools.projectsettings import CHECK_FAMILIES
 
 
 def built_in(context: Context) -> list[Check]:
@@ -79,25 +84,65 @@ def _test_checks(context: Context) -> list[Check]:
 
 
 def own(context: Context) -> list[Check]:
-    """Return the project's own mise tasks, as checks of the families they extend."""
+    """
+    Return the project's own commands, as checks of the families they extend.
+
+    A command of `gen` takes `--check`, as iglootools' own generators do, so it is also
+    the lint of the same name, which fails when what it writes is out of date.
+    """
     return [
-        _own_check(key, task) for key, tasks in context.settings.tasks for task in tasks
+        check
+        for command in context.settings.commands_of(*CHECK_FAMILIES)
+        for check in _own_checks(command)
     ]
 
 
-def _own_check(key: str, task: str) -> Check:
-    family = Family.TEST if key == "test-quick" else Family(key)
-    return Check(
+def _own_checks(command: OwnCommand) -> list[Check]:
+    family = Family.TEST if command.family == "test-quick" else Family(command.family)
+    argv = argv_of(command)
+    check = Check(
         family,
-        task.removeprefix(f"{family}-"),
-        f"Run the project's own mise task {task}",
-        Kind.MISE_TASK,
-        (task,),
-        quick=key != "test",
+        command.name,
+        command.description,
+        Kind.COMMAND,
+        argv,
+        quick=command.family != "test",
         own=True,
     )
+    if family != Family.GEN:
+        return [check]
+    return [
+        check,
+        Check(
+            Family.LINT,
+            command.name,
+            f"Check that `{shlex.join(command.argv)}` changes nothing",
+            Kind.COMMAND,
+            (*argv, "--check"),
+            fix=(Family.GEN, command.name),
+            own=True,
+        ),
+    ]
+
+
+class TakenNameError(ValueError):
+    """An own command has the name of another check of its family."""
+
+    def __init__(self, check: Check) -> None:
+        """Build the error from the check of the own command."""
+        super().__init__(f"{check.family}.{check.name} is already the name of a check")
+        self.check = check
 
 
 def available(context: Context) -> list[Check]:
-    """Return every check of the project: iglootools', then the project's own."""
-    return [*built_in(context), *own(context)]
+    """
+    Return every check of the project: iglootools', then the project's own.
+
+    Raises TakenNameError for an own command that could not be told from another.
+    """
+    checks = [*built_in(context), *own(context)]
+    counts = Counter((check.family, check.name) for check in checks)
+    for check in checks:
+        if check.own and counts[check.family, check.name] > 1:
+            raise TakenNameError(check)
+    return checks

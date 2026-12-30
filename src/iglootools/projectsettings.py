@@ -3,8 +3,9 @@ Every key a project may write under `[tool.iglootools]` in its pyproject.toml.
 
 SETTINGS is the one list of them: project.py refuses a key it does not hold, and the
 settings table in guidelines/project-setup/iglootools-cli.md is generated from it
-(`mise run settings-table`), so the table names every key the commands read. Why each
-default fits most projects, and when to write one, is in that guideline.
+(`iglootools common settings-table`), so the table names every key the
+commands read. Why each default fits most projects, and when to write one, is in that
+guideline.
 """
 
 from collections.abc import Mapping
@@ -15,13 +16,25 @@ from typing import Any, cast
 
 from iglootools.rules import Rule
 
-TASK_FAMILIES = ("lint", "fmt", "gen", "lock", "test", "test-quick", "preflight")
+CHECK_FAMILIES = ("lint", "fmt", "gen", "lock", "test", "test-quick", "preflight")
 """
-The families of checks a project's own mise tasks extend, in `[tool.iglootools.tasks]`.
+The families of checks a project's own commands extend.
 
-`test-quick` tasks run with the quick tests, so in both preflights; `preflight` tasks
-in the full preflight only.
+`test-quick` commands run with the quick tests, so in both preflights; `preflight`
+commands in the full preflight only.
 """
+
+CLEAN = "clean"
+"""The own commands `clean --computer` runs."""
+
+DEMO = "demo"
+"""The own commands `demo record` runs before it records."""
+
+COMMAND_FAMILIES = (*CHECK_FAMILIES, DEMO, CLEAN)
+"""When a project's own commands run, as `[tool.iglootools.commands]` groups them."""
+
+FAMILY = "<family>"
+"""A key segment that is one of COMMAND_FAMILIES."""
 
 ANY_NAME = "<name>"
 """A key segment the project names itself, such as a test suite's name."""
@@ -61,20 +74,15 @@ _REFERENCES = Rule(_LAYOUT, "Generate references from the code, and check them")
 _CHECKS = Rule(_MISE, "Run the checks through iglootools")
 _RUNTIMES = Rule(_MISE, "Declare what the tests can run against as test runtimes")
 
+_OWN_COMMANDS = Rule(
+    PurePosixPath("guidelines/project-setup/iglootools-cli.md"),
+    "Declare the project's own commands",
+)
+
 _RETRIES = Rule(
     _SHARED_WORKFLOWS,
     "Retry a failed scheduled run by its type of failure",
 )
-
-_FAMILY_EFFECTS = {
-    "lint": "Own tasks `repo lint` runs after iglootools' lints, and so `preflight`.",
-    "fmt": "Own tasks `repo fmt` runs after iglootools' formatters.",
-    "gen": "Own tasks `repo gen` runs after iglootools' generators.",
-    "lock": "Own tasks `repo lock` runs after iglootools' lock regenerators.",
-    "test": "Own tasks `repo test` runs after the suites, and so `preflight`.",
-    "test-quick": "Own tasks run with the quick tests, so in both preflights.",
-    "preflight": "Own tasks only the full `preflight` runs, after the rest.",
-}
 
 SETTINGS: tuple[Setting, ...] = (
     Setting(
@@ -240,25 +248,21 @@ SETTINGS: tuple[Setting, ...] = (
         "The test runtime to use when `--test-runtime` names none.",
         _RUNTIMES,
     ),
-    *(
-        Setting(
-            f"tasks.{family}",
-            SettingType.STRINGS,
-            "none",
-            _FAMILY_EFFECTS[family],
-            _CHECKS,
-        )
-        for family in TASK_FAMILIES
+    Setting(
+        f"commands.{FAMILY}.{ANY_NAME}.run",
+        SettingType.STRING,
+        "none; required",
+        "A command of the project's own, and when iglootools runs it: `<family>` is "
+        + ", ".join(f"`{family}`" for family in COMMAND_FAMILIES[:-1])
+        + f" or `{COMMAND_FAMILIES[-1]}`.",
+        _OWN_COMMANDS,
     ),
     Setting(
-        "tasks.clean",
-        SettingType.STRINGS,
-        "none",
-        "Own tasks `iglootools clean --computer` runs, passing on its `--dry-run`.",
-        Rule(
-            PurePosixPath("guidelines/project-setup/iglootools-cli.md"),
-            "Clean up after development with `iglootools clean`",
-        ),
+        f"commands.{FAMILY}.{ANY_NAME}.description",
+        SettingType.STRING,
+        "none; required",
+        "What that command does, for the lists of checks and tasks.",
+        _OWN_COMMANDS,
     ),
     Setting(
         "workflows.hand-written",
@@ -302,14 +306,14 @@ SETTINGS: tuple[Setting, ...] = (
         SettingType.STRING,
         "`demo/demo.cast`",
         "Where `demo record` writes the cast.",
-        Rule(_CLI_DEMO, "Record through mise tasks, with the tools pinned"),
+        Rule(_CLI_DEMO, "Record with `iglootools demo record`, with the tools pinned"),
     ),
     Setting(
         "demo.window-size",
         SettingType.STRING,
         "`160x45`",
         "The terminal size `demo record` records at.",
-        Rule(_CLI_DEMO, "Record through mise tasks, with the tools pinned"),
+        Rule(_CLI_DEMO, "Record with `iglootools demo record`, with the tools pinned"),
     ),
     Setting(
         "demo.workflow",
@@ -413,8 +417,16 @@ def _problems_at(path: tuple[str, ...], value: object) -> tuple[KeyProblem, ...]
 
 def _matches(path: tuple[str, ...], pattern: tuple[str, ...]) -> bool:
     return len(path) == len(pattern) and all(
-        expected in (ANY_NAME, segment)
+        _fits(segment, expected)
         for segment, expected in zip(path, pattern, strict=True)
+    )
+
+
+def _fits(segment: str, expected: str) -> bool:
+    return (
+        segment in COMMAND_FAMILIES
+        if expected == FAMILY
+        else expected in (ANY_NAME, segment)
     )
 
 

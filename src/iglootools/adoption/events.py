@@ -54,17 +54,17 @@ class Locking:
 
 
 @dataclass(frozen=True)
-class RunningTask:
-    """A progress event: adopt is running the project's mise *task*."""
+class Finishing:
+    """A progress event: adopt is running every check of *family* that writes."""
 
-    task: str
+    family: str
 
 
 @dataclass(frozen=True)
-class TaskFailed:
-    """A progress event: the project's mise *task* failed, its last lines *said*."""
+class FinishingFailed:
+    """A progress event: a check of *family* failed, its last lines *said*."""
 
-    task: str
+    family: str
     said: str
 
 
@@ -85,8 +85,8 @@ type AdoptEvent = (
     | FileFixed
     | ConfigMoved
     | Locking
-    | RunningTask
-    | TaskFailed
+    | Finishing
+    | FinishingFailed
     | FastForwarded
     | merge.Waiting
 )

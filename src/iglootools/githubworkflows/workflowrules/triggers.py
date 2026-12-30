@@ -1,21 +1,12 @@
 """When a workflow runs: on demand, on which changes, and beside which runs."""
 
-import re
-
 from iglootools.githubworkflows.workflowfacts import Workflow
 from iglootools.githubworkflows.workflowrules.model import WorkflowFinding, WorkflowRule
-from iglootools.githubworkflows.workflowrules.reading import report_line
+from iglootools.githubworkflows.workflowrules.reading import check_commands, report_line
 from iglootools.githubworkflows.workflowrules.shared import LOCK_REGENERATOR
 
 DISPATCH_TRIGGERS = ("workflow_dispatch", "repository_dispatch")
 """The triggers that let a workflow run on demand, from the UI or the API."""
-
-
-_RUNS_CHECKS = re.compile(
-    r"\bmise run (?:ci-preflight|ci-build|preflight|lint|test)\b"
-    r"|\biglootools repo (?:preflight|lint|test)\b",
-)
-"""A `run:` line that runs the project's checks: a ci-* task, a family or one check."""
 
 
 CHECK_TRIGGERS = frozenset({"push", "pull_request", "pull_request_target"})
@@ -108,12 +99,7 @@ def check_concurrency(workflow: Workflow) -> list[WorkflowFinding]:
 
 def runs_checks(workflow: Workflow) -> bool:
     """Whether a job of *workflow* runs the project's checks, from a `run:` step."""
-    return any(
-        _RUNS_CHECKS.search(line)
-        for job in workflow.jobs
-        for step in job.steps
-        for line in step.script
-    )
+    return any(check_commands(step) for job in workflow.jobs for step in job.steps)
 
 
 def check_path_filters(workflow: Workflow) -> list[WorkflowFinding]:

@@ -114,7 +114,7 @@ a release runs.
   |---|---|---|
   | Python packages, and the `iglootools` command | `uv.lock`, whose hashes every `uv sync` checks; `UV_LOCKED=1` in CI | [python-tooling.md › Assert the lock](../project-setup/python-tooling.md#assert-the-lock-in-ci-with-uv_locked1-and-in-lint-with-uv-lock---check) |
   | Python build dependencies | `build-constraints.txt`, which the published build requires with `--require-hashes`; the editable install by version only (below) | [python-tooling.md › Check the published build's backend against hashes](../project-setup/python-tooling.md#check-the-published-builds-backend-against-hashes) |
-  | JavaScript packages | `pnpm-lock.yaml`, whose integrity hashes every `pnpm install` checks; `lint-lock-pnpm`, and pnpm's `--frozen-lockfile`, its default in CI | [mise.md › Regenerate every lock](../project-setup/mise.md#regenerate-every-lock-with-the-lock-tasks) |
+  | JavaScript packages | `pnpm-lock.yaml`, whose integrity hashes every `pnpm install` checks; `lint-lock-pnpm`, and pnpm's `--frozen-lockfile`, its default in CI | [mise.md › Regenerate every lock](../project-setup/mise.md#regenerate-every-lock-with-iglootools-repo-lock) |
   | Tools mise installs | `mise.lock`, with a checksum per platform | [mise.md › Check `mise.lock` in a scratch copy](../project-setup/mise.md#check-miselock-in-a-scratch-copy) |
   | Container images | a digest, with the tag in front | [containers.md › Pin every image by digest](../project-setup/containers.md#pin-every-image-by-digest-with-its-tag-in-front) |
   | GitHub Actions | a commit SHA | [workflows.md › Pin every action to a commit SHA](../project-setup/workflows.md#pin-every-action-to-a-commit-sha-with-the-tag-in-a-trailing-comment) |

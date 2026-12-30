@@ -137,10 +137,10 @@ tracked; presets of the project's own are listed in
 **Checked by:** `lint-renovate-config`, `lint-renovate-presets`, `lint-setup`.
 
 - **`renovate-dry-run` runs `iglootools repo renovate-dry-run`**, and
-  `mise run mise-tasks` generates it wherever `renovate.json` is tracked. It
-  needs `node` in `[tools]` and a GitHub token (`GITHUB_COM_TOKEN`, or the one
-  `gh` uses). It fails when Renovate rejects the config, which Renovate itself
-  reports as a success that found no update.
+  `iglootools repo mise-tasks` generates it wherever `renovate.json` is tracked.
+  It needs `node` in `[tools]` and a GitHub token (`GITHUB_COM_TOKEN`, or the
+  one `gh` uses). It fails when Renovate rejects the config, which Renovate
+  itself reports as a success that found no update.
 - **Pass `--strict`.** Without it, a config with a renamed or restructured
   option passes with a warning, and Renovate migrates it in memory on every run
   without telling anyone. Strict mode makes the migration land as a commit.

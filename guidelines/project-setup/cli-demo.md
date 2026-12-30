@@ -1,7 +1,7 @@
 # CLI Demo Guidelines
 
 How an iglootools CLI ships its demo: an [asciinema](https://asciinema.org)
-recording of a scripted session against seeded data, recorded by a mise task,
+recording of a scripted session against seeded data, recorded by one command,
 run by CI on every release, and embedded at the top of the README. Read it
 before adding a demo to a CLI or changing `demo/`, the `demo-*` tasks or
 `demo.yml`. The workflow is the shared one in
@@ -28,7 +28,7 @@ The pieces, as `nbkp` and `photree` lay them out:
 - [Script the session; do not record it by hand](#script-the-session-do-not-record-it-by-hand)
 - [Seed the data with a command the tool ships](#seed-the-data-with-a-command-the-tool-ships)
 - [Make a failing command fail the recording](#make-a-failing-command-fail-the-recording)
-- [Record through mise tasks, with the tools pinned](#record-through-mise-tasks-with-the-tools-pinned)
+- [Record with `iglootools demo record`, with the tools pinned](#record-with-iglootools-demo-record-with-the-tools-pinned)
 - [Keep the cast out of git](#keep-the-cast-out-of-git)
 - [Record the demo in CI on every release](#record-the-demo-in-ci-on-every-release)
 - [Publish from a machine that can reach asciinema.org](#publish-from-a-machine-that-can-reach-asciinemaorg)
@@ -119,35 +119,37 @@ stack trace passes every check that does not watch it.
 
 **Not checked:** not written yet.
 
-## Record through mise tasks, with the tools pinned
+## Record with `iglootools demo record`, with the tools pinned
 
-The demo is recorded by a mise task, named as
-[mise.md › Name tasks by family](mise.md#name-tasks-by-family) describes.
+`iglootools demo record` records `demo/demo.cast`, titled with the installed
+version, and `asciinema upload demo/demo.cast` publishes a recording made
+locally.
 
-**Why:** a developer and CI then record it with the same command, as
-[workflows.md](workflows.md#keep-workflows-thin-set-up-the-toolchain-then-run-one-ci--task)
-asks.
+**Why:** a developer and the shared workflow then record it with the same
+command.
 
 **Not checked:** not written yet.
 
-| Task | Does |
-|---|---|
-| `demo-record` | `iglootools demo record`: records `demo/demo.cast`, titled with the installed version |
-| `demo-upload` | `asciinema upload demo/demo.cast`: publishes a local recording |
-| `demo` | `demo-record` then `demo-upload` |
-| `demo-upload-latest` | `iglootools demo upload`: publishes the newest CI recording and repoints the README |
-| `ci-demo-record` | `install` then `demo-record`; what the shared workflow runs |
-
 - `asciinema` and `agg` are pinned in `mise.toml` (`aqua:asciinema/asciinema`,
   `aqua:asciinema/agg`) like every other tool.
+
 - What the session calls beyond the CLI, such as `pv` for demo-magic's typing
   and `tree` for directory listings, comes from mise where a lockable backend
   has it (nbkp pins `conda:pv`), and otherwise is a system package:
   `brew install` locally and the `apt-packages` input of the shared workflow in
   CI.
-- A `demo-preflight` task that `demo-record` depends on, checking those tools
-  are installed, turns a missing tool into a clear error instead of a failure
-  visible only inside the cast (nbkp has one).
+
+- A command of the project's own that checks those tools are installed turns a
+  missing one into a clear error, instead of a failure visible only inside the
+  cast. Declared in the `demo` family
+  ([iglootools-cli.md](iglootools-cli.md#declare-the-projects-own-commands)), it
+  runs before each recording, which it stops by failing:
+
+  ```toml
+  [tool.iglootools.commands.demo.preflight]
+  run = "demo/preflight.sh"
+  description = "Check that what the demo calls is installed"
+  ```
 
 ## Keep the cast out of git
 
@@ -180,10 +182,10 @@ ready to publish.
 Publishing is manual, from a developer machine:
 
 ```bash
-mise run demo-upload-latest                  # newest successful run: upload, repoint README, commit
-mise run demo-upload-latest -- --dry-run     # fetch and report only
-mise run demo-upload-latest -- --no-commit   # update README, leave it uncommitted
-mise run demo-upload-latest -- --no-readme   # upload only
+uv run --no-sync iglootools demo upload              # newest successful run: upload, repoint README, commit
+uv run --no-sync iglootools demo upload --dry-run    # fetch and report only
+uv run --no-sync iglootools demo upload --no-commit  # update README, leave it uncommitted
+uv run --no-sync iglootools demo upload --no-readme  # upload only
 ```
 
 **Why:** GitHub-hosted runners cannot reach asciinema.org, and each attempt
@@ -217,7 +219,7 @@ loudly rather than appending a second when it cannot find one.
 **Not checked:** not written yet.
 
 - Refresh it on every major release, after adding the release's scenarios to
-  `demo.sh`: run `mise run demo-upload-latest` once the release's demo workflow
+  `demo.sh`: run `iglootools demo upload` once the release's demo workflow
   has succeeded.
 - List both steps in the release process in `docs/releasing-and-publishing.md`,
   because nothing else prompts them.

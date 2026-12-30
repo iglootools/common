@@ -27,9 +27,6 @@ class ManualReason(StrEnum):
 
 
 MANUAL: dict[SetupRule, ManualReason] = {
-    SetupRule.TASK_MISSING: ManualReason.GENERATED,
-    SetupRule.TASK_UNREACHED: ManualReason.PROJECT_DESIGN,
-    SetupRule.TASK_NAME: ManualReason.PROJECT_DESIGN,
     SetupRule.MULTI_LINE_TASK: ManualReason.PROJECT_DESIGN,
     SetupRule.BARE_TOOL: ManualReason.PROJECT_DESIGN,
     SetupRule.BUILD_CONSTRAINTS: ManualReason.NEW_PIN,

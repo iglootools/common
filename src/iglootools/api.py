@@ -55,7 +55,7 @@ def regenerate_sections(
     sections: Mapping[str, str],
     *,
     name: str,
-    task: str,
+    command: str,
     check: bool,
 ) -> None:
     """
@@ -63,7 +63,7 @@ def regenerate_sections(
 
     *sections* maps the name in a section's markers (`CONFIGREF:VOLUMES`) to its
     Markdown. *name* is what the messages call them together ("config reference"), and
-    *task* the mise task that regenerates them, which the markers name too.
+    *command* the project's command that regenerates them, which the markers name too.
 
     Raises typer.Exit(1), having written nothing, when the document is missing or lacks
     the markers, and with *check* when a section is out of date.
@@ -74,18 +74,18 @@ def regenerate_sections(
     current = document.read_text(encoding="utf-8")
     try:
         wanted = reduce(
-            lambda text, section: _splice_section(text, *section, task),
+            lambda text, section: _splice_section(text, *section, command),
             sections.items(),
             current,
         )
     except SectionError as error:
         warn(describe_section_error(error, document, name))
         raise typer.Exit(1) from None
-    write_or_check(document, current, wanted, name=name, task=task, check=check)
+    write_or_check(document, current, wanted, name=name, command=command, check=check)
 
 
-def _splice_section(document: str, section: str, body: str, task: str) -> str:
-    begin, end = markers(section, task)
+def _splice_section(document: str, section: str, body: str, command: str) -> str:
+    begin, end = markers(section, command)
     return splice(
         document,
         f"{begin}\n\n{body.strip('\n')}\n\n{end}",

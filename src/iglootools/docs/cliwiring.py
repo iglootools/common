@@ -23,16 +23,16 @@ def write_or_check(
     wanted: str,
     *,
     name: str,
-    task: str,
+    command: str,
     check: bool,
     shown: Path | PurePosixPath | None = None,
 ) -> None:
     """
     Write *wanted*, a document with its generated part *name*, over *path*; say so.
 
-    With *check*, change nothing, and exit 1 when *current* differs, naming the mise
-    *task* that regenerates it. *shown* is what the messages call the document, *path*
-    by default.
+    With *check*, change nothing, and exit 1 when *current* differs, naming the
+    *command* that regenerates it. *shown* is what the messages call the document,
+    *path* by default.
     """
     where = shown or path
     match check, wanted == current:
@@ -41,7 +41,7 @@ def write_or_check(
         case True, False:
             warn(
                 f"The {name} in {where} is out of date."
-                f" Run `mise run {task}` to regenerate it.",
+                f" Run `{command}` to regenerate it.",
             )
             raise typer.Exit(1)
         case False, False:

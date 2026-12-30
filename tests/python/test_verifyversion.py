@@ -9,7 +9,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
-from typer.testing import CliRunner
+from typer.testing import CliRunner, Result
 
 from iglootools.cli import app
 
@@ -88,3 +88,50 @@ def test_a_project_without_a_fallback_version_is_an_error(tmp_path: Path) -> Non
     code, output = verify(tmp_path)
     assert code == 1
     assert "fallback-version" in output
+
+
+class TestBuild:
+    """`python build` holds what it built to the same guard."""
+
+    @staticmethod
+    def _build(root: Path, version: str, *, fallback: str = "") -> Result:
+        """Build a package whose own backend, which needs no network, writes a wheel."""
+        (root / "pyproject.toml").write_text(
+            '[project]\nname = "nbkp"\nversion = "1"\n'
+            '[build-system]\nrequires = []\nbuild-backend = "backend"\n'
+            f'backend-path = ["."]\n{fallback}',
+            encoding="utf-8",
+        )
+        (root / "backend.py").write_text(
+            "import pathlib, zipfile\n"
+            "def build_wheel(directory, config_settings=None, metadata=None):\n"
+            f"    name = 'nbkp-{version}-py3-none-any.whl'\n"
+            "    with zipfile.ZipFile(f'{directory}/{name}', 'w') as archive:\n"
+            f"        path = 'nbkp-{version}.dist-info/METADATA'\n"
+            f"        archive.writestr(path, 'Name: x\\nVersion: {version}\\n')\n"
+            "    return name\n"
+            "def build_sdist(directory, config_settings=None):\n"
+            f"    name = 'nbkp-{version}.tar.gz'\n"
+            "    (pathlib.Path(directory) / name).touch()\n"
+            "    return name\n",
+            encoding="utf-8",
+        )
+        return CliRunner().invoke(app, ["--root", str(root), "python", "build"])
+
+    GUARD = '[tool.uv-dynamic-versioning]\nfallback-version = "0.0.0"\n'
+
+    @pytest.mark.parametrize(
+        ("version", "guard", "code"),
+        [("0.0.0", GUARD, 1), ("1.2.3", GUARD, 0), ("0.0.0", "", 0)],
+        ids=["fallback", "released", "no-guard"],
+    )
+    def test_a_wheel_with_the_fallback_version_fails_the_build(
+        self,
+        tmp_path: Path,
+        version: str,
+        guard: str,
+        code: int,
+    ) -> None:
+        result = self._build(tmp_path, version, fallback=guard)
+        assert f"Built dist/nbkp-{version}-py3-none-any.whl" in result.output
+        assert result.exit_code == code

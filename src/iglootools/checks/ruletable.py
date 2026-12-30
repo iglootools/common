@@ -107,10 +107,6 @@ CHECK_RULES: dict[tuple[Family, str], tuple[Rule, ...]] = {
             "Format Renovate branches in CI",
         ),
         rules.section(
-            "guidelines/project-setup/mise.md",
-            "Give each workflow job one `ci-*` task",
-        ),
-        rules.section(
             "guidelines/project-setup/pypi-publishing.md",
             "Build in CI, and verify before uploading",
         ),
@@ -250,10 +246,6 @@ CHECK_RULES: dict[tuple[Family, str], tuple[Rule, ...]] = {
             "Try a change from a local checkout before releasing it",
         ),
         rules.section(
-            "guidelines/project-setup/mise.md",
-            "Give each workflow job one `ci-*` task",
-        ),
-        rules.section(
             "guidelines/project-setup/pypi-publishing.md",
             "Derive the version from the git tag, never from `pyproject.toml`",
         ),
@@ -279,7 +271,7 @@ CHECK_RULES: dict[tuple[Family, str], tuple[Rule, ...]] = {
     (Family.FMT, "eslint"): (),
     (Family.FMT, "dprint"): (rules.ONE_TOOL_PER_FILE_TYPE,),
     (Family.FMT, "rumdl"): (rules.ONE_TOOL_PER_FILE_TYPE,),
-    (Family.GEN, "mise-tasks"): (_CHECK,),
+    (Family.GEN, "mise-tasks"): (rules.MISE_TASKS,),
     (Family.GEN, "workflows"): (
         rules.GENERATE_CALLERS,
         rules.RETRY_SCHEDULED,
@@ -344,6 +336,8 @@ def rules_of(check: Check) -> tuple[Rule, ...]:
     """Return what *check* enforces; none when neither table names it."""
     named = CHECK_RULES.get((check.family, check.name))
     regenerated = (
-        CHECK_RULES.get((Family.GEN, check.name)) if check.fix == check.name else None
+        CHECK_RULES.get((Family.GEN, check.name))
+        if check.fix == (Family.GEN, check.name)
+        else None
     )
     return named or regenerated or _FAMILY_RULES.get(check.family, ())

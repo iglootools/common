@@ -59,11 +59,15 @@ _WORKFLOW = _guideline("coding/workflow.md")
 # every heading is in its document.
 
 RUN_THE_CHECKS = Rule(_MISE, "Run the checks through iglootools")
+MISE_TASKS = Rule(
+    _MISE,
+    "Generate the mise tasks for the checks, where the project wants them",
+)
 TEST_RUNTIMES = Rule(
     _MISE,
     "Declare what the tests can run against as test runtimes",
 )
-REGENERATE_LOCKS = Rule(_MISE, "Regenerate every lock with the `lock` tasks")
+REGENERATE_LOCKS = Rule(_MISE, "Regenerate every lock with `iglootools repo lock`")
 TASK_REFERENCE = Rule(_MISE, "Generate the task reference from the task descriptions")
 MISE_LOCK_CHECK = Rule(_MISE, "Check `mise.lock` in a scratch copy")
 SHELLCHECK = Rule(_MISE, "Lint every shell script with shellcheck")
@@ -72,10 +76,13 @@ GATE_FORMATTING = Rule(
     "Gate formatting with `lint-fmt` and `lint-markdown`",
 )
 
-CHECK_EACH_COMMIT = Rule(_WORKFLOW, "Check each commit with `mise run preflight-quick`")
+CHECK_EACH_COMMIT = Rule(
+    _WORKFLOW,
+    "Check each commit with `iglootools repo preflight --quick`",
+)
 PREFLIGHT_BEFORE_REVIEW = Rule(
     _WORKFLOW,
-    "Run `mise run preflight` before review, and after a change it might break",
+    "Run `iglootools repo preflight` before review, and after a change it might break",
 )
 MERGE_WHEN_GREEN = Rule(
     _WORKFLOW,
@@ -169,7 +176,10 @@ GUIDELINE_INDEX = Rule(
     "Register a new or renamed guideline in its directory's index",
 )
 
-RECORD_DEMO = Rule(_CLI_DEMO, "Record through mise tasks, with the tools pinned")
+RECORD_DEMO = Rule(
+    _CLI_DEMO,
+    "Record with `iglootools demo record`, with the tools pinned",
+)
 SCRIPT_DEMO = Rule(_CLI_DEMO, "Script the session; do not record it by hand")
 PUBLISH_DEMO = Rule(_CLI_DEMO, "Publish from a machine that can reach asciinema.org")
 EMBED_DEMO = Rule(_CLI_DEMO, "Embed the cast at the top of the README")

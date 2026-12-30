@@ -9,6 +9,7 @@ load_settings what the checks run, which a project that builds no package has to
 """
 
 import re
+import shlex
 import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -17,7 +18,7 @@ from pathlib import Path
 from typing import Any, TypeIs, cast
 
 from iglootools.projectsettings import (
-    TASK_FAMILIES,
+    COMMAND_FAMILIES,
     KeyProblemKind,
     find_key_problems,
 )
@@ -214,6 +215,17 @@ class Runtimes:
     all: tuple[Runtime, ...]
 
 
+@dataclass(frozen=True)
+class OwnCommand:
+    """`[tool.iglootools.commands.<family>.<name>]`: a command of the project's own."""
+
+    family: str
+    """When it runs, one of COMMAND_FAMILIES."""
+    name: str
+    argv: tuple[str, ...]
+    description: str
+
+
 class RetryWhen(StrEnum):
     """The type of failure that is retried, as the setting spells it."""
 
@@ -256,10 +268,8 @@ class Settings:
     """None: one suite, `pytest`, running every test, quick."""
     runtimes: Runtimes | None = None
     """None: no suite runs against a test runtime."""
-    tasks: tuple[tuple[str, tuple[str, ...]], ...] = ()
-    """The project's own mise tasks, by the family they extend, in TASK_FAMILIES."""
-    clean_tasks: tuple[str, ...] = ()
-    """The project's own mise tasks that `clean --computer` runs."""
+    commands: tuple[OwnCommand, ...] = ()
+    """The project's own commands, in the order of COMMAND_FAMILIES."""
     hand_written_workflows: tuple[str, ...] = ()
     """The workflows common generates that the project writes by hand, by file name."""
     retries: tuple[RetryPolicy, ...] = ()
@@ -270,6 +280,10 @@ class Settings:
     """The demo's system packages; None leaves the shared demo workflow's default."""
     link_paths: tuple[str, ...] | None = None
     """The globs the link checker checks; None leaves the shared workflow's default."""
+
+    def commands_of(self, *families: str) -> tuple[OwnCommand, ...]:
+        """Return the project's own commands of *families*."""
+        return tuple(c for c in self.commands if c.family in families)
 
 
 def load_settings(root: Path) -> Settings:
@@ -291,7 +305,7 @@ def load_settings(root: Path) -> Settings:
     test: dict[str, Any] = table.get("test", {})
     suites: dict[str, Any] = test.get("suites", {})
     runtimes = _runtimes(test, path)
-    tasks: dict[str, Any] = table.get("tasks", {})
+    commands: dict[str, dict[str, Any]] = table.get("commands", {})
     demo: dict[str, Any] = table.get("demo", {})
     links: dict[str, Any] = table.get("links", {})
     workflows: dict[str, Any] = table.get("workflows", {})
@@ -308,12 +322,11 @@ def load_settings(root: Path) -> Settings:
         )
         or None,
         runtimes=runtimes,
-        tasks=tuple(
-            (family, _strings(tasks, family, path))
-            for family in TASK_FAMILIES
-            if family in tasks
+        commands=tuple(
+            _own_command(family, name, command, path)
+            for family in COMMAND_FAMILIES
+            for name, command in commands.get(family, {}).items()
         ),
-        clean_tasks=_strings(tasks, "clean", path),
         hand_written_workflows=_strings(workflows, "hand-written", path),
         retries=tuple(_retry(name, retry, path) for name, retry in retries.items()),
         demo_script=_string(demo, "script", path, DEFAULT_DEMO_SCRIPT),
@@ -373,6 +386,34 @@ def _runtime(name: str, table: object, path: Path) -> Runtime:
     if not isinstance(table, dict) or _SLUG.fullmatch(name) is None:
         raise ProjectError(ProjectErrorKind.INVALID_SETTING, path, f"runtimes.{name}")
     return Runtime(name, _strings(cast("dict[str, Any]", table), "needs", path))
+
+
+def _own_command(family: str, name: str, table: object, path: Path) -> OwnCommand:
+    """
+    Return the project's own command *name* of *family*.
+
+    Raises ProjectError(INVALID_SETTING) for a name that is no slug, since it is given
+    on the command line, and for a `run` or `description` that is missing or empty.
+    """
+    if not isinstance(table, dict) or _SLUG.fullmatch(name) is None:
+        raise ProjectError(
+            ProjectErrorKind.INVALID_SETTING,
+            path,
+            f"commands.{family}.{name}",
+        )
+    command = cast("dict[str, Any]", table)
+    argv = _argv(_string(command, "run", path, ""))
+    if not argv:
+        raise ProjectError(ProjectErrorKind.INVALID_SETTING, path, "run")
+    return OwnCommand(family, name, argv, _string(command, "description", path, ""))
+
+
+def _argv(run: str) -> tuple[str, ...]:
+    """Return the words of *run*, none when a quote is left open."""
+    try:
+        return tuple(shlex.split(run))
+    except ValueError:
+        return ()
 
 
 def _retry(name: str, table: object, path: Path) -> RetryPolicy:

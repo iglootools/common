@@ -47,13 +47,13 @@ from iglootools.projectsetup.rules.pythonbuild import (
 from iglootools.projectsetup.rules.renovate import check_renovate, check_renovate_tool
 from iglootools.projectsetup.rules.repository import check_claude, check_gitignore
 from iglootools.projectsetup.rules.ruff import check_patching_ban, check_ruff
-from iglootools.projectsetup.rules.tasks import check_file_tasks, check_tasks
+from iglootools.projectsetup.rules.tasks import check_file_tasks, check_task_bodies
 
 
 def check_project(project: Project) -> list[SetupFinding]:
     """Return what *project* breaks, less the findings its comments silence."""
     findings = [
-        *check_tasks(project),
+        *check_task_bodies(project),
         *check_python(project),
         *check_gitignore(project),
         *check_renovate(project),

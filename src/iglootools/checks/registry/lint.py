@@ -3,6 +3,7 @@
 import re
 from pathlib import Path
 
+from iglootools.build.owncommands import in_environment
 from iglootools.checks.model import (
     Check,
     Context,
@@ -17,7 +18,6 @@ from iglootools.checks.registry.declare import (
     RUMDL_FILES,
     command_check,
     iglootools_check,
-    in_environment,
 )
 from iglootools.checks.registry.generators import generators_of
 from iglootools.checks.registry.locks import lint_lock, locks_of
@@ -60,7 +60,7 @@ def _source_checks(context: Context) -> list[Check]:
                     "fmt-ruff",
                     "Check that the Python is formatted",
                     *in_environment("ruff", "format", "--check", "."),
-                    fix="fmt-ruff",
+                    fix=(Family.FMT, "ruff"),
                     files=PYTHON_FILES,
                 ),
             ]
@@ -75,7 +75,7 @@ def _source_checks(context: Context) -> list[Check]:
                     "Check that the JSON, TOML, YAML and Dockerfiles are formatted",
                     "dprint",
                     "check",
-                    fix="fmt-dprint",
+                    fix=(Family.FMT, "dprint"),
                     files=DPRINT_FILES,
                 ),
             ]
@@ -103,7 +103,7 @@ def _source_checks(context: Context) -> list[Check]:
                     "Lint with ESLint",
                     "pnpm",
                     "lint",
-                    fix="fmt-eslint",
+                    fix=(Family.FMT, "eslint"),
                 ),
             ]
             if "lint" in context.scripts
@@ -138,7 +138,7 @@ def _source_checks(context: Context) -> list[Check]:
             "rumdl",
             "check",
             ".",
-            fix="fmt-rumdl",
+            fix=(Family.FMT, "rumdl"),
             files=RUMDL_FILES,
         ),
         iglootools_check(
@@ -225,7 +225,7 @@ def _generated_checks(context: Context) -> list[Check]:
                 f"Check that regenerating {what} changes nothing",
                 *args,
                 "--check",
-                fix=name,
+                fix=(Family.GEN, name),
                 files=files,
             )
             for name, what, args, files in generators_of(context)

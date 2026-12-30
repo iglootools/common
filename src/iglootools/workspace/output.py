@@ -18,12 +18,18 @@ from iglootools.workspace.toolchain import (
 
 
 def format_run_reason(reason: RunReason) -> str:
-    """Return why a task was skipped or failed in a repository."""
+    """Return why a command was skipped or failed in a repository."""
     match reason.kind:
         case RunReasonKind.NOT_CLONED:
             return "not cloned"
+        case RunReasonKind.NO_IGLOOTOOLS:
+            return "does not lock iglootools"
         case RunReasonKind.NO_SUCH_TASK:
-            return f"has no task {reason.task!r}"
+            return f"has no task {reason.subject!r}"
+        case RunReasonKind.NO_SUCH_CHECK:
+            return f"has no check {reason.subject!r}"
+        case RunReasonKind.CHECKS_UNLISTED:
+            return f"iglootools: {reason.error}"
         case RunReasonKind.TASKS_UNLISTED:
             return f"mise: {reason.error}"
         case RunReasonKind.EXITED:

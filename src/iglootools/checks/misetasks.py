@@ -15,7 +15,12 @@ from dataclasses import dataclass
 from itertools import pairwise, takewhile
 
 from iglootools.checks.model import Check, Context, Family, groups, task_name
-from iglootools.mise.taskblock import BEGIN_MARKER, END_MARKER, TASK_HEADER
+from iglootools.mise.taskblock import (
+    BEGIN_MARKER,
+    BEGIN_PREFIX,
+    END_MARKER,
+    TASK_HEADER,
+)
 
 COMMAND = "uv run --no-sync iglootools"
 
@@ -60,8 +65,7 @@ class Alias:
 
 def aliases(checks: Sequence[Check]) -> list[Alias]:
     """Return the tasks for *checks*: the preflights, each family, group and check."""
-    own = {check.task for check in checks if check.own}
-    found = [
+    return [
         Alias(
             "preflight",
             "Run every lint and every test (what CI runs)",
@@ -78,7 +82,6 @@ def aliases(checks: Sequence[Check]) -> list[Alias]:
             for alias in _family_aliases(checks, family, description)
         ),
     ]
-    return [alias for alias in found if alias.name not in own]
 
 
 def _family_aliases(
@@ -105,14 +108,13 @@ def _family_aliases(
                 task_name(family, check.name),
                 check.description
                 + (
-                    f" (fix with `mise run {check.fix}`)"
+                    f" (fix with `mise run {task_name(*check.fix)}`)"
                     if check.fix is not None
                     else ""
                 ),
                 f"{COMMAND} repo {family} {check.name}",
             )
             for check in members
-            if not check.own
         ),
     ]
 
@@ -152,19 +154,36 @@ def splice(document: str, block: str, names: Sequence[str]) -> str:
     """
     Return mise.toml *document* with *block* between its markers.
 
-    Without the markers, each task table *names* or OBSOLETE lists is removed, with the
-    comment right above it, and the block is added at the end: how a project's
-    hand-written tasks become the generated ones.
+    Outside them, each task table *names* lists is removed, with the comment right above
+    it: TOML refuses a file that defines a task twice. Without the markers, so is each
+    one OBSOLETE lists, and the block is added at the end: how a project's hand-written
+    tasks become the generated ones.
     """
-    begin = document.find(BEGIN_MARKER)
+    begin = document.find(BEGIN_PREFIX)
     end = document.find(END_MARKER)
     if begin != -1 and end > begin:
         after = end + len(END_MARKER)
         if document[after : after + 1] == "\n":
             after += 1
-        return document[:begin] + block + document[after:]
+        above = _without_tables(document[:begin], set(names))
+        below = _without_tables(document[after:], set(names))
+        return "".join(
+            [
+                document[:begin]
+                if above == document[:begin]
+                else _ended(above, "\n\n"),
+                block,
+                document[after:] if below == document[after:] else _ended(below, "\n"),
+            ],
+        )
     kept = _without_tables(document, {*names, *OBSOLETE})
     return kept.rstrip("\n") + "\n\n" + block
+
+
+def _ended(text: str, ending: str) -> str:
+    """Return *text* with *ending* in place of its last newlines, empty if it is."""
+    kept = text.rstrip("\n")
+    return kept + ending if kept else ""
 
 
 def _without_tables(document: str, names: set[str]) -> str:

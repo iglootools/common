@@ -1,6 +1,8 @@
 from pathlib import Path
 from textwrap import dedent
 
+import pytest
+
 from iglootools.githubworkflows import generate, workflowfacts
 from iglootools.githubworkflows.workflowrules.check import check_workflow
 from iglootools.githubworkflows.workflowrules.listing import check_listing
@@ -47,7 +49,12 @@ def _drop(text: str, *fragments: str) -> str:
     )
 
 
-def _compliant(*, job: str = "preflight", task: str = "ci-preflight") -> str:
+RUN_PREFLIGHT = "uv run --no-sync iglootools repo preflight"
+RUN_BUILD = "uv run --no-sync iglootools python build"
+RUN_RELEASE = "pnpm exec semantic-release"
+
+
+def _compliant(*, job: str = "preflight", command: str = RUN_PREFLIGHT) -> str:
     return f"""\
         name: preflight
 
@@ -75,7 +82,7 @@ def _compliant(*, job: str = "preflight", task: str = "ci-preflight") -> str:
                 with:
                   {MARKER}
                   version: 2026.11.12
-              - run: mise run {task}
+              - run: {command}
         """
 
 
@@ -154,7 +161,7 @@ class TestCheckWorkflow:
             """
         assert _rules(tmp_path, text, "renovate-mise-lock.yml") == []
 
-    def test_job_not_named_after_its_task_is_reported(self, tmp_path: Path) -> None:
+    def test_job_not_named_after_its_command_is_reported(self, tmp_path: Path) -> None:
         [finding] = check_workflow(_load(tmp_path, _compliant(job="checks")))
         assert (finding.rule, finding.subject, finding.expected) == (
             WorkflowRule.JOB_NAME,
@@ -166,24 +173,52 @@ class TestCheckWorkflow:
         self,
         tmp_path: Path,
     ) -> None:
-        text = _compliant(job="publish", task="ci-build").replace(
-            "      - run: mise run ci-build\n",
-            f"      - run: mise run ci-build\n              - uses: {CHECKOUT}\n",
+        text = _compliant(job="publish", command=RUN_BUILD).replace(
+            f"      - run: {RUN_BUILD}\n",
+            f"      - run: {RUN_BUILD}\n              - uses: {CHECKOUT}\n",
         )
         assert _rules(tmp_path, text) == []
 
-    def test_job_running_several_ci_tasks_is_reported(self, tmp_path: Path) -> None:
-        text = _compliant().replace(
-            "- run: mise run ci-preflight",
-            "- run: mise run ci-build\n              - run: mise run ci-preflight",
+    @pytest.mark.parametrize(
+        ("command", "job"),
+        [
+            (RUN_PREFLIGHT, "preflight"),
+            (f"{RUN_PREFLIGHT} --quick", "preflight-quick"),
+            ("iglootools repo preflight-quick", "preflight-quick"),
+            (RUN_BUILD, "build"),
+            ("iglootools repo test integration-fs", "test-integration-fs"),
+            ("iglootools repo test --test-runtime wsl2", "test-wsl2"),
+            ('iglootools repo test "$SUITE" --test-runtime "$RUNTIME"', "test"),
+            ("iglootools repo lint", "lint"),
+        ],
+    )
+    def test_a_job_s_name_follows_from_its_command(
+        self,
+        tmp_path: Path,
+        command: str,
+        job: str,
+    ) -> None:
+        assert _rules(tmp_path, _compliant(job=job, command=command)) == []
+        [finding] = check_workflow(
+            _load(tmp_path, _compliant(job="checks", command=command)),
         )
-        assert _rules(tmp_path, text) == [WorkflowRule.ONE_CI_TASK]
+        assert finding.expected == job
 
-    def test_ci_task_named_in_a_comment_is_not_run(self, tmp_path: Path) -> None:
+    def test_a_job_running_several_commands_has_a_name_of_its_own(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        text = _compliant(job="checks").replace(
+            f"- run: {RUN_PREFLIGHT}",
+            f"- run: {RUN_BUILD}\n              - run: {RUN_PREFLIGHT}",
+        )
+        assert _rules(tmp_path, text) == []
+
+    def test_a_command_named_in_a_comment_is_not_run(self, tmp_path: Path) -> None:
         text = _compliant().replace(
-            "- run: mise run ci-preflight",
-            "- run: |\n                  # was mise run ci-build\n"
-            "                  mise run ci-preflight",
+            f"- run: {RUN_PREFLIGHT}",
+            f"- run: |\n                  # was {RUN_BUILD}\n"
+            f"                  {RUN_PREFLIGHT}",
         )
         assert _rules(tmp_path, text) == []
 
@@ -380,7 +415,10 @@ class TestVersionInput:
 
 
 class TestUvLocked:
-    def test_a_ci_task_without_uv_locked_is_reported(self, tmp_path: Path) -> None:
+    def test_a_command_that_syncs_without_uv_locked_is_reported(
+        self,
+        tmp_path: Path,
+    ) -> None:
         workflow = _load(tmp_path, _compliant())
         rules = [f.rule for f in check_workflow(workflow, uses_uv=True)]
         assert WorkflowRule.UV_LOCKED in rules
@@ -417,7 +455,7 @@ class TestIgnoreComments:
     def test_comment_silences_only_the_rule_it_names(self, tmp_path: Path) -> None:
         text = _compliant(job="checks").replace(
             "  checks:",
-            "  checks: # iglootools: ignore=one-ci-task not this one",
+            "  checks: # iglootools: ignore=workflow-name not this one",
         )
         assert _rules(tmp_path, text) == [WorkflowRule.JOB_NAME]
 
@@ -471,7 +509,7 @@ def _doc(rows: str) -> str:
 class TestCheckListing:
     def test_every_workflow_listed_passes(self) -> None:
         doc = _doc(
-            "| `preflight.yml` | pull requests | ci-preflight |\n"
+            "| `preflight.yml` | pull requests | preflight |\n"
             "        | `release.yml` | a dispatch | the release |",
         )
         assert check_listing([PREFLIGHT, RELEASE], DOC, doc) == []
@@ -481,7 +519,7 @@ class TestCheckListing:
         assert check_listing([PREFLIGHT, RELEASE], DOC, doc) == []
 
     def test_unlisted_workflow_is_reported(self) -> None:
-        doc = _doc("| `preflight.yml` | pull requests | ci-preflight |")
+        doc = _doc("| `preflight.yml` | pull requests | preflight |")
         assert check_listing([PREFLIGHT, RELEASE], DOC, doc) == [
             WorkflowFinding(
                 RELEASE,
@@ -494,7 +532,7 @@ class TestCheckListing:
 
     def test_listed_workflow_that_does_not_exist_is_reported(self) -> None:
         doc = _doc(
-            "| `preflight.yml` | pull requests | ci-preflight |\n"
+            "| `preflight.yml` | pull requests | preflight |\n"
             "        | `gone.yml` | never | nothing |",
         )
         assert check_listing([PREFLIGHT], DOC, doc) == [
@@ -517,7 +555,7 @@ class TestCheckListing:
 
             ### Workflows
 
-            | `preflight.yml` | pull requests | ci-preflight |
+            | `preflight.yml` | pull requests | preflight |
 
             ## Guidelines
 
@@ -584,7 +622,7 @@ def _queued(text: str) -> str:
 
 
 def _rehearsable(text: str) -> str:
-    """Give *text* a `dry-run` dispatch input, passed on to ci-release."""
+    """Give *text* a `dry-run` dispatch input, passed on to the release."""
     return text.replace(
         "workflow_dispatch:\n",
         "workflow_dispatch:\n"
@@ -593,8 +631,8 @@ def _rehearsable(text: str) -> str:
         "                type: boolean\n"
         "                default: false\n",
     ).replace(
-        "- run: mise run ci-release",
-        "- run: mise run ci-release ${{ inputs.dry-run == true && '--dry-run' || '' }}",
+        f"- run: {RUN_RELEASE}",
+        f"- run: {RUN_RELEASE} ${{{{ inputs.dry-run == true && '--dry-run' || '' }}}}",
     )
 
 
@@ -630,15 +668,15 @@ def _release_caller(with_dry_run: str) -> str:
 
 class TestReleases:
     def test_a_release_that_cancels_is_reported(self, tmp_path: Path) -> None:
-        text = _rehearsable(_compliant(job="release", task="ci-release"))
+        text = _rehearsable(_compliant(job="release", command=RUN_RELEASE))
         assert _rules(tmp_path, text) == [WorkflowRule.RELEASE_QUEUE]
 
     def test_a_queued_release_passes(self, tmp_path: Path) -> None:
-        text = _rehearsable(_queued(_compliant(job="release", task="ci-release")))
+        text = _rehearsable(_queued(_compliant(job="release", command=RUN_RELEASE)))
         assert _rules(tmp_path, text) == []
 
     def test_a_release_without_a_dry_run_is_reported(self, tmp_path: Path) -> None:
-        text = _queued(_compliant(job="release", task="ci-release"))
+        text = _queued(_compliant(job="release", command=RUN_RELEASE))
         assert _rules(tmp_path, text) == [WorkflowRule.RELEASE_DRY_RUN]
 
     def test_a_caller_passing_the_dry_run_on_passes(self, tmp_path: Path) -> None:
@@ -653,8 +691,8 @@ class TestReleases:
             (WorkflowRule.RELEASE_DRY_RUN, "declared"),
         ]
 
-    def test_a_deploy_needs_no_dry_run(self, tmp_path: Path) -> None:
-        text = _queued(_compliant(job="deploy", task="ci-deploy"))
+    def test_a_publish_needs_no_dry_run(self, tmp_path: Path) -> None:
+        text = _queued(_compliant(job="deploy", command="pnpm publish"))
         assert _rules(tmp_path, text) == []
 
     def test_a_trusted_publish_passes(self, tmp_path: Path) -> None:
@@ -708,7 +746,7 @@ class TestSharedWorkflows:
         ]
 
     def test_a_copy_of_the_link_checker_is_reported(self, tmp_path: Path) -> None:
-        text = _compliant().replace("- run: mise run ci-preflight", "- run: lychee .")
+        text = _compliant().replace(f"- run: {RUN_PREFLIGHT}", "- run: lychee .")
         findings = check_shared_workflows(
             [_load(tmp_path, text)],
             uses_uv=False,
@@ -797,8 +835,8 @@ class TestDependencySubmission:
 
 
 class TestPathFilters:
-    def _filtered(self, filters: str, *, task: str = "ci-preflight") -> str:
-        return _compliant(task=task).replace(
+    def _filtered(self, filters: str, *, command: str = RUN_PREFLIGHT) -> str:
+        return _compliant(command=command).replace(
             "  pull_request:\n",
             f"  pull_request:\n{filters}",
         )
@@ -819,7 +857,7 @@ class TestPathFilters:
     def test_a_workflow_that_runs_no_check_may_filter(self, tmp_path: Path) -> None:
         text = self._filtered(
             "            paths:\n              - 'docs/**'\n",
-            task="ci-demo-record",
+            command="iglootools demo record",
         ).replace("  preflight:\n", "  demo-record:\n")
         assert WorkflowRule.PATH_FILTER not in _rules(tmp_path, text)
 
