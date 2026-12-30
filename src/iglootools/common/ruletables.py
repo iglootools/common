@@ -10,8 +10,8 @@ from them (`mise run rule-tables`), so the code is where each rule's section is 
 from collections.abc import Iterable
 from pathlib import PurePosixPath
 
+from iglootools.common.usage import rule_target
 from iglootools.docs.tables import render_table
-from iglootools.docs.usage import rule_target
 from iglootools.kebab import kebab
 from iglootools.rules import CodeRow
 

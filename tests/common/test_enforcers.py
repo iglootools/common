@@ -1,5 +1,5 @@
 from iglootools import rules
-from iglootools.checks.enforcers import enforcers
+from iglootools.common.enforcers import enforcers
 
 
 def test_a_lint_and_a_generator_s_lint_name_their_rule() -> None:

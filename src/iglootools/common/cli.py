@@ -9,7 +9,6 @@ import typer
 from typer.core import TyperArgument, TyperCommand, TyperGroup
 
 from iglootools import pins, projectsettings, rules
-from iglootools.checks import enforcers
 from iglootools.cliwiring import (
     CHECK_OPTION,
     describe_section_error,
@@ -24,13 +23,18 @@ from iglootools.cliwiring import (
     write_or_check,
 )
 from iglootools.common import (
+    checkedby,
+    enforcers,
     hooks,
     indexes,
     output,
     projectskills,
     release as releasing,
+    ruletables,
+    settingstable,
+    usage,
 )
-from iglootools.docs import checkedby, doclint, ruletables, settingstable, usage
+from iglootools.docs import doclint
 from iglootools.docs.ruletable import DOC_RULE_ROWS
 from iglootools.docs.sections import SectionError, splice
 from iglootools.git.local import GitStepError, git

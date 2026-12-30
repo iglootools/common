@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import cast
 
 from iglootools.checks import misetasks, registry
-from iglootools.docs import taskdocs, usage
+from iglootools.docs import tables as docs_tables, taskdocs
 from iglootools.docs.sections import splice
 from iglootools.githubworkflows import generate, lint
 from iglootools.process import Run, capture
@@ -138,7 +138,7 @@ def task_reference(
     updated = splice(
         current,
         taskdocs.format_cells(
-            {**kept, **{name: usage.cell(text) for name, text in new.items()}},
+            {**kept, **{name: docs_tables.cell(text) for name, text in new.items()}},
         ),
         begin_marker=taskdocs.BEGIN_MARKER,
         end_marker=taskdocs.END_MARKER,

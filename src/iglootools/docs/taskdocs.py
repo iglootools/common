@@ -14,8 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import TypedDict, cast
 
-from iglootools.docs.tables import render_table
-from iglootools.docs.usage import cell
+from iglootools.docs.tables import cell, render_table
 
 TASK_DOCUMENT = PurePosixPath("docs/building-and-testing.md")
 

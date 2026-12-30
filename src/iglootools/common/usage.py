@@ -13,7 +13,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 
-from iglootools.docs.tables import render_table
+from iglootools.docs.tables import cell, render_table
 from iglootools.docs.toc import slug
 from iglootools.rules import Rule
 
@@ -94,24 +94,6 @@ def _command(row: CommandRow) -> str:
 
 def _rule_links(rules: tuple[Rule, ...]) -> str:
     return ", ".join(format_rule_link(rule, USAGE_DOCUMENT) for rule in rules)
-
-
-_MARKDOWN_SPECIALS = "\\*_<>[]|"
-
-
-def cell(text: str) -> str:
-    """
-    Escape *text* for a table cell, leaving its `code spans` as they are.
-
-    Help text is plain, so `<last release>` would read as an HTML tag and `lint-*,
-    test-*` as emphasis. Splitting on backticks puts the code spans at odd indexes.
-    """
-    return "`".join(
-        part
-        if index % 2
-        else "".join(f"\\{c}" if c in _MARKDOWN_SPECIALS else c for c in part)
-        for index, part in enumerate(text.split("`"))
-    )
 
 
 def format_rule_link(rule: Rule, document: PurePosixPath) -> str:
