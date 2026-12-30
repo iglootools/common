@@ -393,7 +393,7 @@ project.
 
 **Checked by:** `lint-workflows`.
 
-- It runs `mise run ci-demo-record` and uploads the cast as the `demo-recording`
+- It runs `iglootools demo record` and uploads the cast as the `demo-recording`
   artifact. Its inputs and guards are in `reusable-demo.yml`.
 - It records the release tag, never a branch head: pass
   `tag: ${{ inputs.tag || github.event.client_payload.tag }}` from a `tag` input

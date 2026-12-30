@@ -27,7 +27,10 @@ commands in the full preflight only.
 CLEAN = "clean"
 """The own commands `clean --computer` runs."""
 
-COMMAND_FAMILIES = (*CHECK_FAMILIES, CLEAN)
+DEMO = "demo"
+"""The own commands `demo record` runs before it records."""
+
+COMMAND_FAMILIES = (*CHECK_FAMILIES, DEMO, CLEAN)
 """When a project's own commands run, as `[tool.iglootools.commands]` groups them."""
 
 FAMILY = "<family>"
@@ -303,14 +306,14 @@ SETTINGS: tuple[Setting, ...] = (
         SettingType.STRING,
         "`demo/demo.cast`",
         "Where `demo record` writes the cast.",
-        Rule(_CLI_DEMO, "Record through mise tasks, with the tools pinned"),
+        Rule(_CLI_DEMO, "Record with `iglootools demo record`, with the tools pinned"),
     ),
     Setting(
         "demo.window-size",
         SettingType.STRING,
         "`160x45`",
         "The terminal size `demo record` records at.",
-        Rule(_CLI_DEMO, "Record through mise tasks, with the tools pinned"),
+        Rule(_CLI_DEMO, "Record with `iglootools demo record`, with the tools pinned"),
     ),
     Setting(
         "demo.workflow",

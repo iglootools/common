@@ -240,15 +240,15 @@ These are every setting, each with the rule that says when to write it.
 | `test.suites.<name>.on-runtime` | boolean | `false` | Whether the suite runs against a test runtime, which pytest is then told with `--test-runtime`. | [Declare what the tests can run against as test runtimes](mise.md#declare-what-the-tests-can-run-against-as-test-runtimes) |
 | `test.runtimes.<name>.needs` | list of strings | none | What a suite needs to run on this test runtime, as a suite's `needs`. An empty table declares a runtime that needs nothing more. | [Declare what the tests can run against as test runtimes](mise.md#declare-what-the-tests-can-run-against-as-test-runtimes) |
 | `test.default-runtime` | string | none; required with `test.runtimes` | The test runtime to use when `--test-runtime` names none. | [Declare what the tests can run against as test runtimes](mise.md#declare-what-the-tests-can-run-against-as-test-runtimes) |
-| `commands.<family>.<name>.run` | string | none; required | A command of the project's own, and when iglootools runs it: `<family>` is `lint`, `fmt`, `gen`, `lock`, `test`, `test-quick`, `preflight` or `clean`. | [Declare the project's own commands](#declare-the-projects-own-commands) |
+| `commands.<family>.<name>.run` | string | none; required | A command of the project's own, and when iglootools runs it: `<family>` is `lint`, `fmt`, `gen`, `lock`, `test`, `test-quick`, `preflight`, `demo` or `clean`. | [Declare the project's own commands](#declare-the-projects-own-commands) |
 | `commands.<family>.<name>.description` | string | none; required | What that command does, for the lists of checks and tasks. | [Declare the project's own commands](#declare-the-projects-own-commands) |
 | `workflows.hand-written` | list of strings | none | Workflows common generates that the project writes by hand, which `github-workflows generate` then leaves alone. | [Generate the callers, and never edit one by hand](shared-workflows.md#generate-the-callers-and-never-edit-one-by-hand) |
 | `workflows.retry.<name>.when` | string | none; required | The type of failure retried in the workflow's scheduled runs: `no-runner`, when GitHub had no runner free, or `failed`, any failure. | [Retry a failed scheduled run by its type of failure](shared-workflows.md#retry-a-failed-scheduled-run-by-its-type-of-failure) |
 | `workflows.retry.<name>.days` | integer | `3` | How many days after its first try such a run is still retried, 6 at most. | [Retry a failed scheduled run by its type of failure](shared-workflows.md#retry-a-failed-scheduled-run-by-its-type-of-failure) |
 | `workflows.retry.<name>.max-retries` | integer | as many as `days` leaves time for; required with `when = "failed"` | How many times one run is retried, 50 at most. | [Retry a failed scheduled run by its type of failure](shared-workflows.md#retry-a-failed-scheduled-run-by-its-type-of-failure) |
 | `demo.script` | string | `demo/demo.sh` | The script `demo record` runs; a project that tracks it gets `demo.yml`. | [Script the session; do not record it by hand](cli-demo.md#script-the-session-do-not-record-it-by-hand) |
-| `demo.recording` | string | `demo/demo.cast` | Where `demo record` writes the cast. | [Record through mise tasks, with the tools pinned](cli-demo.md#record-through-mise-tasks-with-the-tools-pinned) |
-| `demo.window-size` | string | `160x45` | The terminal size `demo record` records at. | [Record through mise tasks, with the tools pinned](cli-demo.md#record-through-mise-tasks-with-the-tools-pinned) |
+| `demo.recording` | string | `demo/demo.cast` | Where `demo record` writes the cast. | [Record with `iglootools demo record`, with the tools pinned](cli-demo.md#record-with-iglootools-demo-record-with-the-tools-pinned) |
+| `demo.window-size` | string | `160x45` | The terminal size `demo record` records at. | [Record with `iglootools demo record`, with the tools pinned](cli-demo.md#record-with-iglootools-demo-record-with-the-tools-pinned) |
 | `demo.workflow` | string | `demo.yml` | The workflow whose newest successful run `demo upload` takes the cast from. | [Publish from a machine that can reach asciinema.org](cli-demo.md#publish-from-a-machine-that-can-reach-asciinemaorg) |
 | `demo.artifact` | string | `demo-recording` | The artifact of that run holding the cast. | [Publish from a machine that can reach asciinema.org](cli-demo.md#publish-from-a-machine-that-can-reach-asciinemaorg) |
 | `demo.cast` | string | `demo.cast` | The cast's file name in the artifact. | [Publish from a machine that can reach asciinema.org](cli-demo.md#publish-from-a-machine-that-can-reach-asciinemaorg) |
@@ -459,6 +459,7 @@ which a project may rename or go without.
 | `lock` | after the locks it regenerates, in `repo lock` |
 | `test`, `test-quick` | after the suites, in `repo test` and `preflight`; those of `test-quick` in `preflight --quick` too |
 | `preflight` | last, in the full `preflight` only |
+| `demo` | before the recording, in [`demo record`](cli-demo.md#record-with-iglootools-demo-record-with-the-tools-pinned), which one that fails stops |
 | `clean` | in [`clean --computer`](#clean-up-after-development-with-iglootools-clean) |
 
 - **`run` is one command, not a line of shell**: a program and its arguments,

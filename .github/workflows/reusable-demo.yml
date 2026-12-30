@@ -96,9 +96,13 @@ jobs:
           read -ra packages <<< "$APT_PACKAGES"
           sudo apt-get update
           sudo apt-get install -y "${packages[@]}"
+      - name: Install the project's dependencies
+        if: steps.release.outputs.skip != 'true'
+        run: mise deps install
+      # Through mise, which puts the tools the previous steps installed on PATH.
       - name: Record demo
         if: steps.release.outputs.skip != 'true'
-        run: mise run ci-demo-record
+        run: mise exec -- uv run --no-sync iglootools demo record
       # Also on failure: the cast is the only record of what went wrong inside the session.
       # `iglootools demo upload` only publishes from successful runs.
       - name: Upload the recording

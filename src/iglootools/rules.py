@@ -173,7 +173,10 @@ GUIDELINE_INDEX = Rule(
     "Register a new or renamed guideline in its directory's index",
 )
 
-RECORD_DEMO = Rule(_CLI_DEMO, "Record through mise tasks, with the tools pinned")
+RECORD_DEMO = Rule(
+    _CLI_DEMO,
+    "Record with `iglootools demo record`, with the tools pinned",
+)
 SCRIPT_DEMO = Rule(_CLI_DEMO, "Script the session; do not record it by hand")
 PUBLISH_DEMO = Rule(_CLI_DEMO, "Publish from a machine that can reach asciinema.org")
 EMBED_DEMO = Rule(_CLI_DEMO, "Embed the cast at the top of the README")

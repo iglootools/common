@@ -1,16 +1,12 @@
 """The `iglootools clean` command."""
 
-import os
-import shlex
-import shutil
-from collections.abc import Sequence
 from pathlib import Path
 from textwrap import indent
 from typing import Annotated
 
 import typer
 
-from iglootools.build.owncommands import argv_of, located, run_each, run_program
+from iglootools.build.cliwiring import run_own_commands
 from iglootools.clean import leftovers as core
 from iglootools.clean.output import format_leftovers
 from iglootools.cliwiring.console import Mark, marked, say, spinning, warn
@@ -19,7 +15,6 @@ from iglootools.git.local import GitStepError
 from iglootools.git.worktreelist import worktrees
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
-from iglootools.project import OwnCommand
 from iglootools.projectsettings import CLEAN
 from iglootools.sizes import format_size
 
@@ -66,7 +61,11 @@ def clean(
     found = _find(root, computer=computer)
     _print_found(found, root, dry_run=dry_run)
     # The project's commands first: running them compiles bytecode again.
-    own_passed = _run_own_commands(root, commands, dry_run=dry_run)
+    own_passed = run_own_commands(
+        root,
+        commands,
+        options=["--dry-run"] if dry_run else [],
+    )
     deleted = dry_run or _delete(found, root)
     if not (deleted and own_passed):
         raise typer.Exit(1)
@@ -99,23 +98,6 @@ def _print_found(
         if leftovers:
             say(f"  {'this checkout' if checkout == root else checkout}")
             say(indent("\n".join(format_leftovers(checkout, leftovers)), "    "))
-
-
-def _run_own_commands(
-    root: Path,
-    commands: Sequence[OwnCommand],
-    *,
-    dry_run: bool,
-) -> bool:
-    """Run each of the project's own *commands*, and tell whether all passed."""
-
-    def execute(argv: Sequence[str]) -> int:
-        return run_program(located(argv, root, which=shutil.which), root, os.environ)
-
-    failed = run_each(commands, execute, options=["--dry-run"] if dry_run else [])
-    for command in failed:
-        warn(marked(Mark.FAILED, f"{shlex.join(argv_of(command))} failed."))
-    return not failed
 
 
 def _delete(found: dict[Path, list[core.Leftover]], root: Path) -> bool:
