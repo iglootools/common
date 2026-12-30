@@ -18,7 +18,7 @@ from pathlib import Path
 
 from iglootools import pins
 from iglootools.checkout.clone import CloneFailure, fetch_origin
-from iglootools.git import local, worktree
+from iglootools.git import agentworktrees, local, worktree
 from iglootools.git.local import GitStepError
 from iglootools.git.worktree import FastForwardAction
 from iglootools.github import prune
@@ -140,7 +140,7 @@ class OtherWorktree:
     path: Path
     branch: str
     locked: bool
-    kept: prune.WorktreeDecision | None = None
+    kept: agentworktrees.WorktreeDecision | None = None
 
 
 @dataclass(frozen=True)
@@ -159,8 +159,8 @@ class SyncPlan:
     name: str
     steps: list[SyncStep] = field(default_factory=list[SyncStep])
     fast_forward: worktree.FastForwardPlan | None = None
-    worktrees: list[prune.WorktreeDecision] = field(
-        default_factory=list[prune.WorktreeDecision],
+    worktrees: list[agentworktrees.WorktreeDecision] = field(
+        default_factory=list[agentworktrees.WorktreeDecision],
     )
     deletions: list[prune.Deletion] = field(default_factory=list[prune.Deletion])
     kept: list[prune.Decision] = field(default_factory=list[prune.Decision])
@@ -184,7 +184,7 @@ class SyncResult:
     name: str
     plan: SyncPlan | None = None
     steps: list[SyncStep] = field(default_factory=list[SyncStep])
-    worktrees_pruned: prune.WorktreePrune | None = None
+    worktrees_pruned: agentworktrees.WorktreePrune | None = None
     branches_pruned: list[prune.Pruned] = field(default_factory=list[prune.Pruned])
     worktrees: list[OtherWorktree] = field(default_factory=list[OtherWorktree])
     pin_warnings: list[SyncWarning] = field(default_factory=list[SyncWarning])
@@ -263,7 +263,7 @@ class SyncFacts:
     head: str
     clean: bool
     base_state: worktree.BaseState | None
-    agent_worktrees: list[prune.AgentWorktree]
+    agent_worktrees: list[agentworktrees.AgentWorktree]
     has_mise_toml: bool
 
 
@@ -487,7 +487,7 @@ def read_facts(
         base_state=worktree.read_base_state(path, base, run=run)
         if fast_forward
         else None,
-        agent_worktrees=prune.gather_worktrees(path, base, run=run),
+        agent_worktrees=agentworktrees.gather_worktrees(path, base, run=run),
         has_mise_toml=_has_mise_toml(path),
     )
 
@@ -529,7 +529,8 @@ def plan_sync(
         ],
         fast_forward=moved.fast_forward,
         worktrees=[
-            prune.decide_worktree(found, facts.base) for found in facts.agent_worktrees
+            agentworktrees.decide_worktree(found, facts.base)
+            for found in facts.agent_worktrees
         ],
         deletions=[
             prune.plan_deletion(decision, current=current)
@@ -712,7 +713,7 @@ def _planned(path: Path, planned: SyncPlan, *, run: Run) -> SyncResult:
         planned.name,
         planned,
         steps=planned.steps,
-        worktrees_pruned=prune.plan_worktree_prune(planned.worktrees),
+        worktrees_pruned=agentworktrees.plan_worktree_prune(planned.worktrees),
         branches_pruned=[prune.Pruned(deletion) for deletion in planned.deletions],
         worktrees=others,
         problems=[*planned.problems],
@@ -751,9 +752,9 @@ def tidy(
         )
     try:
         # Before the branches: git deletes none a worktree has checked out.
-        removed = prune.remove_worktrees(
+        removed = agentworktrees.remove_worktrees(
             path,
-            prune.plan_worktree_prune(planned.worktrees),
+            agentworktrees.plan_worktree_prune(planned.worktrees),
             run=run,
         )
         pruned = [
@@ -783,8 +784,8 @@ def tidy(
 
 
 def _kept_because(
-    decisions: list[prune.WorktreeDecision],
-) -> dict[Path, prune.WorktreeDecision]:
+    decisions: list[agentworktrees.WorktreeDecision],
+) -> dict[Path, agentworktrees.WorktreeDecision]:
     return {
         decision.worktree.path: decision
         for decision in decisions
@@ -888,7 +889,7 @@ def _check_matches_origin(path: Path, base: str, *, run: Run) -> list[SyncProble
 def other_worktrees(
     path: Path,
     *,
-    kept_because: Mapping[Path, prune.WorktreeDecision] | None = None,
+    kept_because: Mapping[Path, agentworktrees.WorktreeDecision] | None = None,
     run: Run = capture,
 ) -> list[OtherWorktree]:
     """
@@ -911,7 +912,7 @@ def other_worktrees(
 def _other_worktree(
     lines: list[str],
     here: Path,
-    reasons: Mapping[Path, prune.WorktreeDecision],
+    reasons: Mapping[Path, agentworktrees.WorktreeDecision],
 ) -> OtherWorktree:
     where = Path(lines[0].removeprefix("worktree ")).resolve()
     shown = where.relative_to(here) if where.is_relative_to(here) else where

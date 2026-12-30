@@ -34,15 +34,11 @@ from iglootools.checkout.output import format_clone_failure
 from iglootools.claude.output import format_plugin_error
 from iglootools.claude.plugin import PluginError
 from iglootools.git.local import GitStepError
+from iglootools.git.output import format_fast_forward, format_git_step_error
 from iglootools.github.client import GitHubError
 from iglootools.github.events import Branched, Opened, Pushed
 from iglootools.github.merge import Waiting
-from iglootools.github.output import (
-    format_event,
-    format_fast_forward,
-    format_git_step_error,
-    format_merge_outcome,
-)
+from iglootools.github.output import format_event, format_merge_outcome
 from iglootools.kebab import kebab
 from iglootools.parallel import CancelledError
 from iglootools.pins import COMMON

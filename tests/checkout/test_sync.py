@@ -16,6 +16,7 @@ from iglootools.checkout.sync import (
     SyncWarning,
     SyncWarningKind,
 )
+from iglootools.git.agentworktrees import WorktreeReason
 from iglootools.git.worktree import BaseState, FastForwardAction
 from iglootools.github.client import GitHub
 from iglootools.github.prune import (
@@ -23,7 +24,6 @@ from iglootools.github.prune import (
     DecisionReason,
     LocalKeepKind,
     PullState,
-    WorktreeReason,
     plan,
 )
 from iglootools.github.repositories import OrganizationRepository

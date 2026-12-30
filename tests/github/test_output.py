@@ -3,8 +3,6 @@ from pathlib import Path
 import pytest
 
 from iglootools.git.commitlint import Commit
-from iglootools.git.local import GitStepError, GitStepFailureKind
-from iglootools.git.worktree import FastForward, FastForwardAction
 from iglootools.github import prune, ship
 from iglootools.github.client import GitHubError, GitHubErrorKind, Repository
 from iglootools.github.events import Opened
@@ -20,8 +18,6 @@ from iglootools.github.merge import (
 )
 from iglootools.github.output import (
     format_event,
-    format_fast_forward,
-    format_git_step_error,
     format_merge_outcome,
     format_merge_preview,
     format_pruned_done,
@@ -29,8 +25,6 @@ from iglootools.github.output import (
     format_read_error,
     format_ship_preview,
     format_ship_refusal,
-    format_worktree_prune_done,
-    format_worktree_prune_problems,
 )
 from iglootools.project import ProjectError, ProjectErrorKind
 from iglootools.versions import CommitSha
@@ -39,26 +33,6 @@ from iglootools.versions import CommitSha
 def test_a_github_refusal_reads_as_githubs_message() -> None:
     error = GitHubError(GitHubErrorKind.REQUEST_FAILED, "GET /x: 403 Forbidden", 403)
     assert format_read_error(error) == "GET /x: 403 Forbidden"
-
-
-def test_a_failed_git_command_reads_as_the_command_and_what_git_said() -> None:
-    error = GitStepError(
-        GitStepFailureKind.COMMAND_FAILED,
-        ["git", "push"],
-        "rejected",
-    )
-    assert format_git_step_error(error) == "git push: rejected"
-
-
-def test_a_switched_checkout_names_both_branches() -> None:
-    error = GitStepError(
-        GitStepFailureKind.SWITCHED_BRANCH,
-        branch="chore/x",
-        current="",
-    )
-    worded = format_git_step_error(error)
-    assert "chore/x" in worded
-    assert "a detached HEAD" in worded
 
 
 def test_a_wrong_setting_names_it() -> None:
@@ -117,25 +91,6 @@ def test_a_kept_local_branch_is_a_problem() -> None:
     ]
     assert format_pruned_problems(pruned) == [
         "kept the local feat/x: it is checked out",
-    ]
-
-
-def test_a_worktree_prune_says_what_it_removed_and_what_git_refused() -> None:
-    worktree = prune.AgentWorktree(
-        Path(".claude/worktrees/a"),
-        "worktree-a",
-        locked=False,
-        changed=False,
-        ahead=0,
-    )
-    decision = prune.decide_worktree(worktree, "main")
-    failure = prune.WorktreeRemovalFailure(Path(".claude/worktrees/b"), "modified")
-    pruned = prune.WorktreePrune([decision], removed=[decision], failures=[failure])
-    assert format_worktree_prune_done(pruned, dry_run=False) == [
-        "removed the worktree .claude/worktrees/a (nothing main lacks)",
-    ]
-    assert format_worktree_prune_problems(pruned) == [
-        "kept the worktree .claude/worktrees/b: modified",
     ]
 
 
@@ -227,28 +182,6 @@ def test_a_stale_head_names_the_pushed_commit_short() -> None:
 def test_a_resumed_pull_request_reads_as_resuming() -> None:
     event = Opened(Repository("iglootools", "nbkp"), 3, resumed=True)
     assert format_event(event) == "Resuming iglootools/nbkp#3"
-
-
-@pytest.mark.parametrize(
-    ("result", "said"),
-    [
-        (FastForward(FastForwardAction.UP_TO_DATE), "main already up to date"),
-        (FastForward(FastForwardAction.MOVE_REF), "fast-forwarded main"),
-        (
-            FastForward(FastForwardAction.DIVERGED),
-            "main left alone: it has commits GitHub lacks",
-        ),
-        (
-            FastForward(FastForwardAction.HAS_CHANGES, Path("/w")),
-            "main left alone: /w has changes",
-        ),
-    ],
-)
-def test_a_fast_forward_says_what_became_of_the_base(
-    result: FastForward,
-    said: str,
-) -> None:
-    assert format_fast_forward("main", result) == said
 
 
 class TestShip:

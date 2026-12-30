@@ -16,7 +16,7 @@ from iglootools.cliwiring import (
     say,
     warn,
 )
-from iglootools.git import local, worktree
+from iglootools.git import local, output, worktree
 from iglootools.github import merge, output as github_output
 from iglootools.github.client import GitHub, GitHubError, Repository, origin_repository
 from iglootools.preflight import requirements
@@ -145,7 +145,7 @@ def tidy_checkout(root: Path, branch: str, base: str) -> None:
     if cleanup.stderr:
         warn(f"Local cleanup stopped: {cleanup.stderr}")
     if cleanup.left is local.LeaveAction.DETACHED:
-        said = github_output.format_fast_forward(
+        said = output.format_fast_forward(
             base,
             worktree.fast_forward_where_safe(root, base),
         )

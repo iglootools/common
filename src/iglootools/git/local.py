@@ -294,3 +294,9 @@ def commit_and_push(
     if run(["git", "diff", "--cached", "--quiet"], root).returncode != 0:
         git(root, "commit", "-q", "-m", message, run=run)
     git(root, "push", "-q", "-u", "origin", branch, run=run)
+
+
+def count_ahead(root: Path, default_branch: str, commit: str, *, run: Run) -> int:
+    """Count the commits *commit* has that origin's *default_branch* lacks."""
+    since = f"refs/remotes/origin/{default_branch}"
+    return int(git(root, "rev-list", "--count", f"{since}..{commit}", run=run))

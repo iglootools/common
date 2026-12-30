@@ -18,6 +18,7 @@ from iglootools.cliwiring import (
     say,
     warn,
 )
+from iglootools.git import output
 from iglootools.git.local import GitStepError
 from iglootools.github import output as github_output, pulls, ship
 from iglootools.github.client import GitHubError, Repository
@@ -143,7 +144,7 @@ def _exiting_on_failure(repository: Repository) -> Generator[None]:
         warn(marked(Mark.FAILED, f"{repository.slug}: {error.detail}"))
         raise typer.Exit(1) from error
     except GitStepError as error:
-        warn(marked(Mark.FAILED, github_output.format_git_step_error(error)))
+        warn(marked(Mark.FAILED, output.format_git_step_error(error)))
         raise typer.Exit(1) from error
     except ship.RebaseError as error:
         warn(marked(Mark.FAILED, github_output.format_rebase_error(error)))

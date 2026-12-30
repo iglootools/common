@@ -16,16 +16,18 @@ from iglootools.checkout.sync import (
     SyncWarningKind,
 )
 from iglootools.git.local import GitStepError
+from iglootools.git.output import (
+    format_git_step_error,
+    format_worktree_prune_done,
+    format_worktree_prune_problems,
+    format_worktree_reason,
+)
 from iglootools.github import prune
 from iglootools.github.client import GitHubError
 from iglootools.github.output import (
     format_decision_reason,
-    format_git_step_error,
     format_pruned_done,
     format_pruned_problems,
-    format_worktree_prune_done,
-    format_worktree_prune_problems,
-    format_worktree_reason,
 )
 from iglootools.versions import Version
 
