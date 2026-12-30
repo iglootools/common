@@ -3,14 +3,8 @@
 from dataclasses import replace
 from pathlib import Path
 
-from iglootools.cliwiring import (
-    Mark,
-    marked,
-    say,
-    spinning,
-    tool_runner,
-    warn,
-)
+from iglootools.cliwiring.console import Mark, marked, say, spinning, warn
+from iglootools.cliwiring.invocation import tool_runner
 from iglootools.github.client import GitHub, GitHubError
 from iglootools.versions import Version
 from iglootools.workspace import output, toolchain

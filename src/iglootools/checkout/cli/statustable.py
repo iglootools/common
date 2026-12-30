@@ -10,14 +10,7 @@ from rich.table import Table
 from rich.text import Text
 
 from iglootools.checkout import output as checkout_output, status
-from iglootools.cliwiring import (
-    Mark,
-    OutputFormat,
-    emit,
-    marked,
-    styled,
-    warn,
-)
+from iglootools.cliwiring.console import Mark, OutputFormat, emit, marked, styled, warn
 
 
 def status_json(row: status.RepositoryStatus) -> dict[str, object]:

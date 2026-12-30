@@ -7,18 +7,19 @@ from typing import Annotated
 import typer
 
 from iglootools import rules
-from iglootools.cliwiring import (
+from iglootools.cliwiring.console import say, warn
+from iglootools.cliwiring.documents import (
     CHECK_OPTION,
     describe_section_error,
+    write_or_check,
+)
+from iglootools.cliwiring.epilog import rules_epilog
+from iglootools.cliwiring.invocation import (
     ensure,
     invocation,
     project,
     relative_path,
-    rules_epilog,
-    say,
     tool_settings,
-    warn,
-    write_or_check,
 )
 from iglootools.distributions import third_party_imports
 from iglootools.docs import (

@@ -7,7 +7,7 @@ from textwrap import dedent
 
 import pytest
 
-from iglootools.cliwiring import OutputFormat
+from iglootools.cliwiring.console import OutputFormat
 from iglootools.github import cli as github_cli, settings
 from iglootools.github.client import (
     GitHub,

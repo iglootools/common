@@ -5,16 +5,16 @@ from typing import Annotated
 import typer
 
 from iglootools import parallel, rules
-from iglootools.cliwiring import (
-    DRY_RUN_OPTION,
+from iglootools.cliwiring.console import (
     FILE_OPTION,
     OUTPUT_OPTION,
     OutputFormat,
     progress,
-    rules_epilog,
     say,
     warn,
 )
+from iglootools.cliwiring.epilog import rules_epilog
+from iglootools.cliwiring.invocation import DRY_RUN_OPTION
 from iglootools.dependencies.cli import (
     MERGE_OPTION,
     finish_renovate,

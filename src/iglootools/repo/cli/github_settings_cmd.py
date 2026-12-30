@@ -5,17 +5,15 @@ from typing import Annotated
 import typer
 
 from iglootools import rules
-from iglootools.cliwiring import (
-    DRY_RUN_OPTION,
+from iglootools.cliwiring.console import (
     FILE_OPTION,
     OUTPUT_OPTION,
-    REPO_OPTION,
     OutputFormat,
-    ensure,
-    github_session,
-    rules_epilog,
     spinning,
 )
+from iglootools.cliwiring.epilog import rules_epilog
+from iglootools.cliwiring.githubsession import REPO_OPTION, github_session
+from iglootools.cliwiring.invocation import DRY_RUN_OPTION, ensure
 from iglootools.github import (
     cli as github_cli,
     settings,

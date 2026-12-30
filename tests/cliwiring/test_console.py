@@ -1,18 +1,6 @@
 import pytest
-import typer
 
-from iglootools import rules
-from iglootools.cliwiring import (
-    Mark,
-    marked,
-    parse_rules_epilog,
-    progress,
-    rules_epilog,
-    spinning,
-    styled,
-    tally,
-    version_or_exit,
-)
+from iglootools.cliwiring.console import Mark, marked, progress, spinning, styled, tally
 
 
 class TestMarked:
@@ -81,21 +69,3 @@ class TestProgress:
             pass
 
         assert capsys.readouterr() == ("", "")
-
-
-class TestRulesEpilog:
-    def test_the_rules_read_back_as_given_brackets_included(self) -> None:
-        cited = (rules.SETTINGS, rules.LINT_SETUP)
-        assert parse_rules_epilog(rules_epilog(*cited)) == cited
-
-    def test_an_epilog_without_the_header_names_no_rule(self) -> None:
-        assert parse_rules_epilog("See also the README.") == ()
-
-
-def test_a_release_not_named_x_y_z_exits_2_and_says_so(
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    with pytest.raises(typer.Exit) as caught:
-        version_or_exit("v1.33.0")
-    assert caught.value.exit_code == 2
-    assert "'v1.33.0'" in capsys.readouterr().err

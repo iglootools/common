@@ -12,14 +12,7 @@ from pathlib import Path
 import typer
 from rich.text import Text
 
-from iglootools.cliwiring import (
-    Mark,
-    OutputFormat,
-    emit,
-    marked,
-    say,
-    warn,
-)
+from iglootools.cliwiring.console import Mark, OutputFormat, emit, marked, say, warn
 from iglootools.github import settings
 from iglootools.github.client import GitHub, GitHubError
 from iglootools.github.output import format_read_error

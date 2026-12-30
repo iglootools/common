@@ -2,7 +2,7 @@
 Importing core code loads neither Rich nor Typer.
 
 The layout is flat: a group's CLI is its `cli` module and its wording its `output`
-module, and the shared CLI helpers are the top-level `cliwiring` module. Everything
+module, and the shared CLI helpers are the top-level `cliwiring` package. Everything
 else is core, and core code never imports presentation. The import-linter contracts
 in pyproject.toml forbid that edge, but they skip a module that is both a source and
 a target, so this asserts the outcome too.

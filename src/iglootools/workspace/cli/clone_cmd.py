@@ -10,16 +10,9 @@ from rich.text import Text
 
 from iglootools import parallel, rules
 from iglootools.checkout import clone, output as checkout_output
-from iglootools.cliwiring import (
-    DRY_RUN_OPTION,
-    Mark,
-    marked,
-    progress,
-    rules_epilog,
-    say,
-    tally,
-    warn,
-)
+from iglootools.cliwiring.console import Mark, marked, progress, say, tally, warn
+from iglootools.cliwiring.epilog import rules_epilog
+from iglootools.cliwiring.invocation import DRY_RUN_OPTION
 from iglootools.github.repositories import (
     DEFAULT_MAX_AGE,
     OrganizationRepository,

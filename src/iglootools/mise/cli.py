@@ -3,7 +3,9 @@
 import typer
 
 from iglootools import rules
-from iglootools.cliwiring import invocation, rules_epilog, say, warn
+from iglootools.cliwiring.console import say, warn
+from iglootools.cliwiring.epilog import rules_epilog
+from iglootools.cliwiring.invocation import invocation
 from iglootools.mise import lockcheck
 
 app = typer.Typer(help="Check a project's mise configuration.", no_args_is_help=True)

@@ -23,7 +23,7 @@ from iglootools.claude.plugins import (
     PluginStepProblemKind,
     PluginSync,
 )
-from iglootools.cliwiring import OutputFormat
+from iglootools.cliwiring.console import OutputFormat
 from iglootools.github.client import GitHubError, GitHubErrorKind
 
 

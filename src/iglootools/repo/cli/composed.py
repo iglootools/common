@@ -3,7 +3,7 @@
 from iglootools import rules
 from iglootools.build import cli as build_cli
 from iglootools.checks import cli as checks_cli
-from iglootools.cliwiring import rules_epilog
+from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.repo.cli.app import app
 
 app.command(

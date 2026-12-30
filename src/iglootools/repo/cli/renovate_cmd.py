@@ -5,14 +5,14 @@ from typing import Annotated
 import typer
 
 from iglootools import rules
-from iglootools.cliwiring import (
-    DRY_RUN_OPTION,
+from iglootools.cliwiring.console import (
     FILE_OPTION,
     OUTPUT_OPTION,
     OutputFormat,
-    rules_epilog,
     spinning,
 )
+from iglootools.cliwiring.epilog import rules_epilog
+from iglootools.cliwiring.invocation import DRY_RUN_OPTION
 from iglootools.dependencies import cli as dependencies_cli
 from iglootools.repo.cli.app import app
 from iglootools.repo.cli.repository import this_repository

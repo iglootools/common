@@ -7,13 +7,13 @@ import typer
 from iglootools import rules
 from iglootools.checkout import status
 from iglootools.checkout.cli import options, statustable
-from iglootools.cliwiring import (
+from iglootools.cliwiring.console import (
     FILE_OPTION,
     OUTPUT_OPTION,
     OutputFormat,
-    rules_epilog,
     spinning,
 )
+from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.repo.cli.app import app
 from iglootools.repo.cli.repository import this_repository
 

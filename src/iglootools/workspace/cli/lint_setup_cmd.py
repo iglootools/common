@@ -6,12 +6,8 @@ import typer
 
 from iglootools import rules
 from iglootools.checkout import clone
-from iglootools.cliwiring import (
-    Mark,
-    marked,
-    rules_epilog,
-    say,
-)
+from iglootools.cliwiring.console import Mark, marked, say
+from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.github.repositories import DEFAULT_MAX_AGE
 from iglootools.projectsetup import cli as setup_cli
 from iglootools.workspace.cli.app import app

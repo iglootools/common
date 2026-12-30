@@ -8,11 +8,9 @@ from iglootools import rules
 from iglootools.checkout import sync
 from iglootools.checkout.cli import options, syncreport
 from iglootools.claude import plugins
-from iglootools.cliwiring import (
-    DRY_RUN_OPTION,
-    rules_epilog,
-    spinning,
-)
+from iglootools.cliwiring.console import spinning
+from iglootools.cliwiring.epilog import rules_epilog
+from iglootools.cliwiring.invocation import DRY_RUN_OPTION
 from iglootools.repo.cli.app import app
 from iglootools.repo.cli.repository import this_repository
 

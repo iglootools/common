@@ -19,14 +19,9 @@ from iglootools.checkout.cli.syncreport import (
     print_sync,
 )
 from iglootools.claude import plugins
-from iglootools.cliwiring import (
-    DRY_RUN_OPTION,
-    ensure,
-    progress,
-    rules_epilog,
-    tool_runner,
-    warn,
-)
+from iglootools.cliwiring.console import progress, warn
+from iglootools.cliwiring.epilog import rules_epilog
+from iglootools.cliwiring.invocation import DRY_RUN_OPTION, ensure, tool_runner
 from iglootools.github.repositories import (
     DEFAULT_MAX_AGE,
 )

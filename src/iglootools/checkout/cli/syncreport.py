@@ -9,14 +9,7 @@ from rich.text import Text
 from iglootools.checkout import clone, output as checkout_output, sync
 from iglootools.claude import output as claude_output, plugins
 from iglootools.claude.plugin import PluginError
-from iglootools.cliwiring import (
-    Mark,
-    marked,
-    say,
-    spinning,
-    tally,
-    warn,
-)
+from iglootools.cliwiring.console import Mark, marked, say, spinning, tally, warn
 
 
 def bring_plugins_up_to_date(

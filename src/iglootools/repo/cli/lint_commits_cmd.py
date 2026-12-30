@@ -6,15 +6,9 @@ from typing import Annotated
 import typer
 
 from iglootools import rules
-from iglootools.cliwiring import (
-    Mark,
-    ensure,
-    invocation,
-    marked,
-    rules_epilog,
-    say,
-    tool_settings,
-)
+from iglootools.cliwiring.console import Mark, marked, say
+from iglootools.cliwiring.epilog import rules_epilog
+from iglootools.cliwiring.invocation import ensure, invocation, tool_settings
 from iglootools.git import commitlint, local
 from iglootools.git.local import GitStepError
 from iglootools.kebab import kebab

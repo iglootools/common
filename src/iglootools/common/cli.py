@@ -9,19 +9,19 @@ import typer
 from typer.core import TyperArgument, TyperCommand, TyperGroup
 
 from iglootools import pins, projectsettings, rules
-from iglootools.cliwiring import (
+from iglootools.cliwiring.console import say, warn
+from iglootools.cliwiring.documents import (
     CHECK_OPTION,
-    DRY_RUN_OPTION,
     describe_section_error,
-    ensure,
-    github_session,
-    invocation,
-    parse_rules_epilog,
-    rules_epilog,
-    say,
-    version_or_exit,
-    warn,
     write_or_check,
+)
+from iglootools.cliwiring.epilog import parse_rules_epilog, rules_epilog
+from iglootools.cliwiring.githubsession import github_session
+from iglootools.cliwiring.invocation import (
+    DRY_RUN_OPTION,
+    ensure,
+    invocation,
+    version_or_exit,
 )
 from iglootools.common import (
     checkedby,

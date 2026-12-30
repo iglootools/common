@@ -14,17 +14,9 @@ from rich.text import Text
 from iglootools import parallel, process, rules
 from iglootools.build import cli as build_cli, tasks
 from iglootools.checkout import clone
-from iglootools.cliwiring import (
-    DRY_RUN_OPTION,
-    Mark,
-    ensure,
-    marked,
-    progress,
-    rules_epilog,
-    say,
-    tally,
-    warn,
-)
+from iglootools.cliwiring.console import Mark, marked, progress, say, tally, warn
+from iglootools.cliwiring.epilog import rules_epilog
+from iglootools.cliwiring.invocation import DRY_RUN_OPTION, ensure
 from iglootools.github.repositories import (
     DEFAULT_MAX_AGE,
     OrganizationRepository,

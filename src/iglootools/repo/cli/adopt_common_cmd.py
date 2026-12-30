@@ -15,18 +15,14 @@ from iglootools.adoption import (
     preview,
 )
 from iglootools.claude import plugin
-from iglootools.cliwiring import (
+from iglootools.cliwiring.console import Mark, marked, say, warn
+from iglootools.cliwiring.epilog import rules_epilog
+from iglootools.cliwiring.githubsession import REPO_OPTION, github_session
+from iglootools.cliwiring.invocation import (
     DRY_RUN_OPTION,
-    REPO_OPTION,
-    Mark,
     ensure,
-    github_session,
     invocation,
-    marked,
-    rules_epilog,
-    say,
     tool_runner,
-    warn,
 )
 from iglootools.git.local import GitStepError
 from iglootools.github.client import GitHubError

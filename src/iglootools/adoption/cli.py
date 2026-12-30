@@ -10,11 +10,8 @@ import typer
 from iglootools import pins, process
 from iglootools.adoption import fromrelease
 from iglootools.claude import output as claude_output, plugin, plugins
-from iglootools.cliwiring import (
-    say,
-    version_or_exit,
-    warn,
-)
+from iglootools.cliwiring.console import say, warn
+from iglootools.cliwiring.invocation import version_or_exit
 from iglootools.github.client import GitHub, GitHubError
 from iglootools.versions import Version
 

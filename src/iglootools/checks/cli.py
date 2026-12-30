@@ -20,18 +20,17 @@ from iglootools.build import tasks
 from iglootools.checks import coverage, misetasks, model, registry, runner
 from iglootools.checks.model import Check, Family, Kind
 from iglootools.checks.output import coverage_json, format_coverage
-from iglootools.cliwiring import (
+from iglootools.cliwiring.console import (
     FILE_OPTION,
     OUTPUT_OPTION,
     Mark,
     OutputFormat,
     emit,
-    invocation,
     marked,
     say,
-    tool_settings,
     warn,
 )
+from iglootools.cliwiring.invocation import invocation, tool_settings
 from iglootools.preflight import requirements
 from iglootools.preflight.output import format_status
 from iglootools.project import Settings

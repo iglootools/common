@@ -13,7 +13,7 @@ from rich.table import Table
 from rich.text import Text
 
 from iglootools import parallel
-from iglootools.cliwiring import (
+from iglootools.cliwiring.console import (
     Mark,
     OutputFormat,
     emit,

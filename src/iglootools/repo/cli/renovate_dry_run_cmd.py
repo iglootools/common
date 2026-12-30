@@ -7,19 +7,18 @@ import os
 import typer
 
 from iglootools import rules
-from iglootools.cliwiring import (
+from iglootools.cliwiring.console import (
     FILE_OPTION,
     OUTPUT_OPTION,
     Mark,
     OutputFormat,
     emit,
-    ensure,
-    invocation,
     marked,
-    rules_epilog,
     spinning,
     warn,
 )
+from iglootools.cliwiring.epilog import rules_epilog
+from iglootools.cliwiring.invocation import ensure, invocation
 from iglootools.dependencies import lookup, output as dependencies_output
 from iglootools.preflight import requirements
 from iglootools.repo.cli.app import app

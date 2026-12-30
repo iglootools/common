@@ -5,16 +5,16 @@ from typing import Annotated
 import typer
 
 from iglootools import parallel, rules
-from iglootools.cliwiring import (
-    DRY_RUN_OPTION,
+from iglootools.cliwiring.console import (
     FILE_OPTION,
     OUTPUT_OPTION,
     OutputFormat,
     progress,
-    rules_epilog,
     say,
     warn,
 )
+from iglootools.cliwiring.epilog import rules_epilog
+from iglootools.cliwiring.invocation import DRY_RUN_OPTION
 from iglootools.github import cli as github_cli, settings
 from iglootools.github.repositories import DEFAULT_MAX_AGE, ORGANIZATION
 from iglootools.workspace.cli.app import app

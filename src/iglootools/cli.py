@@ -8,7 +8,9 @@ import typer
 
 from iglootools import rules
 from iglootools.clean import cli as clean_cli
-from iglootools.cliwiring import Invocation, rules_epilog, say
+from iglootools.cliwiring.console import say
+from iglootools.cliwiring.epilog import rules_epilog
+from iglootools.cliwiring.invocation import Invocation
 from iglootools.common import cli as common_cli
 from iglootools.demo import cli as demo_cli
 from iglootools.docs import cli as docs_cli

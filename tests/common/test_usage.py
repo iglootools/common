@@ -5,7 +5,7 @@ import pytest
 import typer
 
 from iglootools.cli import app
-from iglootools.cliwiring import rules_epilog
+from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.common import usage
 from iglootools.common.cli import command_rows
 from iglootools.rules import Rule

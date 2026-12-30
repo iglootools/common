@@ -16,7 +16,7 @@ from iglootools.checks import (
     runner,
 )
 from iglootools.checks.model import Context, Family
-from iglootools.cliwiring import Invocation
+from iglootools.cliwiring.invocation import Invocation
 from iglootools.preflight import requirements
 from iglootools.project import (
     ProjectError,

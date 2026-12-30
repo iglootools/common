@@ -10,11 +10,9 @@ from iglootools.checkout.cli.options import VERBOSE_OPTION
 from iglootools.checkout.cli.syncreport import print_sync
 from iglootools.checkout.sync import prune_checkout
 from iglootools.claude import plugins
-from iglootools.cliwiring import (
-    DRY_RUN_OPTION,
-    progress,
-    rules_epilog,
-)
+from iglootools.cliwiring.console import progress
+from iglootools.cliwiring.epilog import rules_epilog
+from iglootools.cliwiring.invocation import DRY_RUN_OPTION
 from iglootools.github.repositories import (
     DEFAULT_MAX_AGE,
 )

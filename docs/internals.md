@@ -276,7 +276,7 @@ The shared command lives in `src/iglootools/`, one package per domain
 `projectsetup`, `pullrequests`, `python`, `repo`, `shell`, `workspace`). A
 package prints only from its `cli` module, or its `cli` package of several
 modules as `checkout`, `repo` and `workspace` have, through the helpers in
-`cliwiring.py`. What several packages share and no domain owns is a top-level
+`cliwiring`. What several packages share and no domain owns is a top-level
 module: the project a command works on (`project.py`, `projectsettings.py`), the
 sections of common's documents that settings and commands cite (`rules.py`), the
 pins on common (`pins.py`), its releases and commits as types (`versions.py`),
@@ -289,9 +289,14 @@ of [cli.md › Layers](../guidelines/coding/cli.md#layers) are modules, not
 packages:
 
 - **Presentation** is each package's `cli` module, the `output` module that
-  words its results, `cliwiring.py` with the helpers every command shares (the
-  consoles, the marks, the GitHub session), and the root app, `cli.py`. Only
-  presentation imports Rich, Typer or an `output` module.
+  words its results, `cliwiring` with the helpers every command shares, and the
+  root app, `cli.py`. Only presentation imports Rich, Typer or an `output`
+  module.
+- **`cliwiring` is one module per thing a command shares**: `console` prints,
+  `invocation` says what the command runs on and checks its requirements,
+  `githubsession` opens GitHub, `documents` regenerates a document's part, and
+  `epilog` cites the guidelines in `--help`. It imports no group's CLI, and
+  nothing of `workspace`.
 - **`api.py` is for the projects' own commands**
   ([iglootools-cli.md](../guidelines/project-setup/iglootools-cli.md#import-only-iglootoolsapi)):
   it gathers what they may import, and nothing here imports it.
@@ -317,10 +322,10 @@ Every program and credential a command depends on (git, a GitHub token, mise,
 `claude`) is declared once, with what it is for and how to get it, in
 [src/iglootools/preflight/requirements.py](../src/iglootools/preflight/requirements.py),
 which also groups them by the subsystem that needs them. A command calls
-`ensure` in `cliwiring.py` with its subsystem's group before its first change.
-Anything missing stops it with exit 1, how to fix each, and a pointer to
-`iglootools preflight`, which checks every requirement at once and says which
-commands need each one. No command runs `preflight` itself.
+`ensure` in `cliwiring/invocation.py` with its subsystem's group before its
+first change. Anything missing stops it with exit 1, how to fix each, and a
+pointer to `iglootools preflight`, which checks every requirement at once and
+says which commands need each one. No command runs `preflight` itself.
 
 - **Before the first change**, because a tool found missing halfway leaves work
   half done: a release whose version bump has merged but whose tags could not

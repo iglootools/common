@@ -8,15 +8,15 @@ from iglootools import parallel, rules
 from iglootools.checkout import clone, status
 from iglootools.checkout.cli.options import FETCH_OPTION
 from iglootools.checkout.cli.statustable import show_status
-from iglootools.cliwiring import (
+from iglootools.cliwiring.console import (
     FILE_OPTION,
     OUTPUT_OPTION,
     OutputFormat,
     progress,
-    rules_epilog,
     say,
     warn,
 )
+from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.github.repositories import (
     DEFAULT_MAX_AGE,
 )

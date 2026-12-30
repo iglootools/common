@@ -5,15 +5,14 @@ from typing import Annotated
 import typer
 
 from iglootools import rules
-from iglootools.cliwiring import (
+from iglootools.cliwiring.console import say, warn
+from iglootools.cliwiring.epilog import rules_epilog
+from iglootools.cliwiring.githubsession import github_client
+from iglootools.cliwiring.invocation import (
     DRY_RUN_OPTION,
     ensure,
-    github_client,
     invocation,
-    rules_epilog,
-    say,
     tool_runner,
-    warn,
 )
 from iglootools.preflight import requirements
 from iglootools.workspace import toolchain

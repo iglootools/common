@@ -7,14 +7,8 @@ from pathlib import Path
 import typer
 
 from iglootools.build import cli as build_cli, locks
-from iglootools.cliwiring import (
-    Mark,
-    ensure,
-    invocation,
-    marked,
-    say,
-    warn,
-)
+from iglootools.cliwiring.console import Mark, marked, say, warn
+from iglootools.cliwiring.invocation import ensure, invocation
 from iglootools.git import local
 from iglootools.preflight import requirements
 from iglootools.process import capture

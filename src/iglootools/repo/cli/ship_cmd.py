@@ -8,17 +8,10 @@ from typing import Annotated
 import typer
 
 from iglootools import rules
-from iglootools.cliwiring import (
-    DRY_RUN_OPTION,
-    Mark,
-    ensure,
-    github_session,
-    invocation,
-    marked,
-    rules_epilog,
-    say,
-    warn,
-)
+from iglootools.cliwiring.console import Mark, marked, say, warn
+from iglootools.cliwiring.epilog import rules_epilog
+from iglootools.cliwiring.githubsession import github_session
+from iglootools.cliwiring.invocation import DRY_RUN_OPTION, ensure, invocation
 from iglootools.git import output
 from iglootools.git.local import GitStepError
 from iglootools.github.client import GitHubError, Repository

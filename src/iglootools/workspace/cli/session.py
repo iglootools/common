@@ -1,5 +1,7 @@
 """The session a workspace command starts: the workspace, its listing, GitHub."""
 
+import os
+import shlex
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -7,16 +9,13 @@ from pathlib import Path
 
 import typer
 
-from iglootools.cliwiring import (
-    ensure,
-    github_client,
-    invocation,
-    resolve_workspace_or_exit,
-    say,
-    spinning,
-    warn,
+from iglootools.cliwiring.console import say, spinning, warn
+from iglootools.cliwiring.githubsession import github_client
+from iglootools.cliwiring.invocation import ensure, invocation
+from iglootools.github.client import (
+    GitHub,
+    GitHubError,
 )
-from iglootools.github.client import GitHub, GitHubError
 from iglootools.github.repositories import (
     ListingCacheError,
     OrganizationRepository,
@@ -24,7 +23,15 @@ from iglootools.github.repositories import (
     parse_max_age,
 )
 from iglootools.preflight import requirements
-from iglootools.workspace.location import cache_dir
+from iglootools.workspace.location import (
+    ENVIRONMENT_VARIABLE,
+    SENTINEL,
+    WorkspaceError,
+    WorkspaceErrorKind,
+    WorkspaceSource,
+    cache_dir,
+    resolve_workspace,
+)
 
 
 @dataclass(frozen=True)
@@ -58,7 +65,7 @@ def start_session(
     except ValueError:
         warn(f"--cache-ttl takes 7d, 12h, 30m or 0, not {cache_ttl!r}.")
         raise typer.Exit(2) from None
-    workspace = resolve_workspace_or_exit(invocation(ctx).root, announce=announce)
+    workspace = _resolve_workspace_or_exit(invocation(ctx).root, announce=announce)
     cache = cache_dir(workspace)
     github = github_client(ctx)
     now = datetime.now(UTC)
@@ -105,3 +112,59 @@ def _ago(age: timedelta) -> str:
         return "less than a minute"
     amount, unit = found
     return f"{amount} {unit}{'' if amount == 1 else 's'}"
+
+
+def _resolve_workspace_or_exit(
+    root: Path,
+    *,
+    announce: Callable[[str], None] = say,
+) -> Path:
+    """Return the workspace, saying what named it; exit 2, saying how to name one."""
+    try:
+        found = resolve_workspace(root, environ=os.environ)
+    except WorkspaceError as error:
+        warn(_describe_workspace_error(error))
+        raise typer.Exit(2) from None
+    named_by = {
+        WorkspaceSource.ENVIRONMENT: f"${ENVIRONMENT_VARIABLE}",
+        WorkspaceSource.SENTINEL: f"its {SENTINEL} directory",
+    }[found.source]
+    announce(f"Workspace: {found.path} (from {named_by}).")
+    return found.path
+
+
+def _describe_workspace_error(error: WorkspaceError) -> str:
+    """Say why there is no workspace, and how to name one, with a path to copy."""
+    # The projects most likely sit beside common, so its parent is the suggestion.
+    suggested = shlex.quote(str(error.start.parent))
+    # The directory first and always: an agent's shell, or an editor's task runner,
+    # does not read the shell profile the variable lives in, so it sees only the
+    # directory.
+    mark = (
+        "Mark the directory your iglootools projects are checked out in:\n"
+        f"  mkdir -p {suggested}/{SENTINEL}"
+    )
+    override = (
+        f"Optionally, to point a shell at another workspace, set "
+        f"{ENVIRONMENT_VARIABLE}, which wins over the directory:\n"
+        f"  export {ENVIRONMENT_VARIABLE}={suggested}"
+    )
+    match error.kind:
+        case WorkspaceErrorKind.NOT_FOUND:
+            return (
+                f"No iglootools workspace: neither {error.start} nor any directory "
+                f"above it holds a {SENTINEL} directory, and "
+                f"${ENVIRONMENT_VARIABLE} is not set.\n{mark}\n{override}"
+            )
+        case WorkspaceErrorKind.RELATIVE:
+            return (
+                f"${ENVIRONMENT_VARIABLE} is {error.configured!r}, a relative path. "
+                f"Set it to an absolute one, or unset it to use the {SENTINEL} "
+                f"directory:\n  export {ENVIRONMENT_VARIABLE}={suggested}\n{mark}"
+            )
+        case WorkspaceErrorKind.NOT_A_DIRECTORY:
+            return (
+                f"${ENVIRONMENT_VARIABLE} is {error.configured!r}, which is not a "
+                f"directory. Point it at the workspace, or unset it to use the "
+                f"{SENTINEL} directory.\n{mark}"
+            )

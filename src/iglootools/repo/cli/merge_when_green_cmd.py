@@ -7,16 +7,10 @@ from typing import Annotated
 import typer
 
 from iglootools import rules
-from iglootools.cliwiring import (
-    DRY_RUN_OPTION,
-    REPO_OPTION,
-    ensure,
-    github_session,
-    invocation,
-    rules_epilog,
-    say,
-    warn,
-)
+from iglootools.cliwiring.console import say, warn
+from iglootools.cliwiring.epilog import rules_epilog
+from iglootools.cliwiring.githubsession import REPO_OPTION, github_session
+from iglootools.cliwiring.invocation import DRY_RUN_OPTION, ensure, invocation
 from iglootools.git import local, output, tidying, worktree
 from iglootools.github.client import GitHub, GitHubError, Repository, origin_repository
 from iglootools.preflight import requirements
