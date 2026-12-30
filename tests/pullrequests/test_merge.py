@@ -74,6 +74,19 @@ def test_a_required_check_that_has_not_started_is_waited_for() -> None:
     )
 
 
+@pytest.mark.parametrize("required", [frozenset({"preflight"}), frozenset[str]()])
+def test_a_conflict_that_keeps_checks_from_starting_is_refused_once_settled(
+    required: frozenset[str],
+) -> None:
+    conflicting = replace(OPEN, mergeable_state="dirty")
+    assert _assess(conflicting, (), required).action == Action.WAIT
+    assert _assess(conflicting, (), required, settled=True) == Verdict(
+        Action.REFUSE,
+        VerdictKind.CONFLICTS,
+        base_ref="main",
+    )
+
+
 def test_a_repository_without_checks_merges_once_settled() -> None:
     assert _assess(checks=(), required=frozenset(), settled=True).action == Action.MERGE
 

@@ -24,6 +24,10 @@ for the checks alone); the loop around it (`wait_for_verdict`) fetches and sleep
   reports a force-pushed pull request with its previous head for a few seconds, and that
   commit's failed checks would otherwise refuse the new one before its checks start.
   Once settled, GitHub's head stands: the caller's may be stale, not GitHub's.
+- A conflict is refused once settled when a check has not started. GitHub runs no
+  `pull_request` workflow while the branch conflicts with its base, so that check would
+  be waited for until the timeout. The settling period leaves GitHub the time to
+  recompute the merge state after a push that resolved the conflict.
 - The merge names the head commit it assessed, so a push that lands in between is
   refused by GitHub rather than merged unchecked.
 - The branch is deleted only after GitHub reports the pull request merged, and only when
@@ -241,6 +245,8 @@ def assess_checks(
         return Verdict(Action.WAIT, VerdictKind.STALE_HEAD, head=expected_head)
     if failed:
         return Verdict(Action.REFUSE, VerdictKind.CHECKS_FAILED, failed)
+    if settled and pull.mergeable_state == "dirty" and (missing or not checks):
+        return Verdict(Action.REFUSE, VerdictKind.CONFLICTS, base_ref=pull.base_ref)
     if missing:
         return Verdict(Action.WAIT, VerdictKind.CHECKS_NOT_STARTED, missing)
     if pending:
