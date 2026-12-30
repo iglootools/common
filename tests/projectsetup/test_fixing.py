@@ -11,6 +11,7 @@ from iglootools.projectsetup.fixing import plan_fixes, write_fixes
 from iglootools.projectsetup.rules import ProjectSource, SetupRule, read_project
 from tests.projectsetup.test_rules import (
     DEPENDABOT,
+    GITIGNORE,
     MISE,
     PYPROJECT,
     SHELL_TASK,
@@ -41,7 +42,7 @@ SETTINGS = """\
 VSCODE = {
     ".vscode/extensions.json": EXTENSIONS,
     ".vscode/settings.json": SETTINGS,
-    ".gitignore": ".DS_Store\n.iglootools/\n.venv/\n.vscode/mise-tools/\n",
+    ".gitignore": GITIGNORE + ".vscode/mise-tools/\n",
 }
 
 DEVCONTAINER = """\
@@ -330,7 +331,7 @@ def test_writing_the_plan_changes_the_files_and_their_mode(tmp_path: Path) -> No
 
     assert task.stat().st_mode & 0o111
     assert task.read_text() == SHELL_TASK
-    assert (tmp_path / ".gitignore").read_text() == ".DS_Store\n.iglootools/\n.venv/\n"
+    assert (tmp_path / ".gitignore").read_text() == GITIGNORE
 
 
 PYRIGHT = """\

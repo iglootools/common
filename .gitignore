@@ -15,3 +15,11 @@
 # The uv environment and Python bytecode.
 .venv/
 __pycache__/
+
+# Worktrees Claude Code creates for agents. Each is a full checkout of another branch, which
+# would make this checkout look changed to `git status` and `iglootools workspace sync`.
+.claude/worktrees/
+
+# One person's settings.
+.claude/settings.local.json
+mise.local.toml

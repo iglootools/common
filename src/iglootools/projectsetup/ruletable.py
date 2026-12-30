@@ -288,10 +288,7 @@ SETUP_RULE_ROWS: tuple[CodeRow, ...] = (
         (
             section(
                 "guidelines/project-setup/repository.md",
-                (
-                    "Ignore OS and editor cruft, and generated iglootools output, in "
-                    "the committed `.gitignore`"
-                ),
+                "List what every project ignores in the committed `.gitignore`",
             ),
             section(
                 "guidelines/project-setup/ide.md",
@@ -299,9 +296,10 @@ SETUP_RULE_ROWS: tuple[CodeRow, ...] = (
             ),
         ),
         (
-            "[Ignore OS and editor cruft, and iglootools output]({0}), with "
+            "[List what every project ignores]({0}), with "
             "[`.vscode/mise-tools/`]({1}) where `.vscode/settings.json` is committed, "
-            "and `.venv/` where there is a `uv.lock`"
+            "`.venv/` where there is a `uv.lock`, and `__pycache__/` in a Python "
+            "project"
         ),
     ),
     CodeRow(

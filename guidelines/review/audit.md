@@ -163,7 +163,7 @@ basic format. The conversation shows only the summary and the path.
 **Why:** the reports list in the order they were written, and stay out of Git,
 since they are working documents: `.iglootools/` is in the committed
 `.gitignore`
-([repository.md](../project-setup/repository.md#ignore-os-and-editor-cruft-and-generated-iglootools-output-in-the-committed-gitignore)).
+([repository.md](../project-setup/repository.md#list-what-every-project-ignores-in-the-committed-gitignore)).
 
 **Not checked:** outside the repository.
 

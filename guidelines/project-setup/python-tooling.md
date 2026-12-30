@@ -291,7 +291,7 @@ is silently empty rather than an error.
 
 - hatchling reads only `.gitignore`, so a file ignored only locally is
   published: see
-  [repository.md › the committed `.gitignore`](repository.md#ignore-os-and-editor-cruft-and-generated-iglootools-output-in-the-committed-gitignore).
+  [repository.md › the committed `.gitignore`](repository.md#list-what-every-project-ignores-in-the-committed-gitignore).
   The `.DS_Store` exclusion is a guard that keeps the published artifact
   independent of ignore-file hygiene.
 - When changing build backend, prove parity: diff the wheel payload and the
