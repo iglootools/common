@@ -306,10 +306,9 @@ packages:
 - **`api.py` is for the projects' own commands**
   ([iglootools-cli.md](../guidelines/project-setup/iglootools-cli.md#import-only-iglootoolsapi)):
   it gathers what they may import, and nothing here imports it.
-- **`repo` and `workspace` are composed** from other packages' commands and
-  options (`repo lint` is `checks`'), so they are the only `cli` modules that
-  import another package's: `build` and `checks` have commands but no Typer app
-  of their own.
+- **`repo` is composed** from other packages' commands (`repo lint` is
+  `checks`'), so it is the only `cli` that imports another package's: `build`
+  and `checks` have commands but no Typer app of their own.
 - **`repo` and `workspace` never import each other**: what a command does to one
   checkout, with its options and its printing, is `checkout`'s, and a contract
   fails on an import between the two.

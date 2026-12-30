@@ -270,15 +270,15 @@ allowed_importers = [
 ]
 
 # The standard "only the root app imports a CLI sub-app" and "CLI sub-apps do not import
-# each other" become one contract here: `repo` and `workspace` are composed from other
-# groups' commands and options (`repo run` is build's, `repo lint` checks'), so they may
-# import any group's CLI module, and no other one may. A group whose commands only they
-# compose has no Typer app of its own.
+# each other" become one contract here: `repo` is composed from other groups' commands
+# (`repo run` is build's, `repo lint` checks'), so it may import any group's CLI module,
+# and no other one may. What another group's commands use besides is in that group's
+# `cliwiring`.
 [[tool.importlinter.contracts]]
-name = "Only the root app and the composed apps import a group's CLI module"
+name = "Only the root app and the composed repo app import a group's CLI module"
 type = "protected"
 protected_modules = ["iglootools.*.cli"]
-allowed_importers = ["iglootools.cli", "iglootools.repo.cli", "iglootools.workspace.cli"]
+allowed_importers = ["iglootools.cli", "iglootools.repo.cli"]
 
 # Both run the same core, repo on one checkout and workspace on each: what they share is
 # in the package that owns it, checkout above all, not in one for the other to import.
@@ -294,7 +294,7 @@ name = "Packages do not import each other in a cycle"
 type = "acyclic_siblings"
 ancestors = ["iglootools"]
 ignore_imports = [
-  # The CLI: the root app and the composed repo and workspace apps import every group's
+  # The CLI: the root app and the composed repo app import other groups'
   # commands. `api` is for the projects' commands.
   "iglootools.api -> **",
   "iglootools.cli -> **",

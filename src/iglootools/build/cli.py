@@ -23,8 +23,6 @@ FIX_OPTION = typer.Option(
     "--fix",
     help="Run fmt first, so formatting alone never fails the task.",
 )
-EXTRA_ARGS = {"allow_extra_args": True, "ignore_unknown_options": True}
-"""Lets the arguments after the task through to it."""
 
 
 def build(
