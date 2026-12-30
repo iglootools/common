@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import cast
 
 from iglootools.githubworkflows.generate import MISE_VERSION_MARKER, mise_version_key
-from iglootools.pins import Run, capture
+from iglootools.process import Run, capture
 
 MISE_TOML = "mise.toml"
 MISE_LOCK = "mise.lock"

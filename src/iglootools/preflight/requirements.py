@@ -15,10 +15,10 @@ from enum import StrEnum, auto
 from pathlib import Path
 from typing import cast
 
+from iglootools.process import Run, capture
+
 type Which = Callable[[str], str | None]
 """Finds a program on PATH, as shutil.which does."""
-
-type Run = Callable[[Sequence[str], Path], subprocess.CompletedProcess[str]]
 
 TOKEN_VARIABLES = ("GH_TOKEN", "GITHUB_TOKEN")
 
@@ -180,20 +180,6 @@ class Result:
     def ok(self) -> bool:
         """Tell whether the requirement is met."""
         return self.status in MET
-
-
-def capture(
-    command: Sequence[str],
-    directory: Path,
-) -> subprocess.CompletedProcess[str]:
-    """Run *command* in *directory*, capturing its text output, whatever its status."""
-    return subprocess.run(
-        command,
-        cwd=directory,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
 
 
 def check(

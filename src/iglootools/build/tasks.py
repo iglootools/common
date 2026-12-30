@@ -14,6 +14,8 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from iglootools.process import Run, capture
+
 FAMILIES = (
     ("preflight", "Preflight"),
     ("lint", "Lint"),
@@ -67,22 +69,7 @@ def _name(task: Task) -> str:
     return task.name
 
 
-type Run = Callable[[Sequence[str], Path], subprocess.CompletedProcess[str]]
 type Delegate = Callable[[Sequence[str], Path], int]
-
-
-def capture(
-    command: Sequence[str],
-    directory: Path,
-) -> subprocess.CompletedProcess[str]:
-    """Run *command* in *directory*, capturing its text output, whatever its status."""
-    return subprocess.run(
-        command,
-        cwd=directory,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
 
 
 def passthrough(command: Sequence[str], directory: Path) -> int:
