@@ -33,6 +33,7 @@ class SettingType(StrEnum):
     STRING = auto()
     STRINGS = auto()
     BOOLEAN = auto()
+    INTEGER = auto()
 
 
 @dataclass(frozen=True)
@@ -59,6 +60,11 @@ _SHARED_WORKFLOWS = PurePosixPath("guidelines/project-setup/shared-workflows.md"
 _REFERENCES = Rule(_LAYOUT, "Generate references from the code, and check them")
 _CHECKS = Rule(_MISE, "Run the checks through iglootools")
 _RUNTIMES = Rule(_MISE, "Declare what the tests can run against as test runtimes")
+
+_RETRIES = Rule(
+    _SHARED_WORKFLOWS,
+    "Retry a failed scheduled run by its type of failure",
+)
 
 _FAMILY_EFFECTS = {
     "lint": "Own tasks `repo lint` runs after iglootools' lints, and so `preflight`.",
@@ -261,6 +267,28 @@ SETTINGS: tuple[Setting, ...] = (
         "Workflows common generates that the project writes by hand, which"
         " `github-workflows generate` then leaves alone.",
         Rule(_SHARED_WORKFLOWS, "Generate the callers, and never edit one by hand"),
+    ),
+    Setting(
+        f"workflows.retry.{ANY_NAME}.when",
+        SettingType.STRING,
+        "none; required",
+        "The type of failure retried in the workflow's scheduled runs: `no-runner`,"
+        " when GitHub had no runner free, or `failed`, any failure.",
+        _RETRIES,
+    ),
+    Setting(
+        f"workflows.retry.{ANY_NAME}.days",
+        SettingType.INTEGER,
+        "`3`",
+        "How many days after its first try such a run is still retried, 6 at most.",
+        _RETRIES,
+    ),
+    Setting(
+        f"workflows.retry.{ANY_NAME}.max-retries",
+        SettingType.INTEGER,
+        'as many as `days` leaves time for; required with `when = "failed"`',
+        "How many times one run is retried, 50 at most.",
+        _RETRIES,
     ),
     Setting(
         "demo.script",

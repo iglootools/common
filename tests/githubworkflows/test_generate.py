@@ -30,6 +30,7 @@ def _facts(
     is_common: bool = False,
     apt_packages: tuple[str, ...] | None = None,
     hand_written: tuple[str, ...] = (),
+    retried: tuple[str, ...] = (),
 ) -> Facts:
     return Facts(
         tracked=frozenset(tracked),
@@ -38,6 +39,7 @@ def _facts(
         demo_script="demo/demo.sh",
         demo_apt_packages=apt_packages,
         hand_written=hand_written,
+        retried=retried,
     )
 
 
@@ -70,6 +72,10 @@ class TestWanted:
             "renovate-mise-lock.yml",
             "uv-dependency-submission.yml",
         ]
+
+    def test_a_project_with_a_retry_policy_gets_the_retry_workflow(self) -> None:
+        facts = _facts(retried=("check-links",))
+        assert _names(facts) == ["check-links.yml", "retry-scheduled-workflows.yml"]
 
     def test_a_hand_written_workflow_is_left_out(self) -> None:
         facts = _facts("uv.lock", hand_written=("check-links.yml",))
@@ -245,6 +251,25 @@ def test_every_template_passes_the_workflow_rules(
     assert check_workflow(workflow) == []
 
 
+class TestCheckRetried:
+    def test_a_workflow_on_a_schedule_can_be_retried(self) -> None:
+        text = 'on:\n  schedule:\n    - cron: "00 6 * * 2"\n'
+        generate.check_retried(["test-macos"], {"test-macos.yml": text})
+
+    @pytest.mark.parametrize(
+        "texts",
+        [{}, {"test-macos.yml": "# On a schedule: soon.\non:\n  push:\n"}],
+        ids=["missing", "no-schedule"],
+    )
+    def test_any_other_is_an_error(self, texts: dict[str, str]) -> None:
+        with pytest.raises(GenerateError) as raised:
+            generate.check_retried(["test-macos"], texts)
+        assert (raised.value.kind, raised.value.subject) == (
+            GenerateErrorKind.UNSCHEDULED_RETRY,
+            "test-macos.yml",
+        )
+
+
 def _lock(version: str = "4.8.0") -> str:
     url = f"https://github.com/iglootools/common?rev=v{version}#{SHA}"
     return f'source = {{ git = "{url}" }}\n'
@@ -267,6 +292,36 @@ class TestCommand:
         assert "version: 2026.12.2" in links
         code, output = iglootools(git_repo, "github-workflows", "generate", "--check")
         assert (code, output) == (0, "The 2 generated workflow(s) are up to date.\n")
+
+    def test_a_generated_workflow_can_be_retried_before_it_is_written(
+        self,
+        git_repo: Path,
+    ) -> None:
+        track(git_repo, "uv.lock", _lock())
+        track(git_repo, ".github/workflows/preflight.yml", PREFLIGHT)
+        track(
+            git_repo,
+            "pyproject.toml",
+            '[tool.iglootools.workflows.retry.check-links]\nwhen = "no-runner"\n',
+        )
+        code, output = iglootools(git_repo, "github-workflows", "generate")
+        assert code == 0
+        assert "Wrote .github/workflows/retry-scheduled-workflows.yml." in output
+
+    def test_a_retry_policy_for_no_scheduled_workflow_fails(
+        self,
+        git_repo: Path,
+    ) -> None:
+        track(git_repo, "uv.lock", _lock())
+        track(git_repo, ".github/workflows/preflight.yml", PREFLIGHT)
+        track(
+            git_repo,
+            "pyproject.toml",
+            '[tool.iglootools.workflows.retry.preflight]\nwhen = "no-runner"\n',
+        )
+        code, output = iglootools(git_repo, "github-workflows", "generate", "--check")
+        assert code == 1
+        assert "workflows.retry.preflight" in output
 
     def test_check_names_what_is_stale_and_fails(self, git_repo: Path) -> None:
         track(git_repo, "uv.lock", _lock())

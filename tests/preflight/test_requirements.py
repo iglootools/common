@@ -104,6 +104,7 @@ def test_each_requirement_names_the_subsystems_that_need_it() -> None:
     assert requirements.needed_by(GIT) == [
         "repo",
         "github-workflows link-report",
+        "github-workflows retry-scheduled",
         "common",
         "repo adopt-common",
         "workspace",

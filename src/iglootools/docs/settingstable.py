@@ -44,6 +44,7 @@ _TYPES = {
     SettingType.STRING: "string",
     SettingType.STRINGS: "list of strings",
     SettingType.BOOLEAN: "boolean",
+    SettingType.INTEGER: "integer",
 }
 
 

@@ -11,6 +11,8 @@ from iglootools.checks.registry import Context, Family
 from iglootools.preflight import requirements
 from iglootools.project import (
     ProjectError,
+    RetryPolicy,
+    RetryWhen,
     Runtime,
     Runtimes,
     Settings,
@@ -532,6 +534,45 @@ class TestSettings:
         )
         with pytest.raises(ProjectError):
             load_settings(tmp_path)
+
+    def test_a_retry_policy_is_read(self, tmp_path: Path) -> None:
+        (tmp_path / "pyproject.toml").write_text(
+            "[tool.iglootools.workflows.retry]\n"
+            'test-macos = { when = "no-runner" }\n'
+            'check-links = { when = "failed", days = 1, max-retries = 2 }\n',
+            encoding="utf-8",
+        )
+        assert load_settings(tmp_path).retries == (
+            RetryPolicy("test-macos", RetryWhen.NO_RUNNER, days=3, max_retries=50),
+            RetryPolicy("check-links", RetryWhen.FAILED, days=1, max_retries=2),
+        )
+
+    @pytest.mark.parametrize(
+        ("policy", "setting"),
+        [
+            ("{}", "when"),
+            ('{ when = "always" }', "when"),
+            ('{ when = "failed" }', "max-retries"),
+            ("{ max-retries = 51 }", "max-retries"),
+            ("{ days = 0 }", "days"),
+            ("{ days = 7 }", "days"),
+            ("{ days = true }", "days"),
+            ('"no-runner"', "workflows.retry.test-macos"),
+        ],
+    )
+    def test_a_retry_policy_that_cannot_be_followed_is_an_error(
+        self,
+        tmp_path: Path,
+        policy: str,
+        setting: str,
+    ) -> None:
+        (tmp_path / "pyproject.toml").write_text(
+            f"[tool.iglootools.workflows]\nretry.test-macos = {policy}\n",
+            encoding="utf-8",
+        )
+        with pytest.raises(ProjectError) as raised:
+            load_settings(tmp_path)
+        assert raised.value.setting == setting
 
     def test_an_unknown_family_is_an_error(self, tmp_path: Path) -> None:
         (tmp_path / "pyproject.toml").write_text(

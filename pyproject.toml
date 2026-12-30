@@ -102,6 +102,10 @@ toc-exclude = ["agents/*.md", "skills/**", "audit/**", ".claude/**"]
 [tool.iglootools.renovate]
 presets = ["renovate/base.json", "renovate/python.json"]
 
+# Also what runs the shared retry workflow here as changed, before a release hands it to others.
+[tool.iglootools.workflows.retry.check-links]
+when = "no-runner"
+
 [tool.iglootools.github]
 release-tag-prefixes = ["v", "iglootools--v"]
 

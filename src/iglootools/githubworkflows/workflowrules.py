@@ -88,6 +88,7 @@ SHARED_MISE_WORKFLOWS = frozenset(
         "reusable-check-links.yml",
         "reusable-demo.yml",
         "reusable-renovate-mise-lock.yml",
+        "reusable-retry-scheduled-workflows.yml",
     },
 )
 """
