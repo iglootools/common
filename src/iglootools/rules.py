@@ -127,6 +127,10 @@ LINK_CHECKER = Rule(
     _SHARED_WORKFLOWS,
     "Call the shared link checker instead of copying it",
 )
+RETRY_SCHEDULED = Rule(
+    _SHARED_WORKFLOWS,
+    "Retry a failed scheduled run by its type of failure",
+)
 LINT_WORKFLOWS = Rule(
     _WORKFLOWS,
     "Lint every workflow with arbitre and the iglootools rules",

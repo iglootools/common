@@ -264,6 +264,7 @@ def workflow_facts(context: Context) -> generate.Facts:
         demo_apt_packages=context.settings.demo_apt_packages,
         hand_written=context.settings.hand_written_workflows,
         link_paths=context.settings.link_paths,
+        retried=tuple(policy.workflow for policy in context.settings.retries),
     )
 
 
@@ -1207,6 +1208,7 @@ CHECK_RULES: dict[tuple[Family, str], tuple[Rule, ...]] = {
     (Family.GEN, "mise-tasks"): (_CHECK,),
     (Family.GEN, "workflows"): (
         rules.GENERATE_CALLERS,
+        rules.RETRY_SCHEDULED,
         rules.section(
             "guidelines/project-setup/cli-demo.md",
             "Record the demo in CI on every release",

@@ -11,6 +11,8 @@ so each is a template beside this module (templates/), rendered with what differ
 - the demo's system packages, from `[tool.iglootools.demo] apt-packages`;
 - the files the link checker checks, from `[tool.iglootools.links] paths`.
 
+The shared retry workflow reads its settings itself, so its caller holds none of them.
+
 Which templates a project gets follows from its files (shared-workflows.md › Generate
 the shared workflows' callers), less those it writes by hand, listed in
 `[tool.iglootools.workflows] hand-written`.
@@ -18,7 +20,7 @@ the shared workflows' callers), less those it writes by hand, listed in
 
 import re
 import subprocess
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum, auto
 from importlib import resources
@@ -70,6 +72,8 @@ class Facts:
     """The generated workflows the project writes by hand instead, by file name."""
     link_paths: tuple[str, ...] | None = None
     """The globs the link checker checks; None leaves the shared workflow's default."""
+    retried: tuple[str, ...] = ()
+    """The workflows whose scheduled runs are retried, by name, without `.yml`."""
 
 
 @dataclass(frozen=True)
@@ -124,6 +128,14 @@ TEMPLATES = (
         "| `demo.yml` | a completed `release` run, `v*` tags, dispatched by hand | the"
         " shared `reusable-demo.yml`, which records the demo as the `demo-recording`"
         " artifact |",
+    ),
+    Template(
+        "retry-scheduled-workflows.yml",
+        lambda facts: bool(facts.retried),
+        "| `retry-scheduled-workflows.yml` | every 3 hours, dispatched by hand | the"
+        " shared `reusable-retry-scheduled-workflows.yml`, which runs again the"
+        " failed scheduled runs, by type of failure, as"
+        " `[tool.iglootools.workflows.retry]` says |",
     ),
 )
 """Every workflow common generates, in the order they are listed."""
@@ -184,6 +196,8 @@ class GenerateErrorKind(StrEnum):
     """`hand-written` names a workflow common does not generate."""
     UNSET_APT_PACKAGES = auto()
     """demo.yml passes apt-packages, and `[tool.iglootools.demo]` does not say which."""
+    UNSCHEDULED_RETRY = auto()
+    """`retry` names a workflow the project lacks, or one with no schedule."""
     NO_PIN = auto()
     """uv.lock does not lock the iglootools command, whose release the callers pin."""
 
@@ -382,6 +396,14 @@ def generate(
     existing = {
         template.name: root / WORKFLOWS_DIR / template.name for template in TEMPLATES
     }
+    texts = {
+        Path(path).name: (root / path).read_text(encoding="utf-8") for path in workflows
+    }
+    # A generated workflow counts before it is first written, as when a project is new.
+    check_retried(
+        facts.retried,
+        {template.name: template.text() for template in wanted(facts)} | texts,
+    )
     return plan(
         facts,
         pin=pin,
@@ -390,8 +412,25 @@ def generate(
             for name, path in existing.items()
             if path.is_file()
         },
-        others=[(root / path).read_text(encoding="utf-8") for path in workflows],
+        others=list(texts.values()),
     )
+
+
+_SCHEDULE = re.compile(r"^[ \t]+schedule:[ \t]*(?:#.*)?$", re.MULTILINE)
+
+
+def check_retried(retried: Iterable[str], texts: Mapping[str, str]) -> None:
+    """
+    Check that each workflow *retried* names runs on a schedule.
+
+    *texts* maps the file name of each of the project's workflows to its text. Raises
+    GenerateError(UNSCHEDULED_RETRY) for the first that has no schedule or no file: its
+    policy would never apply, without a word.
+    """
+    for name in retried:
+        file = f"{name}.yml"
+        if _SCHEDULE.search(texts.get(file, "")) is None:
+            raise GenerateError(GenerateErrorKind.UNSCHEDULED_RETRY, file)
 
 
 def write(root: Path, generated: Sequence[Generated]) -> list[Path]:

@@ -3,24 +3,29 @@ The `iglootools github-workflows` commands: what GitHub Actions workflows are an
 
 `lint` checks the project's workflow files, and `generate` writes those generated from
 common's templates; `checkout-release` and `link-report` are steps the workflows run, in
-a release's jobs and in the shared link checker.
+a release's jobs and in the shared link checker, and `retry-scheduled` the one the
+shared retry workflow runs.
 """
 
 import os
 import shutil
 import tempfile
 from collections.abc import Sequence
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated
 
 import typer
+from rich.text import Text
 
 from iglootools import rules
 from iglootools.checks import registry
 from iglootools.cliwiring import (
+    Mark,
     ensure,
     github_session,
     invocation,
+    marked,
     relative_path,
     rules_epilog,
     say,
@@ -33,6 +38,7 @@ from iglootools.githubworkflows import (
     linkreport,
     lint,
     releasetag,
+    retries,
     workflowfacts,
     workflowrules,
 )
@@ -270,6 +276,89 @@ def _act_on_report(
             say("No broken links, and no open report.")
 
 
+@app.command("retry-scheduled", epilog=rules_epilog(rules.RETRY_SCHEDULED))
+def retry_scheduled_cmd(
+    ctx: typer.Context,
+    *,
+    repo: Annotated[
+        str | None,
+        typer.Option(
+            "--repo",
+            envvar="GITHUB_REPOSITORY",
+            help="owner/name of the repository; default: $GITHUB_REPOSITORY, "
+            "else the origin remote.",
+        ),
+    ] = None,
+    dry_run: Annotated[
+        bool,
+        typer.Option(
+            "--dry-run",
+            "-n",
+            help="Say which runs would be retried, and retry none.",
+        ),
+    ] = False,
+) -> None:
+    """
+    Run failed scheduled runs again, for the type of failure the project names.
+
+    For each tool.iglootools.workflows.retry table, looks at the workflow's last
+    scheduled run, and starts its failed jobs again when the table covers the failure:
+    GitHub had no runner free (no-runner), or any failure (failed). Gives up after the
+    table's days and max-retries. A retry runs the commit the run was started on. Run
+    every few hours by the shared retry workflow,
+    reusable-retry-scheduled-workflows.yml.
+    """
+    policies = tool_settings(ctx).retries
+    if not policies:
+        say("No workflow has a tool.iglootools.workflows.retry policy.")
+        return
+    ensure(ctx, requirements.GITHUB)
+    repository, github = github_session(ctx, repo)
+    outcomes = retries.retry_scheduled(
+        github,
+        repository,
+        policies,
+        now=datetime.now(UTC),
+        dry_run=dry_run,
+    )
+    for outcome in outcomes:
+        say(format_retry(outcome, dry_run=dry_run))
+    if any(outcome.error is not None for outcome in outcomes):
+        raise typer.Exit(1)
+
+
+def format_retry(outcome: retries.Outcome, *, dry_run: bool) -> Text:
+    """Return the line saying what was done about one workflow's last scheduled run."""
+    name = outcome.policy.workflow
+    url = "" if outcome.run is None else f": {outcome.run.url}"
+    if outcome.error is not None:
+        return marked(Mark.FAILED, f"{name}: {outcome.error.detail}")
+    match outcome.decision:
+        case retries.Decision.RETRY:
+            does = "[dry-run] Would retry" if dry_run else "Retried"
+            return marked(Mark.OK, f"{name}: {does} the last scheduled run{url}")
+        case retries.Decision.NOT_FAILED:
+            return marked(Mark.OK, f"{name}: the last scheduled run did not fail")
+        case retries.Decision.NO_RUN | None:
+            return marked(Mark.SKIPPED, f"{name}: no scheduled run yet")
+        case retries.Decision.NOT_OVER:
+            return marked(Mark.SKIPPED, f"{name}: the run is not over{url}")
+        case retries.Decision.HAD_RUNNER:
+            return marked(
+                Mark.WARNING,
+                f"{name}: left alone, it failed, but not for lack of a runner{url}",
+            )
+        case retries.Decision.TOO_OLD:
+            days = outcome.policy.days
+            return marked(
+                Mark.WARNING,
+                f"{name}: gave up, the run is more than {days} days old{url}",
+            )
+        case retries.Decision.OUT_OF_RETRIES:
+            most = outcome.policy.max_retries
+            return marked(Mark.WARNING, f"{name}: gave up after {most} retries{url}")
+
+
 _ARBITRE_MISSING = 'arbitre not found. Pin it in mise.toml: arbitre = "3.1.0".'
 
 
@@ -291,7 +380,8 @@ def generate_cmd(
 
     The callers of the shared workflows the project's files call for: check-links.yml
     everywhere, renovate-mise-lock.yml with a mise.lock, uv-dependency-submission.yml
-    with a uv.lock, release.yml in a Python package, demo.yml with a demo script. Each
+    with a uv.lock, release.yml in a Python package, demo.yml with a demo script,
+    retry-scheduled-workflows.yml with a tool.iglootools.workflows.retry table. Each
     calls common at the release uv.lock resolved the iglootools command to, and keeps
     the mise version the file pins. `tool.iglootools.workflows.hand-written` lists
     those the project writes itself, which are left alone.
@@ -358,6 +448,13 @@ def _describe_generate_error(error: generate.GenerateError) -> str:
                 f"{generate.WORKFLOWS_DIR / error.subject} passes apt-packages, which"
                 " generating it would drop. Name them in pyproject.toml as"
                 " [tool.iglootools.demo] apt-packages, [] for none."
+            )
+        case generate.GenerateErrorKind.UNSCHEDULED_RETRY:
+            name = error.subject.removesuffix(".yml")
+            return (
+                f"[tool.iglootools.workflows.retry.{name}] retries the scheduled runs"
+                f" of {generate.WORKFLOWS_DIR / error.subject}, which is missing or"
+                " has no schedule: trigger."
             )
         case generate.GenerateErrorKind.NO_PIN:
             return (

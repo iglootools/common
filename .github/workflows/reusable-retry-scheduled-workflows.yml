@@ -1,0 +1,47 @@
+name: reusable-retry-scheduled-workflows
+
+# Runs the failed scheduled runs of the calling repository again, for the type of failure each
+# policy in its [tool.iglootools.workflows.retry] names: no runner free, or any. The decision is in `iglootools github-workflows
+# retry-scheduled`, which reads them from the caller's pyproject.toml: actions/checkout below
+# takes no `repository:` input, so it checks out the caller.
+#
+# `permissions` is a ceiling, not a grant, so every caller declares the same two. Without
+# `actions: write` the run fails with a 403, and only once there is a run to restart.
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: >-
+          mise version for jdx/mise-action, pinned by the caller to the version its mise.lock
+          was generated with. Named `version` so the caller's Renovate custom manager, which
+          matches a `# renovate:` marker followed by a literal `version:` line, keeps it
+          current.
+        type: string
+        required: true
+
+jobs:
+  retry-scheduled:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read # actions/checkout, which needs it in a private repository
+      actions: write # running the failed jobs again
+    env:
+      MISE_EXPERIMENTAL: true
+      # Fail on a stale uv.lock instead of silently re-resolving on the runner.
+      UV_LOCKED: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # Only what the iglootools command needs (guidelines/project-setup/iglootools-cli.md).
+      - uses: jdx/mise-action@7a4e45a543138629540c9a1616d08632b893e492 # v5
+        with:
+          version: ${{ inputs.version }}
+          install_args: python uv
+
+      # `uv run` rather than `--no-sync`: nothing synced the environment before this step.
+      - name: Retry the failed scheduled runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: uv run iglootools github-workflows retry-scheduled

@@ -23,12 +23,20 @@ _VALID = {
     SettingType.STRING: '"unit"',  # as default-runtime, the runtime _key() names
     SettingType.STRINGS: '["x"]',
     SettingType.BOOLEAN: "true",
+    SettingType.INTEGER: "2",
 }
+_CHOICES = {f"workflows.retry.{ANY_NAME}.when": '"no-runner"'}
+"""A valid value of each setting that takes only some of its type's."""
 _WRONG_TYPE = {
     SettingType.STRING: "1",
     SettingType.STRINGS: '"x"',
     SettingType.BOOLEAN: '"x"',
+    SettingType.INTEGER: '"x"',
 }
+
+
+def _valid(setting: Setting) -> str:
+    return _CHOICES.get(setting.key, _VALID[setting.type])
 
 
 def _key(setting: Setting) -> str:
@@ -94,7 +102,7 @@ class TestSettings:
             tmp_path,
             "[tool]\n"
             + "".join(
-                f"iglootools.{_key(setting)} = {_VALID[setting.type]}\n"
+                f"iglootools.{_key(setting)} = {_valid(setting)}\n"
                 for setting in SETTINGS
             ),
         )

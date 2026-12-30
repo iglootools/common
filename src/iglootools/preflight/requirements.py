@@ -107,6 +107,7 @@ Both run mise: sync to install the workspace's own iglootools, run to run each t
 SUBSYSTEMS = {
     "repo": GITHUB,
     "github-workflows link-report": GITHUB,
+    "github-workflows retry-scheduled": GITHUB,
     "common": COMMON,
     "repo adopt-common": COMMON,
     "workspace": GITHUB,

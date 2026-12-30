@@ -1,6 +1,6 @@
 # Shared Workflow Guidelines
 
-Five workflows are identical across projects, so they live in this repository as
+Six workflows are identical across projects, so they live in this repository as
 `reusable-*.yml` and each project calls them from a thin stub, which
 `iglootools github-workflows generate` writes from a template. Read this before
 adding or editing a caller of one, or `[tool.iglootools.workflows]`. The rules
@@ -27,6 +27,7 @@ Publishing to PyPI stays in each project:
   - [Re-inspect the submission action on every version bump](#re-inspect-the-submission-action-on-every-version-bump)
   - [Call the shared release workflow](#call-the-shared-release-workflow)
   - [Call the shared demo recorder](#call-the-shared-demo-recorder)
+  - [Retry a failed scheduled run by its type of failure](#retry-a-failed-scheduled-run-by-its-type-of-failure)
   - [Keep publishing in the project](#keep-publishing-in-the-project)
 <!-- tocstop -->
 
@@ -44,6 +45,7 @@ the template common ships for it:
 | `uv-dependency-submission.yml` | a project with a `uv.lock` |
 | `release.yml` | a Python package, common aside |
 | `demo.yml` | a project with a demo script, `demo/demo.sh` unless `[tool.iglootools.demo] script` names another |
+| `retry-scheduled-workflows.yml` | a project with a `[tool.iglootools.workflows.retry.<name>]` table |
 
 **Why:** copies written by hand drifted apart in their triggers and concurrency
 groups, with nothing failing. Generated, a fix to a caller reaches every project
@@ -403,6 +405,57 @@ project.
   calls beyond mise's tools, `[]` for none. Set, it replaces the shared
   workflow's default, `pv`, which demo-magic needs, so keep `pv` in the list
   unless `mise.toml` pins it.
+
+### Retry a failed scheduled run by its type of failure
+
+A project names each scheduled workflow worth running again after a failure in
+`[tool.iglootools.workflows.retry.<name>]`, `<name>` being the workflow's file
+without `.yml`. `when` says which type of failure is retried. There are two so
+far:
+
+| `when` | Retries a run that failed | Use it for |
+|---|---|---|
+| `"no-runner"` | because GitHub had no runner free: none took any of the jobs that did not succeed | a workflow on runners GitHub is short of, such as Macs with Apple silicon |
+| `"failed"` | for any reason, a lack of runner included | a workflow that fails for passing reasons outside the project, such as a service it calls |
+
+nbkp retries its tests on macOS only when there was no Mac to run them on:
+
+```toml
+[tool.iglootools.workflows.retry.test-macos]
+when = "no-runner"
+```
+
+The generator then writes the caller, `retry-scheduled-workflows.yml`, from its
+[template](../../src/iglootools/githubworkflows/templates/retry-scheduled-workflows.yml).
+Every 3 hours it looks at the last scheduled run of each workflow, and starts
+its failed jobs again when `when` covers the failure.
+
+**Why:** a scheduled workflow's next turn is often a week away. Which failures
+are worth another try depends on the type: one for lack of a runner says nothing
+about the project, while running a failed test again can hide a flaky one.
+
+**Checked by:** `lint-workflows`.
+
+- **Prefer `"no-runner"`.** GitHub reports that failure as "The job was not
+  acquired by Runner of type hosted even after multiple attempts". A failed
+  test, a time limit, or an outage of GitHub that fails a job once it has a
+  runner is another failure, which only `"failed"` retries.
+- **`"failed"` needs a `max-retries`**, such as 2, so that a real failure is not
+  repeated for days. `"no-runner"` takes one too, but is otherwise retried for
+  as long as `days` allows.
+- **Both give up after 3 days.** `days` changes that, up to 6.
+- **A retry runs the commit the run was started on**, with that commit's
+  workflow file: GitHub allows nothing else. For a fix merged since, start the
+  workflow by hand.
+- **A cancelled run is left alone**, and one GitHub never created is not seen:
+  it drops some under load, and turns schedules off in a public repository after
+  60 days without activity.
+- **Each look takes a minute of a runner**, free in a public repository. In a
+  private one, 8 a day come out of the plan's minutes.
+- **`iglootools github-workflows retry-scheduled -n`** says what it would do,
+  from a checkout.
+- `lint-workflows` also fails for a table that names a workflow the project
+  lacks, or one with no schedule.
 
 ### Keep publishing in the project
 

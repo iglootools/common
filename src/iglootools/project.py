@@ -214,6 +214,34 @@ class Runtimes:
     all: tuple[Runtime, ...]
 
 
+class RetryWhen(StrEnum):
+    """The type of failure that is retried, as the setting spells it."""
+
+    NO_RUNNER = "no-runner"
+    """GitHub had no runner free for its jobs, so it failed them without a try."""
+    FAILED = "failed"
+    """Any failure, a lack of runner included."""
+
+
+DEFAULT_RETRY_DAYS = 3
+MOST_RETRIES = 50
+"""How many times GitHub lets one run be run again."""
+MOST_RETRY_DAYS = 6
+"""How long MOST_RETRIES last, with a try every 3 hours."""
+
+
+@dataclass(frozen=True)
+class RetryPolicy:
+    """`[tool.iglootools.workflows.retry.<name>]`: when a scheduled run is retried."""
+
+    workflow: str
+    """The workflow's name, which is its file's without `.yml`."""
+    when: RetryWhen
+    days: int = DEFAULT_RETRY_DAYS
+    """How long after its first try a run is still retried."""
+    max_retries: int = MOST_RETRIES
+
+
 @dataclass(frozen=True)
 class Settings:
     """What the checks run, read from `[tool.iglootools]`, defaults applied."""
@@ -234,6 +262,8 @@ class Settings:
     """The project's own mise tasks that `clean --computer` runs."""
     hand_written_workflows: tuple[str, ...] = ()
     """The workflows common generates that the project writes by hand, by file name."""
+    retries: tuple[RetryPolicy, ...] = ()
+    """The workflows whose failed scheduled runs are retried, and when."""
     demo_script: str = DEFAULT_DEMO_SCRIPT
     """The demo's script, relative to the root: a project that tracks it has a demo."""
     demo_apt_packages: tuple[str, ...] | None = None
@@ -264,6 +294,8 @@ def load_settings(root: Path) -> Settings:
     tasks: dict[str, Any] = table.get("tasks", {})
     demo: dict[str, Any] = table.get("demo", {})
     links: dict[str, Any] = table.get("links", {})
+    workflows: dict[str, Any] = table.get("workflows", {})
+    retries: dict[str, Any] = workflows.get("retry", {})
     return Settings(
         toc_exclude=_strings(docs, "toc-exclude", path),
         docs_lint_exclude=_strings(docs, "lint-exclude", path),
@@ -282,11 +314,8 @@ def load_settings(root: Path) -> Settings:
             if family in tasks
         ),
         clean_tasks=_strings(tasks, "clean", path),
-        hand_written_workflows=_strings(
-            table.get("workflows", {}),
-            "hand-written",
-            path,
-        ),
+        hand_written_workflows=_strings(workflows, "hand-written", path),
+        retries=tuple(_retry(name, retry, path) for name, retry in retries.items()),
         demo_script=_string(demo, "script", path, DEFAULT_DEMO_SCRIPT),
         demo_apt_packages=(
             _strings(demo, "apt-packages", path) if "apt-packages" in demo else None
@@ -344,6 +373,27 @@ def _runtime(name: str, table: object, path: Path) -> Runtime:
     if not isinstance(table, dict) or _SLUG.fullmatch(name) is None:
         raise ProjectError(ProjectErrorKind.INVALID_SETTING, path, f"runtimes.{name}")
     return Runtime(name, _strings(cast("dict[str, Any]", table), "needs", path))
+
+
+def _retry(name: str, table: object, path: Path) -> RetryPolicy:
+    """
+    Return the retry policy of the workflow *name*.
+
+    Raises ProjectError(INVALID_SETTING) for a value it does not take; without `when`,
+    since the project says itself which failures it wants retried; and for
+    `when = "failed"` without `max-retries`, which would repeat a real failure for days.
+    """
+    if not isinstance(table, dict):
+        raise ProjectError(ProjectErrorKind.INVALID_SETTING, path, f"retry.{name}")
+    retry = cast("dict[str, Any]", table)
+    days = _count(retry, "days", path, DEFAULT_RETRY_DAYS, MOST_RETRY_DAYS)
+    max_retries = _count(retry, "max-retries", path, MOST_RETRIES, MOST_RETRIES)
+    when = _string(retry, "when", path, None)
+    if when is None or when not in set(RetryWhen):
+        raise ProjectError(ProjectErrorKind.INVALID_SETTING, path, "when")
+    if when == RetryWhen.FAILED and "max-retries" not in retry:
+        raise ProjectError(ProjectErrorKind.INVALID_SETTING, path, "max-retries")
+    return RetryPolicy(name, RetryWhen(when), days, max_retries)
 
 
 def _suite(name: str, table: object, path: Path, *, has_runtimes: bool) -> Suite:
@@ -420,6 +470,23 @@ def _string[D: str | None](
 def _boolean(table: dict[str, Any], key: str, path: Path) -> bool:
     match table.get(key, False):
         case bool(value):
+            return value
+        case _:
+            raise ProjectError(ProjectErrorKind.INVALID_SETTING, path, key)
+
+
+def _count(
+    table: dict[str, Any],
+    key: str,
+    path: Path,
+    default: int,
+    most: int,
+) -> int:
+    """Return the whole number at *key*, which must be from 1 to *most*."""
+    match table.get(key, default):
+        case bool():
+            raise ProjectError(ProjectErrorKind.INVALID_SETTING, path, key)
+        case int(value) if 1 <= value <= most:
             return value
         case _:
             raise ProjectError(ProjectErrorKind.INVALID_SETTING, path, key)
