@@ -7,7 +7,8 @@ formatter's lint already names the rule, and a test suite holds the project's co
 its own tests, not to a guideline.
 """
 
-from iglootools.checks.registry import CHECK_RULES, Family, task_name
+from iglootools.checks.model import Family, task_name
+from iglootools.checks.ruletable import CHECK_RULES
 from iglootools.docs.ruletable import DOC_RULE_ROWS
 from iglootools.git.ruletable import COMMIT_RULE_ROWS
 from iglootools.githubworkflows.ruletable import WORKFLOW_RULE_ROWS

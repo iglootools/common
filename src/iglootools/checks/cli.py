@@ -17,9 +17,9 @@ from typing import Annotated
 import typer
 
 from iglootools.build import tasks
-from iglootools.checks import coverage, misetasks, registry, runner
+from iglootools.checks import coverage, misetasks, model, registry, runner
+from iglootools.checks.model import Check, Family, Kind
 from iglootools.checks.output import coverage_json, format_coverage
-from iglootools.checks.registry import Check, Family, Kind
 from iglootools.cliwiring import (
     FILE_OPTION,
     OUTPUT_OPTION,
@@ -61,11 +61,11 @@ TEST_RUNTIME_OPTION = typer.Option(
 FILES_OPTION = typer.Option("--files", help="Name the files each check reads.")
 
 
-def _context(ctx: typer.Context) -> registry.Context:
+def _context(ctx: typer.Context) -> model.Context:
     return _project_context(invocation(ctx).root, tool_settings(ctx))
 
 
-def _project_context(root: Path, settings: Settings) -> registry.Context:
+def _project_context(root: Path, settings: Settings) -> model.Context:
     listed = subprocess.run(
         ["git", "ls-files"],
         cwd=root,
@@ -73,7 +73,7 @@ def _project_context(root: Path, settings: Settings) -> registry.Context:
         text=True,
         check=False,
     )
-    return registry.read_context(root, frozenset(listed.stdout.splitlines()), settings)
+    return model.read_context(root, frozenset(listed.stdout.splitlines()), settings)
 
 
 def _available(ctx: typer.Context, runtime: str | None = None) -> list[Check]:
@@ -226,7 +226,7 @@ def _family(
         members = [check for check in checks if check.family == family]
         for check in members:
             say(f"  {check.name:<20} {check.task:<24} {check.description}")
-        for prefix, grouped in registry.groups(checks, family).items():
+        for prefix, grouped in model.groups(checks, family).items():
             members_text = ", ".join(check.name for check in grouped)
             say(f"  {prefix:<20} {'(group)':<24} {members_text}")
         return

@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from iglootools import rules
-from iglootools.checks.registry import CHECK_RULES
+from iglootools.checks.ruletable import CHECK_RULES
 from iglootools.rules import Rule
 
 _ROOT = Path(__file__).parent.parent

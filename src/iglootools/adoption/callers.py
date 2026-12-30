@@ -15,7 +15,7 @@ from enum import StrEnum, auto
 from pathlib import Path
 from typing import cast
 
-from iglootools.checks import misetasks, registry
+from iglootools.checks import misetasks, model, registry
 from iglootools.docs import tables as docs_tables, taskdocs
 from iglootools.docs.sections import splice
 from iglootools.githubworkflows import generate, lint
@@ -90,7 +90,7 @@ def mise_tasks(
         return {}
     listed = run(["git", "ls-files"], root)
     try:
-        context = registry.read_context(
+        context = model.read_context(
             root,
             frozenset(listed.stdout.splitlines()),
             load_settings(root),
@@ -181,7 +181,7 @@ def generated_workflows(
     """
     listed = run(["git", "ls-files", "-z"], root)
     try:
-        context = registry.read_context(
+        context = model.read_context(
             root,
             frozenset(filter(None, listed.stdout.split("\0"))),
             load_settings(root),

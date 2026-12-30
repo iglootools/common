@@ -7,8 +7,15 @@ import typer
 from typer.testing import CliRunner, Result
 
 from iglootools import cli
-from iglootools.checks import cli as checks_cli, misetasks, registry, runner
-from iglootools.checks.registry import Context, Family
+from iglootools.checks import (
+    cli as checks_cli,
+    misetasks,
+    model,
+    registry,
+    ruletable,
+    runner,
+)
+from iglootools.checks.model import Context, Family
 from iglootools.cliwiring import Invocation
 from iglootools.preflight import requirements
 from iglootools.project import (
@@ -218,7 +225,7 @@ class TestRuntimes:
         runtimes=Runtimes(docker, (docker, machine)),
     )
 
-    def _suites(self, runtime: str | None) -> list[registry.Check]:
+    def _suites(self, runtime: str | None) -> list[model.Check]:
         context = replace(_context(settings=self.settings), runtime=runtime)
         return runner.select(registry.available(context), Family.TEST)
 
@@ -595,7 +602,7 @@ def test_an_iglootools_check_reports_its_status(tmp_path: Path) -> None:
 
 
 class TestRules:
-    def _every_check(self, tmp_path: Path, *, common: bool) -> list[registry.Check]:
+    def _every_check(self, tmp_path: Path, *, common: bool) -> list[model.Check]:
         (tmp_path / "docs").mkdir(parents=True)
         (tmp_path / "docs/cli-reference.md").write_text("# CLI\n", encoding="utf-8")
         (tmp_path / "docs/architecture.md").write_text(
@@ -630,7 +637,7 @@ class TestRules:
             check.task
             for check in checks
             if not check.rules
-            and registry.CHECK_RULES.get((check.family, check.name)) != ()
+            and ruletable.CHECK_RULES.get((check.family, check.name)) != ()
         ]
         assert unnamed == []
 
@@ -640,7 +647,7 @@ class TestRules:
             for common in (True, False)
             for check in self._every_check(tmp_path / str(common), common=common)
         }
-        assert set(registry.CHECK_RULES) - names == set()
+        assert set(ruletable.CHECK_RULES) - names == set()
 
     def test_an_own_task_names_no_rule(self) -> None:
         settings = Settings(tasks=(("lint", ("lint-configdocs",)),))

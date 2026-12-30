@@ -14,7 +14,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from itertools import pairwise, takewhile
 
-from iglootools.checks.registry import Check, Context, Family, groups, task_name
+from iglootools.checks.model import Check, Context, Family, groups, task_name
 from iglootools.mise.taskblock import BEGIN_MARKER, END_MARKER, TASK_HEADER
 
 COMMAND = "uv run --no-sync iglootools"
