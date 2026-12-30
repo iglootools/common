@@ -270,6 +270,17 @@ type = "protected"
 protected_modules = ["iglootools.*.cli"]
 allowed_importers = ["iglootools.cli", "iglootools.repo.cli", "iglootools.workspace.cli"]
 
+# Both run the same core, repo on one checkout and workspace on each: what they share is
+# in the package that owns it, checkout above all, not in one for the other to import.
+[[tool.importlinter.contracts]]
+name = "The repo and workspace commands do not import each other"
+type = "independence"
+modules = ["iglootools.repo", "iglootools.workspace"]
+ignore_imports = [
+  # workspace.location, to find the workspace.
+  "iglootools.cliwiring -> iglootools.workspace.*",
+]
+
 # Each package, and each module within one, may depend on its siblings in one direction
 # only: a cycle means two of them are one concern split in the wrong place.
 [[tool.importlinter.contracts]]

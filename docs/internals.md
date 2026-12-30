@@ -297,8 +297,11 @@ packages:
   it gathers what they may import, and nothing here imports it.
 - **`repo` and `workspace` are composed** from other packages' commands and
   options (`repo lint` is `checks`'), so they are the only `cli` modules that
-  import another package's; `adoption`, `build`, `checks`, `dependencies`,
-  `github` and `projectsetup` have no Typer app of their own.
+  import another package's; `adoption`, `build`, `checkout`, `checks`,
+  `dependencies`, `github` and `projectsetup` have no Typer app of their own.
+- **`repo` and `workspace` never import each other**: what a command does to one
+  checkout, with its options and its printing, is `checkout`'s, and a contract
+  fails on an import between the two.
 - **Everything else is core**: it returns kinds and fields, reports progress as
   values, and never imports presentation.
 
