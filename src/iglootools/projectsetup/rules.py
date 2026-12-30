@@ -33,6 +33,7 @@ from typing import cast
 
 from iglootools import jsonc
 from iglootools.claude.plugin import PROJECT_PLUGINS, RETIRED_PLUGINS
+from iglootools.mise import taskblock
 from iglootools.project import builds_package, has_python_package
 from iglootools.projectsetup.fixes import (
     AddItem,
@@ -144,9 +145,6 @@ A project's own task of a family runs with it only when `[tool.iglootools.tasks]
 lists it (mise.md › Run the checks through iglootools).
 """
 
-GENERATED_BEGIN = "# BEGIN IGLOOTOOLS TASKS"
-GENERATED_END = "# END IGLOOTOOLS TASKS"
-_TASK_HEADER = re.compile(r'^\[tasks\.(?P<quote>"?)(?P<name>[\w.:-]+)(?P=quote)\]\s*$')
 
 PREFLIGHT_WORKFLOW = ".github/workflows/preflight.yml"
 
@@ -277,15 +275,15 @@ class Project:
         """The tasks `iglootools repo mise-tasks` generated, between its markers."""
 
         def is_inside(inside: bool, line: str) -> bool:  # noqa: FBT001 -- accumulate passes it positionally
-            return line.startswith(GENERATED_BEGIN) or (
-                inside and not line.startswith(GENERATED_END)
+            return line.startswith(taskblock.BEGIN_PREFIX) or (
+                inside and not line.startswith(taskblock.END_MARKER)
             )
 
         _, *inside = accumulate(self.mise_lines, is_inside, initial=False)
         return frozenset(
             match["name"]
             for line, generated in zip(self.mise_lines, inside, strict=True)
-            if generated and (match := _TASK_HEADER.match(line)) is not None
+            if generated and (match := taskblock.TASK_HEADER.match(line)) is not None
         )
 
     def own_tasks(self, family: str) -> list[str]:
