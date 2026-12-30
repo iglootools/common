@@ -21,7 +21,7 @@ def locks_of(context: Context) -> list[tuple[str, str, str]]:
 def lint_lock(name: str, lockfile: str, manifest: str) -> Check:
     """Return the check that *lockfile* is what *manifest* makes."""
     description = f"Check that {lockfile} is up to date with {manifest}"
-    fix = f"lock-{name}"
+    fix = (Family.LOCK, name)
     files = Files((lockfile, manifest))
     match name:
         case "mise":

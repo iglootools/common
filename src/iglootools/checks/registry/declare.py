@@ -18,7 +18,7 @@ def iglootools_check(
     name: str,
     description: str,
     *args: str,
-    fix: str | None = None,
+    fix: tuple[Family, str] | None = None,
     needs: tuple[Requirement, ...] = TOOLCHAIN,
     files: Files | None = None,
 ) -> Check:
@@ -40,13 +40,8 @@ def command_check(
     name: str,
     description: str,
     *argv: str,
-    fix: str | None = None,
+    fix: tuple[Family, str] | None = None,
     files: Files | None = None,
 ) -> Check:
     """Return a check that runs the program *argv* name."""
     return Check(family, name, description, Kind.COMMAND, argv, fix=fix, files=files)
-
-
-def in_environment(*argv: str) -> tuple[str, ...]:
-    """Return *argv* run in the project's environment, as installed."""
-    return ("uv", "run", "--no-sync", *argv)

@@ -11,6 +11,7 @@ from iglootools.project import (
 )
 from iglootools.projectsettings import (
     ANY_NAME,
+    FAMILY,
     SETTINGS,
     KeyProblem,
     KeyProblemKind,
@@ -27,6 +28,11 @@ _VALID = {
 }
 _CHOICES = {f"workflows.retry.{ANY_NAME}.when": '"no-runner"'}
 """A valid value of each setting that takes only some of its type's."""
+_REQUIRED_WITH = {
+    f"commands.{FAMILY}.{ANY_NAME}.run": 'description = "x"\n',
+    f"commands.{FAMILY}.{ANY_NAME}.description": 'run = "x"\n',
+}
+"""What else the table of a setting must hold, or that is the error."""
 _WRONG_TYPE = {
     SettingType.STRING: "1",
     SettingType.STRINGS: '"x"',
@@ -40,13 +46,13 @@ def _valid(setting: Setting) -> str:
 
 
 def _key(setting: Setting) -> str:
-    return setting.key.replace(ANY_NAME, "unit")
+    return setting.key.replace(ANY_NAME, "unit").replace(FAMILY, "lint")
 
 
 def _toml_line(setting: Setting, value: str) -> str:
     *tables, leaf = _key(setting).split(".")
     header = ".".join(("tool", "iglootools", *tables))
-    return f"[{header}]\n{leaf} = {value}\n"
+    return f"[{header}]\n{_REQUIRED_WITH.get(setting.key, '')}{leaf} = {value}\n"
 
 
 def _write(root: Path, body: str) -> Path:
@@ -130,9 +136,10 @@ class TestKeyProblems:
             KeyProblem(KeyProblemKind.NOT_A_TABLE, "docs"),
         )
 
-    def test_a_task_family_that_does_not_exist_is_unknown(self) -> None:
-        assert find_key_problems({"tasks": {"build": ["x"]}}) == (
-            KeyProblem(KeyProblemKind.UNKNOWN, "tasks.build"),
+    def test_a_command_family_that_does_not_exist_is_unknown(self) -> None:
+        command = {"run": "x", "description": "x"}
+        assert find_key_problems({"commands": {"build": {"x": command}}}) == (
+            KeyProblem(KeyProblemKind.UNKNOWN, "commands.build"),
         )
 
 

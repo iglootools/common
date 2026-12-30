@@ -23,6 +23,7 @@ enforces, and the rules within `lint-setup` are in
 - [Put a project's own development commands in `iglootools-<project>`](#put-a-projects-own-development-commands-in-iglootools-project)
   - [Set the package up as a uv workspace member](#set-the-package-up-as-a-uv-workspace-member)
   - [Import only `iglootools.api`](#import-only-iglootoolsapi)
+- [Declare the project's own commands](#declare-the-projects-own-commands)
 - [Clean up after development with `iglootools clean`](#clean-up-after-development-with-iglootools-clean)
 - [Try a change from a local checkout before releasing it](#try-a-change-from-a-local-checkout-before-releasing-it)
 <!-- tocstop -->
@@ -240,14 +241,8 @@ These are every setting, each with the rule that says when to write it.
 | `test.suites.<name>.on-runtime` | boolean | `false` | Whether the suite runs against a test runtime, which pytest is then told with `--test-runtime`. | [Declare what the tests can run against as test runtimes](mise.md#declare-what-the-tests-can-run-against-as-test-runtimes) |
 | `test.runtimes.<name>.needs` | list of strings | none | What a suite needs to run on this test runtime, as a suite's `needs`. An empty table declares a runtime that needs nothing more. | [Declare what the tests can run against as test runtimes](mise.md#declare-what-the-tests-can-run-against-as-test-runtimes) |
 | `test.default-runtime` | string | none; required with `test.runtimes` | The test runtime to use when `--test-runtime` names none. | [Declare what the tests can run against as test runtimes](mise.md#declare-what-the-tests-can-run-against-as-test-runtimes) |
-| `tasks.lint` | list of strings | none | Own tasks `repo lint` runs after iglootools' lints, and so `preflight`. | [Run the checks through iglootools](mise.md#run-the-checks-through-iglootools) |
-| `tasks.fmt` | list of strings | none | Own tasks `repo fmt` runs after iglootools' formatters. | [Run the checks through iglootools](mise.md#run-the-checks-through-iglootools) |
-| `tasks.gen` | list of strings | none | Own tasks `repo gen` runs after iglootools' generators. | [Run the checks through iglootools](mise.md#run-the-checks-through-iglootools) |
-| `tasks.lock` | list of strings | none | Own tasks `repo lock` runs after iglootools' lock regenerators. | [Run the checks through iglootools](mise.md#run-the-checks-through-iglootools) |
-| `tasks.test` | list of strings | none | Own tasks `repo test` runs after the suites, and so `preflight`. | [Run the checks through iglootools](mise.md#run-the-checks-through-iglootools) |
-| `tasks.test-quick` | list of strings | none | Own tasks run with the quick tests, so in both preflights. | [Run the checks through iglootools](mise.md#run-the-checks-through-iglootools) |
-| `tasks.preflight` | list of strings | none | Own tasks only the full `preflight` runs, after the rest. | [Run the checks through iglootools](mise.md#run-the-checks-through-iglootools) |
-| `tasks.clean` | list of strings | none | Own tasks `iglootools clean --computer` runs, passing on its `--dry-run`. | [Clean up after development with `iglootools clean`](#clean-up-after-development-with-iglootools-clean) |
+| `commands.<family>.<name>.run` | string | none; required | A command of the project's own, and when iglootools runs it: `<family>` is `lint`, `fmt`, `gen`, `lock`, `test`, `test-quick`, `preflight` or `clean`. | [Declare the project's own commands](#declare-the-projects-own-commands) |
+| `commands.<family>.<name>.description` | string | none; required | What that command does, for the lists of checks and tasks. | [Declare the project's own commands](#declare-the-projects-own-commands) |
 | `workflows.hand-written` | list of strings | none | Workflows common generates that the project writes by hand, which `github-workflows generate` then leaves alone. | [Generate the callers, and never edit one by hand](shared-workflows.md#generate-the-callers-and-never-edit-one-by-hand) |
 | `workflows.retry.<name>.when` | string | none; required | The type of failure retried in the workflow's scheduled runs: `no-runner`, when GitHub had no runner free, or `failed`, any failure. | [Retry a failed scheduled run by its type of failure](shared-workflows.md#retry-a-failed-scheduled-run-by-its-type-of-failure) |
 | `workflows.retry.<name>.days` | integer | `3` | How many days after its first try such a run is still retried, 6 at most. | [Retry a failed scheduled run by its type of failure](shared-workflows.md#retry-a-failed-scheduled-run-by-its-type-of-failure) |
@@ -327,9 +322,9 @@ or a Python file on its own, has no types, tests or `--help` to hold it.
   describes. What differs between them stays in each project:
   `configdocs` reads the project's own config models, and only writing the
   tables, and placing them in the document, is shared.
-- **Call it from mise tasks**, like `iglootools` itself:
-  `run = "uv run --no-sync iglootools-<project> docs test-matrix"`. List a
-  `gen` or `lint-*` task under `[tool.iglootools.tasks]`.
+- **Declare the ones iglootools runs**, such as a generator or a lint, as
+  [below](#declare-the-projects-own-commands). A person calls the others as
+  `uv run iglootools-<project> …`, or through a mise task.
 - **Say what each command is for** in the project's
   `docs/building-and-testing.md`, and link to this section for the reasons.
 
@@ -436,18 +431,65 @@ are an interface that a release of common keeps, like the command line.
   [layout.md](../documentation/layout.md#generate-references-from-the-code-and-check-them).
   A marker that is missing or repeated is an error, and nothing is written.
 
+## Declare the project's own commands
+
+What only one project lints, generates, tests or deletes, iglootools runs beside
+its own checks. Declare the command itself, by the family it joins and a name:
+
+```toml
+[tool.iglootools.commands.gen.configdocs]
+run = "iglootools-<project> docs config-reference"
+description = "Regenerate the config reference tables in docs/config-reference.md"
+
+[tool.iglootools.commands.preflight.build]
+run = "pnpm build"
+description = "Build the site, where a page that fails is a broken page"
+```
+
+**Why:** iglootools can then build, check and clean every project without
+knowing the name of a single mise task. A task is a shorthand for a person,
+which a project may rename or go without.
+
+**Not checked:** not written yet.
+
+| Family | When `iglootools` runs the command |
+|---|---|
+| `lint` | after its own lints, in `repo lint` and both preflights |
+| `fmt` | after its own formatters, in `repo fmt` |
+| `gen` | after its own generators, in `repo gen`; with `--check`, as the lint of the same name |
+| `lock` | after the locks it regenerates, in `repo lock` |
+| `test`, `test-quick` | after the suites, in `repo test` and `preflight`; those of `test-quick` in `preflight --quick` too |
+| `preflight` | last, in the full `preflight` only |
+| `clean` | in [`clean --computer`](#clean-up-after-development-with-iglootools-clean) |
+
+- **`run` is one command, not a line of shell**: a program and its arguments,
+  run from the project's root. `iglootools-<project>` runs in the project's
+  environment, as installed. Any other program is one mise puts on `PATH`.
+- **A `gen` command takes `--check`**, with which it writes nothing and fails
+  when its output is out of date, as `CHECK_OPTION` of
+  [`iglootools.api`](#import-only-iglootoolsapi) declares it. The lint comes
+  with it, so declare none.
+- **The name is what `repo lint <name>` takes**, so it differs from the checks
+  iglootools has. `iglootools repo lint --list` shows them.
+- **A command must not run a family command itself**: the checks would run
+  again, so it fails instead.
+- **The generated mise tasks include them**, as `configdocs` and
+  `lint-configdocs`, in a project that has those tasks
+  ([mise.md](mise.md#run-the-checks-through-iglootools)).
+
 ## Clean up after development with `iglootools clean`
 
 `iglootools clean` deletes what comes back by itself in this checkout: build
 artifacts, the caches of the tools, bytecode, and the directories that only
 bytecode keeps. `--computer` covers the project's other worktrees too, and
 what the project left on the computer, such as virtual machines and container
-images. Only the project knows about those, so it names a mise task that deletes
-them:
+images. Only the project knows about those, so it declares a command that
+deletes them:
 
 ```toml
-[tool.iglootools.tasks]
-clean = ["clean-computer"]
+[tool.iglootools.commands.clean.computer]
+run = "iglootools-<project> clean"
+description = "Delete the virtual machines and images of the tests"
 ```
 
 **Why:** nothing else removes these, and each takes knowing that it exists and
@@ -456,12 +498,11 @@ two days of work.
 
 **Not checked:** judgement.
 
-`iglootools clean --computer` runs the task without asking first, and passes
-it `--dry-run` when it was given that. So the task:
+`iglootools clean --computer` runs the command without asking first, and passes
+it `--dry-run` when it was given that. So the command:
 
 - **Never asks**: what it deletes can be created again, and `--dry-run` is there
-  to look first. A prompt would also fail, as mise gives a task no terminal to
-  read the answer from.
+  to look first.
 - **Takes `--dry-run`**, and either way lists what it deletes, with the space
   that frees.
 - **Leaves alone whatever is running.** Every checkout and worktree on the
@@ -470,7 +511,7 @@ it `--dry-run` when it was given that. So the task:
 - **Deletes only what is the project's**, by name, or by label for what has no
   name, such as untagged container images. Never prune everything unused, nor a
   cache that other projects share.
-- **Fetches the tools it needs** with mise's `tools` on the task, as few
+- **Fetches the tools it needs** itself, such as through `mise exec`, as few
   machines have them all.
 
 ## Try a change from a local checkout before releasing it

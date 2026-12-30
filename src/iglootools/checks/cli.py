@@ -16,14 +16,16 @@ from typing import Annotated
 import typer
 
 from iglootools.build import tasks
+from iglootools.build.owncommands import run_program
 from iglootools.checks import coverage, misetasks, model, runner
 from iglootools.checks.cliwiring import (
     FILES_OPTION,
     coverage_of,
     format_coverage_error,
+    format_taken_name,
     project_context,
 )
-from iglootools.checks.model import Check, Family, Kind
+from iglootools.checks.model import Check, Family, Kind, check_command
 from iglootools.checks.output import coverage_json, format_coverage
 from iglootools.checks.registry import assemble, suites
 from iglootools.cliwiring.console import (
@@ -73,6 +75,9 @@ def _available(ctx: typer.Context, runtime: str | None = None) -> list[Check]:
         return assemble.available(replace(_context(ctx), runtime=runtime))
     except suites.UnknownNeedError as error:
         warn(f"[tool.iglootools.test] {error}.")
+        raise typer.Exit(1) from None
+    except assemble.TakenNameError as error:
+        warn(format_taken_name(error))
         raise typer.Exit(1) from None
     except suites.UnknownRuntimeError as error:
         known = ", ".join(error.known) or (
@@ -129,7 +134,7 @@ def _execute(ctx: typer.Context) -> runner.Execute:
     def execute(check: Check) -> int:
         if check.kind == Kind.IGLOOTOOLS:
             return invoke(ctx, check.argv)
-        return runner.run_program(runner.command(check, root), root, environ)
+        return run_program(runner.command(check, root), root, environ)
 
     return execute
 
@@ -156,9 +161,9 @@ def run_checks(
     """Check what *checks* need once, run each once, and report; exit 1 on a failure."""
     if runner.nested(os.environ):
         warn(
-            "A check is already running: a project task listed in"
-            " [tool.iglootools.tasks] runs an iglootools family command, which would"
-            " run the checks again. Make the task run its own command instead.",
+            "A check is already running: a command declared in"
+            " [tool.iglootools.commands] runs an iglootools family command, which would"
+            " run the checks again. Make it do its own work instead.",
         )
         raise typer.Exit(2)
     root = invocation(ctx).root
@@ -187,7 +192,7 @@ def run_checks(
     say("")
     for outcome in failed:
         fix = (
-            f" (fix with `mise run {outcome.check.fix}`)"
+            f" (fix with `{check_command(*outcome.check.fix)}`)"
             if outcome.check.fix is not None
             else ""
         )
@@ -243,7 +248,7 @@ def lint(
     Run the project's lints, every one or those named, each once.
 
     Which apply follows from the project's files and tool.iglootools; the project's
-    own tasks listed under tool.iglootools.tasks.lint run after. What they need is
+    own commands under tool.iglootools.commands.lint run after. What they need is
     checked once first; every lint runs, and the failures are listed at the end.
     """
     _family(
@@ -356,7 +361,7 @@ def preflight(
         bool,
         typer.Option(
             "--quick",
-            help="Run the quick tests only, and not the project's preflight tasks.",
+            help="Run the quick tests only, and not the project's preflight commands.",
         ),
     ] = False,
     fix: Annotated[
@@ -373,8 +378,9 @@ def preflight(
     """
     Run every lint and test, what CI runs, each check once; --quick before a commit.
 
-    The project's own tool.iglootools.tasks.preflight tasks run last, in the full run
-    only. With --fix, the formatters run first, and the files they rewrote are listed.
+    The project's own commands under tool.iglootools.commands.preflight run last, in the
+    full run only. With --fix, the formatters run first, and the files they rewrote are
+    listed.
     """
     checks = _available(ctx, test_runtime)
     chosen = runner.preflight(checks, quick=quick)
@@ -468,7 +474,11 @@ def checks_cmd(
     """
     try:
         found = coverage_of(invocation(ctx).root, tool_settings(ctx))
-    except (suites.UnknownNeedError, coverage.ToolConfigError) as error:
+    except (
+        suites.UnknownNeedError,
+        assemble.TakenNameError,
+        coverage.ToolConfigError,
+    ) as error:
         warn(format_coverage_error(error))
         raise typer.Exit(1) from None
     match output:

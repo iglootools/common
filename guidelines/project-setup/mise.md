@@ -99,23 +99,10 @@ run starts, each check runs once.
   needs = ["docker"]
   ```
 
-- **What only one project does stays its own mise task**, outside the markers,
-  and joins a family through `[tool.iglootools.tasks]`. The family command runs
-  it after iglootools' own checks, and `preflight` runs the `lint` and `test`
-  ones; `test-quick` tasks run in both preflights, `preflight` tasks only in the
-  full one:
-
-  ```toml
-  [tool.iglootools.tasks]
-  lint = ["lint-configdocs"]   # a script of this project's own
-  gen = ["configdocs"]
-  preflight = ["build"]
-  ```
-
-  `iglootools repo lint-setup` reports an own `lint-*`, `fmt-*`, `test-*` or
-  `lock-*` task that no family lists (`task-unreached`). A listed task must not
-  run a family command itself: the checks would run again, so the command fails
-  instead.
+- **What only one project does joins a family as a command**, declared under
+  `[tool.iglootools.commands]`
+  ([iglootools-cli.md](iglootools-cli.md#declare-the-projects-own-commands)).
+  Writing a mise task named `lint-…` runs nothing in `lint`.
 
 - **Each run checks the toolchain once**: git, mise, the tools `mise.toml` pins
   and the dependencies `mise deps` installs, plus a suite's `needs`, naming what
@@ -127,10 +114,10 @@ run starts, each check runs once.
   `--dry-run` says what would run and what it needs.
 
 - **`mise run mise-tasks` after adopting a release**, adding a test suite or a
-  lock file, or changing `[tool.iglootools.tasks]`; `lint-mise-tasks` fails
+  lock file, or changing `[tool.iglootools.commands]`; `lint-mise-tasks` fails
   until then. Adopting a release runs it. In a `mise.toml` without the markers,
-  it removes the hand-written tasks the generated ones replace, with the comment
-  above each, and adds the block at the end.
+  it adds the block at the end. Either way, it removes the hand-written tasks
+  the generated ones replace, with the comment above each.
 
 - **`iglootools workspace lint|fmt|gen|lock|test [check]`** runs the task in
   every project, each through the iglootools release it pins.

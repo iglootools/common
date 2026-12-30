@@ -30,7 +30,7 @@ class Family(StrEnum):
     LOCK = auto()
     TEST = auto()
     PREFLIGHT = auto()
-    """Only the project's own tasks, which the full preflight runs after the tests."""
+    """Only the project's own commands, which the full preflight runs last."""
 
 
 class Kind(StrEnum):
@@ -40,8 +40,6 @@ class Kind(StrEnum):
     """A program, by its argv."""
     IGLOOTOOLS = auto()
     """An iglootools command, in the same process, by its arguments."""
-    MISE_TASK = auto()
-    """One of the project's own mise tasks, by name."""
 
 
 TOOLCHAIN = requirements.TASKS
@@ -81,8 +79,8 @@ class Check:
     """
     One check: its family and name, what it runs, and what it needs.
 
-    *fix* is the mise task that rewrites what a failing lint finds, None when a
-    person fixes it. *quick* says whether preflight-quick runs a test.
+    *fix* is the check that rewrites what a failing lint finds, by its family and name,
+    None when a person fixes it. *quick* says whether preflight-quick runs a test.
     """
 
     family: Family
@@ -91,28 +89,31 @@ class Check:
     kind: Kind
     argv: tuple[str, ...]
     needs: tuple[Requirement, ...] = TOOLCHAIN
-    fix: str | None = None
+    fix: tuple[Family, str] | None = None
     quick: bool = True
     own: bool = False
-    """Whether it is one of the project's own mise tasks, not iglootools'."""
+    """Whether it runs one of the project's own commands, not iglootools'."""
     on_runtime: bool = False
     """Whether it is a test suite that runs against a test runtime."""
     files: Files | None = None
     """The files it reads; None when they are no fixed set, as for a test suite."""
     rules: tuple[Rule, ...] = ()
-    """The sections of common's guidelines it enforces; none for an own task."""
+    """The sections of common's guidelines it enforces; none for an own command."""
 
     @property
     def task(self) -> str:
-        """Return the name of the mise task that runs this check alone."""
-        if self.own:
-            return self.argv[0]
+        """Return the check's name with its family's, as its mise task is named."""
         return task_name(self.family, self.name)
 
 
 def task_name(family: Family, name: str) -> str:
-    """Return the mise task running *name* of *family*: generators go unprefixed."""
+    """Return *name* with *family* in front, which a generator goes without."""
     return name if family == Family.GEN else f"{family}-{name}"
+
+
+def check_command(family: Family, name: str) -> str:
+    """Return the command line that runs the check *name* of *family* alone."""
+    return f"iglootools repo {family} {name}"
 
 
 @dataclass(frozen=True)

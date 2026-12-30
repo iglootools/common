@@ -344,6 +344,8 @@ def rules_of(check: Check) -> tuple[Rule, ...]:
     """Return what *check* enforces; none when neither table names it."""
     named = CHECK_RULES.get((check.family, check.name))
     regenerated = (
-        CHECK_RULES.get((Family.GEN, check.name)) if check.fix == check.name else None
+        CHECK_RULES.get((Family.GEN, check.name))
+        if check.fix == (Family.GEN, check.name)
+        else None
     )
     return named or regenerated or _FAMILY_RULES.get(check.family, ())

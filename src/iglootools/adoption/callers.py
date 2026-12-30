@@ -97,7 +97,7 @@ def mise_tasks(
             load_settings(root),
         )
         checks = assemble.available(context)
-    except ProjectError, suites.UnknownNeedError:
+    except ProjectError, suites.UnknownNeedError, assemble.TakenNameError:
         return {}
     generated = [*misetasks.aliases(checks), *misetasks.reports(context)]
     current = texts.get(path) or path.read_text(encoding="utf-8")

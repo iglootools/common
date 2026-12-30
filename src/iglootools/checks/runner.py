@@ -9,18 +9,18 @@ fails, so one run reports everything (mise.md › Run the checks through iglooto
 
 import os
 import shutil
-import subprocess
 import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from iglootools.checks.model import Check, Family, Kind, groups
+from iglootools.build.owncommands import located
+from iglootools.checks.model import Check, Family, groups
 from iglootools.preflight.requirements import Requirement
 
 GUARD = "IGLOOTOOLS_CHECKS"
 """
-Set for what a check runs, so a project's own task that runs a family command again,
+Set for what a check runs, so an own command that runs a family command again,
 which would run every check twice or forever, fails instead.
 """
 
@@ -85,9 +85,9 @@ def _designated(
 
 def preflight(checks: Sequence[Check], *, quick: bool) -> list[Check]:
     """
-    Return what preflight runs: every lint, then the tests, then the project's tasks.
+    Return what preflight runs: every lint, then the tests, then the own commands.
 
-    *quick* keeps the quick tests only, and leaves out the tasks the project adds to
+    *quick* keeps the quick tests only, and leaves out the commands the project adds to
     the full preflight.
     """
     return [
@@ -145,41 +145,13 @@ def command(
     *,
     which: Callable[[str], str | None] = shutil.which,
 ) -> list[str]:
-    """
-    Return the argv that runs *check*, a program or one of the project's own tasks.
-
-    A program mise pins but the environment does not put on PATH, as outside a mise
-    task, is run from where `mise which` finds it.
-    """
-    match check.kind:
-        case Kind.MISE_TASK:
-            return ["mise", "run", check.argv[0]]
-        case _:
-            program, *rest = check.argv
-            if which(program) is None:
-                found = subprocess.run(
-                    ["mise", "which", program],
-                    cwd=root,
-                    capture_output=True,
-                    text=True,
-                    check=False,
-                )
-                if found.returncode == 0 and found.stdout.strip():
-                    program = found.stdout.strip()
-            return [program, *rest]
+    """Return the argv that runs *check*, a program, where that program is found."""
+    return located(check.argv, root, which=which)
 
 
 def guarded(environ: Mapping[str, str]) -> dict[str, str]:
     """Return *environ* marked as running a check (GUARD)."""
     return {**environ, GUARD: "1"}
-
-
-def run_program(argv: Sequence[str], root: Path, environ: Mapping[str, str]) -> int:
-    """Run *argv* in *root*, its output to the terminal; return its exit status."""
-    try:
-        return subprocess.run(argv, cwd=root, env=dict(environ), check=False).returncode
-    except FileNotFoundError:
-        return 127
 
 
 def nested(environ: Mapping[str, str]) -> bool:
