@@ -1,6 +1,5 @@
 """The `iglootools repo renovate` command."""
 
-import json
 from typing import Annotated
 
 import typer
@@ -10,13 +9,9 @@ from iglootools.cliwiring import (
     DRY_RUN_OPTION,
     FILE_OPTION,
     OUTPUT_OPTION,
-    Mark,
     OutputFormat,
-    emit,
-    marked,
     rules_epilog,
     spinning,
-    warn,
 )
 from iglootools.dependencies import cli as dependencies_cli
 from iglootools.repo.cli.app import app
@@ -48,24 +43,13 @@ def renovate_cmd(
         f"Reading the Renovate and Dependabot pull requests of {repository.name}",
     ):
         pulls, problem = dependencies_cli.renovate_pulls(github, repository)
-    match output:
-        case OutputFormat.JSON:
-            emit(
-                json.dumps([dependencies_cli.pull_json(p) for p in pulls], indent=2),
-                file,
-            )
-        case OutputFormat.HUMAN:
-            dependencies_cli.print_pulls(pulls, file)
-    for line in [
-        problem,
-        *(f"#{p.number}: {p.error.detail}" for p in pulls if p.error),
-    ]:
-        if line:
-            warn(marked(Mark.FAILED, line))
-    merged = (
-        dependencies_cli.merge_pulls(github, pulls, dry_run=dry_run)
-        if merge_them
-        else True
-    )
-    if problem or any(p.error for p in pulls) or not merged:
+    if not dependencies_cli.finish_renovate(
+        github,
+        pulls,
+        [problem] if problem else [],
+        merge_them=merge_them,
+        dry_run=dry_run,
+        output=output,
+        file=file,
+    ):
         raise typer.Exit(1)

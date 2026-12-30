@@ -1,6 +1,5 @@
 """The `iglootools workspace renovate` command."""
 
-import json
 from typing import Annotated
 
 import typer
@@ -10,10 +9,7 @@ from iglootools.cliwiring import (
     DRY_RUN_OPTION,
     FILE_OPTION,
     OUTPUT_OPTION,
-    Mark,
     OutputFormat,
-    emit,
-    marked,
     progress,
     rules_epilog,
     say,
@@ -21,10 +17,7 @@ from iglootools.cliwiring import (
 )
 from iglootools.dependencies.cli import (
     MERGE_OPTION,
-    merge_pulls,
-    print_pulls,
-    pull_json,
-    pull_name,
+    finish_renovate,
     renovate_pulls,
 )
 from iglootools.github.repositories import DEFAULT_MAX_AGE
@@ -75,18 +68,13 @@ def renovate_cmd(
         )
     pulls = [pull for pulls, _ in found for pull in pulls]
     problems = [problem for _, problem in found if problem]
-    match output:
-        case OutputFormat.JSON:
-            emit(json.dumps([pull_json(pull) for pull in pulls], indent=2), file)
-        case OutputFormat.HUMAN:
-            print_pulls(pulls, file)
-    for problem in [
-        *problems,
-        *(f"{pull_name(p)}: {p.error.detail}" for p in pulls if p.error),
-    ]:
-        warn(marked(Mark.FAILED, problem))
-    merged_ok = (
-        merge_pulls(session.github, pulls, dry_run=dry_run) if merge_them else True
-    )
-    if problems or any(pull.error for pull in pulls) or not merged_ok:
+    if not finish_renovate(
+        session.github,
+        pulls,
+        problems,
+        merge_them=merge_them,
+        dry_run=dry_run,
+        output=output,
+        file=file,
+    ):
         raise typer.Exit(1)

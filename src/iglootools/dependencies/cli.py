@@ -1,6 +1,7 @@
 """What repo renovate and workspace renovate share: listing, printing and merging."""
 
 import dataclasses
+import json
 import threading
 import time
 from collections.abc import Sequence
@@ -14,6 +15,7 @@ from rich.text import Text
 from iglootools import parallel
 from iglootools.cliwiring import (
     Mark,
+    OutputFormat,
     emit,
     marked,
     say,
@@ -51,7 +53,7 @@ def renovate_pulls(
         return [], f"{repository.name}: {error.detail}"
 
 
-def pull_name(pull: renovate.RenovatePull) -> str:
+def _pull_name(pull: renovate.RenovatePull) -> str:
     """Name a pull request as `<repository>#<number>`."""
     return f"{pull.repository.name}#{pull.number}"
 
@@ -70,7 +72,7 @@ def _verdict_text(pull: renovate.RenovatePull) -> Text:
     return styled(f"{pull.verdict.action}: {reason}", mark)
 
 
-def pull_json(pull: renovate.RenovatePull) -> dict[str, object]:
+def _pull_json(pull: renovate.RenovatePull) -> dict[str, object]:
     """Return a dependency update pull request as the JSON output names its fields."""
     return {
         "repository": pull.repository.name,
@@ -103,7 +105,7 @@ def _pull_text(pull: renovate.RenovatePull) -> Text:
     )
 
 
-def print_pulls(pulls: Sequence[renovate.RenovatePull], file: Path | None) -> None:
+def _print_pulls(pulls: Sequence[renovate.RenovatePull], file: Path | None) -> None:
     """Print the pull requests, what they update and their verdicts."""
     if not pulls:
         emit("No open Renovate or Dependabot pull request.", file)
@@ -113,7 +115,7 @@ def print_pulls(pulls: Sequence[renovate.RenovatePull], file: Path | None) -> No
     table.add_column("title")
     table.add_column("next")
     for pull in pulls:
-        table.add_row(Text(pull_name(pull)), _pull_text(pull), _verdict_text(pull))
+        table.add_row(Text(_pull_name(pull)), _pull_text(pull), _verdict_text(pull))
     if file is None:
         Console(highlight=False).print(table)
     else:
@@ -121,7 +123,7 @@ def print_pulls(pulls: Sequence[renovate.RenovatePull], file: Path | None) -> No
             Console(file=handle, highlight=False, width=200).print(table)
 
 
-def merge_pulls(
+def _merge_pulls(
     github: GitHub,
     pulls: Sequence[renovate.RenovatePull],
     *,
@@ -134,13 +136,13 @@ def merge_pulls(
             say(
                 marked(
                     Mark.SKIPPED,
-                    f"Leaving {pull_name(pull)}: "
+                    f"Leaving {_pull_name(pull)}: "
                     f"{github_output.format_verdict(pull.verdict)}.",
                 ),
             )
     if dry_run:
         for pull in chosen:
-            say(f"[dry-run] Would merge {pull_name(pull)} once its checks pass.")
+            say(f"[dry-run] Would merge {_pull_name(pull)} once its checks pass.")
         return True
     groups = [
         [pull for pull in chosen if pull.repository.name == name]
@@ -164,7 +166,7 @@ def merge_pulls(
                 now=time.monotonic,
                 report=lambda pull: (
                     lambda event: say(
-                        f"[{pull_name(pull)}] {github_output.format_event(event)}",
+                        f"[{_pull_name(pull)}] {github_output.format_event(event)}",
                     )
                 ),
             )
@@ -183,25 +185,55 @@ def merge_pulls(
     for pull, outcome in results:
         match outcome:
             case merge.Outcome(merged=True):
-                say(marked(Mark.OK, f"{pull_name(pull)}: merged."))
+                say(marked(Mark.OK, f"{_pull_name(pull)}: merged."))
             case merge.Outcome():
                 reason = github_output.format_merge_outcome(outcome)
-                warn(marked(Mark.FAILED, f"{pull_name(pull)}: not merged, {reason}."))
+                warn(marked(Mark.FAILED, f"{_pull_name(pull)}: not merged, {reason}."))
             case GitHubError():
                 warn(
                     marked(
                         Mark.FAILED,
-                        f"{pull_name(pull)}: not merged, {outcome.detail}.",
+                        f"{_pull_name(pull)}: not merged, {outcome.detail}.",
                     ),
                 )
             case parallel.CancelledError():
                 warn(
                     marked(
                         Mark.FAILED,
-                        f"{pull_name(pull)}: not merged, "
+                        f"{_pull_name(pull)}: not merged, "
                         "interrupted; run again to resume.",
                     ),
                 )
     return all(
         isinstance(outcome, merge.Outcome) and outcome.merged for _, outcome in results
     )
+
+
+def finish_renovate(
+    github: GitHub,
+    pulls: Sequence[renovate.RenovatePull],
+    problems: Sequence[str],
+    *,
+    merge_them: bool,
+    dry_run: bool,
+    output: OutputFormat,
+    file: Path | None,
+) -> bool:
+    """
+    Print the pull requests read, warn of *problems*, and merge if *merge_them*.
+
+    Tell whether every one could be read, and was merged when it was to be.
+    """
+    match output:
+        case OutputFormat.JSON:
+            emit(json.dumps([_pull_json(pull) for pull in pulls], indent=2), file)
+        case OutputFormat.HUMAN:
+            _print_pulls(pulls, file)
+    unread = [
+        *problems,
+        *(f"{_pull_name(p)}: {p.error.detail}" for p in pulls if p.error),
+    ]
+    for problem in unread:
+        warn(marked(Mark.FAILED, problem))
+    merged = not merge_them or _merge_pulls(github, pulls, dry_run=dry_run)
+    return merged and not unread
