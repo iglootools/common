@@ -100,13 +100,16 @@ def _ensure_runtime_used(checks: Sequence[Check], runtime: str | None) -> None:
         raise typer.Exit(2)
 
 
-def invoke(root: Path, args: Sequence[str]) -> int:
-    """Run an iglootools command in this process; return its exit status."""
-    from iglootools import cli as root_cli  # noqa: PLC0415 - the root imports this module
+def invoke(ctx: typer.Context, args: Sequence[str]) -> int:
+    """
+    Run another iglootools command in this process; return its exit status.
 
-    command = typer.main.get_command(root_cli.app)
+    The root command is the one *ctx* was started from: importing it here would be a
+    cycle, since the root app imports every group.
+    """
+    root = invocation(ctx).root
     try:
-        status = command.main(
+        status = ctx.find_root().command.main(
             ["--root", str(root), *args],
             prog_name="iglootools",
             standalone_mode=False,
@@ -127,12 +130,13 @@ def _format_command(check: Check, root: Path) -> str:
             return shlex.join(runner.command(check, root))
 
 
-def _execute(root: Path) -> runner.Execute:
+def _execute(ctx: typer.Context) -> runner.Execute:
+    root = invocation(ctx).root
     environ = runner.guarded(runner.environment())
 
     def execute(check: Check) -> int:
         if check.kind == Kind.IGLOOTOOLS:
-            return invoke(root, check.argv)
+            return invoke(ctx, check.argv)
         return runner.run_program(runner.command(check, root), root, environ)
 
     return execute
@@ -183,7 +187,7 @@ def run_checks(
 
     outcomes = runner.run_all(
         checks,
-        _execute(root),
+        _execute(ctx),
         on_start=started,
         fail_fast=fail_fast,
     )

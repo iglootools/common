@@ -3,11 +3,13 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+import typer
 from typer.testing import CliRunner, Result
 
 from iglootools import cli
-from iglootools.checks import misetasks, registry, runner
+from iglootools.checks import cli as checks_cli, misetasks, registry, runner
 from iglootools.checks.registry import Context, Family
+from iglootools.cliwiring import Invocation
 from iglootools.preflight import requirements
 from iglootools.project import (
     ProjectError,
@@ -584,10 +586,12 @@ class TestSettings:
 
 
 def test_an_iglootools_check_reports_its_status(tmp_path: Path) -> None:
-    from iglootools.checks import cli as checks_cli  # noqa: PLC0415
-
-    assert checks_cli.invoke(tmp_path, ["docs", "no-such-command"]) == 2
-    assert checks_cli.invoke(tmp_path, ["--version"]) == 0
+    ctx = typer.Context(
+        typer.main.get_command(cli.app),
+        obj=Invocation(root=tmp_path),
+    )
+    assert checks_cli.invoke(ctx, ["docs", "no-such-command"]) == 2
+    assert checks_cli.invoke(ctx, ["--version"]) == 0
 
 
 class TestRules:
