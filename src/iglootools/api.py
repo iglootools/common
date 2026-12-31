@@ -12,19 +12,19 @@ from pathlib import Path
 
 import typer
 
-from iglootools.clean.leftovers import disk_usage
 from iglootools.cliwiring.console import Mark, marked, say, warn
-from iglootools.docs.cliwiring import (
+from iglootools.foundation.sizes import format_size
+from iglootools.project.clean.leftovers import disk_usage
+from iglootools.project.errors import ProjectError
+from iglootools.project.settings import Runtime, Settings, Suite, load_settings
+from iglootools.standards.docs.cliwiring import (
     CHECK_OPTION,
     describe_section_error,
     write_or_check,
 )
-from iglootools.docs.sections import SectionError, markers, splice
-from iglootools.docs.tables import render_table
-from iglootools.git.worktreelist import worktrees
-from iglootools.project.errors import ProjectError
-from iglootools.project.settings import Runtime, Settings, Suite, load_settings
-from iglootools.sizes import format_size
+from iglootools.standards.docs.sections import SectionError, markers, splice
+from iglootools.standards.docs.tables import render_table
+from iglootools.tools.git.worktreelist import worktrees
 
 __all__ = [
     "CHECK_OPTION",

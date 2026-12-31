@@ -1,22 +1,23 @@
 """
 Each rule's check line, in common's guidelines, made from the checks.
 
-documents/guidelines.md › Say which check enforces the rule, or why none does: after
-its `**Why:**`, each rule has one line naming the checks that enforce it
-(`**Checked by:**`), the kind of reason none does (`**Not checked:**`), or both. In
-common the checks declare the sections they enforce
-(iglootools.checks.ruletable.CHECK_RULES, and each rule-level check's rows), so the
-`**Checked by:**` part is generated from them (`iglootools common checked-by`), and the
-`**Not checked:**` part, written by hand, is kept; in a project both are written by
-hand.
+documents/guidelines.md › Say which check enforces the rule, or why none does: after its
+`**Why:**`, each rule has one line naming the checks that enforce it (`**Checked
+by:**`), the kind of reason none does (`**Not checked:**`), or both. In common the
+checks declare the sections they enforce
+(iglootools.standards.checks.ruletable.CHECK_RULES, and each rule-level check's rows),
+so the `**Checked by:**` part is generated from them (`iglootools common checked-by`),
+and the `**Not checked:**` part, written by hand, is kept; in a project both are written
+by hand.
 """
 
 import textwrap
 from collections.abc import Mapping, Sequence
 from pathlib import PurePosixPath
 
-from iglootools.docs.doclint.model import Docs
-from iglootools.docs.doclint.rulesections import (
+from iglootools.foundation.rules import Rule
+from iglootools.standards.docs.doclint.model import Docs
+from iglootools.standards.docs.doclint.rulesections import (
     CHECKED_BY,
     NOT_CHECKED,
     WHY,
@@ -24,8 +25,7 @@ from iglootools.docs.doclint.rulesections import (
     not_checked_kind,
     rule_sections,
 )
-from iglootools.docs.toc import outside_fences
-from iglootools.rules import Rule
+from iglootools.standards.docs.toc import outside_fences
 
 WIDTH = 80
 """rumdl's, which rewraps the prose to it."""

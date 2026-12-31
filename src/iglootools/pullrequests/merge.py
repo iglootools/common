@@ -13,7 +13,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum, auto
 
-from iglootools.github.client import GitHub, GitHubError, Repository
+from iglootools.foundation.versions import CommitSha
 from iglootools.pullrequests.checks import fetch_checks, fetch_required
 from iglootools.pullrequests.pulls import PullRequest, fetch_pull
 from iglootools.pullrequests.verdict import (
@@ -22,7 +22,7 @@ from iglootools.pullrequests.verdict import (
     assess,
 )
 from iglootools.pullrequests.watch import Report, wait_for_verdict
-from iglootools.versions import CommitSha
+from iglootools.services.github.client import GitHub, GitHubError, Repository
 
 
 class OutcomeKind(StrEnum):

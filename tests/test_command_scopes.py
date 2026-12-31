@@ -7,8 +7,7 @@ docs/internals.md › Give repo and workspace the same subcommands.
 import typer
 from typer.core import TyperGroup
 
-from iglootools.repo import cli as repo_cli
-from iglootools.workspace import cli as workspace_cli
+from iglootools.cli import repo as repo_scope, workspace as workspace_scope
 
 ONE_SCOPE_ONLY: dict[str, str] = {
     "merge-when-green": (
@@ -55,12 +54,12 @@ def _subcommands(app: typer.Typer) -> set[str]:
 
 
 def test_repo_and_workspace_have_the_same_subcommands() -> None:
-    repo = _subcommands(repo_cli.app)
-    workspace = _subcommands(workspace_cli.app)
+    repo = _subcommands(repo_scope.app)
+    workspace = _subcommands(workspace_scope.app)
     assert sorted((repo ^ workspace) - ONE_SCOPE_ONLY.keys()) == []
 
 
 def test_every_exclusion_is_still_in_exactly_one_group() -> None:
-    repo = _subcommands(repo_cli.app)
-    workspace = _subcommands(workspace_cli.app)
+    repo = _subcommands(repo_scope.app)
+    workspace = _subcommands(workspace_scope.app)
     assert sorted(ONE_SCOPE_ONLY.keys() - (repo ^ workspace)) == []

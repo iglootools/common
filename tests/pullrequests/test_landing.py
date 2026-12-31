@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from iglootools.git.worktree import FastForward, FastForwardAction
 from iglootools.pullrequests import landing
+from iglootools.tools.git.worktree import FastForward, FastForwardAction
 from tests.conftest import commit, git
 
 BRANCH = "chore/x"

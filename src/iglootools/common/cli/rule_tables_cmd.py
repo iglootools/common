@@ -4,7 +4,6 @@ from pathlib import PurePosixPath
 
 import typer
 
-from iglootools import rules
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import invocation
 from iglootools.common import (
@@ -12,15 +11,16 @@ from iglootools.common import (
 )
 from iglootools.common.cli.app import app
 from iglootools.common.cli.sections import Section, regenerate_section
-from iglootools.docs.cliwiring import (
+from iglootools.foundation import rules
+from iglootools.foundation.rules import CodeRow
+from iglootools.standards.docs.cliwiring import (
     CHECK_OPTION,
 )
-from iglootools.docs.ruletable import DOC_RULE_ROWS
-from iglootools.git.ruletable import COMMIT_RULE_ROWS
-from iglootools.githubworkflows.ruletable import WORKFLOW_RULE_ROWS
-from iglootools.projectsetup.ruletable import SETUP_RULE_ROWS
-from iglootools.python.ruletable import CODE_RULE_ROWS
-from iglootools.rules import CodeRow
+from iglootools.standards.docs.ruletable import DOC_RULE_ROWS
+from iglootools.standards.python.ruletable import CODE_RULE_ROWS
+from iglootools.standards.setup.ruletable import SETUP_RULE_ROWS
+from iglootools.standards.workflows.ruletable import WORKFLOW_RULE_ROWS
+from iglootools.tools.git.ruletable import COMMIT_RULE_ROWS
 
 _RULE_TABLES: tuple[tuple[PurePosixPath, tuple[CodeRow, ...]], ...] = (
     (PurePosixPath("guidelines/project-setup/iglootools-cli.md"), SETUP_RULE_ROWS),

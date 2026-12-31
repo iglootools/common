@@ -9,7 +9,7 @@ command's own are beside it, such as merge.Waiting.
 
 from dataclasses import dataclass
 
-from iglootools.github.client import Repository
+from iglootools.services.github.client import Repository
 
 
 @dataclass(frozen=True)

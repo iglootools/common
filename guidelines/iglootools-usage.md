@@ -107,7 +107,8 @@ command applies, which say what it assumes of a project and why:
 - **The table is generated** from the commands' help by
   `iglootools common usage-table` in common, and `lint-usage-table` fails until
   it is regenerated. A command whose help names no rule fails it too: give it
-  `epilog=rules_epilog(...)` with the sections from `iglootools.rules`.
+  `epilog=rules_epilog(...)` with the sections from
+  `iglootools.foundation.rules`.
 
 ## Find a command from its help
 

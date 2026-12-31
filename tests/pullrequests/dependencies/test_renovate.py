@@ -1,0 +1,142 @@
+import json
+from collections.abc import Mapping
+
+from iglootools.pullrequests import verdict
+from iglootools.pullrequests.dependencies import renovate
+from iglootools.pullrequests.dependencies.updates import Update
+from iglootools.services.github.client import GitHub
+from iglootools.services.github.repositories import OrganizationRepository
+from tests.conftest import UnexpectedCallError
+
+NBKP = OrganizationRepository(
+    "nbkp",
+    archived=False,
+    default_branch="main",
+    ssh_url="",
+    https_url="",
+)
+
+UV_UPDATE = """\
+| Package | Update | Change |
+|---|---|---|
+| uv | patch | `0.9.1` → `0.9.2` |
+"""
+
+
+def _pull(number: int, *, mergeable_state: str = "clean") -> dict[str, object]:
+    return {
+        "number": number,
+        "state": "open",
+        "merged": False,
+        "draft": False,
+        "mergeable_state": mergeable_state,
+        "head": {
+            "sha": f"sha{number}",
+            "ref": f"renovate/{number}",
+            "repo": {"full_name": "iglootools/nbkp"},
+        },
+        "base": {"ref": "main", "repo": {"full_name": "iglootools/nbkp"}},
+    }
+
+
+class FakeGitHub:
+    """Answers the listing and what merge.preview reads, with green checks."""
+
+    def __init__(self, failing: frozenset[int] = frozenset()) -> None:
+        self.failing = failing
+
+    def __call__(
+        self,
+        method: str,
+        url: str,
+        _headers: Mapping[str, str],
+        _body: bytes | None,
+    ) -> tuple[int, bytes]:
+        path = url.removeprefix("https://api.github.com/repos/iglootools/nbkp")
+        if path.startswith("/pulls?state=open"):
+            listed = [
+                {
+                    "number": 1,
+                    "title": "update uv",
+                    "body": UV_UPDATE,
+                    "user": {"login": "renovate[bot]"},
+                },
+                {
+                    "number": 2,
+                    "title": "a feature",
+                    "body": None,
+                    "user": {"login": "someone"},
+                },
+                {
+                    "number": 3,
+                    "title": "conflicts",
+                    "body": None,
+                    "user": {"login": "renovate[bot]"},
+                },
+                {
+                    "number": 4,
+                    "title": "bump tar",
+                    "body": "Bumps tar from 7.5.23 to 7.5.24.",
+                    "user": {"login": "dependabot[bot]"},
+                },
+            ]
+            return 200, json.dumps(listed if path.endswith("page=1") else []).encode()
+        match path:
+            case "/pulls/1" | "/pulls/4":
+                return 200, json.dumps(_pull(int(path[-1]))).encode()
+            case "/pulls/3" if 3 in self.failing:
+                return 502, b'{"message": "Bad Gateway"}'
+            case "/pulls/3":
+                return 200, json.dumps(_pull(3, mergeable_state="dirty")).encode()
+            case "/rules/branches/main":
+                return 200, b"[]"
+            case _ if path.endswith("/check-runs?per_page=100"):
+                runs = [
+                    {
+                        "name": "preflight",
+                        "status": "completed",
+                        "conclusion": "success",
+                    },
+                ]
+                return 200, json.dumps({"check_runs": runs}).encode()
+            case _ if path.endswith("/status"):
+                return 200, b'{"statuses": []}'
+            case _:
+                raise UnexpectedCallError((method, path))
+
+
+def test_only_renovate_s_and_dependabot_s_pull_requests_are_listed_with_verdicts() -> (
+    None
+):
+    found = renovate.find_pulls(GitHub("t", transport=FakeGitHub()), NBKP)
+    assert [(pull.number, pull.verdict) for pull in found] == [
+        (1, verdict.Verdict(verdict.Action.MERGE, verdict.VerdictKind.CHECKS_PASSED)),
+        (
+            3,
+            verdict.Verdict(
+                verdict.Action.REFUSE,
+                verdict.VerdictKind.CONFLICTS,
+                base_ref="main",
+            ),
+        ),
+        (4, verdict.Verdict(verdict.Action.MERGE, verdict.VerdictKind.CHECKS_PASSED)),
+    ]
+    assert [pull.mergeable for pull in found] == [True, False, True]
+
+
+def test_a_pull_request_that_cannot_be_assessed_carries_its_problem() -> None:
+    github = GitHub("t", transport=FakeGitHub(failing=frozenset({3})))
+    found = renovate.find_pulls(github, NBKP)
+    assert (found[1].number, found[1].verdict) == (3, None)
+    assert found[1].error is not None
+    assert found[1].error.status == 502
+    assert not found[1].mergeable
+
+
+def test_each_pull_request_carries_what_its_body_says_it_updates() -> None:
+    found = renovate.find_pulls(GitHub("t", transport=FakeGitHub()), NBKP)
+    assert [(pull.number, pull.updates) for pull in found] == [
+        (1, (Update("uv", "0.9.1", "0.9.2", "patch"),)),
+        (3, ()),
+        (4, (Update("tar", "7.5.23", "7.5.24"),)),
+    ]

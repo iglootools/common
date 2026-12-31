@@ -5,7 +5,7 @@ The workflows common generates are written as the release generates them, pinned
 (shared-workflows.md › Generate the shared workflows' callers), and one the project
 lacked is listed in the document that lists the workflows, as `github-workflows lint`
 requires. So are the release's mise tasks for the checks. What the setup rules fix is
-iglootools.projectsetup.fixing's.
+iglootools.standards.setup.fixing's.
 """
 
 import re
@@ -15,16 +15,16 @@ from enum import StrEnum, auto
 from pathlib import Path
 from typing import cast
 
-from iglootools.checks import misetasks, model
-from iglootools.checks.registry import assemble, generators, suites
-from iglootools.docs import tables as docs_tables, taskdocs
-from iglootools.docs.sections import splice
-from iglootools.githubworkflows import callers, generate, lint, rendering
-from iglootools.mise.taskblock import BEGIN_PREFIX
-from iglootools.process import Run, capture
+from iglootools.foundation.process import Run, capture
+from iglootools.foundation.versions import CommitSha, Version
 from iglootools.project.errors import ProjectError
 from iglootools.project.settings import load_settings
-from iglootools.versions import CommitSha, Version
+from iglootools.project.taskblock import BEGIN_PREFIX
+from iglootools.standards.checks import misetasks, model
+from iglootools.standards.checks.registry import assemble, generators, suites
+from iglootools.standards.docs import tables as docs_tables, taskdocs
+from iglootools.standards.docs.sections import splice
+from iglootools.standards.workflows import callers, generate, lint, rendering
 
 _WORKFLOWS_HEADING = re.compile(r"^## Workflows\s*$")
 

@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from enum import StrEnum, auto
 from pathlib import PurePosixPath
 
-from iglootools.rules import Rule
+from iglootools.foundation.rules import Rule
 
 CHECK_FAMILIES = ("lint", "fmt", "gen", "lock", "test", "test-quick", "preflight")
 """

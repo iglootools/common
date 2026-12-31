@@ -5,17 +5,17 @@ from pathlib import Path, PurePosixPath
 import pytest
 
 from iglootools.common import ruletables
-from iglootools.docs.doclint.model import DocRule
-from iglootools.docs.ruletable import DOC_RULE_ROWS
-from iglootools.git.commitlint import CommitRule
-from iglootools.git.ruletable import COMMIT_RULE_ROWS
-from iglootools.githubworkflows.ruletable import WORKFLOW_RULE_ROWS
-from iglootools.githubworkflows.workflowrules.model import WorkflowRule
-from iglootools.projectsetup.findings import SetupRule
-from iglootools.projectsetup.ruletable import SETUP_RULE_ROWS
-from iglootools.python.codelint import CodeRule
-from iglootools.python.ruletable import CODE_RULE_ROWS
-from iglootools.rules import CodeRow, Rule
+from iglootools.foundation.rules import CodeRow, Rule
+from iglootools.standards.docs.doclint.model import DocRule
+from iglootools.standards.docs.ruletable import DOC_RULE_ROWS
+from iglootools.standards.python.codelint import CodeRule
+from iglootools.standards.python.ruletable import CODE_RULE_ROWS
+from iglootools.standards.setup.findings import SetupRule
+from iglootools.standards.setup.ruletable import SETUP_RULE_ROWS
+from iglootools.standards.workflows.ruletable import WORKFLOW_RULE_ROWS
+from iglootools.standards.workflows.workflowrules.model import WorkflowRule
+from iglootools.tools.git.commitlint import CommitRule
+from iglootools.tools.git.ruletable import COMMIT_RULE_ROWS
 
 _ROOT = Path(__file__).parent.parent.parent
 

@@ -13,12 +13,12 @@ from iglootools.adoption.events import (
     fixed_files,
 )
 from iglootools.adoption.planning import Plan, newer_pin
-from iglootools.build.locks import Lock
-from iglootools.git import worktree
-from iglootools.github.client import GitHub, Repository
-from iglootools.process import Run, capture
+from iglootools.foundation.process import Run, capture
+from iglootools.foundation.versions import Version
+from iglootools.project.locks import Lock
 from iglootools.pullrequests import pulls
-from iglootools.versions import Version
+from iglootools.services.github.client import GitHub, Repository
+from iglootools.tools.git import worktree
 
 
 class PreviewKind(StrEnum):

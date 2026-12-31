@@ -13,8 +13,8 @@ A rename stays listed while a project may still pin a release from before it.
 import re
 from pathlib import Path
 
-from iglootools.pins import SKIPPED
-from iglootools.process import Run, capture
+from iglootools.foundation.process import Run, capture
+from iglootools.pins.references import SKIPPED
 
 # Whole names only: `common adopt` must not match inside `common adopt-all`, nor
 # `build` inside `python build`.

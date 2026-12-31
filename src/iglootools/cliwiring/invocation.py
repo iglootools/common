@@ -6,12 +6,12 @@ from pathlib import Path
 
 import typer
 
-from iglootools import process
 from iglootools.cliwiring.console import warn
+from iglootools.foundation import process
+from iglootools.foundation.versions import InvalidVersionError, Version, parse_version
 from iglootools.project.errors import ProjectError, ProjectErrorKind
 from iglootools.project.metadata import Project, load_project
 from iglootools.project.settings import Settings, load_settings
-from iglootools.versions import InvalidVersionError, Version, parse_version
 
 DRY_RUN_OPTION = typer.Option(
     "--dry-run",

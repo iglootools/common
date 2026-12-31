@@ -4,9 +4,9 @@ from pathlib import Path
 
 from iglootools.common.release.events import Report, Tagged
 from iglootools.common.release.plan import Stage
-from iglootools.git import local, worktree
-from iglootools.process import Run, capture
-from iglootools.versions import Version
+from iglootools.foundation.process import Run, capture
+from iglootools.foundation.versions import Version
+from iglootools.tools.git import local, worktree
 
 
 class TagMismatchError(RuntimeError):

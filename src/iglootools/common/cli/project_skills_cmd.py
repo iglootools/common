@@ -4,12 +4,12 @@ from typing import Annotated
 
 import typer
 
-from iglootools import rules
 from iglootools.cliwiring.console import say, warn
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import invocation
 from iglootools.common import projectskills
 from iglootools.common.cli.app import app
+from iglootools.foundation import rules
 
 
 @app.command("project-skills", epilog=rules_epilog(rules.COPIED_SKILLS))

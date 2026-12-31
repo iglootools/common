@@ -2,7 +2,6 @@
 
 import typer
 
-from iglootools import rules
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import invocation
 from iglootools.common import (
@@ -10,10 +9,11 @@ from iglootools.common import (
 )
 from iglootools.common.cli.app import app
 from iglootools.common.cli.sections import Section, regenerate_section
-from iglootools.docs.cliwiring import (
+from iglootools.foundation import rules
+from iglootools.project import declared
+from iglootools.standards.docs.cliwiring import (
     CHECK_OPTION,
 )
-from iglootools.project import declared
 
 
 @app.command("settings-table", epilog=rules_epilog(rules.SETTINGS))

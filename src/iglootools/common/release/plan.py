@@ -7,10 +7,10 @@ from enum import StrEnum, auto
 from http import HTTPStatus
 from pathlib import Path
 
-from iglootools.github.client import GitHub, GitHubError
-from iglootools.pins import COMMON
+from iglootools.foundation.versions import Version, parse_version
+from iglootools.pins.commonreleases import COMMON
 from iglootools.pullrequests import pulls
-from iglootools.versions import Version, parse_version
+from iglootools.services.github.client import GitHub, GitHubError
 
 PLUGIN_JSON = Path(".claude-plugin") / "plugin.json"
 

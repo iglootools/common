@@ -13,12 +13,12 @@ from iglootools.common.release import (
     tagging,
 )
 from iglootools.common.release.plan import FULL, Plan, PlanKind, Stage as ReleaseStage
-from iglootools.git import worktree
-from iglootools.github.client import GitHub, Repository
-from iglootools.pins import COMMON
+from iglootools.foundation.versions import parse_version
+from iglootools.pins.commonreleases import COMMON
 from iglootools.pullrequests.events import Opened
 from iglootools.pullrequests.pulls import PullState
-from iglootools.versions import parse_version
+from iglootools.services.github.client import GitHub, Repository
+from iglootools.tools.git import worktree
 from tests.conftest import UnexpectedCallError, git
 
 

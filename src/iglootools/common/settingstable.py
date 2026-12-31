@@ -12,8 +12,8 @@ from collections.abc import Iterable
 from pathlib import PurePosixPath
 
 from iglootools.common.usage import format_rule_link
-from iglootools.docs.tables import render_table
 from iglootools.project.declared import Setting, SettingType
+from iglootools.standards.docs.tables import render_table
 
 SETTINGS_DOCUMENT = PurePosixPath("guidelines/project-setup/iglootools-cli.md")
 

@@ -12,8 +12,8 @@ The checks on a pull request's head commit, and those its base branch requires.
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from iglootools.github.client import GitHub, GitHubError, Json, Repository
-from iglootools.versions import CommitSha
+from iglootools.foundation.versions import CommitSha
+from iglootools.services.github.client import GitHub, GitHubError, Json, Repository
 
 FAILED_CONCLUSIONS = frozenset(
     {

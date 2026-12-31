@@ -7,14 +7,14 @@ formatter's lint already names the rule, and a test suite holds the project's co
 its own tests, not to a guideline.
 """
 
-from iglootools.checks.model import Family, task_name
-from iglootools.checks.ruletable import CHECK_RULES
-from iglootools.docs.ruletable import DOC_RULE_ROWS
-from iglootools.git.ruletable import COMMIT_RULE_ROWS
-from iglootools.githubworkflows.ruletable import WORKFLOW_RULE_ROWS
-from iglootools.projectsetup.ruletable import SETUP_RULE_ROWS
-from iglootools.python.ruletable import CODE_RULE_ROWS
-from iglootools.rules import CodeRow, Rule
+from iglootools.foundation.rules import CodeRow, Rule
+from iglootools.standards.checks.model import Family, task_name
+from iglootools.standards.checks.ruletable import CHECK_RULES
+from iglootools.standards.docs.ruletable import DOC_RULE_ROWS
+from iglootools.standards.python.ruletable import CODE_RULE_ROWS
+from iglootools.standards.setup.ruletable import SETUP_RULE_ROWS
+from iglootools.standards.workflows.ruletable import WORKFLOW_RULE_ROWS
+from iglootools.tools.git.ruletable import COMMIT_RULE_ROWS
 
 ROW_TASKS: tuple[tuple[str, tuple[CodeRow, ...]], ...] = (
     (task_name(Family.LINT, "setup"), SETUP_RULE_ROWS),

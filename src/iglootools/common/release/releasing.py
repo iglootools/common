@@ -8,14 +8,14 @@ from iglootools.common.release.bumping import push_bump
 from iglootools.common.release.events import Report
 from iglootools.common.release.plan import Plan, Stage, bump_branch
 from iglootools.common.release.tagging import tag_release
-from iglootools.git import local, worktree
-from iglootools.github.client import GitHub, Repository
-from iglootools.pins import COMMON
-from iglootools.process import Run, capture
+from iglootools.foundation.process import Run, capture
+from iglootools.foundation.versions import Version
+from iglootools.pins.commonreleases import COMMON
 from iglootools.pullrequests import landing, merge, pulls
 from iglootools.pullrequests.events import Opened, Pushed
 from iglootools.pullrequests.merge import Outcome as MergeOutcome
-from iglootools.versions import Version
+from iglootools.services.github.client import GitHub, Repository
+from iglootools.tools.git import local, worktree
 
 
 class WrongRepositoryError(ValueError):

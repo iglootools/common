@@ -15,14 +15,14 @@ from iglootools.adoption import (
 from iglootools.adoption.callers import AdditionKind
 from iglootools.adoption.outcome import OutcomeKind, Result
 from iglootools.adoption.toolrenames import MINIMUM_MISE
-from iglootools.build.locks import Lock
-from iglootools.git import worktree
-from iglootools.git.local import GitStepError, GitStepFailureKind
-from iglootools.github.client import GitHub, Repository
-from iglootools.kebab import kebab
-from iglootools.projectsetup.findings import SetupRule
+from iglootools.foundation.kebab import kebab
+from iglootools.foundation.versions import CommitSha, parse_version
+from iglootools.project.locks import Lock
 from iglootools.pullrequests.events import Branched, Opened, Pushed
-from iglootools.versions import CommitSha, parse_version
+from iglootools.services.github.client import GitHub, Repository
+from iglootools.standards.setup.findings import SetupRule
+from iglootools.tools.git import worktree
+from iglootools.tools.git.local import GitStepError, GitStepFailureKind
 from tests.conftest import UnexpectedCallError
 
 REPO = Repository("iglootools", "nbkp")

@@ -17,17 +17,17 @@ from iglootools.adoption.events import (
 )
 from iglootools.adoption.outcome import KeptWorktreeError, Outcome, OutcomeKind, Result
 from iglootools.adoption.planning import Plan, newer_pin, plan
-from iglootools.build.locks import FILES, Lock
-from iglootools.build.owncommands import project_iglootools
-from iglootools.git import local, worktree
-from iglootools.github.client import GitHubError
-from iglootools.kebab import kebab
-from iglootools.parallel import CancelledError
-from iglootools.process import Run
-from iglootools.projectsetup import fixing
-from iglootools.projectsetup.findings import SetupRule
+from iglootools.foundation.kebab import kebab
+from iglootools.foundation.parallel import CancelledError
+from iglootools.foundation.process import Run
+from iglootools.foundation.versions import CommitSha, Version
+from iglootools.project.locks import FILES, Lock
+from iglootools.project.owncommands import project_iglootools
 from iglootools.pullrequests.events import Branched, Pushed
-from iglootools.versions import CommitSha, Version
+from iglootools.services.github.client import GitHubError
+from iglootools.standards.setup import fixing
+from iglootools.standards.setup.findings import SetupRule
+from iglootools.tools.git import local, worktree
 
 
 def commit_message(

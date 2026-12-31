@@ -3,7 +3,6 @@
 import typer
 from typer.core import TyperArgument, TyperCommand, TyperGroup
 
-from iglootools import rules
 from iglootools.cliwiring.console import warn
 from iglootools.cliwiring.epilog import parse_rules_epilog, rules_epilog
 from iglootools.cliwiring.invocation import invocation
@@ -12,7 +11,8 @@ from iglootools.common import (
 )
 from iglootools.common.cli.app import app
 from iglootools.common.cli.sections import Section, regenerate_section
-from iglootools.docs.cliwiring import (
+from iglootools.foundation import rules
+from iglootools.standards.docs.cliwiring import (
     CHECK_OPTION,
 )
 

@@ -21,14 +21,15 @@ from dataclasses import dataclass
 from enum import StrEnum, auto
 from pathlib import Path
 
-from iglootools import parallel, pins
 from iglootools.adoption import events, outcome as adoption_outcome
-from iglootools.checkout import clone
-from iglootools.git import local
-from iglootools.github import contents
-from iglootools.github.client import GitHub, GitHubError, Repository
-from iglootools.github.repositories import ORGANIZATION, OrganizationRepository
-from iglootools.process import Run, capture
+from iglootools.foundation import parallel
+from iglootools.foundation.process import Run, capture
+from iglootools.pins import commonreleases, references
+from iglootools.services.github import contents
+from iglootools.services.github.client import GitHub, GitHubError, Repository
+from iglootools.services.github.repositories import ORGANIZATION, OrganizationRepository
+from iglootools.tools.git import local
+from iglootools.workspace import clone
 
 
 @dataclass(frozen=True)
@@ -93,7 +94,7 @@ def discover(
     found = [
         (repository, _classify(workspace, repository, run=run))
         for repository in repositories
-        if repository.name != pins.COMMON.name
+        if repository.name != commonreleases.COMMON.name
     ]
     return Discovery(
         projects=[kind for _, kind in found if isinstance(kind, Project)],
@@ -117,7 +118,7 @@ def _classify(
     mismatch = clone.origin_mismatch(path, repository, run=run)
     if mismatch:
         return Skipped(repository.name, SkipKind.OTHER_ORIGIN, mismatch)
-    pinned, _ = pins.scan(path, run=run)
+    pinned, _ = references.scan(path, run=run)
     if not pinned:
         return Skipped(repository.name, SkipKind.PINS_NOTHING)
     return Project(repository.name, path, repository.repository)
@@ -201,7 +202,7 @@ def find_unchecked(
 
 def extends_common(config: str | None) -> bool:
     """Tell whether a Renovate config, None when there is none, names common."""
-    return config is not None and pins.COMMON.slug in config
+    return config is not None and commonreleases.COMMON.slug in config
 
 
 def _renovate_config(github: GitHub, name: str) -> str | None:

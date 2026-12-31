@@ -270,52 +270,74 @@ loading the plugin is
 
 ## The `iglootools` command
 
-The shared command lives in `src/iglootools/`, one package per domain
-(`adoption`, `build`, `checkout`, `checks`, `claude`, `common`, `demo`,
-`dependencies`, `docs`, `git`, `github`, `githubworkflows`, `mise`, `preflight`,
-`project`, `projectsetup`, `pullrequests`, `python`, `repo`, `shell`,
-`workspace`). `project` is the project a command works on, read from its
-`pyproject.toml`, and `projectsetup` the rules on how it is set up. A package
-prints only from its `cli`, a module or, with several commands, a package of one
-module per command, and from the `cliwiring` modules. What several packages
-share and no domain owns is a top-level module: the sections of common's
-documents that settings and commands cite (`rules.py`), the pins on common
-(`pins.py`), its releases and commits as types (`versions.py`), running work in
-parallel (`parallel.py`), running a command (`process.py`), reading files
-(`jsonc.py`, `ignorecomments.py`), and finding which import names a package
-provides (`distributions.py`). No package imports another that imports it back,
-nor a module a sibling that imports it back, outside the CLI: the
-`acyclic_siblings` contract fails on a cycle. The layout is flat, so the layers
-of [cli.md › Layers](../guidelines/coding/cli.md#layers) are modules, not
-packages:
+The shared command lives in `src/iglootools/`, one package per domain. The
+domains are in order, highest first, and each imports only from the lines below
+its own:
+
+| Package | What it is about |
+|---|---|
+| `cli` | the root app, and the scopes made of several domains' commands |
+| `common`, `adoption` | maintaining common itself; moving projects to its releases |
+| `standards`, `checkouts` | what a project is held to; working on one checkout, or all of them |
+| `pullrequests`, `pins` | landing changes, dependency updates included; which release of common a project is on |
+| `project` | the project a command works on: its settings, tasks, lock files and own commands, and cleaning, building and recording it |
+| `workspace` | where the workspace is, and each repository's checkout in it |
+| `preflight` | what a command needs before it starts |
+| `tools`, `services` | the programs on this computer (`git`, `claude`); the services on the network (`github`) |
+| `foundation` | helpers and types that know no domain |
+
+Two packages on one line do not import each other. Two more serve every line, so
+they are on none: `cliwiring`, which every command shares, and `api`, for the
+projects' own commands. A new package fails the contract until it is given its
+line.
+
+- **New code goes to the domain it changes with.** In `standards` is what
+  changes when a guideline does; in `project`, what only reads or runs a
+  project. `standards` has one package per kind of standard: `checks`, which
+  runs them all, `setup`, `docs`, `python`, `shell`, `workflows` and `github`,
+  the repository's settings.
+- **Another service goes beside `services.github`**, and another program beside
+  `tools.git`. Only the code that knows no rule of ours is there: which GitHub
+  settings we want is in `standards.github`.
+- **`foundation` is only for what knows no domain.** What one domain owns is in
+  that domain, even when several others use it.
+
+A package prints only from its `cli`, a module or, with several commands, a
+package of one module per command, and from the `cliwiring` modules. No package
+imports another that imports it back, nor a module a sibling that imports it
+back, outside the CLI. The packages are grouped by domain, so the layers of
+[cli.md › Layers](../guidelines/coding/cli.md#layers) are modules within each,
+not packages at the top:
 
 - **Presentation** is each package's `cli`, the `output` module that
-  words its results, the `cliwiring` modules below, and the root app, `cli.py`.
+  words its results, the `cliwiring` modules below, and the top-level `cli`.
   Only presentation imports Rich, Typer or an `output` module.
+- **A command is in the domain it is about, and its scope registers it.**
+  `iglootools repo sync` is `checkouts/cli/repo/sync_cmd.py`, and
+  `workspace sync` is `checkouts/cli/workspace/sync_cmd.py`, with what both take
+  and print beside them, in `checkouts/cli/`. Each is a plain function:
+  `cli/repo.py`, `cli/workspace.py` and `cli/python.py` give the commands their
+  names, their order in `--help` and the rules they cite. A scope whose commands
+  are all one package's, such as `docs`, has its Typer app there.
+- **`repo` and `workspace` commands never import each other**, and only the
+  top-level `cli` imports a package's `cli`: a contract fails on either.
 - **The top-level `cliwiring` holds what every command shares**, one module per
   thing: `console` prints, `invocation` says what the command runs on, and
-  `epilog` cites the guidelines in `--help`. It imports no package: what is
-  about one is in that package's own.
+  `epilog` cites the guidelines in `--help`.
 - **A package's own `cliwiring` holds the CLI code that other packages' commands
-  use**: `github.cliwiring` opens GitHub, `preflight.cliwiring` checks a
-  command's requirements, `docs.cliwiring` regenerates a document's part, and
-  `adoption`, `checkout`, `dependencies` and `projectsetup` have there what
-  their `repo` and `workspace` commands both take and print. It
-  builds on the top-level one, and `acyclic_siblings` fails on an import the
-  other way. What only a package's own commands share stays in its `cli`, as
-  `workspace/cli/session.py` does.
+  use**: `services.github.cliwiring` opens GitHub, `workspace.cliwiring` finds
+  the repositories a command works on, `preflight.cliwiring` checks a command's
+  requirements, `project.cliwiring` runs the project's own commands,
+  `checkouts.cliwiring` sets the workspace up, and `standards.docs.cliwiring`
+  regenerates a document's part. What only a package's own commands share stays
+  in its `cli`.
 - **`api.py` is for the projects' own commands**
   ([iglootools-cli.md](../guidelines/project-setup/iglootools-cli.md#import-only-iglootoolsapi)):
   it gathers what they may import, and nothing here imports it.
-- **`repo` is composed** from other packages' commands (`repo lint` is
-  `checks`'), so it is the only `cli` that imports another package's: `build`
-  and `checks` have commands but no Typer app of their own.
-- **`repo` and `workspace` never import each other**: what a command does to one
-  checkout, with its options and its printing, is `checkout`'s, and a contract
-  fails on an import between the two.
 - **An operation of several steps is a package, one module per step**, as
-  `checkout.sync` and `claude.pluginsync` are: `model` holds the values, `facts`
-  reads, `plan` decides, `carryout` changes, and one more module runs them.
+  `checkouts.sync` and `tools.claude.pluginsync` are: `model` holds the values,
+  `facts` reads, `plan` decides, `carryout` changes, and one more module runs
+  them.
 - **Everything else is core**: it returns kinds and fields, reports progress as
   values, and never imports presentation.
 
@@ -419,7 +441,7 @@ change is written once, with both:
 
 1. the pins, the commands and tools the release renamed, and a mise version too
    old for it;
-2. what `lint-setup --fix` corrects (`iglootools.projectsetup.fixing`), which
+2. what `lint-setup --fix` corrects (`iglootools.standards.setup.fixing`), which
    adopting calls rather than repeats
    ([ADR-013](architecture-decision-record.md#adr-013--fix-in-every-adoption-what-has-one-right-result));
 3. the workflows the release generates, and, in a project that has them, its
@@ -598,7 +620,7 @@ each machine
 Sync reads everything from common's newest release, so the workspace follows
 the releases with nothing to bump by hand. Its `mise.toml` is not a template:
 it holds the entries of common's own `mise.toml` at the release that
-`INHERITED`, in `iglootools.workspace.toolchain`, names, with their values, so
+`INHERITED`, in `iglootools.checkouts.toolchain`, names, with their values, so
 a change to the guidelines reaches the workspace through common's file, which
 follows them. A test fails when an entry on that list disappears from common's
 `mise.toml`.

@@ -4,11 +4,11 @@ from dataclasses import dataclass
 from enum import StrEnum, auto
 from pathlib import Path
 
-from iglootools.git import local, worktree
-from iglootools.github.client import GitHubError
-from iglootools.parallel import CancelledError
+from iglootools.foundation.parallel import CancelledError
+from iglootools.foundation.versions import Version
 from iglootools.pullrequests.merge import Outcome as MergeOutcome
-from iglootools.versions import Version
+from iglootools.services.github.client import GitHubError
+from iglootools.tools.git import local, worktree
 
 
 class Result(StrEnum):
