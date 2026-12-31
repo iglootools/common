@@ -332,8 +332,9 @@ not packages at the top:
   whose commands are all one package's, such as `docs`, has its Typer app there.
 - **A command is `iglootools <scope> <group> <command>`**, always in full, as
   [the shared rules on commands](../guidelines/coding/cli.md#commands) have it.
-  The scope is `common`, `workspace` or `repo`; the group is what the command is
-  about, a domain when it has several commands. `workspace project` and
+  The scope is `common`, `workspace` or `repo`; the group is
+  [named after a domain](../guidelines/coding/cli.md#name-a-command-group-after-the-domain-that-holds-its-code).
+  `workspace project` and
   `workspace checks` are named after what they run in each checkout, though
   their code is in `workspace`, so both scopes read the same. `doctor` alone has
   no scope: it checks this computer.
