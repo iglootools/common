@@ -99,8 +99,6 @@ pins.command("lint", epilog=rules_epilog(rules.COMMON_PINS))(
 pins.command("adopt", epilog=rules_epilog(rules.ADOPT_COMMON))(
     adopt_common_cmd.adopt_common_cmd,
 )
-# The name another release's sync calls: see checkouts/fromrelease.py.
-app.command("adopt-common", hidden=True)(adopt_common_cmd.adopt_common_cmd)
 
 github_settings = add_group(
     app,
