@@ -1,4 +1,4 @@
-"""The `iglootools repo lint-setup` command."""
+"""The `iglootools repo setup lint` command."""
 
 from typing import Annotated
 

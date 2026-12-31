@@ -33,10 +33,11 @@ managers.
 - [renovate/python.json](../../renovate/python.json): extend it as well in a
   Python project, as [python-tooling.md](python-tooling.md)'s opening defines
   it. Any other project needs only `base`.
-- iglootools' own releases get the 14-day hold too: `iglootools workspace
-  adopt-common` moves every project to a release as it lands, with the other
-  changes the release asks for, and a Renovate bump opened at the same moment
-  only races it. Renovate is the fallback for a project adopt-common missed.
+- iglootools' own releases get the 14-day hold too:
+  `iglootools workspace pins adopt` moves every project to a release as it
+  lands, with the other changes the release asks for, and a Renovate bump opened
+  at the same moment only races it. Renovate is the fallback for a project
+  `pins adopt` missed.
 
 nbkp's
 [renovate.json](https://github.com/iglootools/nbkp/blob/main/renovate.json) is a
@@ -136,11 +137,11 @@ tracked; presets of the project's own are listed in
 
 **Checked by:** `lint-renovate-config`, `lint-renovate-presets`, `lint-setup`.
 
-- **`renovate-dry-run` runs `iglootools repo renovate-dry-run`**, and
-  `iglootools repo mise-tasks` generates it wherever `renovate.json` is tracked.
-  It needs `node` in `[tools]` and a GitHub token (`GITHUB_COM_TOKEN`, or the
-  one `gh` uses). It fails when Renovate rejects the config, which Renovate
-  itself reports as a success that found no update.
+- **`renovate-dry-run` runs `iglootools repo pull-requests renovate-dry-run`**,
+  and `iglootools repo checks mise-tasks` generates it wherever `renovate.json`
+  is tracked. It needs `node` in `[tools]` and a GitHub token
+  (`GITHUB_COM_TOKEN`, or the one `gh` uses). It fails when Renovate rejects the
+  config, which Renovate itself reports as a success that found no update.
 - **Pass `--strict`.** Without it, a config with a renamed or restructured
   option passes with a warning, and Renovate migrates it in memory on every run
   without telling anyone. Strict mode makes the migration land as a commit.
@@ -167,7 +168,7 @@ tracked; presets of the project's own are listed in
 ## Turn on the dependency graph, alerts and security updates
 
 Turn on Dependabot alerts and security updates in every repository, which
-`iglootools repo github-settings` does, and checks with `-n`
+`iglootools repo github-settings apply` does, and checks with `-n`
 ([repository.md](repository.md#apply-the-shared-github-settings-with-iglootools)).
 
 **Why:** these are repository settings, not files, so a repository can carry a

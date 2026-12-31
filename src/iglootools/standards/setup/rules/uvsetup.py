@@ -147,7 +147,7 @@ def check_install_tasks(project: Project) -> list[SetupFinding]:
     """Check that install and reinstall run over `mise deps`, not `uv sync`."""
     wanted = (
         ("install", "mise deps install"),
-        ("reinstall", "iglootools python reinstall"),
+        ("reinstall", "iglootools repo python reinstall"),
     )
     return [
         SetupFinding(

@@ -40,10 +40,10 @@ every session, so it is read when a change reaches the tests.
 - **An exception to a shared testing rule**, such as scripts left untested,
   stays in the entry file's `## Exceptions` with the others, where
   `exception-shape` checks it.
-- `docs lint` asks for the file once the project tracks a test file
+- `repo docs lint` asks for the file once the project tracks a test file
   (`required-doc`), and checks its sections and the entry file's link to it
   (`template-sections`), as
-  [layout.md › Check the documents with `docs lint`](../layout.md#check-the-documents-with-docs-lint)
+  [layout.md › Check the documents with `repo docs lint`](../layout.md#check-the-documents-with-repo-docs-lint)
   lists.
 
 ## Hold it to the template's sections, in order

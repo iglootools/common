@@ -127,7 +127,7 @@ def test_the_adopt_dry_run_says_each_step_in_order() -> None:
         "Would move old.yaml to new.yaml",
         "Would add the release's mise tasks for the checks in mise.toml",
         "Would regenerate uv.lock.",
-        "Would run iglootools repo gen.",
+        "Would run iglootools repo checks gen.",
         "Would commit what still differs, and push: chore: move to iglootools 1.33.1.",
         "Would remove the worktree.",
         "Would open a pull request into the default branch.",
@@ -182,8 +182,8 @@ def test_a_moved_config_and_a_lock_read_as_sentences() -> None:
 
 def test_a_finishing_family_s_progress_and_failure_read_as_sentences() -> None:
     assert adoption_output.format_adopt_event(events.Finishing("gen")) == (
-        "Running iglootools repo gen"
+        "Running iglootools repo checks gen"
     )
     assert adoption_output.format_adopt_event(
         events.FinishingFailed("gen", "no uv"),
-    ) == ("iglootools repo gen failed, going on without it: no uv")
+    ) == ("iglootools repo checks gen failed, going on without it: no uv")

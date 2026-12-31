@@ -1,5 +1,5 @@
 """
-The rules `docs lint` checks, with the sections they enforce.
+The rules `repo docs lint` checks, with the sections they enforce.
 
 `iglootools common rule-tables` generates its table in the guidelines from these rows.
 Each note is the table's cell as written, its links' targets `({0})`, `({1})` and

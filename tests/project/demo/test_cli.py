@@ -21,7 +21,10 @@ def test_nothing_is_recorded_when_the_project_s_own_check_fails(tmp_path: Path) 
     check = tmp_path / "demo/preflight.sh"
     check.write_text("#!/bin/sh\nexit 3\n", encoding="utf-8")
     check.chmod(0o755)
-    result = CliRunner().invoke(app, ["--root", str(tmp_path), "demo", "record"])
+    result = CliRunner().invoke(
+        app,
+        ["--root", str(tmp_path), "repo", "demo", "record"],
+    )
     assert result.exit_code == 1
     assert "demo/preflight.sh failed" in result.output
     assert "Recording" not in result.output

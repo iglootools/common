@@ -85,8 +85,8 @@ Never acceptable.
 - **A leaked secret is rotated at once.** Deleting the line or rewriting the
   history does not undo the leak, since logs, caches and clones keep it.
 - GitHub's secret scanning and push protection, which
-  `iglootools repo github-settings` turns on in every repository, refuse a push
-  that holds a known kind of token, and report one already pushed.
+  `iglootools repo github-settings apply` turns on in every repository, refuse a
+  push that holds a known kind of token, and report one already pushed.
 
 ## Supply Chain
 
@@ -114,7 +114,7 @@ a release runs.
   |---|---|---|
   | Python packages, and the `iglootools` command | `uv.lock`, whose hashes every `uv sync` checks; `UV_LOCKED=1` in CI | [python-tooling.md › Assert the lock](../project-setup/python-tooling.md#assert-the-lock-in-ci-with-uv_locked1-and-in-lint-with-uv-lock---check) |
   | Python build dependencies | `build-constraints.txt`, which the published build requires with `--require-hashes`; the editable install by version only (below) | [python-tooling.md › Check the published build's backend against hashes](../project-setup/python-tooling.md#check-the-published-builds-backend-against-hashes) |
-  | JavaScript packages | `pnpm-lock.yaml`, whose integrity hashes every `pnpm install` checks; `lint-lock-pnpm`, and pnpm's `--frozen-lockfile`, its default in CI | [mise.md › Regenerate every lock](../project-setup/mise.md#regenerate-every-lock-with-iglootools-repo-lock) |
+  | JavaScript packages | `pnpm-lock.yaml`, whose integrity hashes every `pnpm install` checks; `lint-lock-pnpm`, and pnpm's `--frozen-lockfile`, its default in CI | [mise.md › Regenerate every lock](../project-setup/mise.md#regenerate-every-lock-with-iglootools-repo-checks-lock) |
   | Tools mise installs | `mise.lock`, with a checksum per platform | [mise.md › Check `mise.lock` in a scratch copy](../project-setup/mise.md#check-miselock-in-a-scratch-copy) |
   | Container images | a digest, with the tag in front | [containers.md › Pin every image by digest](../project-setup/containers.md#pin-every-image-by-digest-with-its-tag-in-front) |
   | GitHub Actions | a commit SHA | [workflows.md › Pin every action to a commit SHA](../project-setup/workflows.md#pin-every-action-to-a-commit-sha-with-the-tag-in-a-trailing-comment) |
@@ -167,10 +167,10 @@ it first. [Rationale](#hold-every-update-until-its-release-is-14-days-old-1)
 
 - **An exception names its release and its end**: the package alone, a comment
   saying why, and the date the release turns 14 days old, when the exception
-  is removed. `iglootools repo lint-setup` reports a uv exception past that
+  is removed. `iglootools repo setup lint` reports a uv exception past that
   date.
 
-- **iglootools' own releases skip the hold when adopted**: `adopt-common`
+- **iglootools' own releases skip the hold when adopted**: `pins adopt`
   moves every project to a release of common as soon as it is cut
   ([workflow.md](../coding/workflow.md#adopt-each-release-of-common-in-every-project-as-soon-as-it-is-cut)).
   Its changes were reviewed in common, and its tags cannot move.

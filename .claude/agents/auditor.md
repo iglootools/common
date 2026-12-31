@@ -125,7 +125,7 @@ End with exactly one coverage block, even when you found nothing:
 ```coverage
 categories: BUG, ERR, DATA
 paths: src/nbkp/sync/, src/nbkp/backup.py
-checks-run: iglootools repo lint (passed), uv run pytest tests/sync (2 failed: see BUG findings)
+checks-run: iglootools repo checks lint (passed), uv run pytest tests/sync (2 failed: see BUG findings)
 not-audited: none
 outside-scope:
   - src/nbkp/paths.py:5 [BUG] last_n slices one item too many (len(items) - n - 1)

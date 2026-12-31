@@ -1,4 +1,4 @@
-"""The `iglootools repo sync` command."""
+"""The `iglootools repo checkouts sync` command."""
 
 from dataclasses import replace
 from typing import Annotated
@@ -31,7 +31,7 @@ def sync_cmd(
     dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
 ) -> None:
     """
-    Bring this checkout in line with GitHub, as workspace sync does for every one.
+    Bring this checkout in line with GitHub, as the workspace command does for each.
 
     Fetches, then switches to the default branch from any branch, warning when the
     branch it leaves has not merged, which is kept; leaves a checkout with uncommitted

@@ -10,7 +10,7 @@ type Run = Callable[[Sequence[str], Path], int]
 """Runs a command in a directory, output going to the terminal; returns its status."""
 
 BUILD_CONSTRAINTS = "build-constraints.txt"
-"""The build constraints with their hashes, which `repo lock-build` writes."""
+"""The build constraints with their hashes, which `repo checks lock build` writes."""
 
 
 class EnvironmentErrorKind(StrEnum):

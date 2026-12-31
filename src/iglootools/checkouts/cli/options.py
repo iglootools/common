@@ -23,7 +23,7 @@ FORCE_OPTION = typer.Option(
 
 ADOPT_COMMON_OPTION = typer.Option(
     "--adopt-common",
-    help="First move the pins on common to its newest release, as adopt-common does: "
+    help="First move the pins on common to its newest release, as `pins adopt` does: "
     "through pull requests merged once green.",
 )
 

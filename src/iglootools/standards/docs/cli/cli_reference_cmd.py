@@ -1,4 +1,4 @@
-"""The `iglootools docs cli` command."""
+"""The `iglootools repo docs cli` command."""
 
 import typer
 
@@ -38,7 +38,7 @@ def cli_reference(
     if check:
         if current != expected:
             warn(f"The CLI reference in {shown} is out of date.")
-            warn("Run `iglootools docs cli` to regenerate.")
+            warn("Run `iglootools repo docs cli` to regenerate.")
             raise typer.Exit(1)
         say(f"The CLI reference in {shown} is up to date.")
     elif current != expected:

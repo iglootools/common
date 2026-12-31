@@ -290,13 +290,19 @@ class TestCommand:
     def test_it_writes_then_finds_nothing_to_do(self, git_repo: Path) -> None:
         track(git_repo, "uv.lock", _lock())
         track(git_repo, ".github/workflows/preflight.yml", PREFLIGHT)
-        code, output = iglootools(git_repo, "github-workflows", "generate")
+        code, output = iglootools(git_repo, "repo", "github-workflows", "generate")
         assert code == 0
         assert "Wrote .github/workflows/check-links.yml." in output
         links = (git_repo / ".github/workflows/check-links.yml").read_text()
         assert f"@{SHA} # v4.8.0" in links
         assert "version: 2026.12.2" in links
-        code, output = iglootools(git_repo, "github-workflows", "generate", "--check")
+        code, output = iglootools(
+            git_repo,
+            "repo",
+            "github-workflows",
+            "generate",
+            "--check",
+        )
         assert (code, output) == (0, "The 2 generated workflow(s) are up to date.\n")
 
     def test_a_generated_workflow_can_be_retried_before_it_is_written(
@@ -310,7 +316,7 @@ class TestCommand:
             "pyproject.toml",
             '[tool.iglootools.workflows.retry.check-links]\nwhen = "no-runner"\n',
         )
-        code, output = iglootools(git_repo, "github-workflows", "generate")
+        code, output = iglootools(git_repo, "repo", "github-workflows", "generate")
         assert code == 0
         assert "Wrote .github/workflows/retry-scheduled-workflows.yml." in output
 
@@ -325,7 +331,13 @@ class TestCommand:
             "pyproject.toml",
             '[tool.iglootools.workflows.retry.preflight]\nwhen = "no-runner"\n',
         )
-        code, output = iglootools(git_repo, "github-workflows", "generate", "--check")
+        code, output = iglootools(
+            git_repo,
+            "repo",
+            "github-workflows",
+            "generate",
+            "--check",
+        )
         assert code == 1
         assert "workflows.retry.preflight" in output
 
@@ -334,6 +346,7 @@ class TestCommand:
         track(git_repo, ".github/workflows/uv-dependency-submission.yml", "name: x\n")
         code, output = iglootools(
             git_repo,
+            "repo",
             "github-workflows",
             "generate",
             "--check",
@@ -349,6 +362,6 @@ class TestCommand:
 
     def test_without_the_command_locked_there_is_no_pin(self, git_repo: Path) -> None:
         track(git_repo, "uv.lock", "")
-        code, output = iglootools(git_repo, "github-workflows", "generate")
+        code, output = iglootools(git_repo, "repo", "github-workflows", "generate")
         assert code == 1
         assert "uv.lock does not lock the iglootools command" in output

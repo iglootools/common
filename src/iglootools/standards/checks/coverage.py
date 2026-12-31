@@ -19,7 +19,7 @@ from iglootools.standards.checks.model import Check, Context, Finder
 from iglootools.standards.shell.lint import shell_scripts
 
 type FindScriptsFn = Callable[[Path], list[Path]]
-"""Finds the shell scripts under a root, as `shell lint` does."""
+"""Finds the shell scripts under a root, as `repo checks lint shell` does."""
 
 DPRINT_CONFIG = "dprint.json"
 RUMDL_CONFIG = ".rumdl.toml"

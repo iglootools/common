@@ -1,4 +1,4 @@
-"""The `iglootools workspace github-settings` command."""
+"""The `iglootools workspace github-settings apply` command."""
 
 from typing import Annotated
 

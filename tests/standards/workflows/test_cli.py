@@ -42,6 +42,9 @@ def test_lint_fails_naming_the_rename_when_the_settings_are_still_jactionlint_s(
 ) -> None:
     track(git_repo, ".github/workflows/preflight.yml", "name: preflight\n")
     track(git_repo, ".github/jactionlint.yaml", "ignores: []\n")
-    result = runner.invoke(app, ["--root", str(git_repo), "github-workflows", "lint"])
+    result = runner.invoke(
+        app,
+        ["--root", str(git_repo), "repo", "github-workflows", "lint"],
+    )
     assert result.exit_code == 1
     assert "git mv .github/jactionlint.yaml .github/arbitre.yaml" in result.output

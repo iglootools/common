@@ -1,4 +1,4 @@
-"""The `iglootools docs depgraph` command."""
+"""The `iglootools repo docs depgraph` command."""
 
 from enum import StrEnum, auto
 from pathlib import Path
@@ -18,7 +18,7 @@ from iglootools.standards.docs.cliwiring import CHECK_OPTION
 
 
 class GraphFormat(StrEnum):
-    """How `docs depgraph` prints the module graph."""
+    """How `repo docs depgraph` prints the module graph."""
 
     MERMAID = auto()
     ASCII = auto()
@@ -86,7 +86,7 @@ def depgraph(
     if check:
         if current != expected:
             warn(f"The Module Overview in {shown} is out of date.")
-            warn("Run `iglootools docs depgraph` to regenerate.")
+            warn("Run `iglootools repo docs depgraph` to regenerate.")
             raise typer.Exit(1)
         say(f"The Module Overview in {shown} is up to date.")
     elif current != expected:

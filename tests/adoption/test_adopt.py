@@ -119,7 +119,7 @@ class FakeTools:
                 return subprocess.CompletedProcess(command, 1, "", "")
             case ["git", "diff", "--name-only", "-z"]:
                 return subprocess.CompletedProcess(command, 0, self.rewritten, "")
-            case [*_, "iglootools", "repo", family] if family in self.failing:
+            case [*_, "iglootools", "repo", "checks", family] if family in self.failing:
                 return subprocess.CompletedProcess(command, 1, "", "no such file\n")
             case _:
                 return subprocess.CompletedProcess(command, 0, "", "")
@@ -587,7 +587,7 @@ def test_adopting_ends_with_the_project_s_generators_and_formatters(
     _adopt(root, FakeGitHub(), tools, events)
     trust = ["env", f"MISE_TRUSTED_CONFIG_PATHS={root}"]
     own = [*trust, "mise", "exec", "--", "uv", "run", "--no-sync", "iglootools"]
-    gen, fmt = ([*own, "repo", family] for family in ("gen", "fmt"))
+    gen, fmt = ([*own, "repo", "checks", family] for family in ("gen", "fmt"))
     [locking] = [c for c in tools.commands if "--upgrade-package" in c]
     ran = [tools.commands.index(command) for command in (locking, gen, fmt)]
     assert ran == sorted(ran)
@@ -608,7 +608,7 @@ def test_a_failed_generator_is_told_and_does_not_stop_the_adopt(
     assert outcome.result == Result.OPENED
     assert adoption_events.FinishingFailed("gen", "no such file") in events
     assert adoption_events.Finishing("fmt") in events
-    assert "`iglootools repo gen` failed" in github.opened["body"]
+    assert "`iglootools repo checks gen` failed" in github.opened["body"]
     assert "`iglootools repo fmt` failed" not in github.opened["body"]
 
 

@@ -132,7 +132,7 @@ jobs:
 
       # The hashes of the build constraints a regex manager bumps in pyproject.toml, which the
       # published build requires (python-tooling.md › Check the published build's backend
-      # against hashes). The command `iglootools repo lock-build` runs, restated because the
+      # against hashes). The command `iglootools repo checks lock build` runs, restated because the
       # project's environment, and so the iglootools command, is not installed here.
       - name: Regenerate build-constraints.txt
         if: hashFiles('build-constraints.txt') != ''

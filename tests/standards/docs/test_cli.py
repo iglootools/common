@@ -19,7 +19,7 @@ def iglootools(repo: Path, *args: str) -> tuple[int, str]:
 
 def test_add_then_regenerate_fills_the_block(git_repo: Path) -> None:
     guide = track(git_repo, "docs/guide.md", GUIDE)
-    code, output = iglootools(git_repo, "docs", "toc", "--add", str(guide))
+    code, output = iglootools(git_repo, "repo", "docs", "toc", "--add", str(guide))
     assert (code, output) == (0, "Updated docs/guide.md\n")
     assert "- [First](#first)\n- [Second](#second)\n" in guide.read_text()
 
@@ -30,10 +30,10 @@ def test_check_lists_a_stale_file_and_fails(git_repo: Path) -> None:
         "guide.md",
         GUIDE.replace("Intro.", "<!-- toc -->\n<!-- tocstop -->"),
     )
-    code, output = iglootools(git_repo, "docs", "toc", "--check")
+    code, output = iglootools(git_repo, "repo", "docs", "toc", "--check")
     assert code == 1
     assert "Out of date: guide.md" in output
-    assert "iglootools docs toc" in output
+    assert "iglootools repo docs toc" in output
 
 
 def test_check_passes_once_regenerated(git_repo: Path) -> None:
@@ -42,8 +42,8 @@ def test_check_passes_once_regenerated(git_repo: Path) -> None:
         "guide.md",
         GUIDE.replace("Intro.", "<!-- toc -->\n<!-- tocstop -->"),
     )
-    iglootools(git_repo, "docs", "toc")
-    assert iglootools(git_repo, "docs", "toc", "--check") == (
+    iglootools(git_repo, "repo", "docs", "toc")
+    assert iglootools(git_repo, "repo", "docs", "toc", "--check") == (
         0,
         "1 table(s) of contents up to date.\n",
     )
@@ -52,20 +52,28 @@ def test_check_passes_once_regenerated(git_repo: Path) -> None:
 def test_untracked_files_are_left_alone(git_repo: Path) -> None:
     untracked = git_repo / "notes.md"
     untracked.write_text("<!-- toc -->\n<!-- tocstop -->\n## A\n", encoding="utf-8")
-    assert iglootools(git_repo, "docs", "toc")[0] == 0
+    assert iglootools(git_repo, "repo", "docs", "toc")[0] == 0
     assert untracked.read_text() == "<!-- toc -->\n<!-- tocstop -->\n## A\n"
 
 
 def test_add_reports_a_file_without_sections(git_repo: Path) -> None:
     title_only = track(git_repo, "title.md", "# Title only\n")
-    code, output = iglootools(git_repo, "docs", "toc", "--add", str(title_only))
+    code, output = iglootools(git_repo, "repo", "docs", "toc", "--add", str(title_only))
     assert code == 1
     assert output.startswith("title.md: no ## or ### heading")
 
 
 def test_add_cannot_be_combined_with_check(git_repo: Path) -> None:
     guide = track(git_repo, "guide.md", GUIDE)
-    code, _ = iglootools(git_repo, "docs", "toc", "--check", "--add", str(guide))
+    code, _ = iglootools(
+        git_repo,
+        "repo",
+        "docs",
+        "toc",
+        "--check",
+        "--add",
+        str(guide),
+    )
     assert code == 2
     assert "<!-- toc -->" not in guide.read_text()
 
@@ -80,23 +88,26 @@ def test_check_fails_on_a_document_without_a_table_of_contents(
     git_repo: Path,
 ) -> None:
     track(git_repo, "docs/guide.md", LONG_GUIDE)
-    code, output = iglootools(git_repo, "docs", "toc", "--check")
+    code, output = iglootools(git_repo, "repo", "docs", "toc", "--check")
     assert code == 1
     assert "No table of contents: docs/guide.md" in output
 
 
 def test_a_document_shorter_than_min_lines_needs_none(git_repo: Path) -> None:
     track(git_repo, "docs/guide.md", GUIDE)
-    assert iglootools(git_repo, "docs", "toc", "--check")[0] == 0
-    assert iglootools(git_repo, "docs", "toc", "--check", "--min-lines", "7")[0] == 1
+    assert iglootools(git_repo, "repo", "docs", "toc", "--check")[0] == 0
+    assert (
+        iglootools(git_repo, "repo", "docs", "toc", "--check", "--min-lines", "7")[0]
+        == 1
+    )
 
 
 def test_regenerating_adds_the_missing_table_of_contents(git_repo: Path) -> None:
     guide = track(git_repo, "docs/guide.md", LONG_GUIDE)
-    code, output = iglootools(git_repo, "docs", "toc")
+    code, output = iglootools(git_repo, "repo", "docs", "toc")
     assert (code, output) == (0, "Added a table of contents to docs/guide.md\n")
     assert "- [First](#first)\n- [Second](#second)\n" in guide.read_text()
-    assert iglootools(git_repo, "docs", "toc", "--check")[0] == 0
+    assert iglootools(git_repo, "repo", "docs", "toc", "--check")[0] == 0
 
 
 def test_agent_loaded_generated_and_excluded_files_are_exempt(git_repo: Path) -> None:
@@ -110,6 +121,7 @@ def test_agent_loaded_generated_and_excluded_files_are_exempt(git_repo: Path) ->
     track(git_repo, "content/a/page.md", LONG_GUIDE)
     assert iglootools(
         git_repo,
+        "repo",
         "docs",
         "toc",
         "--check",
@@ -121,7 +133,7 @@ def test_agent_loaded_generated_and_excluded_files_are_exempt(git_repo: Path) ->
 def test_check_fails_on_a_second_table_of_contents(git_repo: Path) -> None:
     block = "<!-- toc -->\n<!-- tocstop -->"
     track(git_repo, "guide.md", GUIDE.replace("Intro.", f"{block}\n\n{block}"))
-    iglootools(git_repo, "docs", "toc")
-    code, output = iglootools(git_repo, "docs", "toc", "--check")
+    iglootools(git_repo, "repo", "docs", "toc")
+    code, output = iglootools(git_repo, "repo", "docs", "toc", "--check")
     assert code == 1
     assert "More than one table of contents: guide.md" in output

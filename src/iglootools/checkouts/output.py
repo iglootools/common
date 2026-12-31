@@ -126,7 +126,7 @@ def format_sync_warning(warning: SyncWarning, *, dry_run: bool) -> str:
         case SyncWarningKind.COMMON_PINS_WRONG:
             return (
                 "its pins on iglootools/common have problems;"
-                " 'iglootools repo lint-common-pins' lists them"
+                " 'iglootools repo pins lint' lists them"
             )
 
 

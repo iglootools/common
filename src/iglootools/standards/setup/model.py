@@ -134,7 +134,7 @@ class Project:
 
     @property
     def generated(self) -> frozenset[str]:
-        """The tasks `iglootools repo mise-tasks` generated, between its markers."""
+        """The tasks `repo checks mise-tasks` generated, between its markers."""
 
         def is_inside(inside: bool, line: str) -> bool:  # noqa: FBT001 -- accumulate passes it positionally
             return line.startswith(taskblock.BEGIN_PREFIX) or (

@@ -20,7 +20,7 @@ from iglootools.project.reading import (
 )
 
 DEFAULT_DEMO_SCRIPT = "demo/demo.sh"
-"""What `demo record` runs, unless `[tool.iglootools.demo] script` names another."""
+"""What `repo demo record` runs, unless `[tool.iglootools.demo] script` says."""
 
 
 @dataclass(frozen=True)

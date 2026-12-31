@@ -1,5 +1,5 @@
 """
-The `iglootools github-workflows` commands: what GitHub Actions workflows are and run.
+The `iglootools repo github-workflows` commands: check, write and run workflows.
 
 `lint` checks the project's workflow files, and `generate` writes those generated from
 common's templates; `checkout-release` and `link-report` are steps the workflows run, in

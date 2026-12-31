@@ -3,7 +3,7 @@ Every program and credential an iglootools command depends on, declared once.
 
 Each subsystem checks its own subset before its first change, so a missing tool fails a
 command cleanly, with how to fix it, instead of half way: a release whose version bump
-has merged but whose tags could not be made. `iglootools preflight` checks them all.
+has merged but whose tags could not be made. `iglootools doctor` checks them all.
 """
 
 import json
@@ -94,12 +94,12 @@ GITHUB = (GIT, GITHUB_TOKEN)
 COMMON = (GIT, GITHUB_TOKEN, MISE, CLAUDE)
 """What adopting or releasing iglootools/common needs."""
 BUILD = (MISE,)
-"""What `iglootools repo run` needs."""
+"""What `iglootools repo project run` needs."""
 TASKS = (GIT, MISE, MISE_TOOLS, DEPENDENCIES)
-"""What a project's mise tasks need: `iglootools preflight --tasks` checks it."""
+"""What a project's mise tasks need: `iglootools doctor --tasks` checks it."""
 WORKSPACE_MISE = (*GITHUB, MISE)
 """
-What `iglootools workspace sync` and `run` need.
+What `iglootools workspace checkouts sync` and `run` need.
 
 Both run mise: sync to install the workspace's own iglootools, run, preflight and the
 family commands to run each project's tools.
@@ -107,16 +107,16 @@ family commands to run each project's tools.
 
 SUBSYSTEMS = {
     "repo": GITHUB,
-    "github-workflows link-report": GITHUB,
-    "github-workflows retry-scheduled": GITHUB,
+    "repo github-workflows link-report": GITHUB,
+    "repo github-workflows retry-scheduled": GITHUB,
     "common": COMMON,
-    "repo adopt-common": COMMON,
+    "repo pins adopt": COMMON,
     "workspace": GITHUB,
-    "workspace sync": WORKSPACE_MISE,
-    "workspace run": WORKSPACE_MISE,
-    "workspace adopt-common": COMMON,
-    "repo run": BUILD,
-    "preflight --tasks": TASKS,
+    "workspace checkouts sync": WORKSPACE_MISE,
+    "workspace project run": WORKSPACE_MISE,
+    "workspace pins adopt": COMMON,
+    "repo project run": BUILD,
+    "doctor --tasks": TASKS,
 }
 ALL = tuple(
     dict.fromkeys(

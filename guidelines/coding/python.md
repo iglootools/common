@@ -559,7 +559,7 @@ quoted) becomes `<cwd>/~/…`, or a missing path, as
 Which package may import which is declared as
 [import-linter](https://import-linter.readthedocs.io/) contracts under
 `[tool.importlinter]` in `pyproject.toml`, enforced by
-`iglootools repo lint boundaries`
+`iglootools repo checks lint boundaries`
 ([setup](../project-setup/python-tooling.md#declare-module-boundaries-as-import-linter-contracts)).
 They are the Python form of
 [general.md › Keep cohesion high](general.md#keep-cohesion-high-and-coupling-low-at-every-level).

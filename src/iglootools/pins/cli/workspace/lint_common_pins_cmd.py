@@ -1,4 +1,4 @@
-"""The `iglootools workspace lint-common-pins` command."""
+"""The `iglootools workspace pins lint` command."""
 
 from typing import Annotated
 
@@ -22,8 +22,8 @@ def lint_common_pins_cmd(
     """
     Fail when any project's pins on iglootools/common disagree or adopt would miss one.
 
-    `repo lint-common-pins` in every checkout the workspace has, which says the release
-    each project pins, then whether they all pin the same one: `adopt-common` moves
+    `repo pins lint` in every checkout the workspace has, which says the release
+    each project pins, then whether they all pin the same one: `pins adopt` moves
     them to one. A repository that is not cloned is skipped, and so is common, which
     pins nothing of itself. Fails if any project's pins have a problem.
     """

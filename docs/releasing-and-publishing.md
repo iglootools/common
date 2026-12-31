@@ -28,7 +28,7 @@ change to an interface.
 Try a change by loading the plugin from the working tree, as
 [setup-development-environment.md](setup-development-environment.md#loading-the-plugin-from-the-working-tree)
 describes. Keep it in step with the guidelines. The hook emits every directory's
-index on its own, and `iglootools repo lint guideline-indexes` fails on a
+index on its own, and `iglootools repo checks lint guideline-indexes` fails on a
 guideline missing from its index, but renaming or moving a guideline file still
 leaves `agents/auditor.md`, the audit skills or their runbooks under `audit/`
 pointing at something that is no longer there, and a reference that fails to
@@ -61,7 +61,7 @@ merging a change, run it against a consumer from this checkout, as the guideline
 describes:
 
 ```bash
-cd ../nbkp && uv run --no-sync --with-editable ../common iglootools docs depgraph --check
+cd ../nbkp && uv run --no-sync --with-editable ../common iglootools repo docs depgraph --check
 ```
 
 ## The shared workflows
@@ -96,11 +96,11 @@ version once and paste the rest:
 VERSION=1.34.0                     # the release to cut
 
 cd ~/Workspace/iglootools/common
-uv run --no-sync iglootools preflight                          # git, a GitHub token, mise, claude
+uv run --no-sync iglootools doctor                          # git, a GitHub token, mise, claude
 uv run --no-sync iglootools common release "$VERSION" -n       # the plan, changing nothing
 uv run --no-sync iglootools common release "$VERSION"
-uv run --no-sync iglootools workspace adopt-common "$VERSION" -n  # every project: checks and plan
-uv run --no-sync iglootools workspace adopt-common "$VERSION"
+uv run --no-sync iglootools workspace pins adopt "$VERSION" -n  # every project: checks and plan
+uv run --no-sync iglootools workspace pins adopt "$VERSION"
 ```
 
 - **`common release`** opens the pull request bumping
@@ -110,13 +110,13 @@ uv run --no-sync iglootools workspace adopt-common "$VERSION"
   finishes the release, waiting for the bump's pull request when it is still
   open, and rerunning it on a finished release changes nothing. It makes the
   bump and the tags in temporary worktrees started from GitHub's default
-  branch, as `adopt-common` does, so it runs from any checkout of common, even
+  branch, as `pins adopt` does, so it runs from any checkout of common, even
   while another worktree holds `main` or someone works in the checkout. That
   checkout is never switched; its `main` is fast-forwarded afterwards where
   that is safe.
 - **`--latest`** adopts the newest release, in place of a version, with either
-  command: `iglootools workspace adopt-common --latest`.
-- **`workspace adopt-common`** takes every iglootools project checked out in the
+  command: `iglootools workspace pins adopt --latest`.
+- **`workspace pins adopt`** takes every iglootools project checked out in the
   [workspace](setup-development-environment.md#the-iglootools-workspace) that
   pins common, and fails if a repository of the organization pins common without
   a checkout there. It checks that every project's origin is reachable before
@@ -136,12 +136,12 @@ uv run --no-sync iglootools workspace adopt-common "$VERSION"
   the plugin as it is. It runs from common's own environment, so the release
   being adopted needs no install in the projects. Rerunning it picks up each
   project where it stopped; `--only` and `--exclude` narrow it.
-  `repo adopt-common` does the same for one project, from its checkout. To
+  `repo pins adopt` does the same for one project, from its checkout. To
   finish the branch by hand, pass `--no-merge --skip-fast-forward`, then check
   the pushed branch out in any worktree.
 
 Renovate opens a bump to the release only after the 14-day hold, as the
-fallback for a project adopt-common missed: without the hold it opens the same
+fallback for a project `pins adopt` missed: without the hold it opens the same
 bump in the same minute, from a base without the adoption's other changes, and
 that pull request fails.
 

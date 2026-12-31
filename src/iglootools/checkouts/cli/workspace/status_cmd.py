@@ -1,4 +1,4 @@
-"""The `iglootools workspace status` command, and printing the status table."""
+"""The `iglootools workspace checkouts status` command, and its table."""
 
 from typing import Annotated
 

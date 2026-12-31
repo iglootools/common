@@ -53,7 +53,7 @@ def check_job_name(path: Path, job: Job) -> list[WorkflowFinding]:
     Check that a job is named after the command it runs, `preflight` or `build`.
 
     Only when it runs one, as its last step. A job that goes on to an action, such as
-    publishing what `iglootools python build` built, is named after that.
+    publishing what `iglootools repo python build` built, is named after that.
     """
     commands = [name for step in job.steps for name in check_commands(step)]
     last = check_commands(job.steps[-1]) if job.steps else []

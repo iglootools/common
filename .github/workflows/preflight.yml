@@ -1,6 +1,6 @@
 name: preflight
 
-# Runs every lint and test (iglootools repo preflight) on each pull request and push to main.
+# Runs every lint and test (iglootools repo checks preflight) on each pull request and push to main.
 
 on:
   # Manually trigger the workflow using
@@ -41,4 +41,4 @@ jobs:
           # renovate: datasource=github-releases depName=jdx/mise
           version: 2026.12.15
       - run: mise deps install
-      - run: uv run --no-sync iglootools repo preflight
+      - run: uv run --no-sync iglootools repo checks preflight

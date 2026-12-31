@@ -1,4 +1,4 @@
-"""The `iglootools docs lint` command."""
+"""The `iglootools repo docs lint` command."""
 
 from pathlib import Path
 from typing import Annotated

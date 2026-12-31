@@ -18,8 +18,8 @@ The pieces, as `nbkp` and `photree` lay them out:
 | `<tool> demo seed` | a command the tool itself ships, which creates the data the demo runs against |
 | `mise.toml` | the `demo-*` tasks and the `asciinema`/`agg` pins |
 | `.github/workflows/demo.yml` | a stub calling the shared `reusable-demo.yml`, which records the demo on every release and keeps the cast as an artifact |
-| [`iglootools demo record`](../iglootools-usage.md) | runs `demo.sh` under `asciinema rec` and writes `demo/demo.cast` |
-| [`iglootools demo upload`](../iglootools-usage.md) | publishes the newest CI recording and repoints the README at it |
+| [`iglootools repo demo record`](../iglootools-usage.md) | runs `demo.sh` under `asciinema rec` and writes `demo/demo.cast` |
+| [`iglootools repo demo upload`](../iglootools-usage.md) | publishes the newest CI recording and repoints the README at it |
 
 <!-- toc -->
 **On this page**
@@ -28,7 +28,7 @@ The pieces, as `nbkp` and `photree` lay them out:
 - [Script the session; do not record it by hand](#script-the-session-do-not-record-it-by-hand)
 - [Seed the data with a command the tool ships](#seed-the-data-with-a-command-the-tool-ships)
 - [Make a failing command fail the recording](#make-a-failing-command-fail-the-recording)
-- [Record with `iglootools demo record`, with the tools pinned](#record-with-iglootools-demo-record-with-the-tools-pinned)
+- [Record with `iglootools repo demo record`, with the tools pinned](#record-with-iglootools-repo-demo-record-with-the-tools-pinned)
 - [Keep the cast out of git](#keep-the-cast-out-of-git)
 - [Record the demo in CI on every release](#record-the-demo-in-ci-on-every-release)
 - [Publish from a machine that can reach asciinema.org](#publish-from-a-machine-that-can-reach-asciinemaorg)
@@ -80,7 +80,7 @@ the recording and intermittent failures:
 - Work in a fixed directory (`DEMO_DIR="/tmp/<tool>-demo"`) and `rm -rf` it
   first, so the paths on screen are the same on every recording and no earlier
   run leaves state behind.
-- Fix the terminal size (`iglootools demo record` passes
+- Fix the terminal size (`iglootools repo demo record` passes
   `--window-size 160x45`), so the output wraps the same way on a developer's
   terminal and on a runner that has none.
 - Make the script run on CI's Linux runner as well as a developer's Mac. A
@@ -110,8 +110,8 @@ asks.
 
 ## Make a failing command fail the recording
 
-`demo.sh` starts with `set -euo pipefail`, and `iglootools demo record` passes
-`--return` to `asciinema rec`. Both are needed.
+`demo.sh` starts with `set -euo pipefail`, and `iglootools repo demo record`
+passes `--return` to `asciinema rec`. Both are needed.
 
 **Why:** a demo whose third command errors still produces a cast, and without
 `--return` asciinema exits 0 whatever the recorded command did, so a cast of a
@@ -119,11 +119,11 @@ stack trace passes every check that does not watch it.
 
 **Not checked:** not written yet.
 
-## Record with `iglootools demo record`, with the tools pinned
+## Record with `iglootools repo demo record`, with the tools pinned
 
-`iglootools demo record` records `demo/demo.cast`, titled with the installed
-version, and `asciinema upload demo/demo.cast` publishes a recording made
-locally.
+`iglootools repo demo record` records `demo/demo.cast`, titled with the
+installed version, and `asciinema upload demo/demo.cast` publishes a recording
+made locally.
 
 **Why:** a developer and the shared workflow then record it with the same
 command.
@@ -182,10 +182,10 @@ ready to publish.
 Publishing is manual, from a developer machine:
 
 ```bash
-uv run --no-sync iglootools demo upload              # newest successful run: upload, repoint README, commit
-uv run --no-sync iglootools demo upload --dry-run    # fetch and report only
-uv run --no-sync iglootools demo upload --no-commit  # update README, leave it uncommitted
-uv run --no-sync iglootools demo upload --no-readme  # upload only
+uv run --no-sync iglootools repo demo upload              # newest successful run: upload, repoint README, commit
+uv run --no-sync iglootools repo demo upload --dry-run    # fetch and report only
+uv run --no-sync iglootools repo demo upload --no-commit  # update README, leave it uncommitted
+uv run --no-sync iglootools repo demo upload --no-readme  # upload only
 ```
 
 **Why:** GitHub-hosted runners cannot reach asciinema.org, and each attempt
@@ -194,7 +194,7 @@ failed an otherwise successful release after minutes of retries;
 
 **Not checked:** process.
 
-- `iglootools demo upload` downloads the `demo-recording` artifact from the
+- `iglootools repo demo upload` downloads the `demo-recording` artifact from the
   newest successful run (preferring `main`, falling back to tag-triggered
   runs), uploads it unchanged so the title CI recorded is kept, and commits the
   README change on its own.
@@ -212,14 +212,15 @@ before the first section, on one line in exactly this shape:
 [![asciicast](https://asciinema.org/a/<id>.svg)](https://asciinema.org/a/<id>)
 ```
 
-**Why:** the first screen shows what the tool does. `iglootools demo upload`
-finds the embed with a regular expression and rewrites it in place, failing
-loudly rather than appending a second when it cannot find one.
+**Why:** the first screen shows what the tool does.
+`iglootools repo demo upload` finds the embed with a regular expression and
+rewrites it in place, failing loudly rather than appending a second when it
+cannot find one.
 
 **Not checked:** not written yet.
 
 - Refresh it on every major release, after adding the release's scenarios to
-  `demo.sh`: run `iglootools demo upload` once the release's demo workflow
+  `demo.sh`: run `iglootools repo demo upload` once the release's demo workflow
   has succeeded.
 - List both steps in the release process in `docs/releasing-and-publishing.md`,
   because nothing else prompts them.

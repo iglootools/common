@@ -111,7 +111,7 @@ report every error twice. The committed value wins over the user's.
   (`ty.importStrategy` `fromEnvironment`), so the editor uses the version
   `uv.lock` pins. It falls back to `PATH`, then to the one it bundles, before
   `.venv` exists.
-- `iglootools repo adopt-common` moves a project from Pylance to ty.
+- `iglootools repo pins adopt` moves a project from Pylance to ty.
 
 ### Install the recommended extensions in the dev container
 
@@ -138,7 +138,7 @@ drift from it.
 
 **Checked by:** `lint-setup`.
 
-- `iglootools repo adopt-common` rewrites the list in the adopt pull request
+- `iglootools repo pins adopt` rewrites the list in the adopt pull request
   where it differs, in place: it adds each missing recommendation after the last
   entry, removes what nobody recommends, and keeps the file's comments.
 - An extension only the container needs (`devcontainer-extensions`), or a

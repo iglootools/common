@@ -102,7 +102,7 @@ others, and a new group reuses the verbs before inventing its own.
 
 - photree checks an album, a batch of albums and a gallery with `album check`,
   `albums check` and `gallery check`; iglootools lints a repository and a
-  workspace with `repo lint` and `workspace lint`.
+  workspace with `repo checks lint` and `workspace checks lint`.
 
 ## Options
 

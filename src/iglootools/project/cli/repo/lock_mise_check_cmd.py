@@ -1,18 +1,13 @@
-"""The `iglootools mise` commands: check mise.lock against the staged mise.toml."""
+"""The `iglootools repo project lock-mise-check` command: what `lint lock-mise` runs."""
 
 import typer
 
 from iglootools.cliwiring.console import say, warn
-from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import invocation
-from iglootools.foundation import rules
 from iglootools.project import lockcheck
 
-app = typer.Typer(help="Check a project's mise configuration.", no_args_is_help=True)
 
-
-@app.command("lock-check", epilog=rules_epilog(rules.MISE_LOCK_CHECK))
-def lock_check(ctx: typer.Context) -> None:
+def lock_mise_check_cmd(ctx: typer.Context) -> None:
     """
     Fail if the staged mise.lock is not what `mise lock` makes of the staged mise.toml.
 

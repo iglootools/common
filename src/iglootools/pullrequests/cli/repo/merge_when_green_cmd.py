@@ -1,4 +1,8 @@
-"""The `iglootools repo merge-when-green` command, and tidying the checkout after."""
+"""
+The `iglootools repo pull-requests merge-when-green` command.
+
+It tidies the checkout after the merge.
+"""
 
 import time
 from pathlib import Path

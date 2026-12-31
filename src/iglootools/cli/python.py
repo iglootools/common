@@ -1,4 +1,4 @@
-"""The `iglootools python` commands: build, reinstall, versions."""
+"""The `iglootools repo python` commands: build, reinstall, versions."""
 
 import typer
 
@@ -22,4 +22,7 @@ app.command(epilog=rules_epilog(rules.INSTALL_TASKS))(python_cli.reinstall)
 app.command("dev-version", epilog=rules_epilog(rules.REHEARSE_ON_TEST_PYPI))(
     python_cli.dev_version_cmd,
 )
-app.command("lint", epilog=rules_epilog(rules.PYTHON_LINT))(lint_cli.lint_code)
+# What `checks lint python` runs.
+app.command("lint", hidden=True, epilog=rules_epilog(rules.PYTHON_LINT))(
+    lint_cli.lint_code,
+)

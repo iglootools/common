@@ -2,10 +2,10 @@
 The mise tasks that run the checks, one alias per check, group and family, and reports.
 
 They are generated into mise.toml between two marker comments, from the checks that
-apply, so `mise run lint-types` runs `iglootools repo lint types` in every project that
-has it, and a check added to iglootools reaches every project with its alias when the
-project adopts the release (mise.md › Run the checks through iglootools). The project's
-own tasks stay outside the markers, by hand.
+apply, so `mise run lint-types` runs `iglootools repo checks lint types` in every
+project that has it, and a check added to iglootools reaches every project with its
+alias when the project adopts the release (mise.md › Run the checks through iglootools).
+The project's own tasks stay outside the markers, by hand.
 """
 
 import json
@@ -69,12 +69,12 @@ def aliases(checks: Sequence[Check]) -> list[Alias]:
         Alias(
             "preflight",
             "Run every lint and every test (what CI runs)",
-            f"{COMMAND} repo preflight",
+            f"{COMMAND} repo checks preflight",
         ),
         Alias(
             "preflight-quick",
             "Run every lint and the quick tests (before each commit)",
-            f"{COMMAND} repo preflight --quick",
+            f"{COMMAND} repo checks preflight --quick",
         ),
         *(
             alias
@@ -94,12 +94,12 @@ def _family_aliases(
     if not members:
         return []
     return [
-        Alias(family, description, f"{COMMAND} repo {family}"),
+        Alias(family, description, f"{COMMAND} repo checks {family}"),
         *(
             Alias(
                 f"{family}-{prefix}",
                 "Run " + ", ".join(check.task for check in grouped),
-                f"{COMMAND} repo {family} {prefix}",
+                f"{COMMAND} repo checks {family} {prefix}",
             )
             for prefix, grouped in groups(list(checks), family).items()
         ),
@@ -112,7 +112,7 @@ def _family_aliases(
                     if check.fix is not None
                     else ""
                 ),
-                f"{COMMAND} repo {family} {check.name}",
+                f"{COMMAND} repo checks {family} {check.name}",
             )
             for check in members
         ),
@@ -127,7 +127,7 @@ def reports(context: Context) -> list[Alias]:
                 "renovate-dry-run",
                 "List the updates Renovate would propose, from this checkout, without"
                 " writing anything",
-                f"{COMMAND} repo renovate-dry-run",
+                f"{COMMAND} repo pull-requests renovate-dry-run",
             ),
         ]
         if context.has("renovate.json")

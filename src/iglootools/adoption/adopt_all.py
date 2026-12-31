@@ -89,8 +89,8 @@ def discover(
     """
     Sort the organization's *repositories*, common aside, by what the workspace holds.
 
-    Each is looked for where `workspace clone` puts it, `<workspace>/<name>`. An
-    archived one is passed over, as is a checkout whose origin is another repository.
+    Each is looked for where `workspace checkouts clone` puts it, `<workspace>/<name>`.
+    An archived one is passed over, as is a checkout whose origin is another repository.
     """
     found = [
         (repository, _classify(workspace, repository, run=run))

@@ -1,65 +1,78 @@
 """
-`iglootools repo` and `iglootools workspace` offer the same subcommands.
+`iglootools repo` and `iglootools workspace` offer the same commands.
 
-docs/internals.md › Give repo and workspace the same subcommands.
+docs/internals.md › Give repo and workspace the same commands.
 """
+
+from collections.abc import Iterator
 
 import typer
 from typer.core import TyperGroup
 
 from iglootools.cli import repo as repo_scope, workspace as workspace_scope
 
+_ONE_BRANCH = "works on the branch checked out: a workspace has no one branch"
+_AS_A_CHECK = "a check, which `workspace checks` runs in every project"
+_AS_A_TASK = "a mise task too, which `workspace project run` runs in every project"
+_ONE_RELEASE = "a step of one project's release, recording or CI run"
+_BEFORE_A_CHECKOUT = "makes the workspace, or a checkout for repo commands to run in"
+
 ONE_SCOPE_ONLY: dict[str, str] = {
-    "merge-when-green": (
-        "merges the pull request of the branch checked out: a workspace has no one"
-        " branch, and merging every project's pull requests at once is no one change"
-    ),
-    "watch-ci": (
-        "waits for the checks of one pull request, after a push to its branch: a"
-        " workspace has no one branch"
-    ),
-    "ship": (
-        "ships the commits checked out through one pull request: a workspace has no"
-        " one branch, and each project's commits are a change of their own"
-    ),
-    "init": (
-        "creates the workspace itself; a repository becomes part of one by being"
-        " cloned into it"
-    ),
-    "lint-commits": (
-        "checks the commits of the branch checked out, before its pull request: a"
-        " workspace has no one branch, and each project's lint task runs it already"
-    ),
-    "mise-tasks": (
-        "generates the mise tasks of the checkout at hand; `workspace gen mise-tasks`"
-        " runs it, as the mise task of the same name, in every project"
-    ),
-    "renovate-dry-run": (
-        "previews what the renovate.json of the checkout at hand proposes; `workspace"
-        " run renovate-dry-run` runs it, as the mise task of the same name, in every"
-        " project"
-    ),
-    "clone": (
-        "clones the organization's repositories into the workspace; a single"
-        " repository is cloned with git, before any repo command can run in it"
-    ),
+    "pull-requests merge-when-green": _ONE_BRANCH,
+    "pull-requests watch-ci": _ONE_BRANCH,
+    "pull-requests ship": _ONE_BRANCH,
+    "pull-requests renovate-dry-run": _AS_A_TASK,
+    "commits lint": _AS_A_CHECK,
+    "checks mise-tasks": _AS_A_CHECK,
+    "docs toc": _AS_A_CHECK,
+    "docs depgraph": _AS_A_CHECK,
+    "docs cli": _AS_A_CHECK,
+    "docs tasks": _AS_A_CHECK,
+    "docs lint": _AS_A_CHECK,
+    "github-workflows generate": _AS_A_CHECK,
+    "github-workflows lint": _AS_A_CHECK,
+    "github-workflows checkout-release": _ONE_RELEASE,
+    "github-workflows link-report": _ONE_RELEASE,
+    "github-workflows retry-scheduled": _ONE_RELEASE,
+    "python build": _AS_A_TASK,
+    "python reinstall": _AS_A_TASK,
+    "python verify-version": _ONE_RELEASE,
+    "python dev-version": _ONE_RELEASE,
+    "demo record": _ONE_RELEASE,
+    "demo upload": _ONE_RELEASE,
+    "project clean": _AS_A_TASK,
+    "checkouts init": _BEFORE_A_CHECKOUT,
+    "checkouts clone": _BEFORE_A_CHECKOUT,
 }
-"""Each subcommand only one of the two groups has, and why the other lacks it."""
+"""The commands one scope has alone, and why the other has no use for its own."""
 
 
-def _subcommands(app: typer.Typer) -> set[str]:
-    group = typer.main.get_command(app)
-    assert isinstance(group, TyperGroup)
-    return {name for name, command in group.commands.items() if not command.hidden}
+def _commands(app: typer.Typer) -> set[str]:
+    """Return every command people are shown in the scope: `checkouts sync`."""
+    return set(_walk(typer.main.get_command(app)))
 
 
-def test_repo_and_workspace_have_the_same_subcommands() -> None:
-    repo = _subcommands(repo_scope.app)
-    workspace = _subcommands(workspace_scope.app)
+def _walk(command: object, path: str = "") -> Iterator[str]:
+    if not isinstance(command, TyperGroup):
+        yield path
+        return
+    for name, each in command.commands.items():
+        if not each.hidden:
+            yield from _walk(each, f"{path} {name}".strip())
+
+
+def test_repo_and_workspace_have_the_same_commands() -> None:
+    repo = _commands(repo_scope.app)
+    workspace = _commands(workspace_scope.app)
     assert sorted((repo ^ workspace) - ONE_SCOPE_ONLY.keys()) == []
 
 
-def test_every_exclusion_is_still_in_exactly_one_group() -> None:
-    repo = _subcommands(repo_scope.app)
-    workspace = _subcommands(workspace_scope.app)
+def test_every_exclusion_is_still_in_exactly_one_scope() -> None:
+    repo = _commands(repo_scope.app)
+    workspace = _commands(workspace_scope.app)
     assert sorted(ONE_SCOPE_ONLY.keys() - (repo ^ workspace)) == []
+
+
+def test_every_command_is_in_a_group() -> None:
+    commands = _commands(repo_scope.app) | _commands(workspace_scope.app)
+    assert sorted(command for command in commands if " " not in command) == []

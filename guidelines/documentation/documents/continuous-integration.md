@@ -23,8 +23,8 @@ deployment environment, as commands:
 The settings every iglootools repository shares, explained in
 [repository.md](https://github.com/iglootools/common/blob/main/guidelines/project-setup/repository.md#apply-the-shared-github-settings-with-iglootools):
 
-    uv run --no-sync iglootools repo github-settings -n   # what differs
-    uv run --no-sync iglootools repo github-settings      # set it
+    uv run --no-sync iglootools repo github-settings apply -n   # what differs
+    uv run --no-sync iglootools repo github-settings apply      # set it
 ```
 
 **Why:** none of these settings live in a file, so none are reviewed, and a

@@ -1,11 +1,11 @@
 """
 The tables of the rules each rule-level check enforces, made from their rows in code.
 
-`repo lint-setup`, `repo lint-commits`, `docs lint`, `github-workflows lint` and `python
-lint` each declare their rules as CodeRows (iglootools.foundation.rules), next to the
-rules themselves; the table in the guideline that describes the check is generated from
-them (`iglootools common rule-tables`), so the code is where each rule's section is
-named.
+`repo setup lint`, `repo commits lint`, `repo docs lint`, `repo github-workflows lint`
+and `repo checks lint python` each declare their rules as CodeRows
+(iglootools.foundation.rules), next to the rules themselves; the table in the guideline
+that describes the check is generated from them (`iglootools common rule-tables`), so
+the code is where each rule's section is named.
 """
 
 from collections.abc import Iterable

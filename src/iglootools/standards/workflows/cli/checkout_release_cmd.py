@@ -1,4 +1,4 @@
-"""The `iglootools github-workflows checkout-release` command."""
+"""The `iglootools repo github-workflows checkout-release` command."""
 
 from pathlib import Path
 from typing import Annotated

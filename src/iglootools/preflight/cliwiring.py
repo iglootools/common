@@ -33,5 +33,5 @@ def ensure(ctx: typer.Context, needed: Sequence[requirements.Requirement]) -> No
             f"{result.requirement.purpose}. Fix: {result.requirement.fix}.",
         )
     if missing:
-        warn("Run `iglootools preflight` to check everything.")
+        warn("Run `iglootools doctor` to check everything.")
         raise typer.Exit(1)

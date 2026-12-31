@@ -72,8 +72,8 @@ hides among a hundred renamed lines.
   the branch carries the script too
   ([below](#commit-the-script-behind-a-scripted-change-then-remove-it)).
 - Format the code a commit adds or changes in that same commit: run
-  `iglootools repo fmt` before committing. A separate formatting commit is only
-  for code the branch did not otherwise change, such as when adopting or
+  `iglootools repo checks fmt` before committing. A separate formatting commit
+  is only for code the branch did not otherwise change, such as when adopting or
   upgrading a formatter.
 - Put the preparatory refactoring first, then the change it makes easy.
 - Aim for every commit to build and pass the checks, so `git bisect` stops
@@ -108,11 +108,11 @@ script, but its history does, because a pull request merges with a merge commit
 - **The script gives the same result on every run**: it reads only the tree and
   its arguments, with no prompt and no network.
 - **The commits holding the script still pass
-  `iglootools repo preflight --quick`**
-  ([workflow.md](workflow.md#check-each-commit-with-iglootools-repo-preflight---quick)),
+  `iglootools repo checks preflight --quick`**
+  ([workflow.md](workflow.md#check-each-commit-with-iglootools-repo-checks-preflight---quick)),
   so the script passes the project's linters too. ruff's `INP001` is off there
   ([python-tooling.md](../project-setup/python-tooling.md#lint-and-format-with-ruff)),
-  and `iglootools repo lint-setup` leaves the script out when it asks for the
+  and `iglootools repo setup lint` leaves the script out when it asks for the
   git-variables hook, since no test runs it.
 - **A script that could be useful again goes into `iglootools` instead**:
   when the same change applies to another project, or will recur in this one
@@ -312,7 +312,7 @@ declaring stable an interface nobody decided was.
 ## Check the messages with `lint-commits`
 
 The `lint-commits` check runs
-[`iglootools repo lint-commits`](../iglootools-usage.md) in every project, as
+[`iglootools repo commits lint`](../iglootools-usage.md) in every project, as
 part of `lint`.
 
 **Why:** a message is the one part of a commit no other lint reads, and the

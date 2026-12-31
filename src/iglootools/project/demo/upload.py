@@ -248,7 +248,7 @@ def commit_readme(
     message = (
         f"docs(readme): point the demo at {url.rsplit('/', 1)[-1]}\n\n"
         f"Uploaded the recording from demo workflow run {workflow_run.run_id} "
-        f"({workflow_run.branch}) with `iglootools demo upload`.\n\n"
+        f"({workflow_run.branch}) with `iglootools repo demo upload`.\n\n"
         f"{url}\n"
     )
     _stdout(

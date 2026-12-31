@@ -10,7 +10,7 @@ from iglootools.pins import commonreleases
 from iglootools.tools.claude.plugin import MARKETPLACE, PLUGIN, PROJECT_PLUGINS
 
 HEADER = (
-    "# Written by `iglootools workspace sync` for the newest release of\n"
+    "# Written by `iglootools workspace checkouts sync` for the newest release of\n"
     "# iglootools/common, and rewritten for the next: edits here are lost.\n"
 )
 

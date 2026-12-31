@@ -57,5 +57,5 @@ sets up:
 
 ## Manual testing
 
-Before a release, run `iglootools demo record`: it seeds a Docker environment with
+Before a release, run `iglootools repo demo record`: it seeds a Docker environment with
 `nbkp demo seed --docker` and runs the main scenarios against it.

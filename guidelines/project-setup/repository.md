@@ -4,7 +4,7 @@ What every iglootools repository carries, whatever its language: the committed
 `.gitignore`, the shared GitHub settings, the rulesets, and the organization's
 code of conduct and security policy. Read it when creating a repository, editing
 `.gitignore`, changing a ruleset or a repository setting, or changing
-`iglootools repo github-settings`.
+`iglootools repo github-settings apply`.
 
 <!-- toc -->
 **On this page**
@@ -40,12 +40,13 @@ ignored only locally gets published inside the wheel.
 
 **Checked by:** `lint-setup`.
 
-- `iglootools repo lint-setup --fix` adds the missing entries, and so does
+- `iglootools repo setup lint --fix` adds the missing entries, and so does
   adopting a release of common.
 - `.claude/worktrees/` holds full checkouts of other branches. Where it is not
   ignored, one leftover worktree makes the main checkout look changed, and
-  `iglootools workspace sync` leaves `main` behind. Claude Code may add the
-  entry to `.git/info/exclude` itself, which hides the gap on that machine only.
+  `iglootools workspace checkouts sync` leaves `main` behind. Claude Code may
+  add the entry to `.git/info/exclude` itself, which hides the gap on that
+  machine only.
 - Leave out the caches of ruff, pytest, import-linter and rumdl: each writes a
   `.gitignore` of its own inside its directory.
 - `.iglootools/` is the one directory iglootools tools and the plugin write
@@ -59,12 +60,12 @@ ignored only locally gets published inside the wheel.
 ## Apply the shared GitHub settings with iglootools
 
 Set every repository's shared GitHub settings with
-`iglootools repo github-settings`, and check them with `-n`, which changes
+`iglootools repo github-settings apply`, and check them with `-n`, which changes
 nothing and fails when a setting differs:
 
 ```bash
-uv run --no-sync iglootools repo github-settings -n   # what differs
-uv run --no-sync iglootools repo github-settings      # set it
+uv run --no-sync iglootools repo github-settings apply -n   # what differs
+uv run --no-sync iglootools repo github-settings apply      # set it
 ```
 
 **Why:** these settings live in no file, so nothing reviews them, and commands
@@ -97,7 +98,7 @@ when one has drifted.
   changes nothing, as `-n` does. Use it to read what applying would send, or to
   run the commands yourself.
 - **It needs admin on the repository.**
-  `iglootools workspace github-settings` does every repository of the
+  `iglootools workspace github-settings apply` does every repository of the
   organization, reading them all before changing any.
 - **Record the command, not the settings**, in the project's docs, as
   [continuous-integration.md](../documentation/documents/continuous-integration.md#record-repository-settings-as-commands-in-one-place)
@@ -138,7 +139,7 @@ branches and are readable through the API.
 **The default branch**: no deletion, no force-push, changes only through a pull
 request merged with a merge commit, and the `preflight` job green first, with
 the `build` job too in a project that builds a package.
-`iglootools repo github-settings`
+`iglootools repo github-settings apply`
 [applies it](#apply-the-shared-github-settings-with-iglootools), requiring each
 of the two jobs that the default branch's `preflight.yml` has.
 
@@ -150,8 +151,8 @@ of the two jobs that the default branch's `preflight.yml` has.
   person approves, which a single-maintainer project cannot satisfy. Raise it
   when a project has more than one maintainer.
 
-- `preflight` is the job that runs `iglootools repo preflight`, named after its
-  command
+- `preflight` is the job that runs `iglootools repo checks preflight`, named
+  after its command
   ([workflows.md](workflows.md#name-each-job-after-the-command-it-runs)). It
   must run on every pull request: a workflow with `paths` filters never reports
   on a docs-only change, and the required check then blocks it forever.
@@ -175,10 +176,11 @@ of the two jobs that the default branch's `preflight.yml` has.
   it, let its CI pass under the new name, then point the ruleset at the new name
   and merge. Switched earlier, the ruleset waits on a check the renamed job
   never reports; switched later, `main` requires a check nothing reports. Other
-  open pull requests wait until they are rebased. `repo github-settings` reads
-  the jobs from the default branch, so it cannot make this switch before the
-  merge: switch the live ruleset with the commands below, and once the rename
-  has merged, `repo github-settings -n` reports the ruleset in place.
+  open pull requests wait until they are rebased. `repo github-settings apply`
+  reads the jobs from the default branch, so it cannot make this switch before
+  the merge: switch the live ruleset with the commands below, and once the
+  rename has merged, `repo github-settings apply -n` reports the ruleset in
+  place.
 
   ```bash
   id=$(gh api repos/<owner>/<repo>/rulesets -q '.[] | select(.name=="main") | .id')
@@ -210,15 +212,15 @@ There is no equivalent endpoint for tags, so read the tag ruleset's
 prefixes.
 
 **Private repositories on a free plan cannot have rulesets.** GitHub offers them
-on private repositories only with a paid plan, and `repo github-settings`
+on private repositories only with a paid plan, and `repo github-settings apply`
 reports them unavailable there. Record that as a documented exception in the
 project's `docs/guidelines.md`, retired when the organization moves to a paid
 plan or the repository becomes public.
 
 ## Keep the default workflow token read-only, and unable to approve
 
-Set the repository's default `GITHUB_TOKEN` permissions to read, and keep
-GitHub Actions from approving pull requests. `iglootools repo github-settings`
+Set the repository's default `GITHUB_TOKEN` permissions to read, and keep GitHub
+Actions from approving pull requests. `iglootools repo github-settings apply`
 [sets both](#apply-the-shared-github-settings-with-iglootools).
 
 **Why:** every job already declares the permissions it needs
@@ -255,7 +257,7 @@ later change to the shared one silently stops reaching it.
   GitHub's private vulnerability reporting.
 
 - Turn that reporting on in every public repository, as
-  [`repo github-settings`](#apply-the-shared-github-settings-with-iglootools)
+  [`repo github-settings apply`](#apply-the-shared-github-settings-with-iglootools)
   does. It is off by default, and without it the Security tab offers reporters
   nothing to click while the policy tells them to use it. A private repository
   cannot have it, and falls back to the email address in `SECURITY.md`.

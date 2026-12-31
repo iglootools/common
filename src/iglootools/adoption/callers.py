@@ -3,9 +3,9 @@ What adopting a release adds to a project, beyond moving its pins.
 
 The workflows common generates are written as the release generates them, pinned to it
 (shared-workflows.md › Generate the shared workflows' callers), and one the project
-lacked is listed in the document that lists the workflows, as `github-workflows lint`
-requires. So are the release's mise tasks for the checks. What the setup rules fix is
-iglootools.standards.setup.fixing's.
+lacked is listed in the document that lists the workflows, as `repo github-workflows
+lint` requires. So are the release's mise tasks for the checks. What the setup rules fix
+is iglootools.standards.setup.fixing's.
 """
 
 import re

@@ -188,7 +188,7 @@ class TestOutput:
             "  md (lint-md): Check md",
             (
                 "    rule: guidelines/documentation/layout.md › Check the documents"
-                " with `docs lint`"
+                " with `repo docs lint`"
             ),
             "    1 file: **/*.md",
             "test",
@@ -213,7 +213,7 @@ class TestOutput:
             [
                 {
                     "document": "guidelines/documentation/layout.md",
-                    "heading": "Check the documents with `docs lint`",
+                    "heading": "Check the documents with `repo docs lint`",
                 },
             ],
             [],
@@ -229,7 +229,7 @@ def test_the_command_lists_the_checks_as_json(git_repo: Path) -> None:
     track(git_repo, "notes.txt", "notes\n")
     result = CliRunner().invoke(
         app,
-        ["--root", str(git_repo), "repo", "checks", "-o", "json"],
+        ["--root", str(git_repo), "repo", "checks", "list", "-o", "json"],
     )
     assert result.exit_code == 0, result.output
     data = json.loads(result.stdout)

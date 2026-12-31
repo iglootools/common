@@ -1,5 +1,5 @@
 """
-The wording of `iglootools repo checks`, for the CLI to print.
+The wording of `iglootools repo checks list`, for the CLI to print.
 
 Only CLI code imports this module: the coverage is computed as values, and this turns
 it into the listing a user reads, or the JSON a script reads.

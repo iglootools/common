@@ -1,4 +1,4 @@
-"""The `iglootools workspace prune-branches` command."""
+"""The `iglootools workspace checkouts prune-branches` command."""
 
 from typing import Annotated
 

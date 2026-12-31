@@ -1,5 +1,5 @@
 """
-What `repo github-settings` and `workspace github-settings` share.
+What `repo github-settings apply` and `workspace github-settings apply` share.
 
 Printing the settings each repository was found with, and applying the fixes. The
 repository a command works on and an authenticated client are session's.

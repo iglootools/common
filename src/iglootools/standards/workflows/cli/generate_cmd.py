@@ -1,4 +1,4 @@
-"""The `iglootools github-workflows generate` command."""
+"""The `iglootools repo github-workflows generate` command."""
 
 from typing import Annotated
 
@@ -66,7 +66,7 @@ def generate_cmd(
             warn(f"{workflow.path} {state}.")
         if stale:
             warn(
-                "Run `iglootools github-workflows generate`.",
+                "Run `iglootools repo github-workflows generate`.",
             )
     else:
         for path in generate.write(root, stale):

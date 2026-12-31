@@ -1,4 +1,4 @@
-"""The `iglootools workspace init` command."""
+"""The `iglootools workspace checkouts init` command."""
 
 from typing import Annotated
 
@@ -27,15 +27,15 @@ def init_cmd(
     its own: a pyproject.toml pinning iglootools to common's newest release and a
     mise.toml from common's, installed with uv, so `iglootools` works there bare;
     and a .claude/settings.json enabling the iglootools plugin, which sync installs.
-    Safe to run again; workspace sync keeps the files on the newest release. Refuses
+    Safe to run again; a sync keeps the files on the newest release. Refuses
     inside a git checkout, which is a project, not the directory that holds them.
-    Clones nothing: `iglootools workspace sync` does, next.
+    Clones nothing: `iglootools workspace checkouts sync` does, next.
     """
     root = invocation(ctx).root
     if (root / ".git").exists():
         warn(
-            f"{root} is a git checkout. Run `iglootools workspace init` in the "
-            "directory that holds the checkouts, or pass --root.",
+            f"{root} is a git checkout. Run `iglootools workspace checkouts init` in"
+            " the directory that holds the checkouts, or pass --root.",
         )
         raise typer.Exit(2)
     ensure(ctx, requirements.GITHUB)
@@ -65,4 +65,7 @@ def init_cmd(
     )
     if setup.problems:
         raise typer.Exit(1)
-    say("Next: `iglootools workspace sync`, to clone the organization's repositories.")
+    say(
+        "Next: `iglootools workspace checkouts sync`, to clone the organization's"
+        " repositories.",
+    )

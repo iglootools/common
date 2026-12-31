@@ -1,4 +1,4 @@
-"""The `iglootools docs toc` command."""
+"""The `iglootools repo docs toc` command."""
 
 from pathlib import Path
 from typing import Annotated
@@ -106,8 +106,8 @@ def toc(
             warn(f"Out of date: {relative_path(path, root)}")
         if found.missing or out_of_date:
             warn(
-                "Run `iglootools docs toc` to add and regenerate them, or exempt a "
-                "file with --exclude.",
+                "Run `iglootools repo docs toc` to add and regenerate them, or exempt"
+                " a file with --exclude.",
             )
         if found.missing or out_of_date or found.duplicated:
             raise typer.Exit(1)

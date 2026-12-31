@@ -1,4 +1,4 @@
-"""The `iglootools python` commands: build, reinstall, versions."""
+"""The `iglootools repo python` commands: build, reinstall, versions."""
 
 from datetime import UTC, datetime
 from pathlib import Path
@@ -94,7 +94,7 @@ def build(ctx: typer.Context) -> None:
     Build the sdist and wheel into an emptied dist/, and check the wheel's version.
 
     Where pyproject.toml sets a fallback version, fails if the wheel carries it, as
-    `iglootools python verify-version` does.
+    `iglootools repo python verify-version` does.
     """
     proj = project(ctx)
     try:

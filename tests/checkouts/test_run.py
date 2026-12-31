@@ -105,7 +105,7 @@ def test_a_repository_not_cloned_is_skipped(tmp_path: Path) -> None:
     )
 
 
-OWN = ["mise", "exec", "--", "uv", "run", "--no-sync", "iglootools", "repo"]
+OWN = ["mise", "exec", "--", "uv", "run", "--no-sync", "iglootools", "repo", "checks"]
 LISTING = """\
   types                lint-types               Type-check the Python with ty
   fmt                  (group)                  fmt-ruff, fmt-dprint

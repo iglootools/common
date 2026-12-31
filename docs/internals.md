@@ -24,7 +24,7 @@ it is in [installation.md](installation.md), and running the audits in
   - [What adopting changes, in order](#what-adopting-changes-in-order)
 - [Adopting a release everywhere](#adopting-a-release-everywhere)
 - [The workspace commands](#the-workspace-commands)
-  - [Give repo and workspace the same subcommands](#give-repo-and-workspace-the-same-subcommands)
+  - [Give repo and workspace the same commands](#give-repo-and-workspace-the-same-commands)
   - [Why sync leaves some checkouts where they are](#why-sync-leaves-some-checkouts-where-they-are)
   - [Why sync installs plugins, not only updates them](#why-sync-installs-plugins-not-only-updates-them)
   - [Why the workspace is set up as a project](#why-the-workspace-is-set-up-as-a-project)
@@ -44,9 +44,9 @@ every rule.
 The indexes are the only route, for people and agents alike: no skill or table
 in the plugin repeats them, so a trigger is written once, in the row that
 carries it. That is why a row names the files or the change precisely enough to
-recognize it, and why `iglootools repo lint guideline-indexes` fails on a file
-missing from its directory's index. Why the plugin went this way, rather than
-loading the coding guidelines in full or routing through a skill, is
+recognize it, and why `iglootools repo checks lint guideline-indexes` fails on a
+file missing from its directory's index. Why the plugin went this way, rather
+than loading the coding guidelines in full or routing through a skill, is
 [ADR-005](architecture-decision-record.md#adr-005--load-only-the-guideline-indexes-into-every-session).
 
 Guidance that is not a rule, such as when to read which file, goes in the
@@ -130,8 +130,8 @@ answer.
 Common wires both scripts in its own `.claude/settings.json`, as it does not
 load its own plugin. That wiring is generated from
 [hooks/hooks.json](../hooks/hooks.json) by `iglootools common project-hooks`,
-and `iglootools repo lint project-hooks` fails when the two disagree. Which of
-the plugin's scripts common wires is declared in
+and `iglootools repo checks lint project-hooks` fails when the two disagree.
+Which of the plugin's scripts common wires is declared in
 [src/iglootools/common/hooks.py](../src/iglootools/common/hooks.py), which must
 name every script the plugin runs, so a new hook is wired or left out by
 decision.
@@ -221,7 +221,7 @@ Common takes the last. What it gives up:
   namespace, so a skill is `/audit-pr` here and `/iglootools:audit-pr`
   everywhere else, and a skill that names another is rewritten in its copy.
 - **Generated files to keep in step.** A change to a hook, skill, agent or
-  runbook needs `iglootools repo gen`, and shows twice in a diff.
+  runbook needs `iglootools repo checks gen`, and shows twice in a diff.
   `lint-project-hooks` and `lint-project-skills` catch a copy left behind.
 - **The plugin's packaging is not exercised.** Nothing in a normal session loads
   `.claude-plugin/` or resolves `${CLAUDE_PLUGIN_ROOT}`. To try the plugin as
@@ -302,8 +302,9 @@ line.
   Today each repository holds one project, at its root. `workspace` and `repo`
   hold only what several domains need to find a checkout, clone it or fetch it.
   What else is done to checkouts is in the domain above that it is about:
-  `sync`, `status` and `workspace run` are in `checkouts`. A repository's name
-  and settings on GitHub are in `services.github`, its checkout in `repo`.
+  `sync`, `status` and `workspace project run` are in `checkouts`. A
+  repository's name and settings on GitHub are in `services.github`, its
+  checkout in `repo`.
 - **Another service goes beside `services.github`**, and another program beside
   `tools.git`. Only the code that knows no rule of ours is there: which GitHub
   settings we want is in `standards.github`.
@@ -321,12 +322,18 @@ not packages at the top:
   words its results, the `cliwiring` modules below, and the top-level `cli`.
   Only presentation imports Rich, Typer or an `output` module.
 - **A command is in the domain it is about, and its scope registers it.**
-  `iglootools repo sync` is `checkouts/cli/repo/sync_cmd.py`, and
-  `workspace sync` is `checkouts/cli/workspace/sync_cmd.py`, with what both take
-  and print beside them, in `checkouts/cli/`. Each is a plain function:
-  `cli/repo.py`, `cli/workspace.py` and `cli/python.py` give the commands their
-  names, their order in `--help` and the rules they cite. A scope whose commands
-  are all one package's, such as `docs`, has its Typer app there.
+  `iglootools repo checkouts sync` is `checkouts/cli/repo/sync_cmd.py`, and
+  `workspace checkouts sync` is `checkouts/cli/workspace/sync_cmd.py`, with what
+  both take and print beside them, in `checkouts/cli/`. Each is a plain
+  function: `cli/repo.py`, `cli/workspace.py` and `cli/python.py` give the
+  commands their names, their order in `--help` and the rules they cite. A group
+  whose commands are all one package's, such as `docs`, has its Typer app there.
+- **A command is `iglootools <scope> <group> <command>`**, always in full. The
+  scope is `common`, `workspace` or `repo`; the group is what the command is
+  about, a domain when it has several commands. `workspace project run` and
+  `workspace checks` are named after what they run in each checkout, though
+  their code is in `checkouts`, so both scopes read the same. `doctor` alone has
+  no scope: it checks this computer.
 - **`repo` and `workspace` commands never import each other**, and only the
   top-level `cli` imports a package's `cli`: a contract fails on either.
 - **The top-level `cliwiring` holds what every command shares**, one module per
@@ -350,7 +357,7 @@ not packages at the top:
   values, and never imports presentation.
 
 The import-linter contracts in `pyproject.toml` and `tests/test_core_imports.py`
-enforce these, run by `iglootools repo lint boundaries` and the tests.
+enforce these, run by `iglootools repo checks lint boundaries` and the tests.
 Its tests are under `tests/`. How projects install, configure and pin it, and
 how to try a change against one of them before releasing, is in
 [guidelines/project-setup/iglootools-cli.md](../guidelines/project-setup/iglootools-cli.md).
@@ -363,16 +370,16 @@ Every program and credential a command depends on (git, a GitHub token, mise,
 which also groups them by the subsystem that needs them. A command calls
 `ensure` in `preflight/cliwiring.py` with its subsystem's group before its
 first change. Anything missing stops it with exit 1, how to fix each, and a
-pointer to `iglootools preflight`, which checks every requirement at once and
-says which commands need each one. No command runs `preflight` itself.
+pointer to `iglootools doctor`, which checks every requirement at once and
+says which commands need each one. No command runs `doctor` itself.
 
 - **Before the first change**, because a tool found missing halfway leaves work
   half done: a release whose version bump has merged but whose tags could not
   be made, or an adopt merged with the project's plugin left on the old
   release for want of `claude`.
 - **Only its own group**, because checking everything would stop a command for
-  a tool it never uses: `repo run` for want of a GitHub token, or
-  `repo prune-branches` for want of `claude`.
+  a tool it never uses: `repo project run` for want of a GitHub token, or
+  `repo checkouts prune-branches` for want of `claude`.
 - **A GitHub token** is found in `GH_TOKEN`, then `GITHUB_TOKEN`, then from
   `gh auth token`; only that last runs anything.
 
@@ -382,7 +389,7 @@ checkouts are still brought in line on a machine without Claude Code.
 
 ### Why the workflow rules read arbitre's facts
 
-`iglootools github-workflows lint` checks the rules of
+`iglootools repo github-workflows lint` checks the rules of
 [workflows.md](../guidelines/project-setup/workflows.md#lint-every-workflow-with-arbitre-and-the-iglootools-rules)
 that arbitre has no rule for, such as a workflow's name matching its file.
 It reads the workflows through `arbitre --export-facts`, a versioned JSON
@@ -404,9 +411,9 @@ than parsing the YAML itself.
 ## Checking the pins on common
 
 A project pins a release of common in several files.
-`iglootools repo adopt-common` moves every pin to a release, looking in every
+`iglootools repo pins adopt` moves every pin to a release, looking in every
 tracked file that mentions common rather than in a list of files, and
-`iglootools repo lint-common-pins`, run offline as each project's
+`iglootools repo pins lint`, run offline as each project's
 `lint-common-pins` task, keeps them in agreement between adopts.
 
 | | Every project |
@@ -424,15 +431,19 @@ Why the check runs offline, trusting `uv.lock`'s record, is in
 ### Why adopting renames commands
 
 A project calls `iglootools` commands by name, in its mise tasks above all
-(`lint-common-pins` runs `iglootools repo lint-common-pins`), and runs the
-release it pins. When a release renames a command, a project adopting it would
-fail its own checks on the old name, and the adopt pull request would never
-merge. So adopt rewrites each renamed command in the project's tracked files,
-from the table in `iglootools.adoption.renames`, in the commit that moves the
-pins. Old names are dropped outright rather than kept as aliases, which would
-need removing later; `iglootools build` is the one exception, kept hidden for
-one release because people and agents type it. A rename stays in the table while
-a project may still pin a release from before it.
+(`lint-common-pins` runs `iglootools repo pins lint`), and runs the release it
+pins. When a release renames a command, a project adopting it would fail its own
+checks on the old name, and the adopt pull request would never merge. So adopt
+rewrites each renamed command in the project's tracked files, from the table in
+`iglootools.adoption.renames`, in the commit that moves the pins. Old names are
+dropped outright rather than kept as aliases, which would need removing later;
+`iglootools repo project run` is the one exception, kept hidden for one release
+because people and agents type it. A rename stays in the table while a project
+may still pin a release from before it.
+
+`repo adopt-common` and `workspace adopt-common`, the names of `pins adopt`
+before 8.0.0, stay for good, hidden: they are what one release's `sync` calls
+another release by, and either may be the older.
 
 Tools are renamed the same way, from the table in
 `iglootools.adoption.toolrenames`: jactionlint became arbitre in 6.0.0, and each
@@ -456,9 +467,9 @@ change is written once, with both:
    mise tasks and the task reference that lists them.
 
 Then `mise.lock` is regenerated when the tools changed, and `uv.lock` always.
-The project's `iglootools repo gen` and `repo fmt` come last, on the release
-just locked, since a release can change what they write. They run the project's
-own code, in the environment `workspace run` gives a task
+The project's `iglootools repo checks gen` and `repo checks fmt` come last, on
+the release just locked, since a release can change what they write. They run
+the project's own code, in the environment `workspace project run` gives a task
 ([why](#why-run-cleans-the-environment-it-starts-tasks-in)). One that fails does
 not stop the adoption: the pull request says so, and its checks stay red. Only
 files git tracks, or adopting wrote, are committed, so one a task leaves behind
@@ -471,7 +482,7 @@ from the list rather than from a failed check.
 
 ## Adopting a release everywhere
 
-`iglootools workspace adopt-common` works on the projects checked out in the
+`iglootools workspace pins adopt` works on the projects checked out in the
 workspace: the directory `IGLOOTOOLS_WORKSPACE` names, or else the nearest one,
 from where it runs up, holding a `.iglootools-workspace` directory
 ([setup](setup-development-environment.md#the-iglootools-workspace)). It runs
@@ -497,24 +508,25 @@ works in a temporary worktree started from GitHub's default branch, so a session
 working in the checkout is never switched or blocked
 ([ADR-006](architecture-decision-record.md#adr-006--adopt-a-release-in-a-temporary-worktree-not-in-the-projects-checkout)).
 
-Then each project runs `repo adopt-common` in a thread of its own. The work is
+Then each project runs `repo pins adopt` in a thread of its own. The work is
 almost all waiting, on CI and on GitHub's API, so threads cost nothing and keep
 the tested, synchronous adopt as it is. Each project's waits go through a sleep
 that an interrupt cancels, so Ctrl-C stops every project at its next poll;
 pushes take turns behind one lock, so two credential helpers never run at once;
 and a failure in one project leaves the others running. adopt is safe to run
 again, picking up from the pull request or branch an earlier run left, so
-rerunning adopt-common after an interruption or a failure resumes each project
+rerunning adopt after an interruption or a failure resumes each project
 where it stopped. Progress is a live table in a terminal and lines prefixed with
 the project's name elsewhere, from the same events.
 
 Once every project has finished, the workspace's own `iglootools` moves to the
-release too, as `workspace sync` moves it to the newest: its `pyproject.toml`
-and `mise.toml` are written from common at that release, then installed. A
-release older than the newest moves it back, and the next sync forward again.
+release too, as `workspace checkouts sync` moves it to the newest: its
+`pyproject.toml` and `mise.toml` are written from common at that release, then
+installed. A release older than the newest moves it back, and the next sync
+forward again.
 
 Each project on the release then has its Claude Code
-plugins brought up to date, as `iglootools workspace sync` does: each
+plugins brought up to date, as `iglootools workspace checkouts sync` does: each
 marketplace the projects use is refreshed once, then every plugin a project's
 `.claude/settings.json` enables is updated where it is installed for that
 project and installed where it is not, with `--scope project`, one project
@@ -531,7 +543,7 @@ a warning.
 
 **No project depends on another**, so the projects run in any order and at once.
 If one ever did, for instance a project consuming another's package,
-adopt-common would need an order: adopt and release the dependency first, then
+adopt would need an order: adopt and release the dependency first, then
 the projects that depend on it, which turns the single parallel step into
 stages.
 
@@ -551,19 +563,20 @@ runs the repositories at once and reports every one's problems, failing if any
 had one. `iglootools repo` runs the same core on the repository checked out at
 `--root` alone, with the same options and output.
 
-### Give repo and workspace the same subcommands
+### Give repo and workspace the same commands
 
-Every `workspace` subcommand has a `repo` form, and every `repo` subcommand a
-`workspace` one, under the same name. A command that makes sense at one scope
-only goes in `ONE_SCOPE_ONLY` in
+Every `workspace` command has a `repo` form, and every `repo` command a
+`workspace` one, under the same group and name. A command that makes sense at
+one scope only, or that `workspace checks` or `workspace project run` already
+runs everywhere, goes in `ONE_SCOPE_ONLY` in
 [tests/test_command_scopes.py](../tests/test_command_scopes.py), with the
 reason the other scope has no use for it. That test fails on a command in one
-group alone that the list leaves out, and on an entry that no longer names
+scope alone that the list leaves out, and on an entry that no longer names
 such a command.
 
 **Why:** what someone runs on one checkout is what they then want on all of
-them, and the reverse. A command added to one group alone leaves the other
-without it until someone notices. The test makes adding a command to one group
+them, and the reverse. A command added to one scope alone leaves the other
+without it until someone notices. The test makes adding a command to one scope
 a choice, with its reason written down, not something nobody noticed.
 
 - **Both forms share one core**, as `sync` shares `checkouts/sync/`. The
@@ -586,10 +599,10 @@ dry run shows it. The default branch is
 fast-forwarded wherever that is safe: by its ref when no checkout has it, by a
 fast-forward merge when the one that has it is clean.
 
-Branches go as `repo prune-branches` decides, through the same helper: those
-whose latest pull request merged, on GitHub and locally, except one pushed to
-after the merge, as Renovate does when it reuses a branch name, and a local one
-`git branch -d` refuses because it holds commits the default branch lacks.
+Branches go as `repo checkouts prune-branches` decides, through the same helper:
+those whose latest pull request merged, on GitHub and locally, except one pushed
+to after the merge, as Renovate does when it reuses a branch name, and a local
+one `git branch -d` refuses because it holds commits the default branch lacks.
 
 The worktrees Claude Code's agents leave under `.claude/worktrees/` go too,
 first, since git deletes no branch a worktree has checked out, and so do their

@@ -38,14 +38,14 @@ works only on that machine.
   only to lock the `iglootools` command, or tracks a `.py` file. That is wider
   than a Python project as [python-tooling.md](python-tooling.md)'s opening
   defines it, which builds a package.
-- `iglootools repo adopt-common` adds it to a project that lacks it, in the
+- `iglootools repo pins adopt` adds it to a project that lacks it, in the
   adopt pull request, with common's marketplace under `extraKnownMarketplaces`,
   and removes pyright-lsp.
-- `iglootools repo sync` and `workspace sync` install it for each project that
-  enables it, and `workspace sync` for the workspace itself, at project scope,
-  and warn when it is also installed at user scope, with the command that
-  removes it. They do not remove it themselves: the user scope is the person's,
-  not the project's.
+- `iglootools repo checkouts sync` and `workspace checkouts sync` install it for
+  each project that enables it, and `workspace checkouts sync` for the workspace
+  itself, at project scope, and warn when it is also installed at user scope,
+  with the command that removes it. They do not remove it themselves: the user
+  scope is the person's, not the project's.
 - It provides go-to-definition, find-references, hover types, symbol search and
   call hierarchy, and pushes diagnostics into Claude's context after each edit.
 - **It starts `ty server` from `PATH`**: the project's `.venv/bin` in a

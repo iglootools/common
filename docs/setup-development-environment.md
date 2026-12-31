@@ -23,14 +23,14 @@ test, which is what the `preflight` workflow runs on each pull request;
 
 The `iglootools workspace` commands work on every iglootools project checked out
 in one directory, the workspace, such as `~/Workspace/iglootools`, with common's
-checkout among them. Set it up once with `iglootools workspace init`, run in
-that directory. The first time, nothing provides `iglootools` yet, so run it
-through mise, which installs uv if it is missing, and uv, which runs the command
-from common's default branch once:
+checkout among them. Set it up once with `iglootools workspace checkouts init`,
+run in that directory. The first time, nothing provides `iglootools` yet, so run
+it through mise, which installs uv if it is missing, and uv, which runs the
+command from common's default branch once:
 
 ```bash
 cd ~/Workspace/iglootools
-mise exec uv -- uvx --from git+https://github.com/iglootools/common iglootools workspace init
+mise exec uv -- uvx --from git+https://github.com/iglootools/common iglootools workspace checkouts init
 ```
 
 It creates `.iglootools-workspace/`, which marks the workspace and holds the
@@ -41,18 +41,17 @@ settings common's own `mise.toml` has at that release, and the `uv.lock` and
 `.venv` that install it. From then on `iglootools` runs from anywhere in the
 workspace, as in every project.
 
-It also writes `.claude/settings.json`, which enables the iglootools plugin
-from its marketplace, iglootools/common on GitHub, and the language server
-plugin every project with Python enables, as each project declares them. A
-Claude Code session opened in the workspace itself, to work across the
-projects, then gets the guidelines. `iglootools workspace sync` installs both
-plugins for the workspace at project scope, as it does for each project. Claude
-Code loads them once you accept the trust dialog the first time you open a
-session there. Clone every repository of the organization
-with:
+It also writes `.claude/settings.json`, which enables the iglootools plugin from
+its marketplace, iglootools/common on GitHub, and the language server plugin
+every project with Python enables, as each project declares them. A Claude Code
+session opened in the workspace itself, to work across the projects, then gets
+the guidelines. `iglootools workspace checkouts sync` installs both plugins for
+the workspace at project scope, as it does for each project. Claude Code loads
+them once you accept the trust dialog the first time you open a session there.
+Clone every repository of the organization with:
 
 ```bash
-iglootools workspace sync
+iglootools workspace checkouts sync
 ```
 
 Inside a project, `iglootools` is still that project's own: mise sources the
@@ -73,13 +72,13 @@ A variable that names no directory is an error, not a reason to fall back on the
 marker directory. With neither, a workspace command stops and prints the
 commands, with the directory above where it ran filled in.
 
-`iglootools workspace sync` keeps the workspace's five files current: each run
-brings them to the newest release, rewriting `mise.toml`, `pyproject.toml` and
-`.claude/settings.json` whenever they differ, so they are always on the
-recommended version. Do not edit them; a change belongs in common, and a
-personal setting in `.claude/settings.local.json`. mise applies the `mise.toml`
-in every project below it as well, so it holds only what each project sets the
-same way.
+`iglootools workspace checkouts sync` keeps the workspace's five files current:
+each run brings them to the newest release, rewriting `mise.toml`,
+`pyproject.toml` and `.claude/settings.json` whenever they differ, so they are
+always on the recommended version. Do not edit them; a change belongs in common,
+and a personal setting in `.claude/settings.local.json`. mise applies the
+`mise.toml` in every project below it as well, so it holds only what each
+project sets the same way.
 
 Every workspace command starts from the organization's list of repositories,
 which rarely changes. The commands keep that list in

@@ -1,4 +1,4 @@
-"""The `iglootools workspace sync` command, and printing what a sync did."""
+"""The `iglootools workspace checkouts sync` command, and printing what a sync did."""
 
 from typing import Annotated
 
@@ -57,14 +57,14 @@ def sync_cmd(
     Clones and fetches as `clone` does. Then, in each checkout: switches to the default
     branch from any branch, warning when the branch it leaves has not merged, which is
     kept; leaves one with uncommitted changes where it is, unless --force, which stashes
-    them first and says how to get them back; fast-forwards it where safe and checks
-    it matches origin's, and deletes every branch whose latest pull request merged, on
-    GitHub and locally, as `repo prune-branches` does; a local branch with commits
-    the default branch lacks is kept; and runs mise install and mise deps install, so
-    its tools and dependencies match what it now pins (--skip-install leaves them);
-    and warns when its pins on common are behind the newest release, or wrong, which
-    it leaves unless --adopt-common, which adopts that release once every checkout is
-    fetched, with the release's own iglootools. Then installs or updates, at project
+    them first and says how to get them back; fast-forwards it where safe and checks it
+    matches origin's, and deletes every branch whose latest pull request merged, on
+    GitHub and locally, as `repo checkouts prune-branches` does; a local branch with
+    commits the default branch lacks is kept; and runs mise install and mise deps
+    install, so its tools and dependencies match what it now pins (--skip-install leaves
+    them); and warns when its pins on common are behind the newest release, or wrong,
+    which it leaves unless --adopt-common, which adopts that release once every checkout
+    is fetched, with the release's own iglootools. Then installs or updates, at project
     scope, every Claude Code plugin each project and the workspace itself enable. Marks
     each repository, with its warnings and problems; with --verbose, also what was done,
     the branches kept and the other worktrees. Fails if there was any problem.
@@ -74,7 +74,7 @@ def sync_cmd(
     if not (session.workspace / SENTINEL).is_dir():
         warn(
             f"{session.workspace} is not set up as a workspace: run `iglootools "
-            "workspace init` there first.",
+            "workspace checkouts init` there first.",
         )
         raise typer.Exit(2)
     setup = set_up_workspace(

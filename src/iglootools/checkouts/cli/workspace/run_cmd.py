@@ -1,4 +1,4 @@
-"""The `iglootools workspace run` command, and the family commands built on it."""
+"""The `iglootools workspace project run` command, and the checks built on it."""
 
 import os
 import shlex
@@ -45,10 +45,11 @@ def run_cmd(
     """
     Run one mise task in every project of the workspace, and say where it passed.
 
-    Arguments after the task go to it, as `iglootools repo run` passes them. Each
-    project's output goes to a log file, named at the end; a failure shows the end of
-    its log. A repository that is not cloned, or has no such task, is skipped. The task
-    runs in the project's own environment, not common's. Fails if it failed anywhere.
+    Arguments after the task go to it, as `iglootools repo project run` passes them.
+    Each project's output goes to a log file, named at the end; a failure shows the end
+    of its log. A repository that is not cloned, or has no such task, is skipped. The
+    task runs in the project's own environment, not common's. Fails if it failed
+    anywhere.
     """
     _run_everywhere(
         ctx,
@@ -111,44 +112,25 @@ def _run_everywhere(
 def preflight_cmd(
     ctx: typer.Context,
     *,
+    quick: Annotated[
+        bool,
+        typer.Option("--quick", help="Run the lints and the quick tests only."),
+    ] = False,
     cache_ttl: Annotated[str, CACHE_TTL_OPTION] = DEFAULT_MAX_AGE,
     refresh: Annotated[bool, REFRESH_OPTION] = False,
     jobs: Annotated[int, JOBS_OPTION] = 0,
     dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
 ) -> None:
     """
-    Run `iglootools repo preflight` in every project: every lint and test CI runs.
+    Run every lint and test CI runs in every project, or --quick the quick ones.
 
-    Each project runs it through the iglootools it locks; arguments after the options
-    go to it. Run it before review of a change made in several projects at once.
+    Each project runs `iglootools repo checks preflight` through the iglootools it
+    locks; arguments after the options go to it. Run it before review of a change made
+    in several projects at once, and with --quick before each commit of one.
     """
     _run_own(
         ctx,
-        ["preflight", *ctx.args],
-        cache_ttl=cache_ttl,
-        refresh=refresh,
-        jobs=jobs,
-        dry_run=dry_run,
-    )
-
-
-def preflight_quick_cmd(
-    ctx: typer.Context,
-    *,
-    cache_ttl: Annotated[str, CACHE_TTL_OPTION] = DEFAULT_MAX_AGE,
-    refresh: Annotated[bool, REFRESH_OPTION] = False,
-    jobs: Annotated[int, JOBS_OPTION] = 0,
-    dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
-) -> None:
-    """
-    Run `iglootools repo preflight --quick` in every project: lints and fast tests.
-
-    `iglootools workspace preflight -- --quick`, with the same options. Run it before
-    each commit of a change made in several projects.
-    """
-    _run_own(
-        ctx,
-        ["preflight", "--quick", *ctx.args],
+        ["preflight", *(["--quick"] if quick else []), *ctx.args],
         cache_ttl=cache_ttl,
         refresh=refresh,
         jobs=jobs,
@@ -166,10 +148,15 @@ def _run_own(
     jobs: int,
     dry_run: bool,
 ) -> None:
-    """Run `iglootools repo` with *args* in every project, through the one it locks."""
+    """
+    Run `iglootools repo checks` with *args* in every project.
+
+    Each project runs `iglootools repo checks preflight` through the iglootools it
+    locks.
+    """
     _run_everywhere(
         ctx,
-        shlex.join(["iglootools", "repo", *args]),
+        shlex.join(["iglootools", "repo", "checks", *args]),
         run.own_launch(args, run=tool_runner(), check=check),
         cache_ttl=cache_ttl,
         refresh=refresh,
@@ -179,8 +166,8 @@ def _run_own(
 
 
 CHECK_ARGUMENT = typer.Argument(
-    help="One check or group of the family, as `repo lint --list` names it (`types`);"
-    " every one without.",
+    help="One check or group of the family, as `repo checks lint --list` names it"
+    " (`types`); every one without.",
     show_default=False,
 )
 
@@ -223,10 +210,10 @@ def build_family_command(family: str) -> Callable[..., None]:
 def format_family_help(family: str) -> str:
     """Return the help of the command that runs *family* in every project."""
     return (
-        f"{FAMILIES[family]}\n\nRuns `iglootools repo {family}`, or only the check"
-        " named, in each project, through the iglootools it locks, so each project runs"
-        " the checks of the release it pins. A project without the check, or without"
-        " iglootools, is skipped."
+        f"{FAMILIES[family]}\n\nRuns `iglootools repo checks {family}`, or only the"
+        " check named, in each project, through the iglootools it locks, so each"
+        " project runs the checks of the release it pins. A project without the"
+        " check, or without iglootools, is skipped."
     )
 
 

@@ -90,7 +90,7 @@ build-constraint-dependencies = [
   "trove-classifiers==2026.9.21.13",
 ]
 
-# The release tag ruleset `iglootools repo github-settings` applies: besides v<version>,
+# The release tag ruleset `iglootools repo github-settings apply` applies: besides v<version>,
 # `claude plugin tag` tags each release iglootools--v<version>, which the plugin installs by.
 # What the checks run (guidelines/project-setup/mise.md › Run the checks through iglootools).
 # The agent, skill and audit runbook files, the plugin's and this repository's own under

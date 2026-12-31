@@ -31,10 +31,10 @@ class CommandRow:
     """
     One command of the table.
 
-    *words* is the command's path under `iglootools` (`repo merge-when-green`), then
-    its arguments, `<name>` when required and `[<name>]` when not; *summary* the first
-    paragraph of its help; *rules* the sections of common's documents it applies, as
-    its help names them.
+    *words* is the command's path under `iglootools` (`repo pull-requests
+    merge-when-green`), then its arguments, `<name>` when required and `[<name>]` when
+    not; *summary* the first paragraph of its help; *rules* the sections of common's
+    documents it applies, as its help names them.
     """
 
     words: tuple[str, ...]

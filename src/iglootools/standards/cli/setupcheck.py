@@ -1,5 +1,5 @@
 """
-How `repo lint-setup` and `workspace lint-setup` word what the setup rules find.
+How `repo setup lint` and `workspace setup lint` word what the setup rules find.
 
 Neither command lives here: each is in its own group's cli module, and both print
 through this one, so a finding reads the same at either scope.
@@ -35,8 +35,8 @@ _MESSAGES: dict[SetupRule, str] = {
     ),
     SetupRule.BUILD_HASHES: (
         "{subject} is not committed, so the published build installs its backend"
-        " unchecked: run `iglootools repo lock build` (python-tooling.md › Check the"
-        " published build's backend against hashes)"
+        " unchecked: run `iglootools repo checks lock build` (python-tooling.md › Check"
+        " the published build's backend against hashes)"
     ),
     SetupRule.TY_CONFIG: (
         "{subject}: expected {expected} (python-tooling.md › Type-check with ty)"
@@ -114,7 +114,7 @@ _MESSAGES: dict[SetupRule, str] = {
     ),
     SetupRule.DEVCONTAINER_EXTENSIONS: (
         "{subject}: install exactly the recommendations, as `iglootools repo"
-        " adopt-common` rewrites the list (ide.md › Install the recommended"
+        " pins adopt` rewrites the list (ide.md › Install the recommended"
         " extensions in the dev container)"
     ),
     SetupRule.DEVCONTAINER_SETTINGS: (
@@ -260,8 +260,8 @@ def format_fix_plan(plan: fixing.SetupFixPlan, *, dry_run: bool) -> list[str]:
         *(
             [
                 (
-                    "Regenerate the locks with `iglootools repo lock`, and format with"
-                    " `iglootools repo fmt`."
+                    "Regenerate the locks with `iglootools repo checks lock`, and"
+                    " format with `iglootools repo checks fmt`."
                 ),
             ]
             if plan.changed and not dry_run

@@ -52,8 +52,8 @@ def _drop(text: str, *fragments: str) -> str:
     )
 
 
-RUN_PREFLIGHT = "uv run --no-sync iglootools repo preflight"
-RUN_BUILD = "uv run --no-sync iglootools python build"
+RUN_PREFLIGHT = "uv run --no-sync iglootools repo checks preflight"
+RUN_BUILD = "uv run --no-sync iglootools repo python build"
 RUN_RELEASE = "pnpm exec semantic-release"
 
 
@@ -187,12 +187,12 @@ class TestCheckWorkflow:
         [
             (RUN_PREFLIGHT, "preflight"),
             (f"{RUN_PREFLIGHT} --quick", "preflight-quick"),
-            ("iglootools repo preflight-quick", "preflight-quick"),
+            ("iglootools repo checks preflight --quick", "preflight-quick"),
             (RUN_BUILD, "build"),
-            ("iglootools repo test integration-fs", "test-integration-fs"),
-            ("iglootools repo test --test-runtime wsl2", "test-wsl2"),
-            ('iglootools repo test "$SUITE" --test-runtime "$RUNTIME"', "test"),
-            ("iglootools repo lint", "lint"),
+            ("iglootools repo checks test integration-fs", "test-integration-fs"),
+            ("iglootools repo checks test --test-runtime wsl2", "test-wsl2"),
+            ('iglootools repo checks test "$SUITE" --test-runtime "$RUNTIME"', "test"),
+            ("iglootools repo checks lint", "lint"),
         ],
     )
     def test_a_job_s_name_follows_from_its_command(
@@ -860,7 +860,7 @@ class TestPathFilters:
     def test_a_workflow_that_runs_no_check_may_filter(self, tmp_path: Path) -> None:
         text = self._filtered(
             "            paths:\n              - 'docs/**'\n",
-            command="iglootools demo record",
+            command="iglootools repo demo record",
         ).replace("  preflight:\n", "  demo-record:\n")
         assert WorkflowRule.PATH_FILTER not in _rules(tmp_path, text)
 

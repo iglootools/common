@@ -1,4 +1,4 @@
-"""The `iglootools repo renovate-dry-run` command."""
+"""The `iglootools repo pull-requests renovate-dry-run` command."""
 
 import dataclasses
 import json

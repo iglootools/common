@@ -1,4 +1,4 @@
-"""The `iglootools repo checks` command."""
+"""The `iglootools repo checks list` command."""
 
 import json
 from typing import Annotated

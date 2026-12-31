@@ -1,4 +1,4 @@
-"""The `iglootools demo` commands: record the demo, and publish what CI recorded."""
+"""The `iglootools repo demo` commands: record the demo, and publish CI's."""
 
 import os
 import tempfile
@@ -193,7 +193,7 @@ def record_command(
     Runs in the project's environment, whose installed version names the cast. The
     project's own commands under tool.iglootools.commands.demo run first, and nothing is
     recorded when one fails: a check that what the demo calls is there. Publish a
-    CI recording afterwards with `iglootools demo upload`.
+    CI recording afterwards with `iglootools repo demo upload`.
     """
     proj = project(ctx)
     settings = proj.demo
