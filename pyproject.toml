@@ -282,7 +282,7 @@ allowed_importers = ["iglootools.cli"]
 [[tool.importlinter.contracts]]
 name = "The repo and workspace commands do not import each other"
 type = "independence"
-modules = ["iglootools.repo.cli", "iglootools.workspace.cli"]
+modules = ["iglootools.**.cli.repo", "iglootools.**.cli.workspace"]
 
 # Each package, and each module within one, may depend on its siblings in one direction
 # only: a cycle means two of them are one concern split in the wrong place.

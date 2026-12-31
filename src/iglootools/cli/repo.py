@@ -13,6 +13,7 @@ checked out, and `renovate-dry-run`, which previews the configuration in this ch
 
 import typer
 
+from iglootools.adoption.cli.repo import adopt_common_cmd
 from iglootools.checkouts.cli.repo import prune_branches_cmd, status_cmd, sync_cmd
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.foundation import rules
@@ -26,7 +27,6 @@ from iglootools.pullrequests.cli.repo import (
     ship_cmd,
     watch_ci_cmd,
 )
-from iglootools.repo.cli import adopt_common_cmd
 from iglootools.standards.cli.repo import (
     checks_cmd,
     family_cmds,

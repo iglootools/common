@@ -14,13 +14,14 @@ from rich.live import Live
 from iglootools.adoption import (
     adopt as adoption,
     adopt_all as everywhere,
-    cliwiring as adoption_wiring,
     events as adoption_events,
     outcome as adoption_outcome,
     output as adoption_output,
     planning,
     preview,
 )
+from iglootools.adoption.cli import adopting
+from iglootools.adoption.cli.adoptboard import Board, adopt_mark
 from iglootools.checkouts.cliwiring.setup import print_setup, set_up_workspace
 from iglootools.cliwiring.console import Mark, marked, say, spinning, warn
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION, tool_runner
@@ -31,14 +32,13 @@ from iglootools.preflight.cliwiring import ensure
 from iglootools.services.github.client import GitHub, GitHubError
 from iglootools.services.github.repositories import DEFAULT_MAX_AGE
 from iglootools.tools.claude import output as claude_output, plugin
-from iglootools.workspace.cli.adoptboard import Board, adopt_mark
 from iglootools.workspace.cliwiring.options import CACHE_TTL_OPTION, REFRESH_OPTION
 from iglootools.workspace.cliwiring.session import start_session
 
 
 def adopt_common_cmd(
     ctx: typer.Context,
-    version: Annotated[str | None, adoption_wiring.ADOPTED_VERSION_ARGUMENT] = None,
+    version: Annotated[str | None, adopting.ADOPTED_VERSION_ARGUMENT] = None,
     only: Annotated[
         list[str] | None,
         typer.Option("--only", help="Adopt only this project; repeat."),
@@ -50,14 +50,14 @@ def adopt_common_cmd(
     *,
     cache_ttl: Annotated[str, CACHE_TTL_OPTION] = DEFAULT_MAX_AGE,
     refresh: Annotated[bool, REFRESH_OPTION] = False,
-    no_merge: Annotated[bool, adoption_wiring.NO_MERGE_OPTION] = False,
+    no_merge: Annotated[bool, adopting.NO_MERGE_OPTION] = False,
     dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
-    skip_plugin: Annotated[bool, adoption_wiring.SKIP_PLUGIN_OPTION] = False,
-    latest: Annotated[bool, adoption_wiring.LATEST_OPTION] = False,
-    keep_worktree: Annotated[bool, adoption_wiring.KEEP_WORKTREE_OPTION] = False,
+    skip_plugin: Annotated[bool, adopting.SKIP_PLUGIN_OPTION] = False,
+    latest: Annotated[bool, adopting.LATEST_OPTION] = False,
+    keep_worktree: Annotated[bool, adopting.KEEP_WORKTREE_OPTION] = False,
     skip_fast_forward: Annotated[
         bool,
-        adoption_wiring.SKIP_FAST_FORWARD_OPTION,
+        adopting.SKIP_FAST_FORWARD_OPTION,
     ] = False,
 ) -> None:
     """
@@ -81,7 +81,7 @@ def adopt_common_cmd(
     ensure(ctx, requirements.COMMON)
     session = start_session(ctx, cache_ttl=cache_ttl, refresh=refresh)
     github, workspace = session.github, session.workspace
-    release = adoption_wiring.adopted_version_or_exit(github, version, latest=latest)
+    release = adopting.adopted_version_or_exit(github, version, latest=latest)
     try:
         with spinning("Finding the projects that pin iglootools/common"):
             sha = commonreleases.tag_commit(github, release)
@@ -323,5 +323,5 @@ def _report_all(
     """
     _summarise(selected, outcomes)
     on_release = [(p.name, p.root) for p in selected if outcomes[p.name].on_release]
-    plugins_ok = skip_plugin or adoption_wiring.update_plugins(on_release, version)
+    plugins_ok = skip_plugin or adopting.update_plugins(on_release, version)
     return plugins_ok and all(outcome.succeeded for outcome in outcomes.values())

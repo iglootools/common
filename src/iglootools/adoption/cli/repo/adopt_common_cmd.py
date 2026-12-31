@@ -7,12 +7,12 @@ import typer
 
 from iglootools.adoption import (
     adopt as adoption,
-    cliwiring as adoption_wiring,
     outcome as adoption_outcome,
     output as adoption_output,
     planning,
     preview,
 )
+from iglootools.adoption.cli import adopting
 from iglootools.cliwiring.console import Mark, marked, say, warn
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION, invocation, tool_runner
 from iglootools.pins import commonreleases
@@ -26,17 +26,17 @@ from iglootools.tools.git.local import GitStepError
 
 def adopt_common_cmd(
     ctx: typer.Context,
-    version: Annotated[str | None, adoption_wiring.ADOPTED_VERSION_ARGUMENT] = None,
+    version: Annotated[str | None, adopting.ADOPTED_VERSION_ARGUMENT] = None,
     repo: Annotated[str | None, REPO_OPTION] = None,
     *,
-    no_merge: Annotated[bool, adoption_wiring.NO_MERGE_OPTION] = False,
+    no_merge: Annotated[bool, adopting.NO_MERGE_OPTION] = False,
     dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
-    skip_plugin: Annotated[bool, adoption_wiring.SKIP_PLUGIN_OPTION] = False,
-    latest: Annotated[bool, adoption_wiring.LATEST_OPTION] = False,
-    keep_worktree: Annotated[bool, adoption_wiring.KEEP_WORKTREE_OPTION] = False,
+    skip_plugin: Annotated[bool, adopting.SKIP_PLUGIN_OPTION] = False,
+    latest: Annotated[bool, adopting.LATEST_OPTION] = False,
+    keep_worktree: Annotated[bool, adopting.KEEP_WORKTREE_OPTION] = False,
     skip_fast_forward: Annotated[
         bool,
-        adoption_wiring.SKIP_FAST_FORWARD_OPTION,
+        adopting.SKIP_FAST_FORWARD_OPTION,
     ] = False,
 ) -> None:
     """
@@ -62,7 +62,7 @@ def adopt_common_cmd(
     )
     root = invocation(ctx).root
     repository, github = github_session(ctx, repo)
-    release = adoption_wiring.adopted_version_or_exit(github, version, latest=latest)
+    release = adopting.adopted_version_or_exit(github, version, latest=latest)
     try:
         sha = commonreleases.tag_commit(github, release)
         if dry_run:
@@ -115,5 +115,5 @@ def adopt_common_cmd(
     said = adoption_output.format_adopt_outcome(outcome)
     say(marked(Mark.OK, f"{repository.slug}{where}: {said}."))
     on_release = [(repository.name, root)] if outcome.on_release else []
-    if not skip_plugin and not adoption_wiring.update_plugins(on_release, release):
+    if not skip_plugin and not adopting.update_plugins(on_release, release):
         raise typer.Exit(1)
