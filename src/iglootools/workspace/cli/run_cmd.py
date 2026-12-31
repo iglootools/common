@@ -4,7 +4,7 @@ import os
 import shlex
 import tempfile
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Annotated
 
@@ -202,7 +202,19 @@ CHECK_ARGUMENT = typer.Argument(
 )
 
 
-def _family_command(family: str, summary: str) -> None:
+FAMILIES = {
+    "lint": "Run every project's lints, or one check or group of them.",
+    "fmt": "Format every project's files, or with one formatter.",
+    "gen": "Regenerate what every project generates, or one generator.",
+    "lock": "Regenerate every project's lock files, or one of them.",
+    "test": "Run every project's tests, or one suite.",
+}
+"""Each family of checks every project can run, and what its command does."""
+
+
+def build_family_command(family: str) -> Callable[..., None]:
+    """Return the command that runs *family*, or one check of it, in every project."""
+
     def command(
         ctx: typer.Context,
         check: Annotated[str | None, CHECK_ARGUMENT] = None,
@@ -222,28 +234,26 @@ def _family_command(family: str, summary: str) -> None:
             dry_run=dry_run,
         )
 
+    return command
+
+
+def format_family_help(family: str) -> str:
+    """Return the help of the command that runs *family* in every project."""
+    return (
+        f"{FAMILIES[family]}\n\nRuns `iglootools repo {family}`, or only the check"
+        " named, in each project, through the iglootools it locks, so each project runs"
+        " the checks of the release it pins. A project without the check, or without"
+        " iglootools, is skipped."
+    )
+
+
+for each_family in FAMILIES:
     app.command(
-        family,
+        each_family,
         context_settings=build_wiring.EXTRA_ARGS,
         epilog=rules_epilog(rules.RUN_THE_CHECKS),
-        help=(
-            f"{summary}\n\nRuns `iglootools repo {family}`, or only the check named,"
-            " in each project, through the iglootools it locks, so each project runs"
-            " the checks of the release it pins. A project without the check, or"
-            " without iglootools, is skipped."
-        ),
-    )(command)
-
-
-_family_command("lint", "Run every project's lints, or one check or group of them.")
-
-_family_command("fmt", "Format every project's files, or with one formatter.")
-
-_family_command("gen", "Regenerate what every project generates, or one generator.")
-
-_family_command("lock", "Regenerate every project's lock files, or one of them.")
-
-_family_command("test", "Run every project's tests, or one suite.")
+        help=format_family_help(each_family),
+    )(build_family_command(each_family))
 
 
 def _preview_run(session: Session, command: str, launch: run.Launch) -> None:
