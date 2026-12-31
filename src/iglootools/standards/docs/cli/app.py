@@ -1,4 +1,4 @@
-"""The `iglootools docs` command group, which every command registers on."""
+"""The `iglootools repo docs` command group, which every command registers on."""
 
 import typer
 

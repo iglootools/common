@@ -6,7 +6,7 @@ shipped as one command from this repository: `[tool.iglootools]`, the
 either, or when fixing a bug in one of its commands. What each command does,
 and the rules each applies, is
 [iglootools-usage.md](../iglootools-usage.md#use-the-shared-command-instead-of-a-copied-script);
-`iglootools repo checks` lists a project's checks with the rules each
+`iglootools repo checks list` lists a project's checks with the rules each
 enforces, and the rules within `lint-setup` are in
 [its table](#check-the-projects-setup-with-lint-setup); the settings are in
 [the settings table](#configure-it-in-tooliglootools-only-where-the-defaults-do-not-fit).
@@ -24,7 +24,7 @@ enforces, and the rules within `lint-setup` are in
   - [Set the package up as a uv workspace member](#set-the-package-up-as-a-uv-workspace-member)
   - [Import only `iglootools.api`](#import-only-iglootoolsapi)
 - [Declare the project's own commands](#declare-the-projects-own-commands)
-- [Clean up after development with `iglootools clean`](#clean-up-after-development-with-iglootools-clean)
+- [Clean up after development with `iglootools repo project clean`](#clean-up-after-development-with-iglootools-repo-project-clean)
 - [Try a change from a local checkout before releasing it](#try-a-change-from-a-local-checkout-before-releasing-it)
 <!-- tocstop -->
 
@@ -42,9 +42,9 @@ dev = [
 
 **Why:** `uv.lock` then pins the command and everything it depends on, and a
 shared workflow can call it the same way in any project, as
-`uv run --no-sync iglootools`. `docs cli` and `docs depgraph` need it there too:
-they import the project's own package. Why projects without Python have one as
-well is in
+`uv run --no-sync iglootools`. `repo docs cli` and `repo docs depgraph` need it
+there too: they import the project's own package. Why projects without Python
+have one as well is in
 [ADR-004](../../docs/architecture-decision-record.md#adr-004--install-the-iglootools-command-through-uv-in-every-project-python-or-not).
 
 **Checked by:** `lint-setup`.
@@ -64,7 +64,7 @@ well is in
 - Renovate moves the pin along with the workflows and presets, through a custom
   manager in the shared `base` preset, since no built-in one moves a git
   reference; the shared lock regenerator then updates `uv.lock` on its branch.
-  `iglootools workspace adopt-common` does the same at once.
+  `iglootools workspace pins adopt` does the same at once.
 - Never run it through uvx. uvx pins the release but resolves its dependencies
   again on each machine, so a project's checks can break with no change in the
   project.
@@ -72,10 +72,10 @@ well is in
 ## Check that every pin on common agrees
 
 In every project that pins a release of common, run
-`iglootools repo lint-common-pins` as a `lint-common-pins` task, part of `lint`.
+`iglootools repo pins lint` as a `lint-common-pins` task, part of `lint`.
 It finds every pin on common in the tracked files, spelled any way, and fails
 when two name different releases, a SHA pin lacks its `# vX.Y.Z` comment, they
-disagree with what `uv.lock` resolved, or `iglootools repo adopt-common` would
+disagree with what `uv.lock` resolved, or `iglootools repo pins adopt` would
 not move one.
 
 **Why:** several files pin the same release, and `adopt` would leave behind a
@@ -98,7 +98,7 @@ Make each one the project writes a single call too, named as
 ```toml
 [tasks.demo-upload-latest]
 description = "Upload the latest demo recording from CI"
-run = "uv run --no-sync iglootools demo upload"
+run = "uv run --no-sync iglootools repo demo upload"
 ```
 
 **Why:** a task that calls one command needs no file under `mise-tasks/`, and
@@ -111,7 +111,7 @@ adds nothing that running the command itself would miss.
 
 ## Check the project's setup with `lint-setup`
 
-The `lint-setup` check runs `iglootools repo lint-setup` in every project, as
+The `lint-setup` check runs `iglootools repo setup lint` in every project, as
 part of `lint`.
 
 **Why:** the files these rules govern change rarely, so a broken rule goes
@@ -174,7 +174,7 @@ checks the code against one version and runs it on another.
 - The Python rules apply to a Python project only, one whose `pyproject.toml`
   has a `[build-system]` or a uv workspace. Those about publishing
   (`versioning`, `packaging`, `build-hashes`) need the `[build-system]`. The
-  rules of workflow files are `github-workflows lint`'s
+  rules of workflow files are `repo github-workflows lint`'s
   ([workflows.md](workflows.md#lint-every-workflow-with-arbitre-and-the-iglootools-rules)).
 
 - Silence a finding in `mise.toml`, `pyproject.toml`, `.gitignore`,
@@ -187,13 +187,14 @@ checks the code against one version and runs it on another.
   run = "ruff check ."  # iglootools: ignore=bare-tool <reason>
   ```
 
-- **`iglootools repo lint-setup --fix` makes every change with one right
+- **`iglootools repo setup lint --fix` makes every change with one right
   result**, keeping the files' comments, and says why it leaves each other
   finding. `--dry-run` shows the changes without making them. A silenced finding
-  is not touched. Then run `iglootools repo lock` and `iglootools repo fmt`, and
-  read the diff: a setting it corrects can bring findings of its own.
+  is not touched. Then run `iglootools repo checks lock` and
+  `iglootools repo checks fmt`, and read the diff: a setting it corrects can
+  bring findings of its own.
 
-- `iglootools workspace lint-setup` checks every project of the workspace, and
+- `iglootools workspace setup lint` checks every project of the workspace, and
   takes the same options.
 
 ## Configure it in `[tool.iglootools]`, only where the defaults do not fit
@@ -222,16 +223,16 @@ These are every setting, each with the rule that says when to write it.
 
 | Setting | Type | Default | What it changes | Rule |
 |---|---|---|---|---|
-| `package` | string | `[project] name`, as an import name | The package `docs cli`, `docs depgraph` and the dead-code check work on. | [Generate references from the code, and check them](../documentation/layout.md#generate-references-from-the-code-and-check-them) |
-| `docs.cli-module` | string | `<package>.cli` | The module holding the Typer app `docs cli` documents. | [Generate references from the code, and check them](../documentation/layout.md#generate-references-from-the-code-and-check-them) |
+| `package` | string | `[project] name`, as an import name | The package `repo docs cli`, `repo docs depgraph` and the dead-code check work on. | [Generate references from the code, and check them](../documentation/layout.md#generate-references-from-the-code-and-check-them) |
+| `docs.cli-module` | string | `<package>.cli` | The module holding the Typer app `repo docs cli` documents. | [Generate references from the code, and check them](../documentation/layout.md#generate-references-from-the-code-and-check-them) |
 | `docs.cli-name` | string | `[project] name` | The program name the CLI reference documents. | [Generate references from the code, and check them](../documentation/layout.md#generate-references-from-the-code-and-check-them) |
-| `docs.cli-reference` | string | `docs/cli-reference.md` | Where `docs cli` writes the CLI reference. | [Generate references from the code, and check them](../documentation/layout.md#generate-references-from-the-code-and-check-them) |
-| `docs.architecture` | string | `docs/architecture.md` | The document whose Module Overview `docs depgraph` regenerates. | [Generate references from the code, and check them](../documentation/layout.md#generate-references-from-the-code-and-check-them) |
-| `docs.depgraph-exclude` | list of strings | none | Modules `docs depgraph` leaves out of the Module Overview. | [Generate references from the code, and check them](../documentation/layout.md#generate-references-from-the-code-and-check-them) |
-| `docs.toc-exclude` | list of strings | none | Globs of the documents `docs toc` gives no table of contents. | [Give every document longer than two screens a generated table of contents](../documentation/layout.md#give-every-document-longer-than-two-screens-a-generated-table-of-contents) |
-| `docs.lint-exclude` | list of strings | none | Globs of the documents `docs lint` leaves alone. | [Check the documents with `docs lint`](../documentation/layout.md#check-the-documents-with-docs-lint) |
+| `docs.cli-reference` | string | `docs/cli-reference.md` | Where `repo docs cli` writes the CLI reference. | [Generate references from the code, and check them](../documentation/layout.md#generate-references-from-the-code-and-check-them) |
+| `docs.architecture` | string | `docs/architecture.md` | The document whose Module Overview `repo docs depgraph` regenerates. | [Generate references from the code, and check them](../documentation/layout.md#generate-references-from-the-code-and-check-them) |
+| `docs.depgraph-exclude` | list of strings | none | Modules `repo docs depgraph` leaves out of the Module Overview. | [Generate references from the code, and check them](../documentation/layout.md#generate-references-from-the-code-and-check-them) |
+| `docs.toc-exclude` | list of strings | none | Globs of the documents `repo docs toc` gives no table of contents. | [Give every document longer than two screens a generated table of contents](../documentation/layout.md#give-every-document-longer-than-two-screens-a-generated-table-of-contents) |
+| `docs.lint-exclude` | list of strings | none | Globs of the documents `repo docs lint` leaves alone. | [Check the documents with `repo docs lint`](../documentation/layout.md#check-the-documents-with-repo-docs-lint) |
 | `git.published` | list of strings | none | Globs of the files users read, which `lint-commits` fails a `docs:` commit for changing. | [Type a change users read as `feat:` or `fix:`, never `docs:`](../coding/git.md#type-a-change-users-read-as-feat-or-fix-never-docs) |
-| `github.release-tag-prefixes` | list of strings | `["v"]` | The prefixes of the release tags the ruleset `repo github-settings` applies protects. | [Protect the default branch and release tags](repository.md#protect-the-default-branch-and-release-tags) |
+| `github.release-tag-prefixes` | list of strings | `["v"]` | The prefixes of the release tags the ruleset `repo github-settings apply` sets protects. | [Protect the default branch and release tags](repository.md#protect-the-default-branch-and-release-tags) |
 | `python.dead-code-paths` | list of strings | the package, `tests` and `tools`, those that exist | What the dead-code check scans. | [Find unused code with deadcode](python-tooling.md#find-unused-code-with-deadcode) |
 | `renovate.presets` | list of strings | none | The project's own Renovate presets, which `lint-renovate-presets` validates. | [Validate and preview the config with Renovate itself](dependency-automation.md#validate-and-preview-the-config-with-renovate-itself) |
 | `test.suites.<name>.paths` | list of strings | pytest's own `testpaths` | What the suite runs. Without any suite, one, `pytest`, runs every test. | [Run the checks through iglootools](mise.md#run-the-checks-through-iglootools) |
@@ -244,17 +245,17 @@ These are every setting, each with the rule that says when to write it.
 | `test.default-runtime` | string | none; required with `test.runtimes` | The test runtime to use when `--test-runtime` names none. | [Declare what the tests can run against as test runtimes](mise.md#declare-what-the-tests-can-run-against-as-test-runtimes) |
 | `commands.<family>.<name>.run` | string | none; required | A command of the project's own, and when iglootools runs it: `<family>` is `lint`, `fmt`, `gen`, `lock`, `test`, `test-quick`, `preflight`, `demo` or `clean`. | [Declare the project's own commands](#declare-the-projects-own-commands) |
 | `commands.<family>.<name>.description` | string | none; required | What that command does, for the lists of checks and tasks. | [Declare the project's own commands](#declare-the-projects-own-commands) |
-| `workflows.hand-written` | list of strings | none | Workflows common generates that the project writes by hand, which `github-workflows generate` then leaves alone. | [Generate the callers, and never edit one by hand](shared-workflows.md#generate-the-callers-and-never-edit-one-by-hand) |
+| `workflows.hand-written` | list of strings | none | Workflows common generates that the project writes by hand, which `repo github-workflows generate` then leaves alone. | [Generate the callers, and never edit one by hand](shared-workflows.md#generate-the-callers-and-never-edit-one-by-hand) |
 | `workflows.retry.<name>.when` | string | none; required | The type of failure retried in the workflow's scheduled runs: `no-runner`, when GitHub had no runner free, or `failed`, any failure. | [Retry a failed scheduled run by its type of failure](shared-workflows.md#retry-a-failed-scheduled-run-by-its-type-of-failure) |
 | `workflows.retry.<name>.days` | integer | `3` | How many days after its first try such a run is still retried, 6 at most. | [Retry a failed scheduled run by its type of failure](shared-workflows.md#retry-a-failed-scheduled-run-by-its-type-of-failure) |
 | `workflows.retry.<name>.max-retries` | integer | as many as `days` leaves time for; required with `when = "failed"` | How many times one run is retried, 50 at most. | [Retry a failed scheduled run by its type of failure](shared-workflows.md#retry-a-failed-scheduled-run-by-its-type-of-failure) |
-| `demo.script` | string | `demo/demo.sh` | The script `demo record` runs; a project that tracks it gets `demo.yml`. | [Script the session; do not record it by hand](cli-demo.md#script-the-session-do-not-record-it-by-hand) |
-| `demo.recording` | string | `demo/demo.cast` | Where `demo record` writes the cast. | [Record with `iglootools demo record`, with the tools pinned](cli-demo.md#record-with-iglootools-demo-record-with-the-tools-pinned) |
-| `demo.window-size` | string | `160x45` | The terminal size `demo record` records at. | [Record with `iglootools demo record`, with the tools pinned](cli-demo.md#record-with-iglootools-demo-record-with-the-tools-pinned) |
-| `demo.workflow` | string | `demo.yml` | The workflow whose newest successful run `demo upload` takes the cast from. | [Publish from a machine that can reach asciinema.org](cli-demo.md#publish-from-a-machine-that-can-reach-asciinemaorg) |
+| `demo.script` | string | `demo/demo.sh` | The script `repo demo record` runs; a project that tracks it gets `demo.yml`. | [Script the session; do not record it by hand](cli-demo.md#script-the-session-do-not-record-it-by-hand) |
+| `demo.recording` | string | `demo/demo.cast` | Where `repo demo record` writes the cast. | [Record with `iglootools repo demo record`, with the tools pinned](cli-demo.md#record-with-iglootools-repo-demo-record-with-the-tools-pinned) |
+| `demo.window-size` | string | `160x45` | The terminal size `repo demo record` records at. | [Record with `iglootools repo demo record`, with the tools pinned](cli-demo.md#record-with-iglootools-repo-demo-record-with-the-tools-pinned) |
+| `demo.workflow` | string | `demo.yml` | The workflow whose newest successful run `repo demo upload` takes the cast from. | [Publish from a machine that can reach asciinema.org](cli-demo.md#publish-from-a-machine-that-can-reach-asciinemaorg) |
 | `demo.artifact` | string | `demo-recording` | The artifact of that run holding the cast. | [Publish from a machine that can reach asciinema.org](cli-demo.md#publish-from-a-machine-that-can-reach-asciinemaorg) |
 | `demo.cast` | string | `demo.cast` | The cast's file name in the artifact. | [Publish from a machine that can reach asciinema.org](cli-demo.md#publish-from-a-machine-that-can-reach-asciinemaorg) |
-| `demo.readme` | string | `README.md` | The document whose embed `demo upload` points at the new recording. | [Embed the cast at the top of the README](cli-demo.md#embed-the-cast-at-the-top-of-the-readme) |
+| `demo.readme` | string | `README.md` | The document whose embed `repo demo upload` points at the new recording. | [Embed the cast at the top of the README](cli-demo.md#embed-the-cast-at-the-top-of-the-readme) |
 | `demo.apt-packages` | list of strings | the shared demo workflow's | The system packages the demo needs in CI, `[]` for none. | [Call the shared demo recorder](shared-workflows.md#call-the-shared-demo-recorder) |
 | `links.paths` | list of strings | every Markdown file | Globs of the files the shared link checker checks. | [Call the shared link checker instead of copying it](shared-workflows.md#call-the-shared-link-checker-instead-of-copying-it) |
 
@@ -281,7 +282,7 @@ in the project or copying the command's steps into it. In order of preference:
 
 1. **Read the difference from the project**, where a fact already says it:
    whether the repository is private, the jobs a workflow has, whether a file
-   exists. `repo github-settings` requires a `build` check only where
+   exists. `repo github-settings apply` requires a `build` check only where
    `preflight.yml` has a `build` job.
 2. **Otherwise add a setting under `[tool.iglootools]`**, its default the
    shared behaviour, so every other project writes nothing:
@@ -455,14 +456,14 @@ which a project may rename or go without.
 
 | Family | When `iglootools` runs the command |
 |---|---|
-| `lint` | after its own lints, in `repo lint` and both preflights |
-| `fmt` | after its own formatters, in `repo fmt` |
-| `gen` | after its own generators, in `repo gen`; with `--check`, as the lint of the same name |
-| `lock` | after the locks it regenerates, in `repo lock` |
-| `test`, `test-quick` | after the suites, in `repo test` and `preflight`; those of `test-quick` in `preflight --quick` too |
+| `lint` | after its own lints, in `repo checks lint` and both preflights |
+| `fmt` | after its own formatters, in `repo checks fmt` |
+| `gen` | after its own generators, in `repo checks gen`; with `--check`, as the lint of the same name |
+| `lock` | after the locks it regenerates, in `repo checks lock` |
+| `test`, `test-quick` | after the suites, in `repo checks test` and `preflight`; those of `test-quick` in `preflight --quick` too |
 | `preflight` | last, in the full `preflight` only |
-| `demo` | before the recording, in [`demo record`](cli-demo.md#record-with-iglootools-demo-record-with-the-tools-pinned), which one that fails stops |
-| `clean` | in [`clean --computer`](#clean-up-after-development-with-iglootools-clean) |
+| `demo` | before the recording, in [`repo demo record`](cli-demo.md#record-with-iglootools-repo-demo-record-with-the-tools-pinned), which one that fails stops |
+| `clean` | in [`clean --computer`](#clean-up-after-development-with-iglootools-repo-project-clean) |
 
 - **`run` is one command, not a line of shell**: a program and its arguments,
   run from the project's root. `iglootools-<project>` runs in the project's
@@ -471,22 +472,22 @@ which a project may rename or go without.
   when its output is out of date, as `CHECK_OPTION` of
   [`iglootools.api`](#import-only-iglootoolsapi) declares it. The lint comes
   with it, so declare none.
-- **The name is what `repo lint <name>` takes**, so it differs from the checks
-  iglootools has. `iglootools repo lint --list` shows them.
+- **The name is what `repo checks lint <name>` takes**, so it differs from the
+  checks iglootools has. `iglootools repo checks lint --list` shows them.
 - **A command must not run a family command itself**: the checks would run
   again, so it fails instead.
 - **The generated mise tasks include them**, as `configdocs` and
   `lint-configdocs`, in a project that has those tasks
   ([mise.md](mise.md#run-the-checks-through-iglootools)).
 
-## Clean up after development with `iglootools clean`
+## Clean up after development with `iglootools repo project clean`
 
-`iglootools clean` deletes what comes back by itself in this checkout: build
-artifacts, the caches of the tools, bytecode, and the directories that only
-bytecode keeps. `--computer` covers the project's other worktrees too, and
-what the project left on the computer, such as virtual machines and container
-images. Only the project knows about those, so it declares a command that
-deletes them:
+`iglootools repo project clean` deletes what comes back by itself in this
+checkout: build artifacts, the caches of the tools, bytecode, and the
+directories that only bytecode keeps. `--computer` covers the project's other
+worktrees too, and what the project left on the computer, such as virtual
+machines and container images. Only the project knows about those, so it
+declares a command that deletes them:
 
 ```toml
 [tool.iglootools.commands.clean.computer]
@@ -494,14 +495,17 @@ run = "iglootools-<project> clean"
 description = "Delete the virtual machines and images of the tests"
 ```
 
+`iglootools workspace project clean` does the same in every project of the
+workspace, with the same options.
+
 **Why:** nothing else removes these, and each takes knowing that it exists and
 which command deletes it. nbkp's took about 48 GB after
 two days of work.
 
 **Not checked:** judgement.
 
-`iglootools clean --computer` runs the command without asking first, and passes
-it `--dry-run` when it was given that. So the command:
+`iglootools repo project clean --computer` runs the command without asking
+first, and passes it `--dry-run` when it was given that. So the command:
 
 - **Never asks**: what it deletes can be created again, and `--dry-run` is there
   to look first.
@@ -522,7 +526,7 @@ Fix a tool in a checkout of this repository next to the project, and run the
 project's command against it:
 
 ```bash
-uv run --no-sync --with-editable ../common iglootools docs depgraph --check
+uv run --no-sync --with-editable ../common iglootools repo docs depgraph --check
 ```
 
 Never point the dependency at a path or a branch in `pyproject.toml` to try a

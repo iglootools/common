@@ -121,7 +121,7 @@ def task_launch(
 
 def own_launch(args: Sequence[str], *, run: Run, check: str | None = None) -> Launch:
     """
-    Return what runs `iglootools repo` with *args*, the one each project locks.
+    Return what runs `iglootools repo checks` with *args*, the one each project locks.
 
     With *check*, a check or group that must be the second of *args*, after its family:
     a project without it has nothing to run. It is asked of the project's iglootools,
@@ -133,7 +133,7 @@ def own_launch(args: Sequence[str], *, run: Run, check: str | None = None) -> La
             return RunReason(RunReasonKind.NO_IGLOOTOOLS)
         if check is not None:
             family = args[0]
-            listed = run(project_iglootools("repo", family, "--list"), path)
+            listed = run(project_iglootools("repo", "checks", family, "--list"), path)
             if listed.returncode != 0:
                 said = listed.stderr.strip() or listed.stdout.strip()
                 return RunReason(RunReasonKind.CHECKS_UNLISTED, error=said)
@@ -142,7 +142,18 @@ def own_launch(args: Sequence[str], *, run: Run, check: str | None = None) -> La
                     RunReasonKind.NO_SUCH_CHECK,
                     subject=f"{family} {check}",
                 )
-        return project_iglootools("repo", *args)
+        return project_iglootools("repo", "checks", *args)
+
+    return launch
+
+
+def clean_launch(options: Sequence[str]) -> Launch:
+    """Return what cleans a project with *options*, by the iglootools it locks."""
+
+    def launch(path: Path) -> tuple[str, ...] | RunReason:
+        if not locks.locks_iglootools(path):
+            return RunReason(RunReasonKind.NO_IGLOOTOOLS)
+        return project_iglootools("repo", "project", "clean", *options)
 
     return launch
 

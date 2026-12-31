@@ -144,8 +144,8 @@ raise the floor past any version at its end of life
   GitHub App keys behind the organization secrets, and anything the
   `## GitHub Config` sections name.
 - Check every repository's shared settings with
-  `uv run --no-sync iglootools workspace github-settings -n`, and apply the
-  ones that drifted without `-n`. Then run the commands each project's
+  `uv run --no-sync iglootools workspace github-settings apply -n`, and apply
+  the ones that drifted without `-n`. Then run the commands each project's
   `## GitHub Config` gives for its own settings.
 
 ## Rerun the tutorials

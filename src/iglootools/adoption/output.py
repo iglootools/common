@@ -72,10 +72,10 @@ def format_adopt_event(event: AdoptEvent) -> str:
         case Locking():
             return f"Updating {FILES[event.lock].written[0]}"
         case Finishing():
-            return f"Running iglootools repo {event.family}"
+            return f"Running iglootools repo checks {event.family}"
         case FinishingFailed():
             return (
-                f"iglootools repo {event.family} failed, going on without it:"
+                f"iglootools repo checks {event.family} failed, going on without it:"
                 f" {event.said}"
             )
         case FastForwarded():
@@ -210,7 +210,7 @@ def _change_lines(found: AdoptPreview) -> list[str]:
         opening + ", in a temporary worktree.",
         *(_move_line(move) for move in found.moves),
         *(f"Would regenerate {FILES[lock].written[0]}." for lock in found.locks),
-        *(f"Would run iglootools repo {family}." for family in found.finishing),
+        *(f"Would run iglootools repo checks {family}." for family in found.finishing),
         (
             "Would commit what still differs, and push: "
             f"chore: move to iglootools {found.version}."
@@ -256,7 +256,7 @@ def _finish_lines(found: AdoptPreview) -> list[str]:
 
 
 def format_skipped(item: Skipped) -> str:
-    """Return why adopt-common leaves a directory or project out, as a clause."""
+    """Return why `pins adopt` leaves a directory or project out, as a clause."""
     match item.kind:
         case SkipKind.ARCHIVED:
             return "archived"

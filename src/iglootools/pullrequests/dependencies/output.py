@@ -63,6 +63,6 @@ def format_failure(kind: RenovateFailureKind) -> str:
         case RenovateFailureKind.NO_PACKAGE_FILE:
             return (
                 "Renovate read no package file, as when it rejects renovate.json."
-                " Run `iglootools repo lint renovate-config`, or this again with"
+                " Run `iglootools repo checks lint renovate-config`, or this again with"
                 " LOG_LEVEL=debug."
             )

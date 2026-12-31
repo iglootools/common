@@ -1,4 +1,4 @@
-"""The `iglootools repo mise-tasks` command."""
+"""The `iglootools repo checks mise-tasks` command."""
 
 from typing import Annotated
 
@@ -49,7 +49,7 @@ def mise_tasks(
         if updated != current:
             warn(
                 "mise.toml's iglootools tasks are out of date. Run"
-                " `iglootools repo mise-tasks`.",
+                " `iglootools repo checks mise-tasks`.",
             )
             raise typer.Exit(1)
         say(f"The {len(generated)} iglootools tasks in mise.toml are up to date.")

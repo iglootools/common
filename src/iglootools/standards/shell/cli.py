@@ -1,4 +1,4 @@
-"""The `iglootools shell` commands: lint the project's shell scripts."""
+"""The `iglootools repo shell` commands: lint the project's shell scripts."""
 
 import typer
 

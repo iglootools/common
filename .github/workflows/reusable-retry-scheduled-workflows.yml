@@ -1,8 +1,7 @@
 name: reusable-retry-scheduled-workflows
 
 # Runs the failed scheduled runs of the calling repository again, for the type of failure each
-# policy in its [tool.iglootools.workflows.retry] names: no runner free, or any. The decision is in `iglootools github-workflows
-# retry-scheduled`, which reads them from the caller's pyproject.toml: actions/checkout below
+# policy in its [tool.iglootools.workflows.retry] names: no runner free, or any. The decision is in `iglootools repo github-workflows retry-scheduled`, which reads them from the caller's pyproject.toml: actions/checkout below
 # takes no `repository:` input, so it checks out the caller.
 #
 # `permissions` is a ceiling, not a grant, so every caller declares the same two. Without
@@ -44,4 +43,4 @@ jobs:
       - name: Retry the failed scheduled runs
         env:
           GH_TOKEN: ${{ github.token }}
-        run: uv run iglootools github-workflows retry-scheduled
+        run: uv run iglootools repo github-workflows retry-scheduled

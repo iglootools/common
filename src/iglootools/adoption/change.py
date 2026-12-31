@@ -55,7 +55,7 @@ def commit_message(
         )
         + (
             "\n\nSettings the release's setup rules have one right value for are\n"
-            "corrected, as `iglootools repo lint-setup --fix` does:\n"
+            "corrected, as `iglootools repo setup lint --fix` does:\n"
             + "\n".join(f"- {kebab(rule)}" for rule in fixed)
             if fixed
             else ""
@@ -160,7 +160,7 @@ def _write_anew(
     failed: list[str] = []
     for family in families:
         change.report(Finishing(family))
-        command = [*_trusting(root), *project_iglootools("repo", family)]
+        command = [*_trusting(root), *project_iglootools("repo", "checks", family)]
         result = change.run_command(command, root)
         if result.returncode != 0:
             said = (result.stderr.strip() or result.stdout.strip()).splitlines()

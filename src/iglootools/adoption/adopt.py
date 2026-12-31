@@ -37,8 +37,8 @@ def pull_body(
         [
             f"Moves every pin on iglootools/common to {version}.",
             *(
-                f"`iglootools repo {family}` failed while adopting: run it on this"
-                " branch, and commit what it changes."
+                f"`iglootools repo checks {family}` failed while adopting: run it on"
+                " this branch, and commit what it changes."
                 for family in failed
             ),
         ],
@@ -52,7 +52,7 @@ def pull_body(
     return (
         f"{moved}\n\n"
         "The release's setup rules also report what follows, which has no single right"
-        " fix. Fix each one, or document an exception; `iglootools repo lint-setup`"
+        " fix. Fix each one, or document an exception; `iglootools repo setup lint`"
         f" says what each asks for.\n\n{findings}"
     )
 

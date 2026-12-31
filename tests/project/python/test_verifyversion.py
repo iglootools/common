@@ -39,7 +39,10 @@ def wheel(root: Path, version: str, *, filename_version: str | None = None) -> P
 
 
 def verify(root: Path) -> tuple[int, str]:
-    result = CliRunner().invoke(app, ["--root", str(root), "python", "verify-version"])
+    result = CliRunner().invoke(
+        app,
+        ["--root", str(root), "repo", "python", "verify-version"],
+    )
     return result.exit_code, result.output
 
 
@@ -91,7 +94,7 @@ def test_a_project_without_a_fallback_version_is_an_error(tmp_path: Path) -> Non
 
 
 class TestBuild:
-    """`python build` holds what it built to the same guard."""
+    """`repo python build` holds what it built to the same guard."""
 
     @staticmethod
     def _build(root: Path, version: str, *, fallback: str = "") -> Result:
@@ -116,7 +119,7 @@ class TestBuild:
             "    return name\n",
             encoding="utf-8",
         )
-        return CliRunner().invoke(app, ["--root", str(root), "python", "build"])
+        return CliRunner().invoke(app, ["--root", str(root), "repo", "python", "build"])
 
     GUARD = '[tool.uv-dynamic-versioning]\nfallback-version = "0.0.0"\n'
 

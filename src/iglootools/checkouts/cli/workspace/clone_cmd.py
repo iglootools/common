@@ -1,4 +1,4 @@
-"""The `iglootools workspace clone` command."""
+"""The `iglootools workspace checkouts clone` command."""
 
 from collections import Counter
 from collections.abc import Sequence

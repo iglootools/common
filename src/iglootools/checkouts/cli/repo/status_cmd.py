@@ -1,4 +1,4 @@
-"""The `iglootools repo status` command."""
+"""The `iglootools repo checkouts status` command."""
 
 from typing import Annotated
 
@@ -23,7 +23,7 @@ def status_cmd(
     file: FILE_OPTION = None,
 ) -> None:
     """
-    Show where this repository stands, as workspace status does for every one.
+    Show where this repository stands, as the workspace command does for every one.
 
     The branch the checkout is on, its uncommitted changes, its default branch's
     commits ahead of and behind origin's, its other local branches and worktrees, and

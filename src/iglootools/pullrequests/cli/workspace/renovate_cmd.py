@@ -1,4 +1,4 @@
-"""The `iglootools workspace renovate` command."""
+"""The `iglootools workspace pull-requests renovate` command."""
 
 from typing import Annotated
 

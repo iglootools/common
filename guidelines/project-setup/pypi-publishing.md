@@ -92,11 +92,10 @@ one deciding it per release.
   [git.md › Mark no commit as breaking before 1.0.0](../coding/git.md#mark-no-commit-as-breaking-before-100)
   explains, so the action never reaches 1.0.0 on its own: release it by hand,
   as [below](#pick-the-bump-by-hand-when-the-commits-undersell-the-change).
-- **Commit messages are the input**, which `iglootools repo lint commits` checks
-  against [git.md](../coding/git.md) in every preflight. The action's
+- **Commit messages are the input**, which `iglootools repo checks lint commits`
+  checks against [git.md](../coding/git.md) in every preflight. The action's
   `default_bump` is `patch`, so a range of `chore:` and `docs:` commits still
-  releases as a patch.
-  Merging with a merge commit
+  releases as a patch. Merging with a merge commit
   ([repository.md](repository.md#merge-pull-requests-with-a-merge-commit)) is
   what keeps each branch commit's type visible to the action.
 - The caller grants `contents: write`, and the tag ruleset allows creation
@@ -241,7 +240,7 @@ build something other than the tagged version.
 The build is one command, and the upload is the step after it:
 
 ```yaml
-- run: uv run iglootools python build
+- run: uv run iglootools repo python build
 - uses: pypa/gh-action-pypi-publish@<sha> # release/v1
 ```
 
@@ -322,7 +321,7 @@ synthesizes its version:
 ```yaml
 - name: Resolve PyPI-compatible version
   run: |
-    version=$(uv run iglootools python dev-version)
+    version=$(uv run iglootools repo python dev-version)
     echo "UV_DYNAMIC_VERSIONING_BYPASS=$version" >> "$GITHUB_ENV"
 ```
 
@@ -335,9 +334,9 @@ release.
 - Rehearse after changing anything on the publish path: the workflows, the
   build backend, the `build-constraint-dependencies`, the trusted-publisher
   settings.
-- `iglootools python dev-version` prints the **base release** in the nearest
-  tag with `.dev<UTC timestamp>`, not the full VCS version: appending to one
-  that carries `.post5.dev0` gives two dev segments, invalid PEP 440, which
+- `iglootools repo python dev-version` prints the **base release** in the
+  nearest tag with `.dev<UTC timestamp>`, not the full VCS version: appending to
+  one that carries `.post5.dev0` gives two dev segments, invalid PEP 440, which
   stays hidden while the workflow is only dispatched from a tag.
 - Assign it to a variable first: a failing command inside `echo "…$(…)"` does
   not fail the step.

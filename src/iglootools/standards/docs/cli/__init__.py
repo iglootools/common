@@ -1,4 +1,4 @@
-"""The `iglootools docs` commands: references, TOCs, the docs lint."""
+"""The `iglootools repo docs` commands: references, TOCs, the docs lint."""
 
 # isort: skip_file
 # Imported for their side effect: each module registers its commands on `app`, and

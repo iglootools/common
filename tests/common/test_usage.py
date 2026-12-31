@@ -76,27 +76,39 @@ class TestFormatTable:
     def test_rows_are_sorted_between_the_markers(self) -> None:
         table = usage.format_table(
             [
-                usage.CommandRow(("workspace", "sync"), "Sync.", (_RULE,)),
-                usage.CommandRow(("docs", "toc"), "Tables of contents.", (_RULE,)),
+                usage.CommandRow(("workspace", "checkouts", "sync"), "Sync.", (_RULE,)),
+                usage.CommandRow(
+                    ("repo", "docs", "toc"),
+                    "Tables of contents.",
+                    (_RULE,),
+                ),
             ],
         )
         lines = table.splitlines()
         assert lines[0] == usage.BEGIN_MARKER
         assert lines[-1] == usage.END_MARKER
         assert lines[4:6] == [
-            f"| `iglootools docs toc` | Tables of contents. | {_LINK} |",
-            f"| `iglootools workspace sync` | Sync. | {_LINK} |",
+            f"| `iglootools repo docs toc` | Tables of contents. | {_LINK} |",
+            f"| `iglootools workspace checkouts sync` | Sync. | {_LINK} |",
         ]
 
     def test_a_command_without_rules_is_refused_by_name(self) -> None:
         with pytest.raises(usage.RulesMissingError) as raised:
             usage.format_table(
                 [
-                    usage.CommandRow(("docs", "toc"), "Tables of contents.", ()),
-                    usage.CommandRow(("workspace", "sync"), "Sync.", (_RULE,)),
+                    usage.CommandRow(
+                        ("repo", "docs", "toc"),
+                        "Tables of contents.",
+                        (),
+                    ),
+                    usage.CommandRow(
+                        ("workspace", "checkouts", "sync"),
+                        "Sync.",
+                        (_RULE,),
+                    ),
                 ],
             )
-        assert raised.value.commands == ("iglootools docs toc",)
+        assert raised.value.commands == ("iglootools repo docs toc",)
 
     def test_several_rules_share_the_cell(self) -> None:
         table = usage.format_table(

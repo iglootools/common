@@ -57,7 +57,7 @@ applies to it all the same.
   - [Give every `ignore_imports` entry its reason](#give-every-ignore_imports-entry-its-reason)
   - [Import only what the published package declares](#import-only-what-the-published-package-declares)
   - [Find unused code with deadcode](#find-unused-code-with-deadcode)
-  - [Check what ruff cannot with `python lint`](#check-what-ruff-cannot-with-python-lint)
+  - [Check what ruff cannot with `repo checks lint python`](#check-what-ruff-cannot-with-repo-checks-lint-python)
 - [Tests](#tests)
   - [Run test suites in parallel with pytest-xdist](#run-test-suites-in-parallel-with-pytest-xdist)
   - [Fail the tests on a resource left open](#fail-the-tests-on-a-resource-left-open)
@@ -148,7 +148,7 @@ failed install on a user's machine.
   toolchain is not.
 - Then:
   1. Move all three settings, relock (`uv lock`, `mise lock`), and run
-     `iglootools repo preflight`. A library moves only the latest,
+     `iglootools repo checks preflight`. A library moves only the latest,
      `[tools] python` and the upper bound of `requires-python`; its floor moves
      with its last consumer.
   2. Run `ruff check --fix`: with the new `target-version`, its `UP` rules
@@ -230,9 +230,9 @@ constraints `uv build` resolves them fresh from PyPI on a cold cache.
 ### Check the published build's backend against hashes
 
 Commit `build-constraints.txt`, the constraints above with the hash of every
-file each one publishes, written by `iglootools repo lock build`.
-`iglootools python build` then runs `uv build --require-hashes` against it, so
-the backend that builds the published package is installed only if its bytes
+file each one publishes, written by `iglootools repo checks lock build`.
+`iglootools repo python build` then runs `uv build --require-hashes` against it,
+so the backend that builds the published package is installed only if its bytes
 match.
 
 **Why:** a version pin names whatever PyPI serves under it, and the backend runs
@@ -256,7 +256,7 @@ asks.
 ### Guard against a `0.0.0` release
 
 Set `[tool.uv-dynamic-versioning] fallback-version`, and build with
-`iglootools python build`, which fails when the wheel it built carries that
+`iglootools repo python build`, which fails when the wheel it built carries that
 version:
 
 ```toml
@@ -472,7 +472,7 @@ that project's copy.
 ### Add and remove dependencies with `uv add` and `uv remove`, then run `fmt`
 
 Use `uv add` and `uv remove`, which update `pyproject.toml` and `uv.lock`
-together, and run `iglootools repo fmt` before committing.
+together, and run `iglootools repo checks fmt` before committing.
 
 **Why:** both write `pyproject.toml` in uv's style, which `lint-fmt` rejects.
 
@@ -485,13 +485,13 @@ together, and run `iglootools repo fmt` before committing.
 
 Where a project has an `install` task, it runs `mise deps install uv`, not
 `uv sync`. `reinstall` runs
-`iglootools python reinstall`, which deletes `.venv` and runs
+`iglootools repo python reinstall`, which deletes `.venv` and runs
 `mise deps install uv --force`.
 
 ```toml
 [tasks.reinstall]
 description = "Delete .venv and reinstall dependencies from scratch"
-run = "uv run --no-sync iglootools python reinstall"
+run = "uv run --no-sync iglootools repo python reinstall"
 ```
 
 **Why:** `mise deps` is experimental, and reverting to a plain `uv sync` stays a
@@ -502,15 +502,16 @@ changed by hand with `uv pip install`.
 
 - `uv sync` is exact by default, and `UV_PYTHON` picks up a raised
   `[tools] python`, so neither needs `reinstall`.
-- `build` and `clean` are `iglootools python build` and `iglootools python
-  clean`, so no Python task needs a file under `mise-tasks/`.
+- `build` and `clean` are `iglootools repo python build` and
+  `iglootools repo project clean`, so no Python task needs a file under
+  `mise-tasks/`.
 - The generated-document tasks (`clidocs`, `depgraph`, `configdocs`) are in
   [layout.md](../documentation/layout.md#generate-references-from-the-code-and-check-them).
 
 ## Code Quality Tools
 
-Each tool runs as a check of `iglootools repo lint` and `repo fmt`, so
-`repo preflight` and CI run it:
+Each tool runs as a check of `iglootools repo checks lint` and
+`repo checks fmt`, so `repo checks preflight` and CI run it:
 
 | Tool | Checks | `iglootools repo` |
 |---|---|---|
@@ -621,7 +622,7 @@ records why ty replaced pyright.
   with the package at the root, includes the package's directory instead of
   `src`; a directory of scripts imported by name goes into `extra-paths` there
   too.
-- `iglootools repo adopt-common` moves a project still on pyright to these
+- `iglootools repo pins adopt` moves a project still on pyright to these
   settings.
 
 ### Declare module boundaries as import-linter contracts
@@ -632,7 +633,7 @@ contracts under `[tool.importlinter]`, and run them as `lint-boundaries`
 [python.md › Module Boundaries](../coding/python.md#module-boundaries).
 
 ```toml
-# Module boundaries, enforced by `iglootools repo lint boundaries` (part of `lint`).
+# Module boundaries, enforced by `iglootools repo checks lint boundaries` (part of `lint`).
 # The rationale for each rule is in docs/architecture.md#layering.
 [tool.importlinter]
 root_package = "<pkg>"
@@ -813,10 +814,11 @@ reports commented-out code, which
   what it mangles.
 - Retire deadcode once ruff or ty detects unused definitions across files.
 
-### Check what ruff cannot with `python lint`
+### Check what ruff cannot with `repo checks lint python`
 
-The `lint-python` check runs [`iglootools python lint`](../iglootools-usage.md)
-in every Python project, as part of `lint`.
+The `lint-python` check runs
+[`iglootools repo checks lint python`](../iglootools-usage.md) in every Python
+project, as part of `lint`.
 
 **Why:** ruff has no rule for these guidelines, and each break is easy to miss
 in review: one `@dataclass` among frozen ones, an exit code of 3, a
@@ -1043,9 +1045,9 @@ build closure looks maintained. In photree it extracted one of ten pins.
 Building the wheel from an sdist is safe: hatchling writes the resolved version
 into the sdist's `PKG-INFO` and reads it back, verified by building from an
 extracted sdist with no `.git`. `uv build --sdist --wheel` (both from source),
-which `iglootools python build` runs, is mildly preferable at no cost, but it is
-not a workaround for a broken path. Building from a source tree with `.git`
-removed is what yields `<pkg>-0.0.0-py3-none-any.whl` and exits 0.
+which `iglootools repo python build` runs, is mildly preferable at no cost, but
+it is not a workaround for a broken path. Building from a source tree with
+`.git` removed is what yields `<pkg>-0.0.0-py3-none-any.whl` and exits 0.
 
 ### Let `[deps.uv]` install the environment, and mise only source it
 

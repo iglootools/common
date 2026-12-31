@@ -8,5 +8,5 @@ default branch lacks is never deleted. Each of these is someone's work, and is r
 Which branches go follows prune-branches: those whose latest pull request merged, on
 GitHub and locally, and the worktrees and branches Claude Code's agents left with
 nothing unmerged. Last, the project's pins on iglootools/common are compared with its
-newest release, which sync reports and leaves to adopt-common.
+newest release, which sync reports and leaves to `pins adopt`.
 """

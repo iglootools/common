@@ -167,7 +167,7 @@ def test_parse_log_reads_subjects_and_multi_line_bodies(git_repo: Path) -> None:
 def _lint(checkout: Path, *args: str) -> tuple[int, str]:
     result = CliRunner().invoke(
         app,
-        ["--root", str(checkout), "repo", "lint-commits", *args],
+        ["--root", str(checkout), "repo", "commits", "lint", *args],
     )
     return result.exit_code, result.output
 

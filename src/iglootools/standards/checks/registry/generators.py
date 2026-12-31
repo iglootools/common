@@ -49,7 +49,7 @@ def generators_of(context: Context) -> list[tuple[str, str, tuple[str, ...], Fil
                 (
                     "mise-tasks",
                     "the iglootools tasks in mise.toml",
-                    ("repo", "mise-tasks"),
+                    ("repo", "checks", "mise-tasks"),
                     Files(("mise.toml",)),
                 ),
             ]
@@ -61,7 +61,7 @@ def generators_of(context: Context) -> list[tuple[str, str, tuple[str, ...], Fil
                 (
                     "workflows",
                     "the workflows generated from iglootools/common's templates",
-                    ("github-workflows", "generate"),
+                    ("repo", "github-workflows", "generate"),
                     Files(
                         tuple(
                             (rendering.WORKFLOWS_DIR / template.name).as_posix()
@@ -78,7 +78,7 @@ def generators_of(context: Context) -> list[tuple[str, str, tuple[str, ...], Fil
                 (
                     "clidocs",
                     "the CLI reference",
-                    ("docs", "cli"),
+                    ("repo", "docs", "cli"),
                     Files((cli_reference,)),
                 ),
             ]
@@ -90,7 +90,7 @@ def generators_of(context: Context) -> list[tuple[str, str, tuple[str, ...], Fil
                 (
                     "depgraph",
                     "the module graph in docs/architecture.md",
-                    ("docs", "depgraph"),
+                    ("repo", "docs", "depgraph"),
                     Files(("docs/architecture.md",)),
                 ),
             ]
@@ -155,7 +155,7 @@ def generators_of(context: Context) -> list[tuple[str, str, tuple[str, ...], Fil
                 (
                     "taskdocs",
                     "the task reference in docs/building-and-testing.md",
-                    ("docs", "tasks"),
+                    ("repo", "docs", "tasks"),
                     Files((TASK_DOCUMENT.as_posix(),)),
                 ),
             ]
@@ -165,7 +165,7 @@ def generators_of(context: Context) -> list[tuple[str, str, tuple[str, ...], Fil
         (
             "toc",
             "the tables of contents in the Markdown",
-            ("docs", "toc"),
+            ("repo", "docs", "toc"),
             Files((MARKDOWN,), context.settings.toc_exclude),
         ),
     ]

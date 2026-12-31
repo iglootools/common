@@ -2,10 +2,10 @@
 
 Six workflows are identical across projects, so they live in this repository as
 `reusable-*.yml` and each project calls them from a thin stub, which
-`iglootools github-workflows generate` writes from a template. Read this before
-adding or editing a caller of one, or `[tool.iglootools.workflows]`. The rules
-every workflow follows are in [workflows.md](workflows.md); changing a shared
-workflow here is in
+`iglootools repo github-workflows generate` writes from a template. Read this
+before adding or editing a caller of one, or `[tool.iglootools.workflows]`. The
+rules every workflow follows are in [workflows.md](workflows.md); changing a
+shared workflow here is in
 [docs/releasing-and-publishing.md](../../docs/releasing-and-publishing.md#the-shared-workflows).
 Publishing to PyPI stays in each project:
 [Keep publishing in the project](#keep-publishing-in-the-project).
@@ -55,16 +55,16 @@ says what was generated and what was not.
 
 **Checked by:** `lint-workflows`.
 
-- **`iglootools github-workflows generate`** regenerates them, as part of
-  `iglootools repo gen`. The `lint-workflows` check, part of `lint`, fails when
-  one is missing or differs from what the generator writes. Each starts with a
-  comment saying so.
+- **`iglootools repo github-workflows generate`** regenerates them, as part of
+  `iglootools repo checks gen`. The `lint-workflows` check, part of `lint`,
+  fails when one is missing or differs from what the generator writes. Each
+  starts with a comment saying so.
 - **The pin is the release `uv.lock` resolved the iglootools command to**, which
   `lint-common-pins` keeps in step with the other pins; in common, a local path.
   The mise version is kept from the file, where Renovate moves it, and a new
   file takes the newest one the project's other workflows pin. Renovate's bumps
   of both therefore pass the check.
-- **`iglootools repo adopt-common`** writes them as the release generates them,
+- **`iglootools repo pins adopt`** writes them as the release generates them,
   and lists a new one in the `## Workflows` table
   ([workflows.md](workflows.md#list-every-workflow-in-docscontinuous-integrationmd)).
   A caller it cannot generate is left for `lint-workflows` to report on the pull
@@ -183,7 +183,7 @@ through one version bump.
   that finds none closes it. An open report is always current, and closing one
   by hand is safe.
 - It needs the caller's mise version, as `version`: it installs python and uv
-  to run `iglootools github-workflows link-report`, which reads the report.
+  to run `iglootools repo github-workflows link-report`, which reads the report.
 - Without `issues: write` the run fails with a 403 only when it finds a broken
   link, which is the moment the report was wanted.
 - It checks every Markdown file by default. `[tool.iglootools.links] paths`
@@ -217,7 +217,7 @@ it by hand.
   it changed with the lock files. Renovate writes `mise.toml`, `dprint.json`,
   `renovate.json` and the workflows in its own style, and without this
   `dprint check` holds its pull request red until someone runs
-  `iglootools repo fmt` on the branch.
+  `iglootools repo checks fmt` on the branch.
 - It runs `rumdl fmt .` when the repository has a `.rumdl.toml`. Renovate never
   edits Markdown, but a rumdl bump can bring a rule the Markdown already there
   breaks, as 0.3.5's MD076 did in every project at once. A rule `rumdl fmt`
@@ -298,8 +298,8 @@ outside the repository.
      today, as repository secrets. On GitHub's Free plan, which iglootools is
      on, organization secrets reach public repositories only.
 
-  `iglootools repo github-settings -n` checks steps 3 to 5: the app installed
-  on every repository, and both secrets reaching the repository
+  `iglootools repo github-settings apply -n` checks steps 3 to 5: the app
+  installed on every repository, and both secrets reaching the repository
   ([repository.md](repository.md#apply-the-shared-github-settings-with-iglootools)).
 
 - Contents alone cannot push a commit that changes a file under
@@ -393,8 +393,8 @@ project.
 
 **Checked by:** `lint-workflows`.
 
-- It runs `iglootools demo record` and uploads the cast as the `demo-recording`
-  artifact. Its inputs and guards are in `reusable-demo.yml`.
+- It runs `iglootools repo demo record` and uploads the cast as the
+  `demo-recording` artifact. Its inputs and guards are in `reusable-demo.yml`.
 - It records the release tag, never a branch head: pass
   `tag: ${{ inputs.tag || github.event.client_payload.tag }}` from a `tag` input
   on the caller's `workflow_dispatch`. It skips a `workflow_run` whose release
@@ -453,8 +453,8 @@ about the project, while running a failed test again can hide a flaky one.
   60 days without activity.
 - **Each look takes a minute of a runner**, free in a public repository. In a
   private one, 8 a day come out of the plan's minutes.
-- **`iglootools github-workflows retry-scheduled -n`** says what it would do,
-  from a checkout.
+- **`iglootools repo github-workflows retry-scheduled -n`** says what it would
+  do, from a checkout.
 - `lint-workflows` also fails for a table that names a workflow the project
   lacks, or one with no schedule.
 

@@ -245,5 +245,5 @@ def format_rebase_error(error: RebaseError) -> str:
     return (
         f"{error.branch} does not rebase onto origin/{error.base}, and was left as it"
         f" was:\n{error.output}\nRun 'git rebase origin/{error.base}', resolve the"
-        " conflicts, then run 'iglootools repo ship' again."
+        " conflicts, then run 'iglootools repo pull-requests ship' again."
     )

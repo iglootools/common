@@ -1,4 +1,4 @@
-"""The `iglootools github-workflows link-report` command."""
+"""The `iglootools repo github-workflows link-report` command."""
 
 import os
 from pathlib import Path

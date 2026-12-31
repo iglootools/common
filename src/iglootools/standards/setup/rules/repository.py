@@ -94,7 +94,7 @@ def check_claude(project: Project) -> list[SetupFinding]:
                 1,
                 SetupRule.CLAUDE_PLUGIN,
                 f"does not enable {name}: run `claude plugin install {name} --scope"
-                " project`, or let `iglootools repo adopt-common` add it",
+                " project`, or let `iglootools repo pins adopt` add it",
                 fix=fix,
             )
             for name in PROJECT_PLUGINS
@@ -106,7 +106,7 @@ def check_claude(project: Project) -> list[SetupFinding]:
                 1,
                 SetupRule.CLAUDE_PLUGIN,
                 f"enables {name}, which {', '.join(PROJECT_PLUGINS)} replaces: remove"
-                " it, or let `iglootools repo adopt-common` do so",
+                " it, or let `iglootools repo pins adopt` do so",
                 fix=fix,
             )
             for name in RETIRED_PLUGINS

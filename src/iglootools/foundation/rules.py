@@ -2,7 +2,7 @@
 The sections of iglootools/common's documents that settings and commands serve.
 
 A rule is named by its document and heading, not by an identifier of its own: the
-heading's anchor is the link, and `docs lint` fails a generated table whose link no
+heading's anchor is the link, and `repo docs lint` fails a generated table whose link no
 longer finds its heading, so a renamed heading is caught where it is cited.
 """
 
@@ -67,7 +67,10 @@ TEST_RUNTIMES = Rule(
     _MISE,
     "Declare what the tests can run against as test runtimes",
 )
-REGENERATE_LOCKS = Rule(_MISE, "Regenerate every lock with `iglootools repo lock`")
+REGENERATE_LOCKS = Rule(
+    _MISE,
+    "Regenerate every lock with `iglootools repo checks lock`",
+)
 TASK_REFERENCE = Rule(_MISE, "Generate the task reference from the task descriptions")
 MISE_LOCK_CHECK = Rule(_MISE, "Check `mise.lock` in a scratch copy")
 SHELLCHECK = Rule(_MISE, "Lint every shell script with shellcheck")
@@ -78,11 +81,12 @@ GATE_FORMATTING = Rule(
 
 CHECK_EACH_COMMIT = Rule(
     _WORKFLOW,
-    "Check each commit with `iglootools repo preflight --quick`",
+    "Check each commit with `iglootools repo checks preflight --quick`",
 )
 PREFLIGHT_BEFORE_REVIEW = Rule(
     _WORKFLOW,
-    "Run `iglootools repo preflight` before review, and after a change it might break",
+    "Run `iglootools repo checks preflight` before review, and after a change it might"
+    " break",
 )
 MERGE_WHEN_GREEN = Rule(
     _WORKFLOW,
@@ -159,14 +163,17 @@ INSTALL_TASKS = Rule(
     _PYTHON_TOOLING,
     "Keep `install` and `reinstall` as tasks over `mise deps`",
 )
-PYTHON_LINT = Rule(_PYTHON_TOOLING, "Check what ruff cannot with `python lint`")
+PYTHON_LINT = Rule(
+    _PYTHON_TOOLING,
+    "Check what ruff cannot with `repo checks lint python`",
+)
 
 GENERATE_REFERENCES = Rule(_LAYOUT, "Generate references from the code, and check them")
 TABLE_OF_CONTENTS = Rule(
     _LAYOUT,
     "Give every document longer than two screens a generated table of contents",
 )
-DOCS_LINT = Rule(_LAYOUT, "Check the documents with `docs lint`")
+DOCS_LINT = Rule(_LAYOUT, "Check the documents with `repo docs lint`")
 CHECK_HOLDS_THE_RULE = Rule(
     _guideline("documentation/documents/guidelines.md"),
     "Let a check hold what a check can enforce",
@@ -182,7 +189,7 @@ GUIDELINE_INDEX = Rule(
 
 RECORD_DEMO = Rule(
     _CLI_DEMO,
-    "Record with `iglootools demo record`, with the tools pinned",
+    "Record with `iglootools repo demo record`, with the tools pinned",
 )
 SCRIPT_DEMO = Rule(_CLI_DEMO, "Script the session; do not record it by hand")
 PUBLISH_DEMO = Rule(_CLI_DEMO, "Publish from a machine that can reach asciinema.org")
@@ -196,7 +203,10 @@ THE_WORKSPACE = Rule(
     PurePosixPath("docs/setup-development-environment.md"),
     "The iglootools workspace",
 )
-CLEAN = Rule(_IGLOOTOOLS_CLI, "Clean up after development with `iglootools clean`")
+CLEAN = Rule(
+    _IGLOOTOOLS_CLI,
+    "Clean up after development with `iglootools repo project clean`",
+)
 MACHINE_REQUIREMENTS = Rule(
     PurePosixPath("docs/usage.md"),
     "Check that your machine has what the commands need",

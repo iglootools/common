@@ -48,7 +48,7 @@ or add a hold that says why and what lifts it.
 To see what Renovate would propose from a checkout, without waiting for it:
 
 ```bash
-cd <project> && uv run --no-sync iglootools repo renovate-dry-run
+cd <project> && uv run --no-sync iglootools repo pull-requests renovate-dry-run
 ```
 
 ## Retire the trust exemptions

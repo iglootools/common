@@ -121,10 +121,10 @@ common. One skill per area:
 /audit-consistency-build nbkp photree only:DUP,PROMOTE
 ```
 
-1. Check out each project beside common (`~/Workspace/iglootools/<project>`),
-   on its default branch and pulled: `iglootools workspace sync` does both when
-   common is in the workspace. A project on another branch or with uncommitted
-   changes is still audited, and flagged in the report.
+1. Check out each project beside common (`~/Workspace/iglootools/<project>`), on
+   its default branch and pulled: `iglootools workspace checkouts sync` does
+   both when common is in the workspace. A project on another branch or with
+   uncommitted changes is still audited, and flagged in the report.
 2. Run the skill. Name projects to narrow it; `only:` and `skip:` take
    `CONFLICT`, `STALE`, `DUP`, `PROMOTE` and `DIVERGE`, defined in the
    [`consistency-auditor` agent](../.claude/agents/consistency-auditor.md#categories).
@@ -142,15 +142,15 @@ and only then remove each project's copy, so no project is ever without it.
 
 ## Check that your machine has what the commands need
 
-`iglootools preflight` checks, in one go, that everything the `iglootools`
+`iglootools doctor` checks, in one go, that everything the `iglootools`
 commands depend on is there, and changes nothing:
 
 ```text
-$ uv run --no-sync iglootools preflight
-✓ git           /opt/homebrew/bin/git — creates branches, commits and pushes (iglootools github, common, repo adopt-common, workspace, …)
-✓ GitHub token  from gh — calls GitHub's API as you (iglootools github, common, repo adopt-common, workspace, …)
-✓ mise          ~/.local/share/mise/shims/mise — runs the project's tasks, and uv to regenerate uv.lock (iglootools common, repo adopt-common, workspace sync, …)
-✓ claude        /opt/homebrew/bin/claude — validates and tags a release of the plugin, and updates it after an adopt (iglootools common, repo adopt-common, workspace adopt-common)
+$ uv run --no-sync iglootools doctor
+✓ git           /opt/homebrew/bin/git — creates branches, commits and pushes (iglootools repo, common, repo pins adopt, workspace, …)
+✓ GitHub token  from gh — calls GitHub's API as you (iglootools repo, common, repo pins adopt, workspace, …)
+✓ mise          ~/.local/share/mise/shims/mise — runs the project's tasks, and uv to regenerate uv.lock (iglootools common, repo pins adopt, workspace checkouts sync, …)
+✓ claude        /opt/homebrew/bin/claude — validates and tags a release of the plugin, and updates it after an adopt (iglootools common, repo pins adopt, workspace pins adopt)
 ```
 
 Each line says what the requirement is for and which commands need it. A
@@ -159,24 +159,24 @@ The GitHub token comes from `GH_TOKEN`, `GITHUB_TOKEN` or `gh auth login`.
 
 Run it on a new machine, or when a command stops on a missing requirement.
 Each command already checks its own requirements before its first change, so
-`preflight` is never required, only quicker than finding them one command at a
+`doctor` is never required, only quicker than finding them one command at a
 time.
 
-`iglootools preflight --tasks` checks only what the project's mise tasks need:
-git, mise, every tool `mise.toml` pins, and dependencies as recent as their lock
-files. It prints only the requirements that fail. `iglootools repo preflight`
-and the family commands (`repo lint`, `fmt`, `gen`, `lock`, `test`) check the
-same, once per run, before their first check
+`iglootools doctor --tasks` checks only what the project's mise tasks need: git,
+mise, every tool `mise.toml` pins, and dependencies as recent as their lock
+files. It prints only the requirements that fail.
+`iglootools repo checks preflight` and the family commands (`repo checks lint`,
+`fmt`, `gen`, `lock`, `test`) check the same, once per run, before their first
+check
 ([mise.md](../guidelines/project-setup/mise.md#run-the-checks-through-iglootools)).
 
-It is not `iglootools repo preflight` (`mise run preflight`), which runs every
-lint and test.
+It is not `iglootools repo checks preflight` (`mise run preflight`), which runs
+every lint and test.
 
 ## Work across the projects with `workspace` and `repo`
 
-`iglootools` has two command groups for keeping checkouts in line with GitHub
-and running the same chore in many projects. They do the same things, at two
-scopes:
+`iglootools` has two scopes for keeping checkouts in line with GitHub
+and running the same chore in many projects. They do the same things:
 
 - **`iglootools workspace`** acts on every repository of the iglootools
   organization at once. It needs the workspace: one directory holding a
@@ -187,37 +187,42 @@ scopes:
   and needs no workspace. Each of its commands is the one-repository form of the
   `workspace` command of the same name, with the same options.
 
-What each command does:
+Every command is `iglootools <scope> <group> <command>`, such as
+`iglootools repo checkouts sync`. The groups `docs`, `python`, `demo` and
+`github-workflows` are `repo`'s alone: across the projects, their work is a
+check (`workspace checks gen`) or a mise task (`workspace project run build`).
+What the other commands do:
 
 | Command | `workspace` | `repo` | What it does |
 |---|---|---|---|
-| `status` | ✓ | ✓ | Shows where each checkout stands: its branch, uncommitted changes, how its default branch compares with origin's, its other branches and worktrees, and its open pull requests. Changes nothing but fetched refs. |
-| `sync` | ✓ | ✓ | Brings each checkout in line with GitHub: clones what is missing (`workspace` only), fetches, switches each clean checkout to the default branch (`--force` stashes uncommitted changes first), fast-forwards it, deletes the branches whose pull request merged, runs `mise install` and `mise deps install` so the tools and dependencies match what the checkout now pins (`--skip-install` leaves them), installs or updates the Claude Code plugins the project enables, and warns when the project's pins on common are behind the newest release or disagree (`--adopt-common` adopts that release first). |
-| `run <task>` | ✓ | ✓ | Runs one of the project's own mise tasks, such as `serve`, in each project's own environment. |
-| `preflight`, `preflight-quick` | ✓ | ✓ | Runs every lint and test, or every lint and the fast tests. `workspace` runs `iglootools repo preflight` in each project, through the iglootools it locks. |
-| `lint`, `fmt`, `gen`, `lock`, `test` | ✓ | ✓ | Runs that family of checks, or the one named after it (`lint types`), each project through the iglootools it locks; one without the check is skipped. |
-| `renovate` | ✓ | ✓ | Lists the open Renovate and Dependabot pull requests, the dependencies each updates (the first few; `-o json` gives them all) and what merge-when-green would do with each; `--merge` merges the ones it would not refuse. |
-| `renovate-dry-run` | | ✓ | Lists the updates Renovate would propose from this checkout, `renovate.json` as edited, writing nothing. `workspace run renovate-dry-run` does so in every project. |
-| `adopt-common` | ✓ | ✓ | Moves each project's pins on iglootools/common to a release, with the fixes and generated files it brings, through a pull request merged once green. |
-| `github-settings` | ✓ | ✓ | Sets the GitHub settings every repository shares (rulesets, Dependabot, private vulnerability reporting, a read-only workflow token) where they differ, and checks the Renovate apps and secrets; `-n` only reports, failing if anything differs, and `--audit` also prints the `gh api` commands that would set them, to read or run yourself. Needs admin. |
-| `prune-branches` | ✓ | ✓ | Deletes the branches whose pull request merged, on GitHub and locally, and the worktrees Claude Code's agents left with nothing unmerged: what `sync` does to branches, without fast-forwarding, cloning or plugins. |
-| `init` | ✓ | | Sets a directory up as the workspace. |
-| `clone` | ✓ | | Clones the repositories the workspace lacks and fetches the rest; `sync` does this too. |
-| `lint-setup` | ✓ | ✓ | Fails when a project's own files break a rule of the project-setup guidelines: its tasks, how uv and mise install its environment, its Python, versioning and packaging settings, how ruff, import-linter, dprint, rumdl and the editor are configured, its file tasks, `.gitignore`, the files it must not keep, Renovate presets, plugins. `--fix` corrects what has one right result, and says why it leaves the rest; `-n` only shows it. |
-| `checks` | ✓ | ✓ | Lists each project's checks by family, with the guideline sections each one enforces and the tracked files it reads and how many, then the tracked files no check reads, by type; `--files` names the files, and `-o json` gives it all to a script. A check with no fixed set of files, such as a test suite, says so. |
-| `lint-common-pins` | ✓ | ✓ | Fails when a project's pins on iglootools/common disagree; `workspace` also says which release each project pins. |
-| `watch-ci <pr>` | | ✓ | Waits for a pull request's checks without merging it, a draft included, and stops at the first failure with the command that shows each failed job's log. `-n` looks once, without waiting. |
-| `merge-when-green <pr>` | | ✓ | Merges a pull request once every check has passed, deletes its branch, and leaves this checkout on an up-to-date default branch. |
-| `ship` | | ✓ | Takes the commits checked out to the default branch: names a branch after the commit when they are on the default branch (a branch of any other name ships only when `--branch` confirms it), rebases, pushes, opens the pull request, then does what `merge-when-green` does. For a mechanical change, such as a version bump; `--no-merge` stops at the pull request. |
+| `checkouts status` | ✓ | ✓ | Shows where each checkout stands: its branch, uncommitted changes, how its default branch compares with origin's, its other branches and worktrees, and its open pull requests. Changes nothing but fetched refs. |
+| `checkouts sync` | ✓ | ✓ | Brings each checkout in line with GitHub: clones what is missing (`workspace` only), fetches, switches each clean checkout to the default branch (`--force` stashes uncommitted changes first), fast-forwards it, deletes the branches whose pull request merged, runs `mise install` and `mise deps install` so the tools and dependencies match what the checkout now pins (`--skip-install` leaves them), installs or updates the Claude Code plugins the project enables, and warns when the project's pins on common are behind the newest release or disagree (`--adopt-common` adopts that release first). |
+| `checkouts prune-branches` | ✓ | ✓ | Deletes the branches whose pull request merged, on GitHub and locally, and the worktrees Claude Code's agents left with nothing unmerged: what `sync` does to branches, without fast-forwarding, cloning or plugins. |
+| `checkouts init` | ✓ | | Sets a directory up as the workspace. |
+| `checkouts clone` | ✓ | | Clones the repositories the workspace lacks and fetches the rest; `sync` does this too. |
+| `checks preflight` | ✓ | ✓ | Runs every lint and test, or with `--quick` every lint and the fast tests. `workspace` runs `iglootools repo checks preflight` in each project, through the iglootools it locks. |
+| `checks lint`, `fmt`, `gen`, `lock`, `test` | ✓ | ✓ | Runs that family of checks, or the one named after it (`checks lint types`), each project through the iglootools it locks; one without the check is skipped. |
+| `checks list` | ✓ | ✓ | Lists each project's checks by family, with the guideline sections each one enforces and the tracked files it reads and how many, then the tracked files no check reads, by type; `--files` names the files, and `-o json` gives it all to a script. A check with no fixed set of files, such as a test suite, says so. |
+| `project run <task>` | ✓ | ✓ | Runs one of the project's own mise tasks, such as `serve`, in each project's own environment. |
+| `project clean` | ✓ | ✓ | Deletes what development leaves behind: build artifacts, caches and bytecode. `-n` lists it first. |
+| `pull-requests watch-ci <pr>` | | ✓ | Waits for a pull request's checks without merging it, a draft included, and stops at the first failure with the command that shows each failed job's log. `-n` looks once, without waiting. |
+| `pull-requests merge-when-green <pr>` | | ✓ | Merges a pull request once every check has passed, deletes its branch, and leaves this checkout on an up-to-date default branch. |
+| `pull-requests ship` | | ✓ | Takes the commits checked out to the default branch: names a branch after the commit when they are on the default branch (a branch of any other name ships only when `--branch` confirms it), rebases, pushes, opens the pull request, then does what `merge-when-green` does. For a mechanical change, such as a version bump; `--no-merge` stops at the pull request. |
+| `pull-requests renovate` | ✓ | ✓ | Lists the open Renovate and Dependabot pull requests, the dependencies each updates (the first few; `-o json` gives them all) and what merge-when-green would do with each; `--merge` merges the ones it would not refuse. |
+| `pull-requests renovate-dry-run` | | ✓ | Lists the updates Renovate would propose from this checkout, `renovate.json` as edited, writing nothing. `workspace project run renovate-dry-run` does so in every project. |
+| `pins adopt` | ✓ | ✓ | Moves each project's pins on iglootools/common to a release, with the fixes and generated files it brings, through a pull request merged once green. |
+| `pins lint` | ✓ | ✓ | Fails when a project's pins on iglootools/common disagree; `workspace` also says which release each project pins. |
+| `setup lint` | ✓ | ✓ | Fails when a project's own files break a rule of the project-setup guidelines: its tasks, how uv and mise install its environment, its Python, versioning and packaging settings, how ruff, import-linter, dprint, rumdl and the editor are configured, its file tasks, `.gitignore`, the files it must not keep, Renovate presets, plugins. `--fix` corrects what has one right result, and says why it leaves the rest; `-n` only shows it. |
+| `github-settings apply` | ✓ | ✓ | Sets the GitHub settings every repository shares (rulesets, Dependabot, private vulnerability reporting, a read-only workflow token) where they differ, and checks the Renovate apps and secrets; `-n` only reports, failing if anything differs, and `--audit` also prints the `gh api` commands that would set them, to read or run yourself. Needs admin. |
 
 A typical round across every project:
 
 ```bash
-uv run --no-sync iglootools workspace status       # where every checkout stands
-uv run --no-sync iglootools workspace sync -n      # what sync would do
-uv run --no-sync iglootools workspace sync         # clone, update, prune, install, plugins
-uv run --no-sync iglootools workspace preflight
-uv run --no-sync iglootools workspace renovate --merge
+uv run --no-sync iglootools workspace checkouts status       # where every checkout stands
+uv run --no-sync iglootools workspace checkouts sync -n      # what sync would do
+uv run --no-sync iglootools workspace checkouts sync         # clone, update, prune, install, plugins
+uv run --no-sync iglootools workspace checks preflight
+uv run --no-sync iglootools workspace pull-requests renovate --merge
 ```
 
 Swap `workspace` for `repo` to do the same in the current repository alone.
@@ -232,16 +237,16 @@ Swap `workspace` for `repo` to do the same in the current repository alone.
   worktree it kept. Restart Claude Code, or run `/reload-plugins`, in a project
   whose plugins it changed.
 - **`sync` warns about old pins on common, and leaves them.** With
-  `--adopt-common`, it first runs `adopt-common` for the newest release, which
+  `--adopt-common`, it first runs `pins adopt` for the newest release, which
   merges a pull request in each project once green, then syncs the result. It
   runs that release's own `iglootools`, through `uvx`, since the one installed
   may not know what the release renames or generates. A checkout that is not at
   origin's default branch is not checked: its pins may be old only because its
   branch is.
-- **`workspace sync` also updates the workspace itself**, keeping its own
-  `iglootools` on common's newest release
+- **`workspace checkouts sync` also updates the workspace itself**, keeping its
+  own `iglootools` on common's newest release
   ([setup](setup-development-environment.md#the-iglootools-workspace)).
-- **`run`** writes each project's output to a log and shows the end of a
+- **`project run`** writes each project's output to a log and shows the end of a
   failing one.
 
 Each command takes `--help`, and

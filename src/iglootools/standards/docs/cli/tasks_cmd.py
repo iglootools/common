@@ -1,4 +1,4 @@
-"""The `iglootools docs tasks` command."""
+"""The `iglootools repo docs tasks` command."""
 
 import typer
 
@@ -67,7 +67,7 @@ def task_reference(
         document,
         wanted,
         name="task reference",
-        command="iglootools docs tasks",
+        command="iglootools repo docs tasks",
         check=check,
         shown=taskdocs.TASK_DOCUMENT,
     )

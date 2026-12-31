@@ -1,4 +1,4 @@
-"""The `iglootools repo watch-ci` command."""
+"""The `iglootools repo pull-requests watch-ci` command."""
 
 import time
 from typing import Annotated

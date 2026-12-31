@@ -1,4 +1,4 @@
-"""The hidden `iglootools repo lock-*` commands, which the lock tasks run."""
+"""The hidden `iglootools repo project lock-*` commands, which the lock tasks run."""
 
 import os
 import tempfile
@@ -94,7 +94,7 @@ def lock_build_cmd(ctx: typer.Context) -> None:
 
     Runs mise's uv by its path, as lock-uv does, compiling the pins in pyproject.toml's
     `tool.uv.build-constraint-dependencies` with the hash of every file each one
-    publishes, which `iglootools python build` then requires. Arguments after the
+    publishes, which `iglootools repo python build` then requires. Arguments after the
     command go to `uv pip compile`.
     """
     _regenerate(ctx, locks.Lock.BUILD)
@@ -113,7 +113,7 @@ def lock_build_check_cmd(ctx: typer.Context) -> None:
     if not committed.is_file():
         warn(
             f"No {locks.BUILD_CONSTRAINTS} at {root}:"
-            " run `iglootools repo lock build`.",
+            " run `iglootools repo checks lock build`.",
         )
         raise typer.Exit(1)
     tool = _mise_tool(root, "uv")
@@ -136,7 +136,8 @@ def lock_build_check_cmd(ctx: typer.Context) -> None:
         if fresh.read_text(encoding="utf-8") != committed.read_text(encoding="utf-8"):
             warn(
                 f"{locks.BUILD_CONSTRAINTS} is out of date with"
-                " build-constraint-dependencies: run `iglootools repo lock build`.",
+                " build-constraint-dependencies: run `iglootools repo checks lock"
+                " build`.",
             )
             raise typer.Exit(1)
     say(marked(Mark.OK, f"{locks.BUILD_CONSTRAINTS} is up to date."))

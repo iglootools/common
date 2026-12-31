@@ -1,4 +1,4 @@
-"""The `iglootools workspace adopt-common` command, and its live board."""
+"""The `iglootools workspace pins adopt` command, and its live board."""
 
 import threading
 import time
@@ -63,16 +63,15 @@ def adopt_common_cmd(
     """
     Move every project of the workspace to a release of iglootools/common, at once.
 
-    Also puts the workspace's own iglootools on the release, as workspace sync does
-    for the newest. Takes every checked-out project that pins common, common itself
-    aside (narrowed by
-    --only and --exclude), fails when a repository of the organization pins common but
-    has no checkout in the workspace,
-    and checks that every project's origin is reachable without a prompt before
-    changing any. Then adopts them all at once, as `repo adopt-common` does, each in a
-    temporary worktree, so the checkouts are left to whoever works in them; summarises
-    what merged, and updates the Claude Code plugin in each project on the release that
-    enables it. Safe to run again: each project picks up where it stopped.
+    Also puts the workspace's own iglootools on the release, as `workspace checkouts
+    sync` does for the newest. Takes every checked-out project that pins common, common
+    itself aside (narrowed by --only and --exclude), fails when a repository of the
+    organization pins common but has no checkout in the workspace, and checks that every
+    project's origin is reachable without a prompt before changing any. Then adopts them
+    all at once, as `repo pins adopt` does, each in a temporary worktree, so the
+    checkouts are left to whoever works in them; summarises what merged, and updates the
+    Claude Code plugin in each project on the release that enables it. Safe to run
+    again: each project picks up where it stopped.
     """
     workplace = adoption.Workplace(
         keep_worktree=keep_worktree,
@@ -201,7 +200,7 @@ def _blockers(
     selected: list[everywhere.Project],
 ) -> list[str]:
     """
-    List what stops adopt-common from changing anything.
+    List what stops `pins adopt` from changing anything.
 
     That is each repository that pins common but has no checkout, and each problem in
     a selected project.

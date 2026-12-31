@@ -278,7 +278,7 @@ class TestRuntimeOption:
             subprocess.run(["git", *command], cwd=root, check=True)
         return CliRunner().invoke(
             cli.app,
-            ["--root", str(root), "repo", *args],
+            ["--root", str(root), "repo", "checks", *args],
             env={runner.GUARD: None},  # set when a preflight runs these tests
         )
 
@@ -435,8 +435,10 @@ class TestMiseTasks:
         settings = Settings(commands=(_own("gen", "configdocs", "x"),))
         checks = assemble.available(_context(settings=settings))
         runs = {alias.name: alias.run for alias in misetasks.aliases(checks)}
-        assert runs["configdocs"].endswith("iglootools repo gen configdocs")
-        assert runs["lint-configdocs"].endswith("iglootools repo lint configdocs")
+        assert runs["configdocs"].endswith("iglootools repo checks gen configdocs")
+        assert runs["lint-configdocs"].endswith(
+            "iglootools repo checks lint configdocs",
+        )
 
     def test_the_renovate_report_needs_a_renovate_config(self) -> None:
         tracked = TRACKED | {"renovate.json"}
@@ -451,7 +453,7 @@ class TestMiseTasks:
             '[tools]\nuv = "1"\n\n'
             '# keep me\n[tasks.install]\nrun = "mise deps install"\n\n'
             '# the old lint\n[tasks.lint]\nrun = [{ task = "lint-ruff" }]\n\n'
-            '[tasks.lint-toolchain]\nrun = "iglootools preflight --tasks"\n'
+            '[tasks.lint-toolchain]\nrun = "iglootools doctor --tasks"\n'
         )
         block = misetasks.render(misetasks.aliases(self.checks))
         names = [alias.name for alias in misetasks.aliases(self.checks)]

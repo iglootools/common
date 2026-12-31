@@ -1,4 +1,4 @@
-"""The `iglootools repo lint-commits` command, and how it words a finding."""
+"""The `iglootools repo commits lint` command, and how it words a finding."""
 
 from pathlib import Path
 from typing import Annotated

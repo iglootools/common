@@ -103,29 +103,29 @@ def test_the_github_token_comes_from_the_environment_or_gh(
 def test_each_requirement_names_the_subsystems_that_need_it() -> None:
     assert requirements.needed_by(GIT) == [
         "repo",
-        "github-workflows link-report",
-        "github-workflows retry-scheduled",
+        "repo github-workflows link-report",
+        "repo github-workflows retry-scheduled",
         "common",
-        "repo adopt-common",
+        "repo pins adopt",
         "workspace",
-        "workspace sync",
-        "workspace run",
-        "workspace adopt-common",
-        "preflight --tasks",
+        "workspace checkouts sync",
+        "workspace project run",
+        "workspace pins adopt",
+        "doctor --tasks",
     ]
     assert requirements.needed_by(MISE) == [
         "common",
-        "repo adopt-common",
-        "workspace sync",
-        "workspace run",
-        "workspace adopt-common",
-        "repo run",
-        "preflight --tasks",
+        "repo pins adopt",
+        "workspace checkouts sync",
+        "workspace project run",
+        "workspace pins adopt",
+        "repo project run",
+        "doctor --tasks",
     ]
     assert requirements.needed_by(CLAUDE) == [
         "common",
-        "repo adopt-common",
-        "workspace adopt-common",
+        "repo pins adopt",
+        "workspace pins adopt",
     ]
 
 

@@ -177,7 +177,7 @@ configuration is the specification. When nothing enforces it yet, look for a way
 to add a check before settling for prose: one of the tools
 [general.md › Enforce with a tool what a tool can check](../../coding/general.md#enforce-with-a-tool-what-a-tool-can-check)
 names, a `lint-*` task, or a small `iglootools` command such as
-`repo lint-common-pins`.
+`repo pins lint`.
 
 **Why:** prose that spells out what a check enforces goes wrong when the check
 changes. A rule held only in prose is applied unevenly, while a check corrects
@@ -190,17 +190,18 @@ argues.
 - When a check is out of reach (it would need judgement, or cost more than the
   mistakes it catches), keep the rule in prose.
 - An `iglootools` check with a code per rule (`lint-setup`, `lint-commits`,
-  `docs lint`, `github-workflows lint`, `python lint`) declares, beside its
-  codes, the sections each code enforces. The table of its rules in the
-  guideline is generated from them by `iglootools common rule-tables`, and
-  `lint-rule-tables` fails until it is regenerated.
+  `repo docs lint`, `repo github-workflows lint`, `repo checks lint python`)
+  declares, beside its codes, the sections each code enforces. The table of its
+  rules in the guideline is generated from them by
+  `iglootools common rule-tables`, and `lint-rule-tables` fails until it is
+  regenerated.
 
 ### Say which check enforces the rule, or why none does
 
 After the rule's **Why:**, one line says whether a check enforces it:
 `**Checked by:**` and the tasks of the checks that do, or `**Not checked:**`
 and the kind of reason none does. A rule a check enforces only in part has
-both, on the same line. `docs lint` fails on a rule with neither, or with a
+both, on the same line. `repo docs lint` fails on a rule with neither, or with a
 reason that is not one of the kinds (`rule-checked`):
 
 | Kind | When |
@@ -215,10 +216,10 @@ waiting to be written.
 
 **Checked by:** `lint-checked-by`, `lint-docs`.
 
-- **The line names, and does not explain.** What a check enforces is one
-  command away: `iglootools repo checks` lists each check with the sections it
-  enforces, and a check with a code per rule lists its codes in the table of
-  the guideline that describes it. A partly checked rule reads
+- **The line names, and does not explain.** What a check enforces is one command
+  away: `iglootools repo checks list` lists each check with the sections it
+  enforces, and a check with a code per rule lists its codes in the table of the
+  guideline that describes it. A partly checked rule reads
   ``**Checked by:** `lint-ruff`. **Not checked:** judgement.``
 - **In common, the checks are the source**: each declares the sections it
   enforces (`CHECK_RULES`, and the rows of each check with a code per rule), and
@@ -227,12 +228,12 @@ waiting to be written.
   `lint-checked-by` holds the lines. Add a rule a check enforces to the check's
   declaration, not to the line.
 - **A documented exception carries no line**: it departs from a rule, and is
-  no rule itself. `docs lint` knows one by its `**Retires when:**` or
+  no rule itself. `repo docs lint` knows one by its `**Retires when:**` or
   `**Never retires:**`.
 - **In a project**, the rules in the guidelines files at the paths
   [layout.md](../layout.md#keep-the-projects-guidelines-at-conventional-paths)
   names carry the line too, written by hand, each check named by its family and
-  name (`lint-types`, as `iglootools repo checks` lists them).
+  name (`lint-types`, as `iglootools repo checks list` lists them).
 
 ### Register a new or renamed guideline in its directory's index
 
@@ -242,7 +243,7 @@ directory's `README.md`, written as
 change that should send a reader there, precisely enough to recognize the change
 by the files it touches. A new directory, or a file at the top of `guidelines/`,
 also gets a line in `guidelines/README.md`. Update the line when the file is
-renamed or its trigger changes. `iglootools repo lint guideline-indexes`
+renamed or its trigger changes. `iglootools repo checks lint guideline-indexes`
 (`iglootools common check-indexes`) fails on a file missing from its index.
 
 **Why:** the indexes are the only route to a guideline: people find the files

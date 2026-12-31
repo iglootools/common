@@ -14,8 +14,8 @@ NEEDS = {"docker": requirements.DOCKER}
 
 RUNTIME_OPTION = "--test-runtime"
 """
-Selects the test runtime, by its name: of `repo test` and `preflight`, and of pytest,
-where the project's conftest.py defines it.
+Selects the test runtime, by its name: of `repo checks test` and `preflight`, and of
+pytest, where the project's conftest.py defines it.
 """
 
 

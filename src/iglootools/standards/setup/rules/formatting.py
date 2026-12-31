@@ -34,7 +34,7 @@ FRONT_MATTER_MARKDOWN = (
 
 
 CLI_REFERENCE = "docs/cli-reference.md"
-"""Where `iglootools docs cli` writes the CLI reference, unless configured."""
+"""Where `iglootools repo docs cli` writes the CLI reference, unless configured."""
 
 
 def check_dprint(project: Project) -> list[SetupFinding]:

@@ -2,8 +2,8 @@
 
 The rules every file under `.github/workflows/` follows. Read it before adding
 or editing a workflow. The workflows every project calls from this repository,
-and the callers `iglootools github-workflows generate` writes for them, are in
-[shared-workflows.md](shared-workflows.md), releasing to PyPI is in
+and the callers `iglootools repo github-workflows generate` writes for them, are
+in [shared-workflows.md](shared-workflows.md), releasing to PyPI is in
 [pypi-publishing.md](pypi-publishing.md), and Renovate and Dependabot are in
 [dependency-automation.md](dependency-automation.md).
 
@@ -63,7 +63,7 @@ steps:
       # renovate: datasource=github-releases depName=jdx/mise
       version: <version>
   - run: mise deps install
-  - run: uv run --no-sync iglootools repo preflight
+  - run: uv run --no-sync iglootools repo checks preflight
 ```
 
 - The YAML keeps only what exists in GitHub Actions alone: triggers,
@@ -77,10 +77,11 @@ steps:
   ([iglootools-cli.md](iglootools-cli.md#put-a-projects-own-development-commands-in-iglootools-project)).
 - **`mise deps install` installs what every `[deps]` provider of `mise.toml`
   declares**, the Python environment and Node's packages alike.
-- **`preflight` does not build.** `iglootools python build` builds the package
-  and verifies its version, in a `build` job of its own beside it. A project
-  whose build is itself a check, such as a static site that fails to build on a
-  broken page, declares the build as a command of the `preflight` family
+- **`preflight` does not build.** `iglootools repo python build` builds the
+  package and verifies its version, in a `build` job of its own beside it. A
+  project whose build is itself a check, such as a static site that fails to
+  build on a broken page, declares the build as a command of the `preflight`
+  family
   ([iglootools-cli.md](iglootools-cli.md#declare-the-projects-own-commands)).
 
 ### Name every workflow after its own file
@@ -131,7 +132,7 @@ release chain, may share a row.
 ```markdown
 | Workflow | Runs on | What it runs |
 |---|---|---|
-| `preflight.yml` | every pull request, pushes to `main`, every tag | job `preflight`: `iglootools repo preflight`; job `build`: `iglootools python build` |
+| `preflight.yml` | every pull request, pushes to `main`, every tag | job `preflight`: `iglootools repo checks preflight`; job `build`: `iglootools repo python build` |
 | `check-links.yml` | weekly | the shared link checker, which files an issue with what it finds |
 ```
 
@@ -148,14 +149,14 @@ working example.
 
 ### Name each job after the command it runs
 
-The job that runs `iglootools repo preflight` is `preflight`, and the one that
-runs `iglootools python build` is `build`. With a check or a test runtime named,
-the job carries it too: `iglootools repo test integration-fs` runs in
-`test-integration-fs`, and `iglootools repo test --test-runtime wsl2` in
-`test-wsl2`.
+The job that runs `iglootools repo checks preflight` is `preflight`, and the one
+that runs `iglootools repo python build` is `build`. With a check or a test
+runtime named, the job carries it too:
+`iglootools repo checks test integration-fs` runs in `test-integration-fs`, and
+`iglootools repo checks test --test-runtime wsl2` in `test-wsl2`.
 
 **Why:** a failing check in a pull request then names the command that
-reproduces it: `iglootools repo preflight`.
+reproduces it: `iglootools repo checks preflight`.
 
 **Checked by:** `lint-github-actions`.
 
@@ -164,9 +165,9 @@ reproduces it: `iglootools repo preflight`.
   on all of them, failing unless they all passed, is `preflight`.
 - The workflow that runs on every pull request is `preflight.yml`, with
   `name: preflight`, holding the `preflight` job. A project that builds a
-  package adds a `build` job there, running `iglootools python build`, so every
-  pull request proves the package builds, under the version it should have; the
-  merge waits on it, as
+  package adds a `build` job there, running `iglootools repo python build`, so
+  every pull request proves the package builds, under the version it should
+  have; the merge waits on it, as
   [repository.md › Protect the default branch and release tags](repository.md#protect-the-default-branch-and-release-tags)
   says. Its checkout fetches what the version scheme needs, as the publish job's
   does
@@ -174,7 +175,7 @@ reproduces it: `iglootools repo preflight`.
   Nothing is called `test`, `ci` or `check` that runs more than tests, CI
   plumbing or one check.
 - A job that goes on to an action after its command, such as publishing what
-  `iglootools python build` built, is named after what it delivers
+  `iglootools repo python build` built, is named after what it delivers
   (`pypi-publish`), not the command. One that runs several is named after what
   they are for.
 - The job name is the check name a ruleset requires, so renaming a required job
@@ -186,8 +187,8 @@ reproduces it: `iglootools repo preflight`.
 
 Pin [arbitre](https://arbitre.jdx.dev) and shellcheck in `[tools]`; the
 `lint-github-actions` check runs
-[`iglootools github-workflows lint`](../iglootools-usage.md) wherever there are
-workflows:
+[`iglootools repo github-workflows lint`](../iglootools-usage.md) wherever there
+are workflows:
 
 ```toml
 [tools]
@@ -436,9 +437,10 @@ fails the job otherwise.
 
 ### Filter no trigger that runs the checks by path
 
-A workflow that runs the project's checks, through `iglootools repo preflight`,
-`repo lint`, `repo test` or `iglootools python build`, sets no `paths:` or
-`paths-ignore:` on its `push`, `pull_request` or `pull_request_target` trigger.
+A workflow that runs the project's checks, through
+`iglootools repo checks preflight`, `repo checks lint`, `repo checks test` or
+`iglootools repo python build`, sets no `paths:` or `paths-ignore:` on its
+`push`, `pull_request` or `pull_request_target` trigger.
 
 **Why:** a path filter skips the whole run for a change it leaves out: a
 `paths-ignore: ['**.md']` skips the Markdown lints on the change they check,
@@ -447,7 +449,7 @@ never starts also leaves the pull request unable to merge.
 
 **Checked by:** `lint-github-actions`.
 
-- `iglootools repo checks` lists the files each check reads.
+- `iglootools repo checks list` lists the files each check reads.
 - A workflow that runs no check may filter: the
   [dependency graph submission](shared-workflows.md#submit-a-uv-projects-dependency-graph-through-the-shared-workflow)
   runs only when `uv.lock` changes.
@@ -556,7 +558,7 @@ real history.
 A job that a release starts (publish, demo, a site deploy) resolves the
 release's `v*` tag and checks it out, right after `actions/checkout`: the tag a
 dispatch names, otherwise the `v*` tag on the commit the run started on.
-`iglootools github-workflows checkout-release` does both, after a
+`iglootools repo github-workflows checkout-release` does both, after a
 `jdx/mise-action` step that installs only `python uv`:
 
 ```yaml
@@ -564,7 +566,7 @@ dispatch names, otherwise the `v*` tag on the commit the run started on.
   id: release
   env:
     REQUESTED: ${{ inputs.tag || github.event.client_payload.tag }}
-  run: uv run iglootools github-workflows checkout-release --tag "$REQUESTED"
+  run: uv run iglootools repo github-workflows checkout-release --tag "$REQUESTED"
 ```
 
 Later steps carry `if: steps.release.outputs.skip != 'true'`. nbkp's

@@ -1,4 +1,4 @@
-"""The `iglootools python lint` command."""
+"""The `iglootools repo checks lint python` command."""
 
 from pathlib import Path
 

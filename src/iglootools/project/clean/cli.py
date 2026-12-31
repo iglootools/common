@@ -1,4 +1,4 @@
-"""The `iglootools clean` command."""
+"""The `iglootools repo project clean` command."""
 
 from pathlib import Path
 from textwrap import indent
@@ -51,8 +51,9 @@ def clean(
     project knows about, such as virtual machines and container images. Nothing asks
     first: --dry-run lists what would go.
 
-    Leaves .venv, which `iglootools python reinstall` recreates, and merged branches
-    and their worktrees, which `iglootools repo prune-branches` deletes.
+    Leaves .venv, which `iglootools repo python reinstall` recreates, and merged
+    branches and their worktrees, which `iglootools repo checkouts prune-branches`
+    deletes.
     """
     root = invocation(ctx).root
     commands = tool_settings(ctx).commands_of(CLEAN) if computer else ()

@@ -21,8 +21,8 @@ requests are shaped and written is in [git.md](git.md). What `preflight` and
   - [Watch the checks after each push, and fix what fails](#watch-the-checks-after-each-push-and-fix-what-fails)
   - [Clean up the branches and worktrees once the work has landed](#clean-up-the-branches-and-worktrees-once-the-work-has-landed)
 - [Checking the Work](#checking-the-work)
-  - [Check each commit with `iglootools repo preflight --quick`](#check-each-commit-with-iglootools-repo-preflight---quick)
-  - [Run `iglootools repo preflight` before review, and after a change it might break](#run-iglootools-repo-preflight-before-review-and-after-a-change-it-might-break)
+  - [Check each commit with `iglootools repo checks preflight --quick`](#check-each-commit-with-iglootools-repo-checks-preflight---quick)
+  - [Run `iglootools repo checks preflight` before review, and after a change it might break](#run-iglootools-repo-checks-preflight-before-review-and-after-a-change-it-might-break)
 - [Sharing through Common](#sharing-through-common)
   - [Adopt each release of common in every project as soon as it is cut](#adopt-each-release-of-common-in-every-project-as-soon-as-it-is-cut)
   - [Add to common before removing the projects' copies](#add-to-common-before-removing-the-projects-copies)
@@ -92,10 +92,10 @@ should still read it before it lands.
 ### Autonomous: merge when green, and report afterwards
 
 Work in a worktree of your own, open each pull request, and merge it once its
-checks pass with `iglootools repo merge-when-green <pr>`, then carry on. Stop
-and ask when a check fails for a reason that is not mechanical, or when a
-judgment call appears. At the end, list what was merged in each project, with
-links, so the person can review it after the merge.
+checks pass with `iglootools repo pull-requests merge-when-green <pr>`, then
+carry on. Stop and ask when a check fails for a reason that is not mechanical,
+or when a judgment call appears. At the end, list what was merged in each
+project, with links, so the person can review it after the merge.
 
 **Why:** reviewing a mechanical change before it merges costs the person's time
 and catches little that the checks do not. The list keeps that review possible
@@ -103,8 +103,8 @@ after the merge.
 
 **Not checked:** process.
 
-- **`iglootools repo ship` does it all for a commit that needs no more
-  thought**, such as a version bump: it names the branch after the commit,
+- **`iglootools repo pull-requests ship` does it all for a commit that needs no
+  more thought**, such as a version bump: it names the branch after the commit,
   rebases, opens the pull request and merges it once green. The commit's message
   becomes the pull request's title and description, so write it for the
   reviewer.
@@ -141,10 +141,10 @@ pull request they do not belong to.
 ### Watch the checks after each push, and fix what fails
 
 After pushing a branch that has a pull request, follow its checks until they
-finish: `iglootools repo watch-ci <pr>`, or `merge-when-green` in autonomous
-work. When one fails, read its log with the command `watch-ci` prints, fix the
-cause, and push again. A failure the branch caused is folded into the commit
-that caused it, as
+finish: `iglootools repo pull-requests watch-ci <pr>`, or `merge-when-green` in
+autonomous work. When one fails, read its log with the command `watch-ci`
+prints, fix the cause, and push again. A failure the branch caused is folded
+into the commit that caused it, as
 [git.md › Fold rework into the commit it corrects](git.md#fold-rework-into-the-commit-it-corrects)
 describes.
 
@@ -166,10 +166,11 @@ autonomous work it stops everything queued behind it.
 
 ### Clean up the branches and worktrees once the work has landed
 
-Once a pull request is merged, delete its branch, locally and on the remote,
-and remove its worktree (`git worktree remove <path>`). Do the same for work
-that was dropped. `iglootools repo prune-branches` deletes every merged branch
-left over, and `workspace prune-branches` does so in every checkout.
+Once a pull request is merged, delete its branch, locally and on the remote, and
+remove its worktree (`git worktree remove <path>`). Do the same for work that
+was dropped. `iglootools repo checkouts prune-branches` deletes every merged
+branch left over, and `workspace checkouts prune-branches` does so in every
+checkout.
 
 **Why:** a merged branch left behind looks like work in progress, and a stale
 worktree keeps its branch from being deleted.
@@ -181,19 +182,19 @@ worktree keeps its branch from being deleted.
   elsewhere or been dropped: cherry-picked or restaged onto another branch,
   merged under another name, or abandoned. Claude Code removes an agent's
   worktree only when the agent changed nothing, and
-  `iglootools repo prune-branches` only one whose commits all reached the
-  default branch unchanged. Restaged work would otherwise stay behind forever,
-  looking unmerged.
+  `iglootools repo checkouts prune-branches` only one whose commits all reached
+  the default branch unchanged. Restaged work would otherwise stay behind
+  forever, looking unmerged.
 
 ## Checking the Work
 
-### Check each commit with `iglootools repo preflight --quick`
+### Check each commit with `iglootools repo checks preflight --quick`
 
-Run `iglootools repo preflight --quick` before each commit. After rewriting a
-branch, check that every commit on it still passes:
+Run `iglootools repo checks preflight --quick` before each commit. After
+rewriting a branch, check that every commit on it still passes:
 
 ```bash
-git rebase --exec 'uv run --no-sync iglootools repo preflight --quick' <base>
+git rebase --exec 'uv run --no-sync iglootools repo checks preflight --quick' <base>
 ```
 
 **Why:** it runs every lint and the fast tests, so a problem is caught in the
@@ -209,9 +210,9 @@ explains.
   ([testing.md](testing.md#patch-only-in-the-three-documented-cases-and-list-each-one)),
   or its fixtures write into the repository being rebased.
 
-### Run `iglootools repo preflight` before review, and after a change it might break
+### Run `iglootools repo checks preflight` before review, and after a change it might break
 
-Run the full `iglootools repo preflight` before opening a pull request or
+Run the full `iglootools repo checks preflight` before opening a pull request or
 marking one ready, once the commits are squashed and in their final order. Run
 it earlier only after a change whose breakage `preflight-quick` would miss and
 that would be costly to find at the end: a change to what the slow suites
@@ -231,8 +232,8 @@ reworked.
 
 - **A change made in several projects at once is checked in all of them with one
   command**, from anywhere in the workspace:
-  `uv run --no-sync iglootools workspace preflight` (or
-  `workspace preflight-quick`).
+  `uv run --no-sync iglootools workspace checks preflight` (or
+  `workspace checks preflight --quick`).
 
 ## Sharing through Common
 
@@ -242,8 +243,8 @@ Right after cutting a release of common, move every project to it from
 common's checkout, with a dry run first:
 
 ```bash
-uv run --no-sync iglootools workspace adopt-common <version> -n
-uv run --no-sync iglootools workspace adopt-common <version>
+uv run --no-sync iglootools workspace pins adopt <version> -n
+uv run --no-sync iglootools workspace pins adopt <version>
 ```
 
 **Why:** a release often changes several things that must move together, such
@@ -260,10 +261,11 @@ so it is only the fallback for a project the adoption missed.
   does for mechanical changes. A project whose checks fail is fixed, then the
   same command rerun: it picks up each project where it stopped.
 - **The adoption makes every change with one right result**: the settings
-  `iglootools repo lint-setup --fix` corrects, the commands and tools the
-  release renamed, and what `iglootools repo gen` and `repo fmt` write. What is
-  left needs a decision, and is listed in the pull request's description.
-- **`iglootools repo adopt-common <version>`** adopts the release in one
+  `iglootools repo setup lint --fix` corrects, the commands and tools the
+  release renamed, and what `iglootools repo checks gen` and `repo checks fmt`
+  write. What is left needs a decision, and is listed in the pull request's
+  description.
+- **`iglootools repo pins adopt <version>`** adopts the release in one
   project, from its checkout.
 - The whole release, from cutting it to adopting it, is in common's
   [releasing-and-publishing.md](../../docs/releasing-and-publishing.md#releasing).

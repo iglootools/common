@@ -5,7 +5,7 @@ import re
 from iglootools.standards.workflows.workflowfacts import Job, Step, Workflow
 
 _CHECK_COMMAND = re.compile(
-    r"\biglootools (?:repo (?P<family>preflight-quick|preflight|lint|test)"
+    r"\biglootools repo (?:checks (?P<family>preflight|lint|test)"
     r"|python (?P<build>build))(?![\w-])(?: (?P<check>[a-z][\w-]*))?(?P<rest>[^|&;]*)",
 )
 """A command that runs the project's checks, or builds and verifies its package."""
@@ -42,7 +42,7 @@ def check_commands(step: Step) -> list[str]:
 
     `preflight`, `preflight-quick` with `--quick`, `lint` and `test`, with the check
     or the test runtime when one is named (`test-integration-fs`, `test-wsl2`), and
-    `build` for `python build`.
+    `build` for `repo python build`.
     """
     return [
         _job_name(found)

@@ -55,6 +55,7 @@ def _lock_checks(context: Context) -> list[Check]:
             name,
             f"Regenerate {lockfile} from {manifest}",
             "repo",
+            "project",
             f"lock-{name}",
             needs=LOCKING,
             files=Files((lockfile, manifest)),

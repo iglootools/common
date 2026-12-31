@@ -2,7 +2,7 @@
 What development leaves behind in a checkout: finding it, measuring it, deleting it.
 
 Everything here comes back by itself, from the next build, test or lint. `.venv` is not
-here: `iglootools python reinstall` deletes and recreates it.
+here: `iglootools repo python reinstall` deletes and recreates it.
 """
 
 import contextlib

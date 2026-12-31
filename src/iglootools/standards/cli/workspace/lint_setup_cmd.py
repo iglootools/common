@@ -1,4 +1,4 @@
-"""The `iglootools workspace lint-setup` command."""
+"""The `iglootools workspace setup lint` command."""
 
 from typing import Annotated
 
@@ -24,9 +24,9 @@ def lint_setup_cmd(
     """
     Fail when any project's own files break a rule of the project-setup guidelines.
 
-    `repo lint-setup` in every checkout the workspace has. A repository that is not
+    `repo setup lint` in every checkout the workspace has. A repository that is not
     cloned, or has no mise.toml, so is no project, is skipped. Fails if any project
-    breaks a rule. With --fix, fixes each checkout as `repo lint-setup --fix` does,
+    breaks a rule. With --fix, fixes each checkout as `repo setup lint --fix` does,
     and fails if anything is left.
     """
     setupcheck.require_fix_or_exit(fix=fix, dry_run=dry_run)

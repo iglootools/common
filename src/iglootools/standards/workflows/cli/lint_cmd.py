@@ -1,4 +1,4 @@
-"""The `iglootools github-workflows lint` command."""
+"""The `iglootools repo github-workflows lint` command."""
 
 import shutil
 import tempfile

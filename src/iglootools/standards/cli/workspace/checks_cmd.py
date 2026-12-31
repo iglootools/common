@@ -1,4 +1,4 @@
-"""The `iglootools workspace checks` command."""
+"""The `iglootools workspace checks list` command."""
 
 import json
 from typing import Annotated
@@ -39,10 +39,10 @@ def checks_cmd(
     """
     List every project's checks, with the tracked files each one reads.
 
-    `repo checks` in every checkout the workspace has, as this release of iglootools
-    declares the checks. A repository that is not cloned, or has no mise.toml, so is no
-    project, is skipped. Fails if a project's settings or tool configuration cannot be
-    read.
+    `repo checks list` in every checkout the workspace has, as this release of
+    iglootools declares the checks. A repository that is not cloned, or has no
+    mise.toml, so is no project, is skipped. Fails if a project's settings or tool
+    configuration cannot be read.
     """
     session = start_session(ctx, cache_ttl=cache_ttl, refresh=refresh, announce=warn)
     found: dict[str, Coverage] = {}

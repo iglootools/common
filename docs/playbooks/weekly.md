@@ -13,8 +13,8 @@ below runs from the workspace root.
 ## Bring the workspace up to date
 
 ```bash
-uv run --no-sync iglootools workspace sync
-uv run --no-sync iglootools workspace status
+uv run --no-sync iglootools workspace checkouts sync
+uv run --no-sync iglootools workspace checkouts status
 ```
 
 `sync` leaves a checkout holding work alone and says so: deal with it, or
@@ -23,8 +23,8 @@ expect the steps below to skip it.
 ## Merge the Renovate and Dependabot updates
 
 ```bash
-uv run --no-sync iglootools workspace renovate          # what merge-when-green would do
-uv run --no-sync iglootools workspace renovate --merge  # writes: merges the ones it would not refuse
+uv run --no-sync iglootools workspace pull-requests renovate          # what merge-when-green would do
+uv run --no-sync iglootools workspace pull-requests renovate --merge  # writes: merges the ones it would not refuse
 ```
 
 - It lists Dependabot's security updates beside Renovate's routine ones, so a
@@ -39,9 +39,9 @@ uv run --no-sync iglootools workspace renovate --merge  # writes: merges the one
 
 Dependabot opens security updates at once, outside Renovate's hold, as
 [dependency-automation.md](../../guidelines/project-setup/dependency-automation.md#split-renovate-and-dependabot-by-job-not-by-ecosystem)
-explains, and `workspace renovate` merges them above. Dependabot cannot open
-one for every alert, such as when the fix is a major release of a transitive
-dependency, so list the alerts still open:
+explains, and `workspace pull-requests renovate` merges them above. Dependabot
+cannot open one for every alert, such as when the fix is a major release of a
+transitive dependency, so list the alerts still open:
 
 ```bash
 gh api '/orgs/iglootools/dependabot/alerts?state=open' \
@@ -75,5 +75,5 @@ and pull request per project.
 
 ## Check the result
 
-`workspace renovate` lists nothing it would merge, the alerts command prints
-nothing, and the scheduled jobs loop prints no failure.
+`workspace pull-requests renovate` lists nothing it would merge, the alerts
+command prints nothing, and the scheduled jobs loop prints no failure.

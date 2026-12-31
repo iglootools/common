@@ -1,4 +1,4 @@
-"""The `iglootools preflight` command: check every program and credential needed."""
+"""The `iglootools doctor` command: check every program and credential needed."""
 
 import os
 from typing import Annotated
@@ -11,7 +11,7 @@ from iglootools.preflight import requirements
 from iglootools.preflight.output import format_status
 
 
-def preflight(
+def doctor(
     ctx: typer.Context,
     *,
     tasks: Annotated[

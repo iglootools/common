@@ -1,4 +1,4 @@
-"""The `iglootools github-workflows` command group, which every command registers on."""
+"""The `iglootools repo github-workflows` group, which its commands register on."""
 
 import typer
 

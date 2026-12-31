@@ -26,7 +26,7 @@ CLEAN = "clean"
 """The own commands `clean --computer` runs."""
 
 DEMO = "demo"
-"""The own commands `demo record` runs before it records."""
+"""The own commands `repo demo record` runs before it records."""
 
 COMMAND_FAMILIES = (*CHECK_FAMILIES, DEMO, CLEAN)
 """When a project's own commands run, as `[tool.iglootools.commands]` groups them."""
@@ -87,14 +87,15 @@ SETTINGS: tuple[Setting, ...] = (
         "package",
         SettingType.STRING,
         "`[project] name`, as an import name",
-        "The package `docs cli`, `docs depgraph` and the dead-code check work on.",
+        "The package `repo docs cli`, `repo docs depgraph` and the dead-code check work"
+        " on.",
         _REFERENCES,
     ),
     Setting(
         "docs.cli-module",
         SettingType.STRING,
         "`<package>.cli`",
-        "The module holding the Typer app `docs cli` documents.",
+        "The module holding the Typer app `repo docs cli` documents.",
         _REFERENCES,
     ),
     Setting(
@@ -108,28 +109,28 @@ SETTINGS: tuple[Setting, ...] = (
         "docs.cli-reference",
         SettingType.STRING,
         "`docs/cli-reference.md`",
-        "Where `docs cli` writes the CLI reference.",
+        "Where `repo docs cli` writes the CLI reference.",
         _REFERENCES,
     ),
     Setting(
         "docs.architecture",
         SettingType.STRING,
         "`docs/architecture.md`",
-        "The document whose Module Overview `docs depgraph` regenerates.",
+        "The document whose Module Overview `repo docs depgraph` regenerates.",
         _REFERENCES,
     ),
     Setting(
         "docs.depgraph-exclude",
         SettingType.STRINGS,
         "none",
-        "Modules `docs depgraph` leaves out of the Module Overview.",
+        "Modules `repo docs depgraph` leaves out of the Module Overview.",
         _REFERENCES,
     ),
     Setting(
         "docs.toc-exclude",
         SettingType.STRINGS,
         "none",
-        "Globs of the documents `docs toc` gives no table of contents.",
+        "Globs of the documents `repo docs toc` gives no table of contents.",
         Rule(
             _LAYOUT,
             "Give every document longer than two screens a generated table of contents",
@@ -139,8 +140,8 @@ SETTINGS: tuple[Setting, ...] = (
         "docs.lint-exclude",
         SettingType.STRINGS,
         "none",
-        "Globs of the documents `docs lint` leaves alone.",
-        Rule(_LAYOUT, "Check the documents with `docs lint`"),
+        "Globs of the documents `repo docs lint` leaves alone.",
+        Rule(_LAYOUT, "Check the documents with `repo docs lint`"),
     ),
     Setting(
         "git.published",
@@ -157,7 +158,7 @@ SETTINGS: tuple[Setting, ...] = (
         "github.release-tag-prefixes",
         SettingType.STRINGS,
         '`["v"]`',
-        "The prefixes of the release tags the ruleset `repo github-settings` applies"
+        "The prefixes of the release tags the ruleset `repo github-settings apply` sets"
         " protects.",
         Rule(
             PurePosixPath("guidelines/project-setup/repository.md"),
@@ -267,7 +268,7 @@ SETTINGS: tuple[Setting, ...] = (
         SettingType.STRINGS,
         "none",
         "Workflows common generates that the project writes by hand, which"
-        " `github-workflows generate` then leaves alone.",
+        " `repo github-workflows generate` then leaves alone.",
         Rule(_SHARED_WORKFLOWS, "Generate the callers, and never edit one by hand"),
     ),
     Setting(
@@ -296,28 +297,35 @@ SETTINGS: tuple[Setting, ...] = (
         "demo.script",
         SettingType.STRING,
         "`demo/demo.sh`",
-        "The script `demo record` runs; a project that tracks it gets `demo.yml`.",
+        "The script `repo demo record` runs; a project that tracks it gets `demo.yml`.",
         Rule(_CLI_DEMO, "Script the session; do not record it by hand"),
     ),
     Setting(
         "demo.recording",
         SettingType.STRING,
         "`demo/demo.cast`",
-        "Where `demo record` writes the cast.",
-        Rule(_CLI_DEMO, "Record with `iglootools demo record`, with the tools pinned"),
+        "Where `repo demo record` writes the cast.",
+        Rule(
+            _CLI_DEMO,
+            "Record with `iglootools repo demo record`, with the tools pinned",
+        ),
     ),
     Setting(
         "demo.window-size",
         SettingType.STRING,
         "`160x45`",
-        "The terminal size `demo record` records at.",
-        Rule(_CLI_DEMO, "Record with `iglootools demo record`, with the tools pinned"),
+        "The terminal size `repo demo record` records at.",
+        Rule(
+            _CLI_DEMO,
+            "Record with `iglootools repo demo record`, with the tools pinned",
+        ),
     ),
     Setting(
         "demo.workflow",
         SettingType.STRING,
         "`demo.yml`",
-        "The workflow whose newest successful run `demo upload` takes the cast from.",
+        "The workflow whose newest successful run `repo demo upload` takes the cast"
+        " from.",
         Rule(_CLI_DEMO, "Publish from a machine that can reach asciinema.org"),
     ),
     Setting(
@@ -338,7 +346,7 @@ SETTINGS: tuple[Setting, ...] = (
         "demo.readme",
         SettingType.STRING,
         "`README.md`",
-        "The document whose embed `demo upload` points at the new recording.",
+        "The document whose embed `repo demo upload` points at the new recording.",
         Rule(_CLI_DEMO, "Embed the cast at the top of the README"),
     ),
     Setting(

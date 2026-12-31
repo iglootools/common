@@ -22,7 +22,7 @@ class Facts:
     is_common: bool
     """Whether the project is iglootools/common, which calls its own copies."""
     demo_script: str
-    """The script `demo record` runs; a project that tracks it records a demo."""
+    """The script `repo demo record` runs; a project that tracks it records a demo."""
     demo_apt_packages: tuple[str, ...] | None
     """The demo's system packages; None leaves the shared workflow's default."""
     hand_written: tuple[str, ...]

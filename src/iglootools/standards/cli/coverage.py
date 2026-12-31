@@ -55,6 +55,7 @@ def format_taken_name(error: assemble.TakenNameError) -> str:
     check = error.check
     return (
         f"[tool.iglootools.commands] has a {check.family} command {check.name!r}, but"
-        f" `iglootools repo {check.family} {check.name}` already runs another: rename"
-        " it. A gen command is also the lint of its name, so it needs no lint command."
+        f" `iglootools repo checks {check.family} {check.name}` already runs another:"
+        " rename it. A gen command is also the lint of its name, so it needs no lint"
+        " command."
     )

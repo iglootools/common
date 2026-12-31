@@ -1,4 +1,4 @@
-"""The `iglootools repo ship` command."""
+"""The `iglootools repo pull-requests ship` command."""
 
 import time
 from collections.abc import Generator

@@ -1,4 +1,4 @@
-"""The `iglootools github-workflows retry-scheduled` command."""
+"""The `iglootools repo github-workflows retry-scheduled` command."""
 
 from datetime import UTC, datetime
 from typing import Annotated

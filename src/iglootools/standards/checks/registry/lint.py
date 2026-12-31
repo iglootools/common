@@ -36,7 +36,7 @@ SETUP_FILES = (
     ".claude/settings.json",
     "tests/conftest.py",
 )
-"""The files `repo lint-setup` reads (standards.setup.rules), Python files aside."""
+"""The files `repo setup lint` reads (standards.setup.rules), Python files aside."""
 SHELL_FILES = Files(("**/*.sh", "**/*.bash"), finder=Finder.SHELL)
 GITHUB_ACTIONS_FILES = Files(workflowlint.ARBITRE_GLOBS)
 
@@ -113,6 +113,7 @@ def _source_checks(context: Context) -> list[Check]:
             Family.LINT,
             "shell",
             "Lint the tracked shell scripts with shellcheck",
+            "repo",
             "shell",
             "lint",
             files=SHELL_FILES,
@@ -123,6 +124,7 @@ def _source_checks(context: Context) -> list[Check]:
                     Family.LINT,
                     "github-actions",
                     "Lint the workflows, Dependabot config and actions with arbitre",
+                    "repo",
                     "github-workflows",
                     "lint",
                     files=GITHUB_ACTIONS_FILES,
@@ -145,6 +147,7 @@ def _source_checks(context: Context) -> list[Check]:
             Family.LINT,
             "docs",
             "Check the Markdown against the documentation guidelines",
+            "repo",
             "docs",
             "lint",
             files=Files((MARKDOWN,), context.settings.docs_lint_exclude),
@@ -203,6 +206,7 @@ def _source_checks(context: Context) -> list[Check]:
                     "python",
                     "Check the Python for what the coding guidelines ask and ruff"
                     " cannot",
+                    "repo",
                     "python",
                     "lint",
                     files=Files(("**/*.py",)),
@@ -284,7 +288,8 @@ def _project_checks(context: Context) -> list[Check]:
             "setup",
             "Check the project's files against the project-setup guidelines",
             "repo",
-            "lint-setup",
+            "setup",
+            "lint",
             files=Files(SETUP_FILES),
         ),
         *(
@@ -296,7 +301,8 @@ def _project_checks(context: Context) -> list[Check]:
                     "common-pins",
                     "Check that the pins on iglootools/common agree",
                     "repo",
-                    "lint-common-pins",
+                    "pins",
+                    "lint",
                 ),
             ]
         ),
@@ -305,7 +311,8 @@ def _project_checks(context: Context) -> list[Check]:
             "commits",
             "Check the branch's commit messages against the git guidelines",
             "repo",
-            "lint-commits",
+            "commits",
+            "lint",
             needs=(requirements.GIT,),
         ),
     ]

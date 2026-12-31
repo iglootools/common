@@ -1,4 +1,4 @@
-"""What both adopt-common commands share: their options, the release, the plugins."""
+"""What both `pins adopt` commands share: their options, the release, the plugins."""
 
 from collections.abc import Sequence
 from pathlib import Path
@@ -80,9 +80,9 @@ def update_plugins(projects: Sequence[tuple[str, Path]], version: Version) -> bo
     """
     Bring the plugins each project enables up to date; tell whether nothing failed.
 
-    As workspace sync does: each marketplace refreshed once, then every enabled plugin
-    updated, or installed where it is missing, one project at a time. The iglootools
-    plugin is then checked against the adopted *version*.
+    As `workspace checkouts sync` does: each marketplace refreshed once, then every
+    enabled plugin updated, or installed where it is missing, one project at a time. The
+    iglootools plugin is then checked against the adopted *version*.
     """
     if not projects:
         return True

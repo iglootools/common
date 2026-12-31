@@ -7,7 +7,10 @@ from tests.conftest import git
 
 
 def _clean(root: Path, *options: str) -> tuple[int, str]:
-    result = CliRunner().invoke(app, ["--root", str(root), "clean", *options])
+    result = CliRunner().invoke(
+        app,
+        ["--root", str(root), "repo", "project", "clean", *options],
+    )
     return result.exit_code, result.output
 
 

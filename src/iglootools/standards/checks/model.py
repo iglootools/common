@@ -49,7 +49,7 @@ class Finder(StrEnum):
     GLOBS = auto()
     """The files its globs match, less those its excludes match."""
     SHELL = auto()
-    """The scripts `shell lint` finds: by suffix or shebang, less vendored ones."""
+    """The scripts `repo checks lint shell` finds, by suffix or shebang."""
     DPRINT = auto()
     """The extensions dprint.json's plugins format, less its excludes."""
     RUMDL = auto()
@@ -110,7 +110,7 @@ def task_name(family: Family, name: str) -> str:
 
 def check_command(family: Family, name: str) -> str:
     """Return the command line that runs the check *name* of *family* alone."""
-    return f"iglootools repo {family} {name}"
+    return f"iglootools repo checks {family} {name}"
 
 
 @dataclass(frozen=True)
