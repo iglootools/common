@@ -14,7 +14,12 @@ from iglootools.cliwiring.console import say, warn
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION, invocation
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
-from iglootools.pullrequests import merge, output as pullrequests_output, verdict
+from iglootools.pullrequests import (
+    merge,
+    output as pullrequests_output,
+    tidying,
+    verdict,
+)
 from iglootools.pullrequests.cli.pullrequest import (
     PULL_ARGUMENT,
     TIMEOUT_OPTION,
@@ -23,7 +28,7 @@ from iglootools.pullrequests.cli.pullrequest import (
 )
 from iglootools.services.github.client import GitHub, GitHubError, Repository
 from iglootools.services.github.cliwiring.session import REPO_OPTION, github_session
-from iglootools.tools.git import local, output, tidying, worktree
+from iglootools.tools.git import local, output, worktree
 
 
 def merge_when_green(

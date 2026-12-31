@@ -3,7 +3,7 @@ Open a pull request for a pushed branch, and land it: merge, then tidy up.
 
 For a command that worked in a temporary worktree, such as adopting or releasing: the
 checkout it ran from belongs to whoever works in it, so landing never switches it. What
-works in the checkout itself, as ship does, tidies that with git.tidying instead.
+works in the checkout itself, as ship does, tidies that with tidying instead.
 """
 
 from collections.abc import Callable
@@ -11,10 +11,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from iglootools.foundation.process import Run, capture
-from iglootools.pullrequests import merge, pulls, watch
+from iglootools.pullrequests import merge, pulls, tidying, watch
 from iglootools.pullrequests.events import Opened
 from iglootools.services.github.client import GitHub, Repository
-from iglootools.tools.git import local, tidying, worktree, worktreelist
+from iglootools.tools.git import local, worktree, worktreelist
 
 
 def propose(

@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from iglootools.tools.git import tidying
+from iglootools.pullrequests import tidying
 from tests.conftest import commit, git
 from tests.tools.git.conftest import FakeGit
 
