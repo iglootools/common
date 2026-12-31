@@ -95,8 +95,9 @@ paths relative to the working directory.
 
 ### Give the same operation the same verb in every command group
 
-Group commands by the kind of thing they act on, and name an operation the
-groups share with the same verb in each: `check`, `fix`, `show`, `list`, `init`.
+Name an operation several
+[groups](#name-a-command-group-after-the-domain-that-holds-its-code) share with
+the same verb in each: `check`, `fix`, `show`, `list`, `init`.
 
 **Why:** a user who knows an operation for one kind of thing knows it for the
 others, and a new group reuses the verbs before inventing its own.
@@ -109,9 +110,11 @@ others, and a new group reuses the verbs before inventing its own.
 
 ### Name a command group after the domain that holds its code
 
-A command is `<tool> <group> <command>`: the group is the domain it is about,
-under the name the domain's package has, and the command says what is done. Give
-every command a group, and never put the group in the command's own name:
+A command is `<tool> <group> <command>`. The group is a noun: the kind of thing
+its commands act on (`checkouts`, `pull-requests`), or the area they work in
+when there is no one such thing (`python`, `setup`). It takes the name of the
+domain package that holds its code. The command says what is done. Give every
+command a group, and never put the group in the command's own name:
 `mega keepalive`, not `mega-keepalive`.
 
 **Why:** whoever knows the command knows where its code is, and the reverse. A
