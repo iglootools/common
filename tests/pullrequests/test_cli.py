@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from iglootools.repo.cli.merge_when_green_cmd import tidy_checkout
+from iglootools.pullrequests.cli.repo.merge_when_green_cmd import tidy_checkout
 from tests.conftest import commit, git
 
 

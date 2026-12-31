@@ -10,7 +10,7 @@ from iglootools.cliwiring.invocation import DRY_RUN_OPTION
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
 from iglootools.pullrequests import output, verdict, watch
-from iglootools.repo.cli.pullrequest import (
+from iglootools.pullrequests.cli.pullrequest import (
     PULL_ARGUMENT,
     TIMEOUT_OPTION,
     pushed_head,

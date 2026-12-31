@@ -1,9 +1,9 @@
 import json
 from collections.abc import Mapping
 
-from iglootools.dependencies import renovate
-from iglootools.dependencies.updates import Update
 from iglootools.pullrequests import verdict
+from iglootools.pullrequests.dependencies import renovate
+from iglootools.pullrequests.dependencies.updates import Update
 from iglootools.services.github.client import GitHub
 from iglootools.services.github.repositories import OrganizationRepository
 from tests.conftest import UnexpectedCallError

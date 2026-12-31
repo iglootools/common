@@ -7,6 +7,7 @@ from iglootools.foundation import rules
 from iglootools.pins.cli.workspace import lint_common_pins_cmd
 from iglootools.project import cliwiring as project_wiring
 from iglootools.project.cli.workspace import run_cmd
+from iglootools.pullrequests.cli.workspace import renovate_cmd
 from iglootools.standards.cli.workspace import github_settings_cmd
 from iglootools.workspace.cli import (
     adopt_common_cmd,
@@ -15,7 +16,6 @@ from iglootools.workspace.cli import (
     init_cmd,
     lint_setup_cmd,
     prune_branches_cmd,
-    renovate_cmd,
     status_cmd,
     sync_cmd,
 )

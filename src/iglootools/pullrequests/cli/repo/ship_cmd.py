@@ -12,7 +12,7 @@ from iglootools.cliwiring.invocation import DRY_RUN_OPTION, invocation
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
 from iglootools.pullrequests import output as pullrequests_output, pulls, ship
-from iglootools.repo.cli.merge_when_green_cmd import tidy_checkout
+from iglootools.pullrequests.cli.repo.merge_when_green_cmd import tidy_checkout
 from iglootools.services.github.client import GitHubError, Repository
 from iglootools.services.github.cliwiring.session import github_session
 from iglootools.tools.git import output

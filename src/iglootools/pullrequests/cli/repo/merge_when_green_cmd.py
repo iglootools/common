@@ -11,7 +11,7 @@ from iglootools.cliwiring.invocation import DRY_RUN_OPTION, invocation
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
 from iglootools.pullrequests import merge, output as pullrequests_output, verdict
-from iglootools.repo.cli.pullrequest import (
+from iglootools.pullrequests.cli.pullrequest import (
     PULL_ARGUMENT,
     TIMEOUT_OPTION,
     is_origin,

@@ -24,18 +24,20 @@ from iglootools.foundation import rules
 from iglootools.pins.cli.repo import lint_common_pins_cmd
 from iglootools.project import cliwiring as project_wiring
 from iglootools.project.cli.repo import lock_cmd, run_cmd
+from iglootools.pullrequests.cli.repo import (
+    merge_when_green_cmd,
+    renovate_cmd,
+    renovate_dry_run_cmd,
+    ship_cmd,
+    watch_ci_cmd,
+)
 from iglootools.repo.cli import (
     adopt_common_cmd,
     lint_commits_cmd,
     lint_setup_cmd,
-    merge_when_green_cmd,
     prune_branches_cmd,
-    renovate_cmd,
-    renovate_dry_run_cmd,
-    ship_cmd,
     status_cmd,
     sync_cmd,
-    watch_ci_cmd,
 )
 from iglootools.standards.cli.repo import github_settings_cmd
 

@@ -1,6 +1,6 @@
-from iglootools.dependencies import output as dependencies_output
-from iglootools.dependencies.lookup import ProposedUpdate
-from iglootools.dependencies.updates import Update
+from iglootools.pullrequests.dependencies import output as dependencies_output
+from iglootools.pullrequests.dependencies.lookup import ProposedUpdate
+from iglootools.pullrequests.dependencies.updates import Update
 
 
 class TestFormatUpdates:

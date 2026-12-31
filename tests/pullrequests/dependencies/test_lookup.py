@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from iglootools.dependencies.lookup import (
+from iglootools.pullrequests.dependencies.lookup import (
     ProposedUpdate,
     RenovateError,
     RenovateFailureKind,

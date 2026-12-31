@@ -14,8 +14,8 @@ deleted after.
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
-from iglootools.dependencies.updates import Update, parse_updates
 from iglootools.pullrequests import merge, verdict as pullrequests_verdict, watch
+from iglootools.pullrequests.dependencies.updates import Update, parse_updates
 from iglootools.services.github.client import GitHub, GitHubError
 from iglootools.services.github.repositories import OrganizationRepository
 

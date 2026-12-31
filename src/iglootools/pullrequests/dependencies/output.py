@@ -2,8 +2,11 @@
 
 from collections.abc import Sequence
 
-from iglootools.dependencies.lookup import ProposedUpdate, RenovateFailureKind
-from iglootools.dependencies.updates import Update
+from iglootools.pullrequests.dependencies.lookup import (
+    ProposedUpdate,
+    RenovateFailureKind,
+)
+from iglootools.pullrequests.dependencies.updates import Update
 
 
 def format_update(update: Update) -> str:

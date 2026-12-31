@@ -1,6 +1,6 @@
 from textwrap import dedent
 
-from iglootools.dependencies.updates import Update, parse_updates
+from iglootools.pullrequests.dependencies.updates import Update, parse_updates
 
 RENOVATE = dedent(
     """\

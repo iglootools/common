@@ -10,8 +10,8 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from iglootools.checkout.otherworktrees import other_worktrees
-from iglootools.dependencies.renovate import RENOVATE
 from iglootools.foundation.process import Run, capture
+from iglootools.pullrequests.dependencies.renovate import RENOVATE
 from iglootools.services.github.client import GitHub, GitHubError
 from iglootools.services.github.repositories import OrganizationRepository
 from iglootools.tools.git import local

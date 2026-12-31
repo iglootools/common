@@ -17,9 +17,9 @@ from iglootools.cliwiring.console import (
     warn,
 )
 from iglootools.cliwiring.invocation import invocation
-from iglootools.dependencies import lookup, output as dependencies_output
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
+from iglootools.pullrequests.dependencies import lookup, output as dependencies_output
 
 
 def renovate_dry_run_cmd(

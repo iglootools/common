@@ -21,9 +21,9 @@ from iglootools.cliwiring.console import (
     styled,
     warn,
 )
-from iglootools.dependencies import output as dependencies_output, renovate
 from iglootools.foundation import parallel
 from iglootools.pullrequests import merge, output as pulls_output, verdict
+from iglootools.pullrequests.dependencies import output as dependencies_output, renovate
 from iglootools.services.github.client import GitHub, GitHubError
 from iglootools.services.github.repositories import (
     OrganizationRepository,

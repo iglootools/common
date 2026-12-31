@@ -13,12 +13,12 @@ from iglootools.cliwiring.console import (
     warn,
 )
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION
-from iglootools.dependencies.cliwiring import (
+from iglootools.foundation import parallel
+from iglootools.pullrequests.cli.renovating import (
     MERGE_OPTION,
     finish_renovate,
     renovate_pulls,
 )
-from iglootools.foundation import parallel
 from iglootools.services.github.repositories import DEFAULT_MAX_AGE
 from iglootools.workspace.cliwiring.options import CACHE_TTL_OPTION, REFRESH_OPTION
 from iglootools.workspace.cliwiring.session import start_session
