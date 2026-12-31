@@ -23,11 +23,11 @@ from iglootools.cliwiring.console import (
 )
 from iglootools.dependencies import output as dependencies_output, renovate
 from iglootools.foundation import parallel
-from iglootools.github.client import GitHub, GitHubError
-from iglootools.github.repositories import (
+from iglootools.pullrequests import merge, output as pulls_output, verdict
+from iglootools.services.github.client import GitHub, GitHubError
+from iglootools.services.github.repositories import (
     OrganizationRepository,
 )
-from iglootools.pullrequests import merge, output as pulls_output, verdict
 
 MERGE_OPTION = typer.Option(
     "--merge",

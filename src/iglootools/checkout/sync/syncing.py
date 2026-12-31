@@ -18,9 +18,9 @@ from iglootools.checkout.sync.model import (
 from iglootools.checkout.sync.plan import install_steps, plan_sync
 from iglootools.foundation.process import Run, capture
 from iglootools.foundation.versions import Version
-from iglootools.github.client import GitHub, GitHubError
-from iglootools.github.repositories import OrganizationRepository
 from iglootools.pullrequests import prune
+from iglootools.services.github.client import GitHub, GitHubError
+from iglootools.services.github.repositories import OrganizationRepository
 from iglootools.tools.git import agentworktrees
 from iglootools.tools.git.local import GitStepError
 from iglootools.workspace.clone import fetch_origin

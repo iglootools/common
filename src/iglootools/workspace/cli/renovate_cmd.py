@@ -19,7 +19,7 @@ from iglootools.dependencies.cliwiring import (
     renovate_pulls,
 )
 from iglootools.foundation import parallel
-from iglootools.github.repositories import DEFAULT_MAX_AGE
+from iglootools.services.github.repositories import DEFAULT_MAX_AGE
 from iglootools.workspace.cliwiring.options import CACHE_TTL_OPTION, REFRESH_OPTION
 from iglootools.workspace.cliwiring.session import start_session
 

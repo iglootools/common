@@ -11,19 +11,19 @@ import typer
 
 from iglootools.cliwiring.console import say, spinning, warn
 from iglootools.cliwiring.invocation import invocation
-from iglootools.github.client import (
+from iglootools.preflight import requirements
+from iglootools.preflight.cliwiring import ensure
+from iglootools.services.github.client import (
     GitHub,
     GitHubError,
 )
-from iglootools.github.cliwiring.session import github_client
-from iglootools.github.repositories import (
+from iglootools.services.github.cliwiring.session import github_client
+from iglootools.services.github.repositories import (
     ListingCacheError,
     OrganizationRepository,
     listing,
     parse_max_age,
 )
-from iglootools.preflight import requirements
-from iglootools.preflight.cliwiring import ensure
 from iglootools.workspace.location import (
     ENVIRONMENT_VARIABLE,
     SENTINEL,

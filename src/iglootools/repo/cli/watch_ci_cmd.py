@@ -7,8 +7,6 @@ import typer
 
 from iglootools.cliwiring.console import Mark, marked, say, warn
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION
-from iglootools.github.client import GitHub, GitHubError, Repository
-from iglootools.github.cliwiring.session import REPO_OPTION, github_session
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
 from iglootools.pullrequests import output, verdict, watch
@@ -17,6 +15,8 @@ from iglootools.repo.cli.pullrequest import (
     TIMEOUT_OPTION,
     pushed_head,
 )
+from iglootools.services.github.client import GitHub, GitHubError, Repository
+from iglootools.services.github.cliwiring.session import REPO_OPTION, github_session
 
 
 def watch_ci_cmd(

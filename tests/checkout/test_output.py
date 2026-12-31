@@ -13,8 +13,8 @@ from iglootools.checkout.sync.model import (
     SyncWarningKind,
 )
 from iglootools.foundation.versions import parse_version
-from iglootools.github.client import Repository
 from iglootools.pullrequests import prune, pulls
+from iglootools.services.github.client import Repository
 from iglootools.workspace.clone import CloneFailure, CloneFailureKind
 
 

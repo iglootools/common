@@ -1,7 +1,6 @@
 import pytest
 
 from iglootools.foundation.versions import CommitSha
-from iglootools.github.client import Repository
 from iglootools.pullrequests import prune, pulls, ship
 from iglootools.pullrequests.checks import Check
 from iglootools.pullrequests.events import Opened
@@ -20,6 +19,7 @@ from iglootools.pullrequests.output import (
 from iglootools.pullrequests.pulls import PullRequest
 from iglootools.pullrequests.verdict import Action, Verdict, VerdictKind
 from iglootools.pullrequests.watch import Look, Waiting
+from iglootools.services.github.client import Repository
 from iglootools.tools.git.commitlint import Commit
 
 

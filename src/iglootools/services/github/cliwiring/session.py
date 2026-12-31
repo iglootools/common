@@ -6,7 +6,7 @@ import typer
 
 from iglootools.cliwiring.console import warn
 from iglootools.cliwiring.invocation import invocation
-from iglootools.github.client import (
+from iglootools.services.github.client import (
     GitHub,
     GitHubError,
     Repository,

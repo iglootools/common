@@ -10,8 +10,6 @@ from iglootools.cliwiring.console import say, warn
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import invocation, relative_path
 from iglootools.foundation import rules
-from iglootools.github.client import GitHub, GitHubError
-from iglootools.github.cliwiring.session import github_session
 from iglootools.githubworkflows import (
     linkreport,
 )
@@ -22,6 +20,8 @@ from iglootools.githubworkflows.cli.annotations import annotate
 from iglootools.githubworkflows.cli.app import app
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
+from iglootools.services.github.client import GitHub, GitHubError
+from iglootools.services.github.cliwiring.session import github_session
 
 
 def _run_url(environ: dict[str, str]) -> str:

@@ -6,7 +6,7 @@ import pytest
 
 from iglootools import pins
 from iglootools.foundation.versions import CommitSha, parse_version
-from iglootools.github.client import GitHub, GitHubError, Transport
+from iglootools.services.github.client import GitHub, GitHubError, Transport
 from tests.conftest import track
 
 OLD = "a" * 40

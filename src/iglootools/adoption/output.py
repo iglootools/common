@@ -33,12 +33,12 @@ from iglootools.build.locks import FILES
 from iglootools.checkout.output import format_clone_failure
 from iglootools.foundation.kebab import kebab
 from iglootools.foundation.parallel import CancelledError
-from iglootools.github.client import GitHubError
 from iglootools.pins import COMMON
 from iglootools.projectsetup.findings import SetupRule
 from iglootools.pullrequests.events import Branched, Opened, Pushed
 from iglootools.pullrequests.output import format_event, format_merge_outcome
 from iglootools.pullrequests.watch import Waiting
+from iglootools.services.github.client import GitHubError
 from iglootools.tools.claude.output import format_plugin_error
 from iglootools.tools.claude.plugin import PluginError
 from iglootools.tools.git.local import GitStepError

@@ -6,8 +6,8 @@ from pathlib import Path
 
 from iglootools.checkout.otherworktrees import OtherWorktree
 from iglootools.foundation.versions import Version
-from iglootools.github.client import GitHubError
 from iglootools.pullrequests import prune
+from iglootools.services.github.client import GitHubError
 from iglootools.tools.git import agentworktrees, worktree
 from iglootools.tools.git.local import GitStepError
 from iglootools.workspace.clone import CloneFailure

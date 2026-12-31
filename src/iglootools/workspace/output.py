@@ -5,7 +5,7 @@ The core returns kinds and fields; each function here returns the unindented tex
 user reads for one of them, and the command indents and marks it.
 """
 
-from iglootools.github.client import GitHubError
+from iglootools.services.github.client import GitHubError
 from iglootools.workspace.run import RunReason, RunReasonKind
 from iglootools.workspace.setup import (
     SetupFailure,

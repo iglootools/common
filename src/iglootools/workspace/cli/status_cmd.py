@@ -16,7 +16,7 @@ from iglootools.cliwiring.console import (
     warn,
 )
 from iglootools.foundation import parallel
-from iglootools.github.repositories import (
+from iglootools.services.github.repositories import (
     DEFAULT_MAX_AGE,
 )
 from iglootools.workspace import clone

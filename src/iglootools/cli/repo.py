@@ -27,7 +27,6 @@ from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.foundation import rules
 from iglootools.repo.cli import (
     adopt_common_cmd,
-    github_settings_cmd,
     lint_commits_cmd,
     lint_common_pins_cmd,
     lint_setup_cmd,
@@ -41,6 +40,7 @@ from iglootools.repo.cli import (
     sync_cmd,
     watch_ci_cmd,
 )
+from iglootools.standards.cli.repo import github_settings_cmd
 
 app = typer.Typer(
     help="Work on the repository at --root, as workspace does on every one.",

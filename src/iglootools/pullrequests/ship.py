@@ -17,10 +17,10 @@ from enum import StrEnum, auto
 from pathlib import Path
 
 from iglootools.foundation.process import Run, capture
-from iglootools.github.client import GitHub, Repository
 from iglootools.pullrequests import landing, merge, pulls, watch
 from iglootools.pullrequests.events import Branched, Opened, Pushed
 from iglootools.pullrequests.merge import Outcome as MergeOutcome
+from iglootools.services.github.client import GitHub, Repository
 from iglootools.tools.git import commitlint, local
 from iglootools.tools.git.commitlint import Commit
 

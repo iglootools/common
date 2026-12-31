@@ -14,9 +14,9 @@ from iglootools.cliwiring.console import (
 )
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION
 from iglootools.foundation import parallel
-from iglootools.github.cliwiring import settings as settings_wiring
-from iglootools.github.repositories import DEFAULT_MAX_AGE, ORGANIZATION
-from iglootools.github.settings import organization as settings_organization, review
+from iglootools.services.github.repositories import DEFAULT_MAX_AGE, ORGANIZATION
+from iglootools.standards.cli import settingsreview
+from iglootools.standards.github import organization as settings_organization, review
 from iglootools.workspace.cliwiring.options import CACHE_TTL_OPTION, REFRESH_OPTION
 from iglootools.workspace.cliwiring.session import start_session
 
@@ -27,7 +27,7 @@ def github_settings_cmd(
     cache_ttl: Annotated[str, CACHE_TTL_OPTION] = DEFAULT_MAX_AGE,
     refresh: Annotated[bool, REFRESH_OPTION] = False,
     dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
-    audit: Annotated[bool, settings_wiring.AUDIT_OPTION] = False,
+    audit: Annotated[bool, settingsreview.AUDIT_OPTION] = False,
     output: OUTPUT_OPTION = OutputFormat.HUMAN,
     file: FILE_OPTION = None,
 ) -> None:
@@ -59,7 +59,7 @@ def github_settings_cmd(
         session.github,
         ORGANIZATION,
     )
-    if not settings_wiring.finish_settings(
+    if not settingsreview.finish_settings(
         reviewed,
         organization,
         dry_run=dry_run,

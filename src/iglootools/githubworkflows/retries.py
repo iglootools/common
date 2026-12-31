@@ -14,8 +14,8 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import StrEnum, auto
 
-from iglootools.github.client import GitHub, GitHubError, Json, Repository
 from iglootools.project.settings import RetryPolicy, RetryWhen
+from iglootools.services.github.client import GitHub, GitHubError, Json, Repository
 
 _FAILED_RUN = frozenset({"failure", "timed_out"})
 """The conclusions of a failed run: a cancelled one was stopped on purpose."""

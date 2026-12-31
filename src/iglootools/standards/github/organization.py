@@ -4,7 +4,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum, auto
 
-from iglootools.github.client import GitHub, GitHubError
+from iglootools.services.github.client import GitHub, GitHubError
 
 RENOVATE_APP = "renovate"
 

@@ -14,14 +14,14 @@ from rich.text import Text
 
 from iglootools.cliwiring.console import Mark, OutputFormat, emit, marked, say, warn
 from iglootools.foundation.kebab import kebab
-from iglootools.github.client import GitHub, GitHubError
-from iglootools.github.output import format_read_error
-from iglootools.github.settings import (
+from iglootools.services.github.client import GitHub, GitHubError
+from iglootools.standards.github import (
     applying,
     model,
     organization as settings_organization,
     review,
 )
+from iglootools.standards.github.output import format_read_error
 
 AUDIT_OPTION = typer.Option(
     "--audit",

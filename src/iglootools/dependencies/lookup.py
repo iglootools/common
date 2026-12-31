@@ -16,7 +16,7 @@ from enum import StrEnum, auto
 from pathlib import Path
 from typing import Any
 
-from iglootools.github.client import resolve_token
+from iglootools.services.github.client import resolve_token
 
 TOKEN_VARIABLE = "GITHUB_COM_TOKEN"  # noqa: S105 - the variable's name, not a token
 """Where Renovate reads the token its lookups on github.com need."""

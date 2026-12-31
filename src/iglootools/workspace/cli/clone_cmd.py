@@ -12,7 +12,7 @@ from iglootools.checkout import output as checkout_output
 from iglootools.cliwiring.console import Mark, marked, progress, say, tally, warn
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION
 from iglootools.foundation import parallel
-from iglootools.github.repositories import (
+from iglootools.services.github.repositories import (
     DEFAULT_MAX_AGE,
     OrganizationRepository,
 )

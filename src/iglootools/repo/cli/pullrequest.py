@@ -4,8 +4,13 @@ import typer
 
 from iglootools.cliwiring.invocation import invocation
 from iglootools.foundation.versions import CommitSha
-from iglootools.github.client import GitHub, GitHubError, Repository, origin_repository
 from iglootools.pullrequests import pulls
+from iglootools.services.github.client import (
+    GitHub,
+    GitHubError,
+    Repository,
+    origin_repository,
+)
 from iglootools.tools.git import local
 
 PULL_ARGUMENT = typer.Argument(help="Number of the pull request.", min=1)

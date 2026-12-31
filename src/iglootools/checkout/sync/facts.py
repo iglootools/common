@@ -4,9 +4,9 @@ from pathlib import Path
 
 from iglootools.checkout.sync.plan import SyncFacts
 from iglootools.foundation.process import Run, capture
-from iglootools.github.client import GitHub
-from iglootools.github.repositories import OrganizationRepository
 from iglootools.pullrequests import prune
+from iglootools.services.github.client import GitHub
+from iglootools.services.github.repositories import OrganizationRepository
 from iglootools.tools.git import agentworktrees, local, worktree
 
 

@@ -8,15 +8,17 @@ from textwrap import dedent
 import pytest
 
 from iglootools.cliwiring.console import OutputFormat
-from iglootools.github.client import (
+from iglootools.project.errors import ProjectError
+from iglootools.project.metadata import GitHubSettings, parse_github_settings
+from iglootools.services.github.client import (
     GitHub,
     GitHubError,
     GitHubErrorKind,
     Json,
     Repository,
 )
-from iglootools.github.cliwiring import settings as settings_wiring
-from iglootools.github.settings import (
+from iglootools.standards.cli import settingsreview
+from iglootools.standards.github import (
     applying,
     facts,
     features,
@@ -25,10 +27,8 @@ from iglootools.github.settings import (
     review,
     rulesets as settings_rulesets,
 )
-from iglootools.github.settings.model import Request, SettingKind, SettingState
-from iglootools.github.settings.organization import OrganizationCheckKind
-from iglootools.project.errors import ProjectError
-from iglootools.project.metadata import GitHubSettings, parse_github_settings
+from iglootools.standards.github.model import Request, SettingKind, SettingState
+from iglootools.standards.github.organization import OrganizationCheckKind
 from tests.conftest import UnexpectedCallError
 
 REPO = Repository("iglootools", "nbkp")
@@ -337,14 +337,14 @@ class TestApply:
             ("conditions",),
             unprotected=("refs/tags/x--v*",),
         )
-        line = settings_wiring.format_unprotected(check, dry_run=True).plain
+        line = settingsreview.format_unprotected(check, dry_run=True).plain
         assert "would stop protecting refs/tags/x--v*" in line
 
     def test_a_dry_run_sends_nothing_and_fails_on_drift(self) -> None:
         transport = FakeGitHub(_answers(token="write"))
         github = GitHub("t", transport)
         found = review.review(github, REPO)
-        assert not settings_wiring.finish_settings(
+        assert not settingsreview.finish_settings(
             [found],
             [],
             dry_run=True,
@@ -362,7 +362,7 @@ class TestApply:
             Repository("iglootools", "x"),
             error=GitHubError(GitHubErrorKind.REQUEST_FAILED, "403", 403),
         )
-        assert not settings_wiring.finish_settings(
+        assert not settingsreview.finish_settings(
             [found, unread],
             [],
             dry_run=False,
@@ -376,7 +376,7 @@ class TestApply:
         transport = FakeGitHub(_answers(token="write"))
         github = GitHub("t", transport)
         found = review.review(github, REPO)
-        assert settings_wiring.finish_settings(
+        assert settingsreview.finish_settings(
             [found],
             [],
             dry_run=False,
@@ -390,7 +390,7 @@ class TestApply:
         transport = FakeGitHub(_answers(token="write"))
         github = GitHub("t", transport)
         found = review.review(github, REPO)
-        assert not settings_wiring.finish_settings(
+        assert not settingsreview.finish_settings(
             [found],
             [],
             dry_run=False,
@@ -406,7 +406,7 @@ class TestApply:
         github = GitHub("t", transport)
         found = review.review(github, REPO)
         out = tmp_path / "settings.json"
-        settings_wiring.finish_settings(
+        settingsreview.finish_settings(
             [found],
             [],
             dry_run=True,

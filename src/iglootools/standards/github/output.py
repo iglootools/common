@@ -7,9 +7,9 @@ functions turn them into the unindented text a user reads.
 
 import tomllib
 
-from iglootools.github.client import GitHubError
-from iglootools.github.settings.review import ReadError
 from iglootools.project.errors import ProjectError, ProjectErrorKind
+from iglootools.services.github.client import GitHubError
+from iglootools.standards.github.review import ReadError
 
 
 def format_read_error(error: ReadError) -> str:

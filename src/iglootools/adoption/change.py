@@ -23,10 +23,10 @@ from iglootools.foundation.kebab import kebab
 from iglootools.foundation.parallel import CancelledError
 from iglootools.foundation.process import Run
 from iglootools.foundation.versions import CommitSha, Version
-from iglootools.github.client import GitHubError
 from iglootools.projectsetup import fixing
 from iglootools.projectsetup.findings import SetupRule
 from iglootools.pullrequests.events import Branched, Pushed
+from iglootools.services.github.client import GitHubError
 from iglootools.tools.git import local, worktree
 
 

@@ -16,7 +16,7 @@ from iglootools.checkout.sync.model import (
     SyncWarningKind,
 )
 from iglootools.cliwiring.console import OutputFormat
-from iglootools.github.client import GitHubError, GitHubErrorKind
+from iglootools.services.github.client import GitHubError, GitHubErrorKind
 from iglootools.tools.claude.pluginsync.model import (
     PluginAction,
     PluginStep,

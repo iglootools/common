@@ -18,9 +18,9 @@ from iglootools.cliwiring.console import (
     marked,
     warn,
 )
-from iglootools.github.repositories import DEFAULT_MAX_AGE
 from iglootools.project.errors import ProjectError
 from iglootools.project.settings import load_settings
+from iglootools.services.github.repositories import DEFAULT_MAX_AGE
 from iglootools.workspace import clone
 from iglootools.workspace.cliwiring.options import CACHE_TTL_OPTION, REFRESH_OPTION
 from iglootools.workspace.cliwiring.session import start_session

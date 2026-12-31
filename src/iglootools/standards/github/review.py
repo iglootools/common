@@ -3,9 +3,10 @@
 import tomllib
 from dataclasses import dataclass
 
-from iglootools.github.client import GitHub, GitHubError, Repository
-from iglootools.github.settings.facts import read_facts
-from iglootools.github.settings.features import (
+from iglootools.project.errors import ProjectError
+from iglootools.services.github.client import GitHub, GitHubError, Repository
+from iglootools.standards.github.facts import read_facts
+from iglootools.standards.github.features import (
     check_lock_secrets,
     check_private_vulnerability_reporting,
     check_secret_scanning,
@@ -13,19 +14,18 @@ from iglootools.github.settings.features import (
     check_vulnerability_alerts,
     check_workflow_token,
 )
-from iglootools.github.settings.model import (
+from iglootools.standards.github.model import (
     RepositoryFacts,
     SettingCheck,
     SettingKind,
     SettingState,
 )
-from iglootools.github.settings.rulesets import (
+from iglootools.standards.github.rulesets import (
     build_main_ruleset,
     build_release_tag_ruleset,
     check_ruleset,
     fetch_rulesets,
 )
-from iglootools.project.errors import ProjectError
 
 
 def check_settings(

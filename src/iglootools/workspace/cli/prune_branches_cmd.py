@@ -10,7 +10,7 @@ from iglootools.checkout.sync.syncing import prune_checkout
 from iglootools.cliwiring.console import progress
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION
 from iglootools.foundation import parallel
-from iglootools.github.repositories import (
+from iglootools.services.github.repositories import (
     DEFAULT_MAX_AGE,
 )
 from iglootools.tools.claude.pluginsync import model

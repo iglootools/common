@@ -6,8 +6,8 @@ from pathlib import Path
 
 from iglootools.foundation.parallel import CancelledError
 from iglootools.foundation.versions import Version
-from iglootools.github.client import GitHubError
 from iglootools.pullrequests.merge import Outcome as MergeOutcome
+from iglootools.services.github.client import GitHubError
 from iglootools.tools.git import local, worktree
 
 

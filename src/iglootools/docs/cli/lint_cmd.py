@@ -19,7 +19,7 @@ from iglootools.docs.doclint import (
 )
 from iglootools.docs.output import format_doc_finding
 from iglootools.foundation import rules
-from iglootools.github.client import GitHubError, origin_repository
+from iglootools.services.github.client import GitHubError, origin_repository
 from iglootools.tools.git.local import GitStepError, git
 
 

@@ -13,7 +13,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from iglootools.foundation.versions import CommitSha
-from iglootools.github.client import GitHub, GitHubError, Json, Repository
+from iglootools.services.github.client import GitHub, GitHubError, Json, Repository
 
 FAILED_CONCLUSIONS = frozenset(
     {

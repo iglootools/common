@@ -3,11 +3,11 @@ from pathlib import Path
 from iglootools.docs.doclint.model import DocFinding, DocRule
 from iglootools.docs.output import format_doc_finding
 from iglootools.foundation.kebab import kebab
-from iglootools.github.settings.model import SettingKind
 from iglootools.projectsetup.cliwiring import format_finding
 from iglootools.projectsetup.findings import SetupFinding, SetupRule
 from iglootools.python.cli import format_code_finding
 from iglootools.python.codelint import CodeFinding, CodeRule
+from iglootools.standards.github.model import SettingKind
 
 
 def test_words_are_joined_with_hyphens() -> None:

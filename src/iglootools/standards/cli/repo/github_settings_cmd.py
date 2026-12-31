@@ -11,11 +11,11 @@ from iglootools.cliwiring.console import (
     spinning,
 )
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION
-from iglootools.github.cliwiring import settings as settings_wiring
-from iglootools.github.cliwiring.session import REPO_OPTION, github_session
-from iglootools.github.settings import organization as settings_organization, review
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
+from iglootools.services.github.cliwiring.session import REPO_OPTION, github_session
+from iglootools.standards.cli import settingsreview
+from iglootools.standards.github import organization as settings_organization, review
 
 
 def github_settings_cmd(
@@ -23,7 +23,7 @@ def github_settings_cmd(
     repo: Annotated[str | None, REPO_OPTION] = None,
     *,
     dry_run: Annotated[bool, DRY_RUN_OPTION] = False,
-    audit: Annotated[bool, settings_wiring.AUDIT_OPTION] = False,
+    audit: Annotated[bool, settingsreview.AUDIT_OPTION] = False,
     output: OUTPUT_OPTION = OutputFormat.HUMAN,
     file: FILE_OPTION = None,
 ) -> None:
@@ -48,7 +48,7 @@ def github_settings_cmd(
             github,
             repository.owner,
         )
-    if not settings_wiring.finish_settings(
+    if not settingsreview.finish_settings(
         reviewed,
         organization,
         dry_run=dry_run,

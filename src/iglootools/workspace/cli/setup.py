@@ -6,7 +6,7 @@ from pathlib import Path
 from iglootools.cliwiring.console import Mark, marked, say, spinning, warn
 from iglootools.cliwiring.invocation import tool_runner
 from iglootools.foundation.versions import Version
-from iglootools.github.client import GitHub, GitHubError
+from iglootools.services.github.client import GitHub, GitHubError
 from iglootools.workspace import output, setup as workspace_setup, toolchain
 
 

@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from iglootools.github import repositories
-from iglootools.github.client import GitHub, Repository
-from iglootools.github.repositories import OrganizationRepository
+from iglootools.services.github import repositories
+from iglootools.services.github.client import GitHub, Repository
+from iglootools.services.github.repositories import OrganizationRepository
 
 NBKP = {
     "name": "nbkp",

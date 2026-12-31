@@ -4,7 +4,7 @@ import base64
 from http import HTTPStatus
 from urllib.parse import quote
 
-from iglootools.github.client import GitHub, GitHubError, Repository
+from iglootools.services.github.client import GitHub, GitHubError, Repository
 
 
 def read_text(

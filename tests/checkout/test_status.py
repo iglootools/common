@@ -4,8 +4,8 @@ from pathlib import Path
 
 from iglootools.checkout import status
 from iglootools.checkout.status import RepositoryStatus
-from iglootools.github.client import GitHub, GitHubError
-from iglootools.github.repositories import OrganizationRepository
+from iglootools.services.github.client import GitHub, GitHubError
+from iglootools.services.github.repositories import OrganizationRepository
 from tests.conftest import advance_origin, commit, git
 
 CHECKOUT = OrganizationRepository(

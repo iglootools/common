@@ -9,7 +9,7 @@ from textwrap import dedent
 import pytest
 
 from iglootools.foundation.versions import parse_version
-from iglootools.github.client import GitHub
+from iglootools.services.github.client import GitHub
 from iglootools.tools.claude import plugin
 from iglootools.workspace import setup, setupfiles, toolchain
 from iglootools.workspace.setup import SetupFailure, SetupResult, SetupStepKind

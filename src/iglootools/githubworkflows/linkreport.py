@@ -11,7 +11,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum, auto
 
-from iglootools.github.client import GitHub, Repository
+from iglootools.services.github.client import GitHub, Repository
 
 BODY_LIMIT = 65536
 """The most characters GitHub accepts in an issue body."""

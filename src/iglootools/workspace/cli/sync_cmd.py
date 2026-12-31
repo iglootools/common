@@ -20,11 +20,11 @@ from iglootools.checkout.sync import syncing
 from iglootools.cliwiring.console import progress, warn
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION, tool_runner
 from iglootools.foundation import parallel
-from iglootools.github.repositories import (
-    DEFAULT_MAX_AGE,
-)
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
+from iglootools.services.github.repositories import (
+    DEFAULT_MAX_AGE,
+)
 from iglootools.tools.claude.pluginsync import model
 from iglootools.workspace import clone
 from iglootools.workspace.cli.clone_cmd import clone_all

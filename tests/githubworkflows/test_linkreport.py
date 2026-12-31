@@ -3,13 +3,13 @@ from collections.abc import Mapping
 
 import pytest
 
-from iglootools.github.client import GitHub, Repository
 from iglootools.githubworkflows import linkreport
 from iglootools.githubworkflows.linkreport import (
     LinkCheckOutcome,
     ReportAction,
     ReportIssue,
 )
+from iglootools.services.github.client import GitHub, Repository
 
 CLEAN = "# Summary\n\n| Status | Count |\n|---|---|\n| ✅ Successful | 12 |\n"
 BROKEN = CLEAN + "\n## Errors per input\n\n### docs/a.md\n\n* [404] https://x.test/\n"

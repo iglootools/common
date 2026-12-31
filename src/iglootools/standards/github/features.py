@@ -4,8 +4,8 @@ from collections.abc import Mapping
 from http import HTTPStatus
 from typing import cast
 
-from iglootools.github.client import GitHub, GitHubError, Json, Repository
-from iglootools.github.settings.model import (
+from iglootools.services.github.client import GitHub, GitHubError, Json, Repository
+from iglootools.standards.github.model import (
     RepositoryFacts,
     Request,
     SettingCheck,

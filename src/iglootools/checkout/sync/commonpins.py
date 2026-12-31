@@ -6,7 +6,7 @@ from iglootools import pins
 from iglootools.checkout.sync.model import SyncWarning, SyncWarningKind
 from iglootools.foundation.process import Run, capture
 from iglootools.foundation.versions import Version, parse_version
-from iglootools.github.repositories import OrganizationRepository
+from iglootools.services.github.repositories import OrganizationRepository
 from iglootools.tools.git import local
 
 

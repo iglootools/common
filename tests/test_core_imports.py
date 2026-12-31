@@ -76,7 +76,7 @@ def test_core_code_does_not_load_presentation(group: str) -> None:
 
 
 def test_core_modules_are_discovered() -> None:
-    assert {"common", "github", "project", "workspace"} <= set(CORE_GROUPS)
+    assert {"common", "project", "services", "standards"} <= set(CORE_GROUPS)
     assert "iglootools.pullrequests.merge" in _core_modules("pullrequests")
-    assert "iglootools.github.output" not in _core_modules("github")
+    assert "iglootools.standards.github.output" not in _core_modules("standards")
     assert "iglootools.common.cli.rule_tables_cmd" not in _core_modules("common")

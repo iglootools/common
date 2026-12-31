@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from iglootools.build import tasks
-from iglootools.github.repositories import OrganizationRepository
+from iglootools.services.github.repositories import OrganizationRepository
 from iglootools.workspace import run
 from iglootools.workspace.run import ProjectRun, RunOutcome, RunReason, RunReasonKind
 

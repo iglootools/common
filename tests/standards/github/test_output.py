@@ -1,8 +1,8 @@
 from pathlib import Path
 
-from iglootools.github.client import GitHubError, GitHubErrorKind
-from iglootools.github.output import format_read_error
 from iglootools.project.errors import ProjectError, ProjectErrorKind
+from iglootools.services.github.client import GitHubError, GitHubErrorKind
+from iglootools.standards.github.output import format_read_error
 
 
 def test_a_github_refusal_reads_as_githubs_message() -> None:

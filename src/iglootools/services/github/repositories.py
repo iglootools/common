@@ -12,7 +12,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from iglootools.github.client import GitHub, Repository
+from iglootools.services.github.client import GitHub, Repository
 
 ORGANIZATION = "iglootools"
 LISTING_FILE = "repositories.json"

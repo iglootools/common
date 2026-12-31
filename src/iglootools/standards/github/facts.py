@@ -2,10 +2,10 @@
 
 from pathlib import Path
 
-from iglootools.github.client import GitHub, Repository
-from iglootools.github.contents import read_text
-from iglootools.github.settings.model import RepositoryFacts
 from iglootools.project.metadata import parse_github_settings
+from iglootools.services.github.client import GitHub, Repository
+from iglootools.services.github.contents import read_text
+from iglootools.standards.github.model import RepositoryFacts
 
 PREFLIGHT_WORKFLOW = ".github/workflows/preflight.yml"
 

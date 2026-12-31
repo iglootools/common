@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from enum import StrEnum, auto
 
 from iglootools.foundation.versions import CommitSha
-from iglootools.github.client import GitHub, Json, Repository
+from iglootools.services.github.client import GitHub, Json, Repository
 
 
 def open_pull(

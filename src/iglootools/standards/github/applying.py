@@ -4,8 +4,8 @@ import json
 import shlex
 from collections.abc import Sequence
 
-from iglootools.github.client import API_VERSION, GitHub
-from iglootools.github.settings.model import Request, SettingCheck
+from iglootools.services.github.client import API_VERSION, GitHub
+from iglootools.standards.github.model import Request, SettingCheck
 
 
 def apply_fixes(github: GitHub, checks: Sequence[SettingCheck]) -> None:

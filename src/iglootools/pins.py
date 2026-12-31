@@ -19,7 +19,12 @@ from iglootools.foundation.versions import (
     Version,
     parse_version,
 )
-from iglootools.github.client import GitHub, GitHubError, GitHubErrorKind, Repository
+from iglootools.services.github.client import (
+    GitHub,
+    GitHubError,
+    GitHubErrorKind,
+    Repository,
+)
 
 COMMON = Repository("iglootools", "common")
 _TAG = r"v\d+\.\d+\.\d+"

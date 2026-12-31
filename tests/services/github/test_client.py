@@ -5,8 +5,13 @@ from pathlib import Path
 import pytest
 
 from iglootools.foundation import process
-from iglootools.github import client
-from iglootools.github.client import GitHub, GitHubError, GitHubErrorKind, Repository
+from iglootools.services.github import client
+from iglootools.services.github.client import (
+    GitHub,
+    GitHubError,
+    GitHubErrorKind,
+    Repository,
+)
 
 
 @pytest.mark.parametrize(

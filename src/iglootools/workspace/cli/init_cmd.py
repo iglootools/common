@@ -6,9 +6,9 @@ import typer
 
 from iglootools.cliwiring.console import say, warn
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION, invocation, tool_runner
-from iglootools.github.cliwiring.session import github_client
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
+from iglootools.services.github.cliwiring.session import github_client
 from iglootools.workspace import setup as workspace_setup
 from iglootools.workspace.cli.setup import print_setup, set_up_workspace
 from iglootools.workspace.location import SENTINEL

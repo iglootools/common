@@ -6,7 +6,7 @@ import typer
 
 from iglootools import pins
 from iglootools.cliwiring.console import Mark, marked, say, warn
-from iglootools.github.repositories import DEFAULT_MAX_AGE
+from iglootools.services.github.repositories import DEFAULT_MAX_AGE
 from iglootools.workspace import clone
 from iglootools.workspace.cliwiring.options import CACHE_TTL_OPTION, REFRESH_OPTION
 from iglootools.workspace.cliwiring.session import start_session

@@ -10,11 +10,11 @@ from iglootools.cliwiring.console import Mark, marked, say
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import tool_settings
 from iglootools.foundation import rules
-from iglootools.github.cliwiring.session import github_session
 from iglootools.githubworkflows import retries
 from iglootools.githubworkflows.cli.app import app
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
+from iglootools.services.github.cliwiring.session import github_session
 
 
 @app.command("retry-scheduled", epilog=rules_epilog(rules.RETRY_SCHEDULED))

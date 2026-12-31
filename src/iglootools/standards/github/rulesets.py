@@ -3,8 +3,8 @@
 from collections.abc import Mapping, Sequence
 from typing import cast
 
-from iglootools.github.client import GitHub, Json, Repository
-from iglootools.github.settings.model import (
+from iglootools.services.github.client import GitHub, Json, Repository
+from iglootools.standards.github.model import (
     RepositoryFacts,
     Request,
     SettingCheck,
