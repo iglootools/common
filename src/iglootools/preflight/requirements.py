@@ -98,10 +98,10 @@ TASKS = (GIT, MISE, MISE_TOOLS, DEPENDENCIES)
 """What a project's mise tasks need: `iglootools doctor --tasks` checks it."""
 WORKSPACE_MISE = (*GITHUB, MISE)
 """
-What `iglootools workspace checkouts sync` and `run` need.
+What the `iglootools workspace` commands that run mise need.
 
-Both run mise: sync to install the workspace's own iglootools, run, preflight and the
-family commands to run each project's tools.
+`checkouts sync` runs it to install the workspace's own iglootools; `project run`, the
+checks and `pull-requests renovate-dry-run` to run each project's tools.
 """
 
 SUBSYSTEMS = {

@@ -140,7 +140,8 @@ tracked; presets of the project's own are listed in
 - **`iglootools repo pull-requests renovate-dry-run`** needs `node` in `[tools]`
   and a GitHub token (`GITHUB_COM_TOKEN`, or the one `gh` uses). It fails when
   Renovate rejects the config, which Renovate itself reports as a success that
-  found no update.
+  found no update. `iglootools workspace pull-requests renovate-dry-run` runs it
+  in every project at once.
 - **Pass `--strict`.** Without it, a config with a renamed or restructured
   option passes with a warning, and Renovate migrates it in memory on every run
   without telling anyone. Strict mode makes the migration land as a commit.

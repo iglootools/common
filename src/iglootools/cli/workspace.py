@@ -15,7 +15,7 @@ from iglootools.cliwiring.grouping import add_group
 from iglootools.foundation import rules
 from iglootools.pins.cli.workspace import lint_common_pins_cmd
 from iglootools.project import cliwiring as project_wiring
-from iglootools.pullrequests.cli.workspace import renovate_cmd
+from iglootools.pullrequests.cli.workspace import renovate_cmd, renovate_dry_run_cmd
 from iglootools.standards.cli.workspace import (
     checks_cmd,
     github_settings_cmd,
@@ -52,12 +52,16 @@ checkouts.command("prune-branches", epilog=rules_epilog(rules.CLEAN_UP_BRANCHES)
 pull_requests = add_group(
     app,
     "pull-requests",
-    "Merge the dependency updates of every repository.",
+    "Preview and merge the dependency updates of every repository.",
 )
 pull_requests.command(
     "renovate",
     epilog=rules_epilog(rules.DEPENDENCY_AUTOMATION, rules.WORK_ACROSS_PROJECTS),
 )(renovate_cmd.renovate_cmd)
+pull_requests.command(
+    "renovate-dry-run",
+    epilog=rules_epilog(rules.VALIDATE_RENOVATE, rules.WORK_ACROSS_PROJECTS),
+)(renovate_dry_run_cmd.renovate_dry_run_cmd)
 
 checks = add_group(app, "checks", "Run every project's lints, formatters and tests.")
 checks.command(

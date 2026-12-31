@@ -2,6 +2,7 @@
 
 from collections.abc import Sequence
 
+from iglootools.pullrequests.dependencies.everywhere import CONFIG, LookupSkipReason
 from iglootools.pullrequests.dependencies.lookup import (
     ProposedUpdate,
     RenovateFailureKind,
@@ -53,6 +54,15 @@ def format_proposed(updates: Sequence[ProposedUpdate]) -> str:
         ).rstrip()
         for row in rows
     )
+
+
+def format_skip(reason: LookupSkipReason) -> str:
+    """Return why there was nothing to look up in a repository."""
+    match reason:
+        case LookupSkipReason.NOT_CLONED:
+            return "not cloned"
+        case LookupSkipReason.NO_CONFIG:
+            return f"has no {CONFIG}"
 
 
 def format_failure(kind: RenovateFailureKind) -> str:
