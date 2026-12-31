@@ -1,11 +1,11 @@
 from pathlib import Path
 
-from iglootools.docs.cli import format_doc_finding
 from iglootools.docs.doclint.model import DocFinding, DocRule
-from iglootools.github.settings import SettingKind
+from iglootools.docs.output import format_doc_finding
+from iglootools.github.settings.model import SettingKind
 from iglootools.kebab import kebab
 from iglootools.projectsetup.cliwiring import format_finding
-from iglootools.projectsetup.model import SetupFinding, SetupRule
+from iglootools.projectsetup.findings import SetupFinding, SetupRule
 from iglootools.python.cli import format_code_finding
 from iglootools.python.codelint import CodeFinding, CodeRule
 

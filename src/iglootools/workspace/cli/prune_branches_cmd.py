@@ -9,7 +9,7 @@ from iglootools.checkout import clone
 from iglootools.checkout.cliwiring.options import VERBOSE_OPTION
 from iglootools.checkout.cliwiring.syncreport import print_sync
 from iglootools.checkout.sync.syncing import prune_checkout
-from iglootools.claude import plugins
+from iglootools.claude.pluginsync import model
 from iglootools.cliwiring.console import progress
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION
@@ -61,7 +61,7 @@ def prune_branches_cmd(
     if not print_sync(
         [],
         pruned,
-        plugins.PluginSync([], []),
+        model.PluginSync([], []),
         verbose=verbose,
         dry_run=dry_run,
         did="pruned",

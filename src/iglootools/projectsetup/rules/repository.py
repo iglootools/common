@@ -4,14 +4,13 @@ from collections.abc import Mapping
 from typing import cast
 
 from iglootools.claude.plugin import PROJECT_PLUGINS, RETIRED_PLUGINS
+from iglootools.projectsetup.findings import SetupFinding, SetupRule
 from iglootools.projectsetup.fixes import AddLine, EnablePlugins
 from iglootools.projectsetup.model import (
     CLAUDE_SETTINGS,
     GITIGNORE,
     VSCODE_SETTINGS,
     Project,
-    SetupFinding,
-    SetupRule,
 )
 
 GITIGNORE_ENTRIES = (

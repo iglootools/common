@@ -3,7 +3,7 @@ from textwrap import dedent
 
 import pytest
 
-from iglootools.githubworkflows import generate, workflowfacts
+from iglootools.githubworkflows import callers, rendering, workflowfacts
 from iglootools.githubworkflows.workflowrules.check import check_workflow
 from iglootools.githubworkflows.workflowrules.listing import check_listing
 from iglootools.githubworkflows.workflowrules.model import WorkflowFinding, WorkflowRule
@@ -761,11 +761,11 @@ COMMON_SHA = CommitSha("536388d5808de49232756aad8322cfed6bb00d2c")
 def _submission_caller() -> str:
     """Return the caller common generates, pinned to a real release."""
     template = next(
-        t for t in generate.TEMPLATES if t.name == "uv-dependency-submission.yml"
+        t for t in callers.TEMPLATES if t.name == "uv-dependency-submission.yml"
     )
-    return generate.render(
+    return rendering.render(
         template,
-        pin=generate.Pin(parse_version("4.5.0"), COMMON_SHA),
+        pin=rendering.Pin(parse_version("4.5.0"), COMMON_SHA),
         mise=None,
         apt_packages=None,
     )

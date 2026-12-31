@@ -7,16 +7,17 @@ import typer
 from typer.testing import CliRunner, Result
 
 from iglootools import cli
-from iglootools.checks import cli as checks_cli, misetasks, model, ruletable, runner
+from iglootools.checks import misetasks, model, ruletable, runner
+from iglootools.checks.cli import running
 from iglootools.checks.model import Context, Family
 from iglootools.checks.registry import assemble, generators, lint, suites
 from iglootools.cliwiring.invocation import Invocation
 from iglootools.docs import taskdocs
 from iglootools.mise import taskblock
 from iglootools.preflight import requirements
-from iglootools.project import (
+from iglootools.project.errors import ProjectError
+from iglootools.project.settings import (
     OwnCommand,
-    ProjectError,
     RetryPolicy,
     RetryWhen,
     Runtime,
@@ -669,8 +670,8 @@ def test_an_iglootools_check_reports_its_status(tmp_path: Path) -> None:
         typer.main.get_command(cli.app),
         obj=Invocation(root=tmp_path),
     )
-    assert checks_cli.invoke(ctx, ["docs", "no-such-command"]) == 2
-    assert checks_cli.invoke(ctx, ["--version"]) == 0
+    assert running.invoke(ctx, ["docs", "no-such-command"]) == 2
+    assert running.invoke(ctx, ["--version"]) == 0
 
 
 class TestRules:

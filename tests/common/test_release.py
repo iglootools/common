@@ -5,8 +5,14 @@ from pathlib import Path
 
 import pytest
 
-from iglootools.common import release
-from iglootools.common.release import FULL, Plan, PlanKind, Stage as ReleaseStage
+from iglootools.common.release import (
+    bumping,
+    events as release_events,
+    plan,
+    releasing,
+    tagging,
+)
+from iglootools.common.release.plan import FULL, Plan, PlanKind, Stage as ReleaseStage
 from iglootools.git import worktree
 from iglootools.github.client import GitHub, Repository
 from iglootools.pins import COMMON
@@ -53,7 +59,7 @@ def test_the_plan_follows_what_github_already_has(
     stages: tuple[ReleaseStage, ...],
 ) -> None:
     now, asked = parse_version(current), parse_version(version)
-    assert release.plan(
+    assert plan.plan(
         now,
         asked,
         plugin_tag=plugin_tag,
@@ -98,19 +104,19 @@ def test_a_bump_already_proposed_is_resumed_or_refused(
     kind: PlanKind,
     stages: tuple[ReleaseStage, ...],
 ) -> None:
-    found = release.continue_bump(FULL_PLAN, state, number)
+    found = plan.continue_bump(FULL_PLAN, state, number)
     assert (found.kind, found.stages) == (kind, stages)
     assert found.refused == (kind is PlanKind.BUMP_CLOSED)
 
 
 def test_only_the_tags_or_versions_a_person_must_resolve_are_refused() -> None:
-    assert release.plan(
+    assert plan.plan(
         parse_version("1.32.2"),
         parse_version("1.31.9"),
         plugin_tag=False,
         plain_tag=False,
     ).refused
-    assert not release.plan(
+    assert not plan.plan(
         parse_version("1.33.0"),
         parse_version("1.33.0"),
         plugin_tag=True,
@@ -122,15 +128,15 @@ def test_the_bump_changes_only_the_version() -> None:
     text = (
         '{\n  "name": "iglootools",\n  "version": "1.32.2",\n  "description": "x"\n}\n'
     )
-    assert release.bump(text, parse_version("1.33.0")) == text.replace(
+    assert bumping.bump(text, parse_version("1.33.0")) == text.replace(
         "1.32.2",
         "1.33.0",
     )
 
 
 def test_releases_are_cut_only_in_common(tmp_path: Path) -> None:
-    with pytest.raises(release.WrongRepositoryError) as raised:
-        release.release(
+    with pytest.raises(releasing.WrongRepositoryError) as raised:
+        releasing.release(
             tmp_path,
             GitHub("t"),
             Repository("iglootools", "nbkp"),
@@ -166,13 +172,13 @@ def test_an_open_bump_is_waited_for_and_not_pushed_again(tmp_path: Path) -> None
                 raise UnexpectedCallError(call)
 
     tools = FakeTagging()
-    events: list[release.ReleaseEvent] = []
-    outcome = release.release(
+    events: list[release_events.ReleaseEvent] = []
+    outcome = releasing.release(
         tmp_path,
         GitHub("t", transport=github),
         COMMON,
         parse_version("1.33.0"),
-        release.continue_bump(FULL_PLAN, PullState.OPEN, 9),
+        plan.continue_bump(FULL_PLAN, PullState.OPEN, 9),
         report=events.append,
         sleep=lambda _seconds: None,
         now=lambda: 0.0,
@@ -212,7 +218,7 @@ class FakeTagging:
 
 def test_the_plugin_tag_is_made_by_claude(tmp_path: Path) -> None:
     tools = FakeTagging()
-    release.plugin_tag(tmp_path, run=tools)
+    tagging.plugin_tag(tmp_path, run=tools)
     assert tools.commands == [
         ["claude", "plugin", "validate", "."],
         ["claude", "plugin", "tag", "--push", "-m", "Release %s"],
@@ -221,8 +227,8 @@ def test_the_plugin_tag_is_made_by_claude(tmp_path: Path) -> None:
 
 def test_the_plain_tag_goes_on_the_plugin_tag_s_commit(tmp_path: Path) -> None:
     tools = FakeTagging()
-    reports: list[release.ReleaseEvent] = []
-    release.plain_tag(
+    reports: list[release_events.ReleaseEvent] = []
+    tagging.plain_tag(
         tmp_path,
         parse_version("1.33.0"),
         report=reports.append,
@@ -241,12 +247,12 @@ def test_the_plain_tag_goes_on_the_plugin_tag_s_commit(tmp_path: Path) -> None:
         ],
         ["git", "push", "-q", "origin", "v1.33.0"],
     ]
-    assert reports == [release.Tagged("iglootools--v1.33.0", "v1.33.0")]
+    assert reports == [release_events.Tagged("iglootools--v1.33.0", "v1.33.0")]
 
 
 def test_tags_naming_different_commits_are_an_error(tmp_path: Path) -> None:
-    with pytest.raises(release.TagMismatchError) as raised:
-        release.plain_tag(
+    with pytest.raises(tagging.TagMismatchError) as raised:
+        tagging.plain_tag(
             tmp_path,
             parse_version("1.33.0"),
             report=print,
@@ -278,8 +284,8 @@ class TestPushBump:
         git(clone, "config", "user.name", "t")
         git(clone, "config", "user.email", "t@t")
         (clone / ".claude-plugin").mkdir()
-        (clone / release.PLUGIN_JSON).write_text(_plugin_json("1.32.2"))
-        git(clone, "add", str(release.PLUGIN_JSON))
+        (clone / plan.PLUGIN_JSON).write_text(_plugin_json("1.32.2"))
+        git(clone, "add", str(plan.PLUGIN_JSON))
         git(clone, "commit", "-qm", "v")
         git(clone, "push", "-q", "origin", "main")
 
@@ -291,14 +297,14 @@ class TestPushBump:
         self._with_plugin_json(clone)
         git(clone, "switch", "-q", "-c", "feat/elsewhere")
         (clone / "notes.txt").write_text("work in progress")
-        branch = release.bump_branch(parse_version("1.33.0"))
-        release.push_bump(
+        branch = plan.bump_branch(parse_version("1.33.0"))
+        bumping.push_bump(
             clone,
             "main",
             parse_version("1.33.0"),
             make_dir_fn=_dirs(tmp_path),
         )
-        pushed = git(clone, "show", f"origin/{branch}:{release.PLUGIN_JSON}")
+        pushed = git(clone, "show", f"origin/{branch}:{plan.PLUGIN_JSON}")
         assert pushed == _plugin_json("1.33.0")
         assert git(clone, "branch", "--show-current").strip() == "feat/elsewhere"
         assert (clone / "notes.txt").read_text() == "work in progress"
@@ -313,13 +319,13 @@ class TestPushBump:
         version = parse_version("1.33.0")
         for attempt in ("first", "second"):
             (tmp_path / attempt).mkdir()
-            release.push_bump(
+            bumping.push_bump(
                 clone,
                 "main",
                 version,
                 make_dir_fn=_dirs(tmp_path / attempt),
             )
-        ahead = f"origin/main..origin/{release.bump_branch(version)}"
+        ahead = f"origin/main..origin/{plan.bump_branch(version)}"
         assert git(clone, "rev-list", "--count", ahead).strip() == "1"
 
     def test_it_runs_from_a_worktree_while_another_checkout_holds_main(
@@ -330,8 +336,8 @@ class TestPushBump:
         self._with_plugin_json(clone)
         linked = tmp_path / "linked"
         git(clone, "worktree", "add", "-q", "--detach", str(linked))
-        branch = release.bump_branch(parse_version("1.33.0"))
-        release.push_bump(
+        branch = plan.bump_branch(parse_version("1.33.0"))
+        bumping.push_bump(
             linked,
             "main",
             parse_version("1.33.0"),
@@ -349,7 +355,7 @@ class TestTagRelease:
         tools = FakeTagging()
         root, work = tmp_path / "checkout", tmp_path / "iglootools-release-tags-x"
         root.mkdir()
-        release.tag_release(
+        tagging.tag_release(
             root,
             "main",
             parse_version("1.33.0"),
@@ -370,7 +376,7 @@ class TestTagRelease:
 
     def test_a_release_with_no_tag_left_makes_no_worktree(self, tmp_path: Path) -> None:
         tools = FakeTagging()
-        release.tag_release(
+        tagging.tag_release(
             tmp_path,
             "main",
             parse_version("1.33.0"),

@@ -5,7 +5,7 @@ import typer
 from iglootools.cliwiring.invocation import invocation
 from iglootools.git import local
 from iglootools.github.client import GitHub, GitHubError, Repository, origin_repository
-from iglootools.pullrequests import merge
+from iglootools.pullrequests import pulls
 from iglootools.versions import CommitSha
 
 PULL_ARGUMENT = typer.Argument(help="Number of the pull request.", min=1)
@@ -29,5 +29,5 @@ def pushed_head(
     """Return the commit this clone last pushed to *pr*'s branch; None from another."""
     if not is_origin(ctx, repository):
         return None
-    branch = merge.fetch_pull(github, repository, pr).head_ref
+    branch = pulls.fetch_pull(github, repository, pr).head_ref
     return local.resolve_pushed_head(invocation(ctx).root, branch)

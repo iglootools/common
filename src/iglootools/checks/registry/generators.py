@@ -3,7 +3,7 @@
 from iglootools.checks.model import Context, Files
 from iglootools.checks.registry.declare import MARKDOWN
 from iglootools.docs.taskdocs import TASK_DOCUMENT
-from iglootools.githubworkflows import generate
+from iglootools.githubworkflows import callers, rendering
 from iglootools.mise.taskblock import BEGIN_PREFIX
 
 
@@ -13,9 +13,9 @@ def _holds(context: Context, path: str, marker: str) -> bool:
     return file.is_file() and marker in file.read_text(encoding="utf-8")
 
 
-def workflow_facts(context: Context) -> generate.Facts:
+def workflow_facts(context: Context) -> callers.Facts:
     """Return what decides which workflows the project generates from common's."""
-    return generate.Facts(
+    return callers.Facts(
         tracked=context.tracked,
         builds_package=context.builds_package,
         is_common=context.is_common,
@@ -34,7 +34,7 @@ def generators_of(context: Context) -> list[tuple[str, str, tuple[str, ...], Fil
     One that fills part of a file applies where the file has the part's markers, so a
     project without the mise tasks, or their reference, is not asked for either.
     """
-    workflows = generate.wanted(workflow_facts(context))
+    workflows = callers.wanted(workflow_facts(context))
     cli_reference = (
         context.tool.get("iglootools", {})
         .get("docs", {})
@@ -64,7 +64,7 @@ def generators_of(context: Context) -> list[tuple[str, str, tuple[str, ...], Fil
                     ("github-workflows", "generate"),
                     Files(
                         tuple(
-                            (generate.WORKFLOWS_DIR / template.name).as_posix()
+                            (rendering.WORKFLOWS_DIR / template.name).as_posix()
                             for template in workflows
                         ),
                     ),

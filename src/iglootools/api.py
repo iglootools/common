@@ -22,13 +22,8 @@ from iglootools.docs.cliwiring import (
 from iglootools.docs.sections import SectionError, markers, splice
 from iglootools.docs.tables import render_table
 from iglootools.git.worktreelist import worktrees
-from iglootools.project import (
-    ProjectError,
-    Runtime,
-    Settings,
-    Suite,
-    load_settings,
-)
+from iglootools.project.errors import ProjectError
+from iglootools.project.settings import Runtime, Settings, Suite, load_settings
 from iglootools.sizes import format_size
 
 __all__ = [

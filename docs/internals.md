@@ -273,11 +273,12 @@ loading the plugin is
 The shared command lives in `src/iglootools/`, one package per domain
 (`adoption`, `build`, `checkout`, `checks`, `claude`, `common`, `demo`,
 `dependencies`, `docs`, `git`, `github`, `githubworkflows`, `mise`, `preflight`,
-`projectsetup`, `pullrequests`, `python`, `repo`, `shell`, `workspace`). A
-package prints only from its `cli` module, or its `cli` package of several
-modules as `repo` and `workspace` have, and from the `cliwiring` modules. What
-several packages share and no domain owns is a top-level module: the project a
-command works on (`project.py`, `projectsettings.py`), the sections of common's
+`project`, `projectsetup`, `pullrequests`, `python`, `repo`, `shell`,
+`workspace`). `project` is the project a command works on, read from its
+`pyproject.toml`, and `projectsetup` the rules on how it is set up. A package
+prints only from its `cli`, a module or, with several commands, a package of one
+module per command, and from the `cliwiring` modules. What several packages
+share and no domain owns is a top-level module: the sections of common's
 documents that settings and commands cite (`rules.py`), the pins on common
 (`pins.py`), its releases and commits as types (`versions.py`), running work in
 parallel (`parallel.py`), running a command (`process.py`), reading files
@@ -288,7 +289,7 @@ nor a module a sibling that imports it back, outside the CLI: the
 of [cli.md › Layers](../guidelines/coding/cli.md#layers) are modules, not
 packages:
 
-- **Presentation** is each package's `cli` module, the `output` module that
+- **Presentation** is each package's `cli`, the `output` module that
   words its results, the `cliwiring` modules below, and the root app, `cli.py`.
   Only presentation imports Rich, Typer or an `output` module.
 - **The top-level `cliwiring` holds what every command shares**, one module per
@@ -312,6 +313,9 @@ packages:
 - **`repo` and `workspace` never import each other**: what a command does to one
   checkout, with its options and its printing, is `checkout`'s, and a contract
   fails on an import between the two.
+- **An operation of several steps is a package, one module per step**, as
+  `checkout.sync` and `claude.pluginsync` are: `model` holds the values, `facts`
+  reads, `plan` decides, `carryout` changes, and one more module runs them.
 - **Everything else is core**: it returns kinds and fields, reports progress as
   values, and never imports presentation.
 

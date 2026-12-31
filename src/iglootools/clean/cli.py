@@ -15,7 +15,7 @@ from iglootools.git.local import GitStepError
 from iglootools.git.worktreelist import worktrees
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
-from iglootools.projectsettings import CLEAN
+from iglootools.project.declared import CLEAN
 from iglootools.sizes import format_size
 
 

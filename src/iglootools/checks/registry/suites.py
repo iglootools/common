@@ -6,7 +6,7 @@ from iglootools.build.owncommands import in_environment
 from iglootools.checks.model import TOOLCHAIN, Check, Context, Family, Kind
 from iglootools.preflight import requirements
 from iglootools.preflight.requirements import Requirement
-from iglootools.project import Runtime, Runtimes, Suite
+from iglootools.project.settings import Runtime, Runtimes, Suite
 
 NEEDS = {"docker": requirements.DOCKER}
 """What a test suite or runtime can name in `needs`, beyond the toolchain."""

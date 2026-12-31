@@ -4,21 +4,23 @@ import pytest
 from typer.testing import CliRunner
 
 from iglootools.cli import app
-from iglootools.githubworkflows import generate, workflowfacts
-from iglootools.githubworkflows.generate import (
-    Facts,
-    Generated,
-    GenerateError,
-    GenerateErrorKind,
-    Pin,
+from iglootools.githubworkflows import (
+    callers,
+    generate,
+    misepin,
+    rendering,
+    workflowfacts,
 )
+from iglootools.githubworkflows.callers import Facts
+from iglootools.githubworkflows.generate import Generated
+from iglootools.githubworkflows.rendering import GenerateError, GenerateErrorKind, Pin
 from iglootools.githubworkflows.workflowrules.check import check_workflow
 from iglootools.versions import CommitSha, parse_version
 from tests.conftest import track
 
 SHA = CommitSha("536388d5808de49232756aad8322cfed6bb00d2c")
 PIN = Pin(parse_version("4.8.0"), SHA)
-MARKER = generate.MISE_VERSION_MARKER
+MARKER = misepin.MISE_VERSION_MARKER
 PREFLIGHT = f"name: preflight\n# {MARKER}\n      {MARKER}\n      version: 2026.12.2\n"
 
 runner = CliRunner()
@@ -43,12 +45,12 @@ def _facts(
     )
 
 
-def _template(name: str) -> generate.Template:
-    return next(t for t in generate.TEMPLATES if t.name == name)
+def _template(name: str) -> callers.Template:
+    return next(t for t in callers.TEMPLATES if t.name == name)
 
 
 def _names(facts: Facts) -> list[str]:
-    return [template.name for template in generate.wanted(facts)]
+    return [template.name for template in callers.wanted(facts)]
 
 
 class TestWanted:
@@ -84,19 +86,19 @@ class TestWanted:
 
 class TestRender:
     def test_it_starts_with_the_header_and_pins_the_release(self) -> None:
-        text = generate.render(
+        text = rendering.render(
             _template("check-links.yml"),
             pin=PIN,
             mise="2026.12.2",
             apt_packages=None,
         )
-        assert text.startswith(generate.HEADER + "name: check-links\n")
+        assert text.startswith(rendering.HEADER + "name: check-links\n")
         assert f"reusable-check-links.yml@{SHA} # v4.8.0\n" in text
         assert f"{MARKER}\n      version: 2026.12.2\n" in text
         assert "<" + "mise-version>" not in text
 
     def test_common_calls_its_own_copy_by_path(self) -> None:
-        text = generate.render(
+        text = rendering.render(
             _template("release.yml"),
             pin=None,
             mise=None,
@@ -105,7 +107,7 @@ class TestRender:
         assert "uses: ./.github/workflows/reusable-release.yml\n" in text
 
     def test_no_apt_packages_leaves_the_line_and_its_comment_out(self) -> None:
-        text = generate.render(
+        text = rendering.render(
             _template("demo.yml"),
             pin=PIN,
             mise="2026.12.2",
@@ -118,7 +120,7 @@ class TestRender:
 
     def test_apt_packages_are_written_as_one_string(self) -> None:
         def render(packages: tuple[str, ...]) -> str:
-            return generate.render(
+            return rendering.render(
                 _template("demo.yml"),
                 pin=PIN,
                 mise="2026.12.2",
@@ -129,7 +131,7 @@ class TestRender:
         assert 'apt-packages: "pv tree"\n' in render(("pv", "tree"))
 
     def test_no_link_paths_leaves_the_shared_default(self) -> None:
-        text = generate.render(
+        text = rendering.render(
             _template("check-links.yml"),
             pin=PIN,
             mise="2026.12.2",
@@ -139,7 +141,7 @@ class TestRender:
         assert text.endswith("version: 2026.12.2\n")
 
     def test_link_paths_are_written_as_one_string(self) -> None:
-        text = generate.render(
+        text = rendering.render(
             _template("check-links.yml"),
             pin=PIN,
             mise="2026.12.2",
@@ -150,7 +152,7 @@ class TestRender:
 
     def test_a_missing_mise_version_is_an_error(self) -> None:
         with pytest.raises(GenerateError) as raised:
-            generate.render(
+            rendering.render(
                 _template("check-links.yml"),
                 pin=PIN,
                 mise=None,
@@ -163,7 +165,7 @@ class TestMiseVersion:
     def test_the_file_keeps_its_own_version(self) -> None:
         current = f"    {MARKER}\n    version: 2026.1.0\n"
         others = [f"{MARKER}\nversion: 2026.12.2\n"]
-        assert generate.mise_version(current, others) == "2026.1.0"
+        assert misepin.mise_version(current, others) == "2026.1.0"
 
     def test_a_new_file_takes_the_newest_of_the_others(self) -> None:
         others = [
@@ -171,10 +173,10 @@ class TestMiseVersion:
             f"{MARKER}\nversion: 2026.12.2\n",
             "version: 2027.1.0\n",
         ]
-        assert generate.mise_version(None, others) == "2026.12.2"
+        assert misepin.mise_version(None, others) == "2026.12.2"
 
     def test_none_without_a_marked_version(self) -> None:
-        assert generate.mise_version(None, ["version: 2027.1.0\n"]) is None
+        assert misepin.mise_version(None, ["version: 2027.1.0\n"]) is None
 
 
 class TestPlan:
@@ -230,16 +232,16 @@ class TestPlan:
         )
 
 
-@pytest.mark.parametrize("template", generate.TEMPLATES, ids=lambda t: t.name)
+@pytest.mark.parametrize("template", callers.TEMPLATES, ids=lambda t: t.name)
 @pytest.mark.parametrize("pin", [PIN, None], ids=["pinned", "common"])
 def test_every_template_passes_the_workflow_rules(
     tmp_path: Path,
-    template: generate.Template,
+    template: callers.Template,
     pin: Pin | None,
 ) -> None:
-    path = generate.WORKFLOWS_DIR / template.name
+    path = rendering.WORKFLOWS_DIR / template.name
     (tmp_path / path).parent.mkdir(parents=True)
-    text = generate.render(
+    text = rendering.render(
         template,
         pin=pin,
         mise="2026.12.2",

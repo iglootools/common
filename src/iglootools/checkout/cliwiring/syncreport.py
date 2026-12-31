@@ -8,8 +8,9 @@ from rich.text import Text
 
 from iglootools.checkout import clone, output as checkout_output
 from iglootools.checkout.sync import model
-from iglootools.claude import output as claude_output, plugins
+from iglootools.claude import output as claude_output
 from iglootools.claude.plugin import PluginError
+from iglootools.claude.pluginsync import model as pluginsync_model, syncing
 from iglootools.cliwiring.console import Mark, marked, say, spinning, tally, warn
 
 
@@ -18,7 +19,7 @@ def bring_plugins_up_to_date(
     directory: Path,
     *,
     dry_run: bool,
-) -> plugins.PluginSync:
+) -> pluginsync_model.PluginSync:
     """
     Install or update the plugins each of *projects* enables, as sync does.
 
@@ -27,21 +28,25 @@ def bring_plugins_up_to_date(
     the step is a problem rather than an error.
     """
     if shutil.which("claude") is None:
-        return plugins.PluginSync(
+        return pluginsync_model.PluginSync(
             [],
-            [plugins.PluginSyncProblem(plugins.PluginSyncProblemKind.NO_CLAUDE)],
+            [
+                pluginsync_model.PluginSyncProblem(
+                    pluginsync_model.PluginSyncProblemKind.NO_CLAUDE,
+                ),
+            ],
         )
     try:
         with spinning("Installing and updating the Claude Code plugins"):
-            return plugins.sync_plugins(projects, directory, dry_run=dry_run)
+            return syncing.sync_plugins(projects, directory, dry_run=dry_run)
     except PluginError as error:
-        return plugins.PluginSync([], [error])
+        return pluginsync_model.PluginSync([], [error])
 
 
 def print_sync(
     cloned: Sequence[clone.CloneResult],
     synced: Sequence[model.SyncResult],
-    plugin_sync: plugins.PluginSync,
+    plugin_sync: pluginsync_model.PluginSync,
     *,
     verbose: bool,
     dry_run: bool,
@@ -143,7 +148,7 @@ def print_sync(
 def _outside_done(
     cloned: Sequence[clone.CloneResult],
     marketplaces: Sequence[str],
-    outside: Sequence[plugins.PluginStep],
+    outside: Sequence[pluginsync_model.PluginStep],
     *,
     dry_run: bool,
 ) -> list[str]:
@@ -171,7 +176,7 @@ def _outside_done(
 
 def _sync_block(
     result: model.SyncResult,
-    steps: Sequence[plugins.PluginStep],
+    steps: Sequence[pluginsync_model.PluginStep],
     *,
     verbose: bool,
     dry_run: bool,

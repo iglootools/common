@@ -3,17 +3,10 @@
 import re
 from typing import cast
 
+from iglootools.projectsetup.findings import SetupFinding, SetupRule
 from iglootools.projectsetup.fixes import AddItem, MoveToTy, SetValue
-from iglootools.projectsetup.model import (
-    MISE_TOML,
-    PYPROJECT,
-    Project,
-    SetupFinding,
-    SetupRule,
-    pyproject_line,
-    table,
-    table_line,
-)
+from iglootools.projectsetup.lookup import pyproject_line, table_line
+from iglootools.projectsetup.model import MISE_TOML, PYPROJECT, Project, table
 
 _FLOOR = re.compile(r">=\s*3\.(\d+)")
 

@@ -3,17 +3,12 @@
 import re
 from pathlib import Path
 
+from iglootools.projectsetup.findings import SetupFinding, SetupRule
 from iglootools.projectsetup.fixes import (
     AddItem,
 )
-from iglootools.projectsetup.model import (
-    PYPROJECT,
-    Project,
-    SetupFinding,
-    SetupRule,
-    pyproject_line,
-    table,
-)
+from iglootools.projectsetup.lookup import pyproject_line
+from iglootools.projectsetup.model import PYPROJECT, Project, table
 from iglootools.projectsetup.rules.values import strings
 
 _MONKEYPATCH = re.compile(r"^\s*def monkeypatch\(", re.MULTILINE)

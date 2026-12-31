@@ -3,22 +3,11 @@ from pathlib import Path
 
 import pytest
 
-from iglootools.project import (
-    ProjectError,
-    ProjectErrorKind,
-    load_project,
-    load_settings,
-)
-from iglootools.projectsettings import (
-    ANY_NAME,
-    FAMILY,
-    SETTINGS,
-    KeyProblem,
-    KeyProblemKind,
-    Setting,
-    SettingType,
-    find_key_problems,
-)
+from iglootools.project.declared import ANY_NAME, FAMILY, SETTINGS, Setting, SettingType
+from iglootools.project.errors import ProjectError, ProjectErrorKind
+from iglootools.project.keyproblems import KeyProblem, KeyProblemKind, find_key_problems
+from iglootools.project.metadata import load_project
+from iglootools.project.settings import load_settings
 
 _VALID = {
     SettingType.STRING: '"unit"',  # as default-runtime, the runtime _key() names

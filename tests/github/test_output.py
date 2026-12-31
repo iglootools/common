@@ -2,7 +2,7 @@ from pathlib import Path
 
 from iglootools.github.client import GitHubError, GitHubErrorKind
 from iglootools.github.output import format_read_error
-from iglootools.project import ProjectError, ProjectErrorKind
+from iglootools.project.errors import ProjectError, ProjectErrorKind
 
 
 def test_a_github_refusal_reads_as_githubs_message() -> None:

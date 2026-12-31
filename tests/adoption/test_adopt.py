@@ -20,7 +20,7 @@ from iglootools.git import worktree
 from iglootools.git.local import GitStepError, GitStepFailureKind
 from iglootools.github.client import GitHub, Repository
 from iglootools.kebab import kebab
-from iglootools.projectsetup.model import SetupRule
+from iglootools.projectsetup.findings import SetupRule
 from iglootools.pullrequests.events import Branched, Opened, Pushed
 from iglootools.versions import CommitSha, parse_version
 from tests.conftest import UnexpectedCallError

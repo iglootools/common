@@ -6,15 +6,16 @@ from typing import TypedDict, Unpack
 import pytest
 
 from iglootools.github.client import GitHub, Repository
-from iglootools.pullrequests import merge
-from iglootools.pullrequests.merge import (
-    Action,
-    Check,
-    OutcomeKind,
-    PullRequest,
-    Verdict,
-    VerdictKind,
+from iglootools.pullrequests import (
+    checks as pullrequests_checks,
+    merge,
+    verdict as pullrequests_verdict,
+    watch,
 )
+from iglootools.pullrequests.checks import Check
+from iglootools.pullrequests.merge import OutcomeKind
+from iglootools.pullrequests.pulls import PullRequest
+from iglootools.pullrequests.verdict import Action, Verdict, VerdictKind
 from iglootools.versions import CommitSha
 from tests.conftest import UnexpectedCallError
 
@@ -44,8 +45,8 @@ def _assess(
     settled: bool = False,
     block_settled: bool = True,
     expected_head: CommitSha | None = None,
-) -> merge.Verdict:
-    return merge.assess(
+) -> pullrequests_verdict.Verdict:
+    return pullrequests_verdict.assess(
         pull,
         checks,
         required,
@@ -173,7 +174,7 @@ def test_the_pushed_head_once_reported_is_judged_by_its_checks() -> None:
 
 
 def test_check_runs_and_commit_statuses_both_count() -> None:
-    checks = merge.parse_checks(
+    checks = pullrequests_checks.parse_checks(
         {
             "check_runs": [
                 {"name": "preflight", "status": "completed", "conclusion": "success"},
@@ -223,10 +224,10 @@ def _checks_of(
     jobs: list[dict[str, object]],
     *workflow_runs: dict[str, object],
 ) -> list[Check]:
-    return merge.parse_checks(
+    return pullrequests_checks.parse_checks(
         {"check_runs": jobs},
         {},
-        merge.parse_workflow_runs({"workflow_runs": list(workflow_runs)}),
+        pullrequests_checks.parse_workflow_runs({"workflow_runs": list(workflow_runs)}),
     )
 
 
@@ -284,7 +285,7 @@ def test_a_replaced_run_is_judged_once_it_has_ended() -> None:
 @pytest.mark.parametrize(("app", "job"), [("github-actions", 42), ("codecov", None)])
 def test_only_a_check_github_actions_ran_has_a_job(app: str, job: int | None) -> None:
     run = {**RUN_FAILED, "id": 42, "app": {"slug": app}}
-    checks = merge.parse_checks({"check_runs": [run]}, {})
+    checks = pullrequests_checks.parse_checks({"check_runs": [run]}, {})
     assert checks == [Check("preflight", done=True, failed=True, job=job)]
 
 
@@ -296,7 +297,7 @@ def test_required_checks_come_from_the_rulesets() -> None:
             "parameters": {"required_status_checks": [{"context": "preflight"}]},
         },
     ]
-    assert merge.parse_required(rules) == frozenset({"preflight"})
+    assert pullrequests_checks.parse_required(rules) == frozenset({"preflight"})
 
 
 def _pull_json(pull: PullRequest) -> dict[str, object]:
@@ -443,7 +444,7 @@ class _Options(TypedDict, total=False):
 def _run(
     fake: FakeGitHub,
     clock: Clock,
-    reports: list[merge.Waiting] | None = None,
+    reports: list[watch.Waiting] | None = None,
     **options: Unpack[_Options],
 ) -> merge.Outcome:
     reports = [] if reports is None else reports
@@ -522,14 +523,14 @@ def test_gives_up_after_the_timeout_without_merging() -> None:
 
 def test_each_change_in_what_it_waits_for_is_reported_once() -> None:
     fake = FakeGitHub([[], [RUN_PENDING], [RUN_PENDING], [RUN_PASSED]])
-    reports: list[merge.Waiting] = []
+    reports: list[watch.Waiting] = []
     _run(fake, Clock(), reports)
     assert reports == [
-        merge.Waiting(
+        watch.Waiting(
             7,
             Verdict(Action.WAIT, VerdictKind.CHECKS_NOT_STARTED, ("preflight",)),
         ),
-        merge.Waiting(
+        watch.Waiting(
             7,
             Verdict(Action.WAIT, VerdictKind.CHECKS_PENDING, ("preflight",)),
         ),
@@ -604,8 +605,8 @@ def _watch(
     clock: Clock,
     timeout: float = 1800,
     expected_head: CommitSha | None = None,
-) -> merge.Look:
-    return merge.wait_for_verdict(
+) -> watch.Look:
+    return watch.wait_for_verdict(
         GitHub("token", transport=fake),
         REPO,
         7,
@@ -651,5 +652,5 @@ class TestWatchingTheChecksAlone:
 
     def test_one_look_does_not_take_missing_checks_for_none(self) -> None:
         github = GitHub("token", transport=FakeGitHub([[]], rules_status=403))
-        look = merge.look_at_checks(github, REPO, 7)
+        look = watch.look_at_checks(github, REPO, 7)
         assert look.verdict.kind == VerdictKind.NO_CHECKS_YET

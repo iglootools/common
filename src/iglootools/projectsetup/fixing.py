@@ -15,8 +15,15 @@ from stat import S_IXGRP, S_IXOTH, S_IXUSR
 
 from iglootools.claude import plugin
 from iglootools.mise.taskblock import BEGIN_PREFIX
-from iglootools.projectsetup import jsonedit, tomledit, typechecker, yamledit
+from iglootools.projectsetup import (
+    extensionedit,
+    jsonedit,
+    tomledit,
+    typechecker,
+    yamledit,
+)
 from iglootools.projectsetup.check import check_project
+from iglootools.projectsetup.findings import SetupFinding
 from iglootools.projectsetup.fixes import (
     AddAfterHeader,
     AddItem,
@@ -35,12 +42,8 @@ from iglootools.projectsetup.fixes import (
     SyncExtensions,
     TextFix,
 )
-from iglootools.projectsetup.model import (
-    VSCODE_EXTENSIONS,
-    ProjectSource,
-    SetupFinding,
-    read_project,
-)
+from iglootools.projectsetup.model import VSCODE_EXTENSIONS
+from iglootools.projectsetup.reading import ProjectSource, read_project
 from iglootools.projectsetup.rules import editor
 
 MAX_PASSES = 5
@@ -178,7 +181,7 @@ def _edit(path: Path, text: str, fix: TextFix) -> str | None:
         case Recommend(extension):
             return jsonedit.add_item(text or "{}\n", editor.RECOMMENDATIONS, extension)
         case SyncExtensions(recommended):
-            return editor.with_extensions(text, recommended)
+            return extensionedit.with_extensions(text, recommended)
         case EnablePlugins(plugins):
             return plugin.with_project_plugins(text or None, plugins)
         case MoveToTy():

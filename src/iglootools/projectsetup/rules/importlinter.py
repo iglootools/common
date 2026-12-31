@@ -4,15 +4,10 @@ from collections.abc import Sequence
 from itertools import accumulate
 from typing import cast
 
+from iglootools.projectsetup.findings import SetupFinding, SetupRule
 from iglootools.projectsetup.fixes import SetValue
-from iglootools.projectsetup.model import (
-    PYPROJECT,
-    Project,
-    SetupFinding,
-    SetupRule,
-    pyproject_line,
-    table,
-)
+from iglootools.projectsetup.lookup import pyproject_line
+from iglootools.projectsetup.model import PYPROJECT, Project, table
 
 
 def check_boundaries(project: Project) -> list[SetupFinding]:

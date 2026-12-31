@@ -3,7 +3,7 @@ The settings table in guidelines/project-setup/iglootools-cli.md, made from SETT
 
 One row per `[tool.iglootools]` key, with its type, default, what it changes and the
 guideline section it serves. A key added, removed or redescribed in
-iglootools.projectsettings changes the table, which `--check` then fails until
+iglootools.project.declared changes the table, which `--check` then fails until
 regenerated; and since a key SETTINGS lacks is refused when read, the table names
 every key the commands read.
 """
@@ -13,7 +13,7 @@ from pathlib import PurePosixPath
 
 from iglootools.common.usage import format_rule_link
 from iglootools.docs.tables import render_table
-from iglootools.projectsettings import Setting, SettingType
+from iglootools.project.declared import Setting, SettingType
 
 SETTINGS_DOCUMENT = PurePosixPath("guidelines/project-setup/iglootools-cli.md")
 

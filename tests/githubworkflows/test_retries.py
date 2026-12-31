@@ -6,9 +6,9 @@ import pytest
 
 from iglootools.github.client import GitHub, Repository
 from iglootools.githubworkflows import retries
-from iglootools.githubworkflows.cli import format_retry
+from iglootools.githubworkflows.cli.retry_scheduled_cmd import format_retry
 from iglootools.githubworkflows.retries import Decision, Job, Outcome, ScheduledRun
-from iglootools.project import RetryPolicy, RetryWhen
+from iglootools.project.settings import RetryPolicy, RetryWhen
 
 STARTED_AT = datetime(2026, 12, 29, 6, tzinfo=UTC)
 NOW = STARTED_AT + timedelta(hours=3)

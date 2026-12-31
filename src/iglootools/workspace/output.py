@@ -7,14 +7,13 @@ user reads for one of them, and the command indents and marks it.
 
 from iglootools.github.client import GitHubError
 from iglootools.workspace.run import RunReason, RunReasonKind
-from iglootools.workspace.toolchain import (
+from iglootools.workspace.setup import (
     SetupFailure,
     SetupProblem,
     SetupStep,
     SetupStepKind,
-    ToolchainError,
-    ToolchainErrorKind,
 )
+from iglootools.workspace.toolchain import ToolchainError, ToolchainErrorKind
 
 
 def format_run_reason(reason: RunReason) -> str:

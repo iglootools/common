@@ -1,0 +1,67 @@
+"""The `iglootools common rule-tables` command."""
+
+from pathlib import PurePosixPath
+
+import typer
+
+from iglootools import rules
+from iglootools.cliwiring.epilog import rules_epilog
+from iglootools.cliwiring.invocation import invocation
+from iglootools.common import (
+    ruletables,
+)
+from iglootools.common.cli.app import app
+from iglootools.common.cli.sections import Section, regenerate_section
+from iglootools.docs.cliwiring import (
+    CHECK_OPTION,
+)
+from iglootools.docs.ruletable import DOC_RULE_ROWS
+from iglootools.git.ruletable import COMMIT_RULE_ROWS
+from iglootools.githubworkflows.ruletable import WORKFLOW_RULE_ROWS
+from iglootools.projectsetup.ruletable import SETUP_RULE_ROWS
+from iglootools.python.ruletable import CODE_RULE_ROWS
+from iglootools.rules import CodeRow
+
+_RULE_TABLES: tuple[tuple[PurePosixPath, tuple[CodeRow, ...]], ...] = (
+    (PurePosixPath("guidelines/project-setup/iglootools-cli.md"), SETUP_RULE_ROWS),
+    (PurePosixPath("guidelines/coding/git.md"), COMMIT_RULE_ROWS),
+    (PurePosixPath("guidelines/documentation/layout.md"), DOC_RULE_ROWS),
+    (PurePosixPath("guidelines/project-setup/workflows.md"), WORKFLOW_RULE_ROWS),
+    (PurePosixPath("guidelines/project-setup/python-tooling.md"), CODE_RULE_ROWS),
+)
+"""Each rule-level check's table: the guideline it is in, and its rows."""
+
+
+@app.command("rule-tables", epilog=rules_epilog(rules.CHECK_HOLDS_THE_RULE))
+def rule_tables_cmd(
+    ctx: typer.Context,
+    *,
+    check: CHECK_OPTION = False,
+) -> None:
+    """
+    Regenerate the rule tables of the rule-level checks (in common only).
+
+    The tables of lint-setup, lint-commits, docs lint, github-workflows lint and python
+    lint, one row per rule code, from the rows each check declares beside its rules,
+    so the code names the section each rule enforces.
+    """
+    root = invocation(ctx).root
+    for document, rows in _RULE_TABLES:
+        path = root / document
+        indent = (
+            ruletables.indent_of(path.read_text(encoding="utf-8"))
+            if path.is_file()
+            else ""
+        )
+        regenerate_section(
+            root,
+            document,
+            ruletables.format_rule_table(rows, document, indent),
+            Section(
+                "rule table",
+                "iglootools common rule-tables",
+                ruletables.BEGIN_MARKER,
+                ruletables.END_MARKER,
+            ),
+            check=check,
+        )

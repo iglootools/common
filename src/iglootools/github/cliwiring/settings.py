@@ -13,9 +13,14 @@ import typer
 from rich.text import Text
 
 from iglootools.cliwiring.console import Mark, OutputFormat, emit, marked, say, warn
-from iglootools.github import settings
 from iglootools.github.client import GitHub, GitHubError
 from iglootools.github.output import format_read_error
+from iglootools.github.settings import (
+    applying,
+    model,
+    organization as settings_organization,
+    review,
+)
 from iglootools.kebab import kebab
 
 AUDIT_OPTION = typer.Option(
@@ -34,58 +39,60 @@ SETTINGS_GUIDELINE = (
 """Where each shared setting is explained, linked from the command's output."""
 
 _SETTING_LABELS = {
-    settings.SettingKind.MAIN_RULESET: "default branch ruleset",
-    settings.SettingKind.RELEASE_TAG_RULESET: "release tag ruleset",
-    settings.SettingKind.VULNERABILITY_ALERTS: "Dependabot alerts",
-    settings.SettingKind.SECURITY_UPDATES: "Dependabot security updates",
-    settings.SettingKind.PRIVATE_VULNERABILITY_REPORTING: (
+    model.SettingKind.MAIN_RULESET: "default branch ruleset",
+    model.SettingKind.RELEASE_TAG_RULESET: "release tag ruleset",
+    model.SettingKind.VULNERABILITY_ALERTS: "Dependabot alerts",
+    model.SettingKind.SECURITY_UPDATES: "Dependabot security updates",
+    model.SettingKind.PRIVATE_VULNERABILITY_REPORTING: (
         "private vulnerability reporting"
     ),
-    settings.SettingKind.SECRET_SCANNING: "secret scanning and push protection",
-    settings.SettingKind.WORKFLOW_TOKEN: "read-only workflow token",
-    settings.SettingKind.RENOVATE_LOCK_SECRETS: "Renovate lock secrets",
+    model.SettingKind.SECRET_SCANNING: "secret scanning and push protection",
+    model.SettingKind.WORKFLOW_TOKEN: "read-only workflow token",
+    model.SettingKind.RENOVATE_LOCK_SECRETS: "Renovate lock secrets",
 }
 
 _UNAVAILABLE_REASONS = {
-    settings.SettingKind.MAIN_RULESET: "a private repository on the free plan",
-    settings.SettingKind.RELEASE_TAG_RULESET: "a private repository on the free plan",
-    settings.SettingKind.PRIVATE_VULNERABILITY_REPORTING: "a private repository",
-    settings.SettingKind.SECRET_SCANNING: (
+    model.SettingKind.MAIN_RULESET: "a private repository on the free plan",
+    model.SettingKind.RELEASE_TAG_RULESET: "a private repository on the free plan",
+    model.SettingKind.PRIVATE_VULNERABILITY_REPORTING: "a private repository",
+    model.SettingKind.SECRET_SCANNING: (
         "a private repository without GitHub's code security"
     ),
 }
 
 _ORGANIZATION_LABELS = {
-    settings.OrganizationCheckKind.RENOVATE_APP: "Renovate app",
-    settings.OrganizationCheckKind.RENOVATE_LOCK_APP: f"{settings.LOCK_APP} app",
+    settings_organization.OrganizationCheckKind.RENOVATE_APP: "Renovate app",
+    settings_organization.OrganizationCheckKind.RENOVATE_LOCK_APP: (
+        f"{settings_organization.LOCK_APP} app"
+    ),
 }
 
 
-def format_setting(check: settings.SettingCheck, *, dry_run: bool) -> Text:
+def format_setting(check: model.SettingCheck, *, dry_run: bool) -> Text:
     """Return one setting's line, marked by how it compares with the shared one."""
     label = _SETTING_LABELS[check.kind]
     match check.state:
-        case settings.SettingState.OK:
+        case model.SettingState.OK:
             return marked(Mark.OK, label, indent=1)
-        case settings.SettingState.NOT_USED:
+        case model.SettingState.NOT_USED:
             return marked(Mark.SKIPPED, f"{label}: not used here", indent=1)
-        case settings.SettingState.UNAVAILABLE:
+        case model.SettingState.UNAVAILABLE:
             reason = _UNAVAILABLE_REASONS.get(check.kind, "this repository")
             return marked(Mark.SKIPPED, f"{label}: unavailable on {reason}", indent=1)
-        case settings.SettingState.DRIFT if not check.fix:
+        case model.SettingState.DRIFT if not check.fix:
             missing = ", ".join(check.differences)
             return marked(
                 Mark.FAILED,
                 f"{label}: missing {missing}; set by hand",
                 indent=1,
             )
-        case settings.SettingState.DRIFT:
+        case model.SettingState.DRIFT:
             would = "[dry-run] Would set" if dry_run else "Setting"
             differs = ", ".join(check.differences)
             return marked(Mark.WARNING, f"{label} ({differs}): {would} it", indent=1)
 
 
-def format_unprotected(check: settings.SettingCheck, *, dry_run: bool) -> Text:
+def format_unprotected(check: model.SettingCheck, *, dry_run: bool) -> Text:
     """Return the warning that setting *check* stops protecting some refs."""
     refs = ", ".join(check.unprotected)
     stops = "would stop" if dry_run else "stops"
@@ -98,8 +105,8 @@ def format_unprotected(check: settings.SettingCheck, *, dry_run: bool) -> Text:
 
 
 def print_settings(
-    reviewed: Sequence[settings.RepositorySettings],
-    organization: Sequence[settings.OrganizationCheck],
+    reviewed: Sequence[review.RepositorySettings],
+    organization: Sequence[settings_organization.OrganizationCheck],
     *,
     dry_run: bool,
 ) -> None:
@@ -125,9 +132,9 @@ def print_settings(
     for check in organization:
         label = _ORGANIZATION_LABELS[check.kind]
         match check:
-            case settings.OrganizationCheck(passed=True):
+            case settings_organization.OrganizationCheck(passed=True):
                 say(marked(Mark.OK, f"{label} on every repository", indent=1))
-            case settings.OrganizationCheck(error=GitHubError() as error):
+            case settings_organization.OrganizationCheck(error=GitHubError() as error):
                 reason = format_read_error(error)
                 say(marked(Mark.FAILED, f"{label}: not read, {reason}", indent=1))
             case _:
@@ -143,8 +150,8 @@ def print_settings(
 
 
 def settings_json(
-    reviewed: Sequence[settings.RepositorySettings],
-    organization: Sequence[settings.OrganizationCheck],
+    reviewed: Sequence[review.RepositorySettings],
+    organization: Sequence[settings_organization.OrganizationCheck],
     *,
     dry_run: bool,
     failures: dict[str, str],
@@ -171,7 +178,7 @@ def settings_json(
                                 {
                                     "method": request.method,
                                     "path": request.path,
-                                    "gh": settings.gh_command(request),
+                                    "gh": applying.gh_command(request),
                                 }
                                 for request in check.fix
                             ],
@@ -197,7 +204,7 @@ def settings_json(
     )
 
 
-def print_audit(reviewed: Sequence[settings.RepositorySettings]) -> None:
+def print_audit(reviewed: Sequence[review.RepositorySettings]) -> None:
     """
     Print, as a shell script, the gh commands that would apply every repository's fixes.
 
@@ -215,12 +222,12 @@ def print_audit(reviewed: Sequence[settings.RepositorySettings]) -> None:
         if check.unprotected:
             say(f"# Stops protecting {', '.join(check.unprotected)}.")
         for request in check.fix:
-            say(settings.gh_command(request))
+            say(applying.gh_command(request))
 
 
 def apply_settings(
     github: GitHub,
-    reviewed: Sequence[settings.RepositorySettings],
+    reviewed: Sequence[review.RepositorySettings],
 ) -> dict[str, str]:
     """
     Apply each repository's fixes, one repository after the other.
@@ -237,12 +244,12 @@ def apply_settings(
 
 def _apply_fixes(
     github: GitHub,
-    found: settings.RepositorySettings,
+    found: review.RepositorySettings,
 ) -> str | None:
     """Apply one repository's fixes and say so; return why GitHub refused, if it did."""
     name = found.repository.name
     try:
-        settings.apply_fixes(github, found.fixes)
+        applying.apply_fixes(github, found.fixes)
     except GitHubError as error:
         warn(marked(Mark.FAILED, f"{name}: {error.detail}"))
         return error.detail
@@ -252,8 +259,8 @@ def _apply_fixes(
 
 
 def finish_settings(
-    reviewed: Sequence[settings.RepositorySettings],
-    organization: Sequence[settings.OrganizationCheck],
+    reviewed: Sequence[review.RepositorySettings],
+    organization: Sequence[settings_organization.OrganizationCheck],
     *,
     dry_run: bool,
     output: OutputFormat,
@@ -287,7 +294,7 @@ def finish_settings(
             file,
         )
     by_hand = any(
-        check.state is settings.SettingState.DRIFT and not check.fix
+        check.state is model.SettingState.DRIFT and not check.fix
         for found in reviewed
         for check in found.checks
     )

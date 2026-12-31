@@ -5,21 +5,19 @@ import shlex
 from collections.abc import Iterable, Sequence
 from pathlib import Path
 
+from iglootools.projectsetup.findings import SetupFinding, SetupRule
 from iglootools.projectsetup.fixes import (
     AddAfterHeader,
     MakeExecutable,
     SetShebang,
 )
+from iglootools.projectsetup.lookup import task_commands, task_line
 from iglootools.projectsetup.model import (
     EXECUTABLE_MODE,
     MISE_TASKS,
     MISE_TOML,
     Project,
-    SetupFinding,
-    SetupRule,
     table,
-    task_commands,
-    task_line,
 )
 
 BASH_SHEBANG = "#!/usr/bin/env bash"

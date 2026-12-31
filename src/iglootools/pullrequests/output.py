@@ -3,18 +3,9 @@
 from collections.abc import Sequence
 
 from iglootools.github.client import Repository
+from iglootools.pullrequests.checks import Check
 from iglootools.pullrequests.events import Branched, Opened, Pushed
-from iglootools.pullrequests.merge import (
-    Action,
-    Check,
-    Look,
-    Outcome,
-    OutcomeKind,
-    Preview,
-    Verdict,
-    VerdictKind,
-    Waiting,
-)
+from iglootools.pullrequests.merge import Outcome, OutcomeKind, Preview
 from iglootools.pullrequests.prune import (
     Decision,
     DecisionReason,
@@ -23,6 +14,8 @@ from iglootools.pullrequests.prune import (
     Pruned,
 )
 from iglootools.pullrequests.ship import RebaseError, Refusal, RefusalKind, ShipPlan
+from iglootools.pullrequests.verdict import Action, Verdict, VerdictKind
+from iglootools.pullrequests.watch import Look, Waiting
 
 
 def format_decision_reason(decision: Decision) -> str:

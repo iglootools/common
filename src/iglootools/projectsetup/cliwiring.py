@@ -12,9 +12,9 @@ import typer
 
 from iglootools.cliwiring.console import warn
 from iglootools.kebab import kebab
-from iglootools.projectsetup import check, fixability, fixing, model
+from iglootools.projectsetup import check, fixability, fixing, reading
+from iglootools.projectsetup.findings import SetupFinding, SetupRule
 from iglootools.projectsetup.fixability import ManualReason
-from iglootools.projectsetup.model import SetupFinding, SetupRule
 from iglootools.projectsetup.source import read_source
 
 _MESSAGES: dict[SetupRule, str] = {
@@ -228,7 +228,7 @@ def require_fix_or_exit(*, fix: bool, dry_run: bool) -> None:
 
 def lint_project(root: Path) -> list[SetupFinding]:
     """Read the project at *root*, and return what it breaks."""
-    return check.check_project(model.read_project(read_source(root)))
+    return check.check_project(reading.read_project(read_source(root)))
 
 
 def check_or_fix(

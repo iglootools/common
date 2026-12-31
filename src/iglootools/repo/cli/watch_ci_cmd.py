@@ -13,7 +13,7 @@ from iglootools.github.client import GitHub, GitHubError, Repository
 from iglootools.github.cliwiring.session import REPO_OPTION, github_session
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
-from iglootools.pullrequests import merge, output
+from iglootools.pullrequests import output, verdict, watch
 from iglootools.repo.cli.app import app
 from iglootools.repo.cli.pullrequest import (
     PULL_ARGUMENT,
@@ -48,7 +48,7 @@ def watch_ci_cmd(
         if dry_run:
             _preview(github, repository, pr)
             return
-        look = merge.wait_for_verdict(
+        look = watch.wait_for_verdict(
             github,
             repository,
             pr,
@@ -63,7 +63,7 @@ def watch_ci_cmd(
         warn(marked(Mark.FAILED, f"{where}: {error.detail}"))
         raise typer.Exit(1) from error
     said = f"{where}: {output.format_watch_outcome(look)}."
-    if look.verdict.action is merge.Action.DONE:
+    if look.verdict.action is verdict.Action.DONE:
         say(marked(Mark.OK, said))
         return
     warn(marked(Mark.FAILED, said))
@@ -73,15 +73,15 @@ def watch_ci_cmd(
 
 def _preview(github: GitHub, repository: Repository, pr: int) -> None:
     """Say what one look at the checks finds; exit 1 when one has failed already."""
-    look = merge.look_at_checks(github, repository, pr)
-    would = "Would wait" if look.verdict.action is merge.Action.WAIT else "Would stop"
+    look = watch.look_at_checks(github, repository, pr)
+    would = "Would wait" if look.verdict.action is verdict.Action.WAIT else "Would stop"
     said = output.format_verdict(look.verdict)
     say(f"[dry-run] {repository.slug}#{pr}: {would}: {said}.")
-    if look.verdict.action is merge.Action.REFUSE:
+    if look.verdict.action is verdict.Action.REFUSE:
         _print_log_hints(look, repository)
         raise typer.Exit(1)
 
 
-def _print_log_hints(look: merge.Look, repository: Repository) -> None:
+def _print_log_hints(look: watch.Look, repository: Repository) -> None:
     for line in output.format_log_hints(look.failed, repository):
         warn(line)

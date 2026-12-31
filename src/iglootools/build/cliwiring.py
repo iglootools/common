@@ -8,7 +8,7 @@ from pathlib import Path
 
 from iglootools.build.owncommands import argv_of, located, run_each, run_program
 from iglootools.cliwiring.console import Mark, marked, warn
-from iglootools.project import OwnCommand
+from iglootools.project.settings import OwnCommand
 
 EXTRA_ARGS = {"allow_extra_args": True, "ignore_unknown_options": True}
 """Lets the arguments after the task through to it."""

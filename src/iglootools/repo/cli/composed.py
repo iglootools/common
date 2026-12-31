@@ -2,7 +2,7 @@
 
 from iglootools import rules
 from iglootools.build import cli as build_cli, cliwiring as build_wiring
-from iglootools.checks import cli as checks_cli
+from iglootools.checks.cli import checks_cmd, family_cmds as checks_cli, mise_tasks_cmd
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.repo.cli.app import app
 
@@ -33,6 +33,6 @@ app.command("test", epilog=rules_epilog(rules.RUN_THE_CHECKS, rules.TEST_RUNTIME
     checks_cli.run_tests,
 )
 app.command("mise-tasks", epilog=rules_epilog(rules.MISE_TASKS))(
-    checks_cli.mise_tasks,
+    mise_tasks_cmd.mise_tasks,
 )
-app.command("checks", epilog=rules_epilog(rules.RUN_THE_CHECKS))(checks_cli.checks_cmd)
+app.command("checks", epilog=rules_epilog(rules.RUN_THE_CHECKS))(checks_cmd.checks_cmd)

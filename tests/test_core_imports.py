@@ -1,8 +1,8 @@
 """
 Importing core code loads neither Rich nor Typer.
 
-The layout is flat: a group's CLI is its `cli` module, what other groups' commands use
-of its CLI its `cliwiring` module, and its wording its `output` module; what every
+The layout is flat: a group's CLI is its `cli`, what other groups' commands use of its
+CLI its `cliwiring` module, and its wording its `output` module; what every
 command shares is the top-level `cliwiring` package. Everything else is core, and core
 code never imports presentation. The import-linter contracts in pyproject.toml forbid
 that edge, but they skip a module that is both a source and a target, so this asserts
@@ -79,4 +79,4 @@ def test_core_modules_are_discovered() -> None:
     assert {"common", "github", "project", "workspace"} <= set(CORE_GROUPS)
     assert "iglootools.pullrequests.merge" in _core_modules("pullrequests")
     assert "iglootools.github.output" not in _core_modules("github")
-    assert "iglootools.common.cli" not in _core_modules("common")
+    assert "iglootools.common.cli.rule_tables_cmd" not in _core_modules("common")

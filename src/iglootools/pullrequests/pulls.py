@@ -1,8 +1,10 @@
 """Open pull requests."""
 
+from dataclasses import dataclass
 from enum import StrEnum, auto
 
-from iglootools.github.client import GitHub, Repository
+from iglootools.github.client import GitHub, Json, Repository
+from iglootools.versions import CommitSha
 
 
 def open_pull(
@@ -54,3 +56,51 @@ def latest_pull(
         return PullState.MERGED, int(latest["number"])
     state = PullState.OPEN if latest["state"] == "open" else PullState.CLOSED
     return state, int(latest["number"])
+
+
+@dataclass(frozen=True)
+class PullRequest:
+    """The parts of a pull request the merge decision reads."""
+
+    number: int
+    state: str
+    merged: bool
+    draft: bool
+    mergeable_state: str
+    head_sha: CommitSha
+    head_ref: str
+    head_repository: str
+    base_ref: str
+    base_repository: str
+
+    @property
+    def from_same_repository(self) -> bool:
+        """Tell whether the head branch lives in the base repository, not a fork."""
+        return self.head_repository == self.base_repository
+
+
+def _full_name(repo: Json) -> str:
+    """Return the `owner/name` of a pull's head repository; empty once it is deleted."""
+    return str(repo["full_name"]) if repo else ""
+
+
+def parse_pull(data: Json) -> PullRequest:
+    """Parse GitHub's JSON for a pull request."""
+    head, base = data["head"], data["base"]
+    return PullRequest(
+        number=data["number"],
+        state=data["state"],
+        merged=bool(data.get("merged")),
+        draft=bool(data.get("draft")),
+        mergeable_state=data.get("mergeable_state") or "",
+        head_sha=CommitSha(head["sha"]),
+        head_ref=head["ref"],
+        head_repository=_full_name(head.get("repo")),
+        base_ref=base["ref"],
+        base_repository=base["repo"]["full_name"],
+    )
+
+
+def fetch_pull(github: GitHub, repository: Repository, number: int) -> PullRequest:
+    """Fetch pull request *number* from GitHub."""
+    return parse_pull(github.get(f"/repos/{repository.slug}/pulls/{number}"))

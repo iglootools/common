@@ -20,7 +20,7 @@ from iglootools.git import commitlint, local
 from iglootools.git.commitlint import Commit
 from iglootools.github.client import GitHub, Repository
 from iglootools.process import Run, capture
-from iglootools.pullrequests import landing, merge, pulls
+from iglootools.pullrequests import landing, merge, pulls, watch
 from iglootools.pullrequests.events import Branched, Opened, Pushed
 from iglootools.pullrequests.merge import Outcome as MergeOutcome
 
@@ -235,7 +235,7 @@ class RebaseError(RuntimeError):
         self.output = output
 
 
-type ShipEvent = Branched | Pushed | Opened | merge.Waiting
+type ShipEvent = Branched | Pushed | Opened | watch.Waiting
 """A step of a shipment, as it happens."""
 
 type Report = Callable[[ShipEvent], None]
