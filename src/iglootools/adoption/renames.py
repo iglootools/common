@@ -11,119 +11,53 @@ A rename stays listed while a project may still pin a release from before it.
 """
 
 import re
+from collections.abc import Mapping
 from pathlib import Path
 
 from iglootools.foundation.process import Run, capture
 from iglootools.pins.references import SKIPPED
 
-_NEW_NAMES: dict[str, str] = {
-    # 8.0.0: every command is a scope, a group and a command.
-    "preflight": "doctor",
-    "clean": "repo project clean",
-    "mise lock-check": "repo checks lint lock-mise",
-    "shell lint": "repo checks lint shell",
-    "python lint": "repo checks lint python",
-    **{
-        f"{group} {command}": f"repo {group} {command}"
-        for group, commands in {
-            "python": ("verify-version", "build", "reinstall", "dev-version"),
-            "docs": ("toc", "depgraph", "cli", "tasks", "lint"),
-            "demo": ("record", "upload"),
-            "github-workflows": (
-                "checkout-release",
-                "link-report",
-                "retry-scheduled",
-                "generate",
-                "lint",
+type Renames = tuple[tuple[re.Pattern[str], str], ...]
+"""What finds each old name in a text, and the name it has now."""
+
+
+def patterns(
+    new_names: Mapping[str, str],
+    now_groups: Mapping[str, str],
+) -> Renames:
+    """
+    Return what finds each old name of *new_names* in a text, and its new name.
+
+    *now_groups* gives the old names that are groups now, with their commands
+    (`list|lint`). Adopting runs at every release, so a name already new has to stay as
+    it is.
+    """
+    # Whole names only: `common adopt` must not match inside `common adopt-all`, nor
+    # `build` inside `python build`.
+    return tuple(
+        (
+            re.compile(
+                rf"\biglootools {old}(?![\w-])"
+                + (rf"(?! (?:{now_groups[old]})\b)" if old in now_groups else ""),
             ),
-        }.items()
-        for command in commands
-    },
-    **{
-        f"{scope} {old}": f"{scope} {new}"
-        for scope in ("repo", "workspace")
-        for old, new in {
-            "sync": "checkouts sync",
-            "status": "checkouts status",
-            "prune-branches": "checkouts prune-branches",
-            "preflight": "checks preflight",
-            "preflight-quick": "checks preflight --quick",
-            "lint": "checks lint",
-            "fmt": "checks fmt",
-            "gen": "checks gen",
-            "lock": "checks lock",
-            "test": "checks test",
-            "checks": "checks list",
-            "run": "project run",
-            "adopt-common": "pins adopt",
-            "lint-common-pins": "pins lint",
-            "lint-setup": "setup lint",
-            "github-settings": "github-settings apply",
-            "renovate": "pull-requests renovate",
-        }.items()
-    },
-    "workspace init": "workspace checkouts init",
-    "workspace clone": "workspace checkouts clone",
-    "repo mise-tasks": "repo checks mise-tasks",
-    "repo lint-commits": "repo commits lint",
-    **{
-        f"repo lock-{lock}": f"repo checks lock {lock}"
-        for lock in ("mise", "uv", "build", "pnpm")
-    },
-    "repo lock-build-check": "repo checks lint lock-build",
-    **{
-        f"repo {command}": f"repo pull-requests {command}"
-        for command in (
-            "renovate-dry-run",
-            "watch-ci",
-            "merge-when-green",
-            "ship",
+            f"iglootools {new}",
         )
-    },
-    # Before 8.0.0: each goes straight to the name it has now.
-    "common adopt-all": "workspace pins adopt",
-    "common adopt": "repo pins adopt",
-    "common check-pins": "repo pins lint",
-    "build": "repo project run",
-    "python clean": "repo project clean",
-    "github lint": "repo github-workflows lint",
-    "github checkout-release": "repo github-workflows checkout-release",
-    "github link-report": "repo github-workflows link-report",
-    "github merge-when-green": "repo pull-requests merge-when-green",
-    "github prune-branches": "repo checkouts prune-branches",
-}
-"""Each old name, without the `iglootools` before it, and the name it has now."""
-
-_NOW_GROUPS: dict[str, str] = {
-    "repo checks": "list|preflight|lint|fmt|gen|lock|test|mise-tasks",
-    "workspace checks": "list|preflight|lint|fmt|gen|lock|test",
-    "repo github-settings": "apply",
-    "workspace github-settings": "apply",
-}
-"""
-The old names that are groups now, with their commands.
-
-Adopting runs at every release, so a name already new has to stay as it is.
-"""
-
-# Whole names only: `common adopt` must not match inside `common adopt-all`, nor
-# `build` inside `python build`.
-RENAMED: tuple[tuple[re.Pattern[str], str], ...] = tuple(
-    (
-        re.compile(
-            rf"\biglootools {old}(?![\w-])"
-            + (rf"(?! (?:{_NOW_GROUPS[old]})\b)" if old in _NOW_GROUPS else ""),
-        ),
-        f"iglootools {new}",
+        for old, new in new_names.items()
     )
-    for old, new in _NEW_NAMES.items()
-)
 
 
-def rename(text: str) -> tuple[str, int]:
+RENAMED = patterns({}, {})
+"""
+What finds each renamed command, and its new name: none since 8.0.0.
+
+Each key of the first table is an old name, without the `iglootools` before it.
+"""
+
+
+def rename(text: str, renamed: Renames = RENAMED) -> tuple[str, int]:
     """Return *text* with every renamed command's old name replaced, and how many."""
     count = 0
-    for pattern, new in RENAMED:
+    for pattern, new in renamed:
         text, found = pattern.subn(new, text)
         count += found
     return text, count
