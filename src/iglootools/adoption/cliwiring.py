@@ -7,12 +7,12 @@ from pathlib import Path
 
 import typer
 
-from iglootools import pins
 from iglootools.adoption import fromrelease
 from iglootools.cliwiring.console import say, warn
 from iglootools.cliwiring.invocation import version_or_exit
 from iglootools.foundation import process
 from iglootools.foundation.versions import Version
+from iglootools.pins import commonreleases
 from iglootools.services.github.client import GitHub, GitHubError
 from iglootools.tools.claude import output as claude_output, plugin
 from iglootools.tools.claude.pluginsync import model, syncing
@@ -61,14 +61,17 @@ def adopted_version_or_exit(
     match version, latest:
         case None, True:
             try:
-                newest = pins.latest_release(github)
+                newest = commonreleases.latest_release(github)
             except GitHubError as error:
                 warn(error.detail)
                 raise typer.Exit(1) from None
             if newest is None:
-                warn(f"{pins.COMMON.slug} has no release to adopt.")
+                warn(f"{commonreleases.COMMON.slug} has no release to adopt.")
                 raise typer.Exit(1)
-            say(f"Adopting the newest release of {pins.COMMON.slug}: {newest}.")
+            say(
+                f"Adopting the newest release of {commonreleases.COMMON.slug}:"
+                f" {newest}.",
+            )
             return newest
         case str() as named, False:
             return version_or_exit(named)

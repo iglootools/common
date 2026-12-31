@@ -5,13 +5,13 @@ from typing import Annotated
 
 import typer
 
-from iglootools import pins
 from iglootools.adoption import cliwiring as adoption_wiring, fromrelease
 from iglootools.checkout.cliwiring import options, syncreport
 from iglootools.checkout.sync import syncing
 from iglootools.cliwiring.console import spinning
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION, tool_runner
 from iglootools.foundation.versions import Version
+from iglootools.pins import commonreleases
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
 from iglootools.services.github.client import GitHub, GitHubError
@@ -55,7 +55,7 @@ def sync_cmd(
         not adopt_common
         or newest is None
         or fetched is not None
-        or repository.repository == pins.COMMON
+        or repository.repository == commonreleases.COMMON
         or adoption_wiring.adopt_from_release(
             fromrelease.Scope.REPO,
             root,
@@ -112,6 +112,6 @@ def sync_cmd(
 def _newest_common(github: GitHub) -> tuple[Version | None, GitHubError | None]:
     """Return common's newest release, or the error that kept it from being read."""
     try:
-        return pins.latest_release(github), None
+        return commonreleases.latest_release(github), None
     except GitHubError as error:
         return None, error

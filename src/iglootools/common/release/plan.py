@@ -8,7 +8,7 @@ from http import HTTPStatus
 from pathlib import Path
 
 from iglootools.foundation.versions import Version, parse_version
-from iglootools.pins import COMMON
+from iglootools.pins.commonreleases import COMMON
 from iglootools.pullrequests import pulls
 from iglootools.services.github.client import GitHub, GitHubError
 

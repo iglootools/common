@@ -2,9 +2,9 @@
 
 import typer
 
-from iglootools import pins
 from iglootools.cliwiring.console import Mark, marked, say, warn
 from iglootools.cliwiring.invocation import invocation
+from iglootools.pins import references
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
 
@@ -19,7 +19,7 @@ def lint_common_pins_cmd(ctx: typer.Context) -> None:
     Runs offline, as the `lint-common-pins` task it is named after does in `lint`.
     """
     ensure(ctx, (requirements.GIT,))
-    linted = pins.lint(invocation(ctx).root)
+    linted = references.lint(invocation(ctx).root)
     for issue in linted.issues:
         warn(marked(Mark.FAILED, issue))
     if linted.issues:

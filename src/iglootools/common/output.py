@@ -20,7 +20,7 @@ from iglootools.common.release.releasing import (
 )
 from iglootools.common.release.tagging import TagMismatchError
 from iglootools.foundation.versions import Version
-from iglootools.pins import COMMON
+from iglootools.pins.commonreleases import COMMON
 from iglootools.pullrequests.events import Opened, Pushed
 from iglootools.pullrequests.output import format_event, format_merge_outcome
 from iglootools.pullrequests.watch import Waiting

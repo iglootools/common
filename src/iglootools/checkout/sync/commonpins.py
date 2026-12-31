@@ -2,10 +2,10 @@
 
 from pathlib import Path
 
-from iglootools import pins
 from iglootools.checkout.sync.model import SyncWarning, SyncWarningKind
 from iglootools.foundation.process import Run, capture
 from iglootools.foundation.versions import Version, parse_version
+from iglootools.pins import commonreleases, references
 from iglootools.services.github.repositories import OrganizationRepository
 from iglootools.tools.git import local
 
@@ -26,7 +26,7 @@ def check_common_pins(
     the project's current ones. Common itself is skipped, since it pins nothing of
     itself. Raises GitStepError when git cannot say which commit is checked out.
     """
-    if repository.repository == pins.COMMON:
+    if repository.repository == commonreleases.COMMON:
         return []
     head, current = (
         local.git(path, "rev-parse", ref, run=run).strip()
@@ -34,7 +34,7 @@ def check_common_pins(
     )
     if head != current:
         return []
-    linted = pins.lint(path, run=run)
+    linted = references.lint(path, run=run)
     if linted.issues:
         return [SyncWarning(SyncWarningKind.COMMON_PINS_WRONG)]
     if not linted.count or newest is None:

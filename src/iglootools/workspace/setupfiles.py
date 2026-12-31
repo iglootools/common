@@ -5,7 +5,7 @@ import re
 from textwrap import dedent
 from typing import cast
 
-from iglootools import pins
+from iglootools.pins import commonreleases
 from iglootools.tools.claude.plugin import MARKETPLACE, PLUGIN, PROJECT_PLUGINS
 from iglootools.workspace.toolchain import Toolchain
 
@@ -95,7 +95,7 @@ def render_pyproject(toolchain: Toolchain) -> str:
 
         [dependency-groups]
         dev = [
-          "iglootools @ git+https://github.com/{pins.COMMON.slug}@{toolchain.version.tag}",
+          "iglootools @ git+https://github.com/{commonreleases.COMMON.slug}@{toolchain.version.tag}",
         ]
 
         [tool.uv]
@@ -114,7 +114,9 @@ def render_claude_settings() -> str:
     """
     settings = {
         "extraKnownMarketplaces": {
-            MARKETPLACE: {"source": {"source": "github", "repo": pins.COMMON.slug}},
+            MARKETPLACE: {
+                "source": {"source": "github", "repo": commonreleases.COMMON.slug},
+            },
         },
         "enabledPlugins": dict.fromkeys(sorted([PLUGIN, *PROJECT_PLUGINS]), True),
     }

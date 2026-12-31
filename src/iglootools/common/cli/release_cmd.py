@@ -5,7 +5,6 @@ from typing import Annotated
 
 import typer
 
-from iglootools import pins
 from iglootools.cliwiring.console import say, warn
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION, invocation, version_or_exit
@@ -14,6 +13,7 @@ from iglootools.common.cli.app import app
 from iglootools.common.release import bumping, plan, releasing, tagging
 from iglootools.foundation import rules
 from iglootools.foundation.versions import Version
+from iglootools.pins import commonreleases
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
 from iglootools.services.github.client import GitHub, GitHubError, Repository
@@ -50,8 +50,10 @@ def release(
     ensure(ctx, requirements.COMMON)
     root = invocation(ctx).root
     repository, github = github_session(ctx, None)
-    if repository != pins.COMMON:
-        warn(f"Releases are cut in {pins.COMMON.slug}, not {repository.slug}.")
+    if repository != commonreleases.COMMON:
+        warn(
+            f"Releases are cut in {commonreleases.COMMON.slug}, not {repository.slug}.",
+        )
         raise typer.Exit(2)
     asked = version_or_exit(version)
     found = _release_plan_or_exit(github, repository, asked)

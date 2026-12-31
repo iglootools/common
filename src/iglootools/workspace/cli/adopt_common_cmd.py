@@ -11,7 +11,6 @@ import typer
 from rich.console import Console
 from rich.live import Live
 
-from iglootools import pins
 from iglootools.adoption import (
     adopt as adoption,
     adopt_all as everywhere,
@@ -25,6 +24,7 @@ from iglootools.adoption import (
 from iglootools.cliwiring.console import Mark, marked, say, spinning, warn
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION, tool_runner
 from iglootools.foundation.versions import CommitSha, Version
+from iglootools.pins import commonreleases
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
 from iglootools.services.github.client import GitHub, GitHubError
@@ -84,7 +84,7 @@ def adopt_common_cmd(
     release = adoption_wiring.adopted_version_or_exit(github, version, latest=latest)
     try:
         with spinning("Finding the projects that pin iglootools/common"):
-            sha = pins.tag_commit(github, release)
+            sha = commonreleases.tag_commit(github, release)
             found = everywhere.discover(workspace, session.repositories)
             selected, left_out = everywhere.select(
                 found.projects,

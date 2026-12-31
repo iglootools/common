@@ -9,8 +9,8 @@ it. uvx runs the release's without installing it anywhere.
 from enum import StrEnum
 from pathlib import Path
 
-from iglootools import pins
 from iglootools.foundation.versions import Version
+from iglootools.pins import commonreleases
 
 
 class Scope(StrEnum):
@@ -32,7 +32,7 @@ def adopt_command(
 
     It leaves the Claude Code plugins to sync, which updates them itself.
     """
-    source = f"iglootools @ git+https://github.com/{pins.COMMON.slug}@{version.tag}"
+    source = f"iglootools @ git+https://github.com/{commonreleases.COMMON.slug}@{version.tag}"
     return [
         *("mise", "exec", "--", "uvx", "--from", source),
         *("iglootools", "--root", str(root), scope, "adopt-common", str(version)),

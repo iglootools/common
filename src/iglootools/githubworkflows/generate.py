@@ -20,7 +20,6 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from iglootools import pins
 from iglootools.githubworkflows.callers import (
     TEMPLATE_NAMES,
     TEMPLATES,
@@ -38,6 +37,7 @@ from iglootools.githubworkflows.rendering import (
     Pin,
     render,
 )
+from iglootools.pins import references
 
 _APT_PACKAGES = re.compile(r"^[ \t]*apt-packages:", re.MULTILINE)
 
@@ -144,7 +144,9 @@ def resolve_pin(root: Path, *, is_common: bool) -> Pin | None:
         return None
     uv_lock = root / "uv.lock"
     found = (
-        pins.locked(uv_lock.read_text(encoding="utf-8")) if uv_lock.is_file() else None
+        references.locked(uv_lock.read_text(encoding="utf-8"))
+        if uv_lock.is_file()
+        else None
     )
     if found is None:
         raise GenerateError(GenerateErrorKind.NO_PIN, "uv.lock")

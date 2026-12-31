@@ -5,13 +5,13 @@ import typer
 from iglootools.build import cliwiring as build_wiring
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.foundation import rules
+from iglootools.pins.cli.workspace import lint_common_pins_cmd
 from iglootools.standards.cli.workspace import github_settings_cmd
 from iglootools.workspace.cli import (
     adopt_common_cmd,
     checks_cmd,
     clone_cmd,
     init_cmd,
-    lint_common_pins_cmd,
     lint_setup_cmd,
     prune_branches_cmd,
     renovate_cmd,

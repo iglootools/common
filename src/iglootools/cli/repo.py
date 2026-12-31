@@ -25,10 +25,10 @@ from iglootools.checks.cli import (
 )
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.foundation import rules
+from iglootools.pins.cli.repo import lint_common_pins_cmd
 from iglootools.repo.cli import (
     adopt_common_cmd,
     lint_commits_cmd,
-    lint_common_pins_cmd,
     lint_setup_cmd,
     lock_cmd,
     merge_when_green_cmd,

@@ -14,7 +14,7 @@ import re
 from pathlib import Path
 
 from iglootools.foundation.process import Run, capture
-from iglootools.pins import SKIPPED
+from iglootools.pins.references import SKIPPED
 
 # Whole names only: `common adopt` must not match inside `common adopt-all`, nor
 # `build` inside `python build`.

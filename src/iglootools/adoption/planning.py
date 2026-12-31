@@ -5,11 +5,11 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from iglootools import pins
 from iglootools.adoption import callers, renames, toolrenames
 from iglootools.build.locks import Lock
 from iglootools.foundation.process import Run, capture
 from iglootools.foundation.versions import CommitSha, Version
+from iglootools.pins import references
 from iglootools.projectsetup import fixing
 from iglootools.projectsetup.model import MISE_TOML
 from iglootools.projectsetup.source import read_source
@@ -30,7 +30,7 @@ class Plan:
 
     version: Version
     sha: CommitSha
-    files: dict[Path, pins.Rewrite]
+    files: dict[Path, references.Rewrite]
     fixes: fixing.SetupFixPlan = field(default_factory=fixing.SetupFixPlan)
     configs: Mapping[Path, Path] = field(default_factory=dict[Path, Path])
     additions: dict[Path, callers.Addition] = field(
@@ -58,7 +58,7 @@ def plan(root: Path, version: Version, sha: CommitSha, *, run: Run = capture) ->
     """
     paths = sorted(
         {
-            *pins.candidate_files(root, run=run),
+            *references.candidate_files(root, run=run),
             *renames.candidate_files(root, run=run),
             *toolrenames.candidate_files(root, run=run),
         },
@@ -104,7 +104,7 @@ def plan(root: Path, version: Version, sha: CommitSha, *, run: Run = capture) ->
             ),
             *((Lock.UV,) if (root / "uv.lock").is_file() else ()),
         ),
-        finishing=FINISHING if pins.locks_iglootools(root) else (),
+        finishing=FINISHING if references.locks_iglootools(root) else (),
     )
 
 
@@ -130,20 +130,25 @@ def plan_setup_fixes(
         return fixing.SetupFixPlan()
 
 
-def _rewrite(root: Path, path: Path, version: Version, sha: CommitSha) -> pins.Rewrite:
+def _rewrite(
+    root: Path,
+    path: Path,
+    version: Version,
+    sha: CommitSha,
+) -> references.Rewrite:
     """Return *path*'s text with its pins moved, and its old names renamed."""
-    moved = pins.rewrite(path.read_text(encoding="utf-8"), version, sha)
+    moved = references.rewrite(path.read_text(encoding="utf-8"), version, sha)
     renamed, commands = renames.rename(moved.text)
     if path == root / toolrenames.MISE_TOML:
         renamed, names = toolrenames.rename(renamed)
-        return pins.Rewrite(renamed, moved.changed, commands + names)
+        return references.Rewrite(renamed, moved.changed, commands + names)
     raised, count = toolrenames.raise_mise(renamed)
-    return pins.Rewrite(raised, moved.changed + count, commands)
+    return references.Rewrite(raised, moved.changed + count, commands)
 
 
 def newer_pin(root: Path, version: Version, *, run: Run = capture) -> Version | None:
     """Return the newest release *root* already pins, when newer than *version*."""
-    found, _ = pins.scan(root, run=run)
+    found, _ = references.scan(root, run=run)
     pinned = [r.version for r in found if r.version is not None]
     newest = max(pinned, default=None)
     if newest is not None and newest > version:

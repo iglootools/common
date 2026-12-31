@@ -15,8 +15,8 @@ from dataclasses import dataclass
 from enum import StrEnum, auto
 from typing import cast
 
-from iglootools import pins
 from iglootools.foundation.versions import Version
+from iglootools.pins import commonreleases
 from iglootools.services.github import contents
 from iglootools.services.github.client import GitHub
 
@@ -100,7 +100,7 @@ def recommended(github: GitHub) -> Toolchain:
     Raises ToolchainError when there is no release, or it lacks a file or an entry;
     GitHubError when GitHub cannot be asked.
     """
-    version = pins.latest_release(github)
+    version = commonreleases.latest_release(github)
     if version is None:
         raise ToolchainError(ToolchainErrorKind.NO_RELEASE)
     return at_release(github, version)
@@ -157,7 +157,7 @@ def describe_key(path: KeyPath) -> str:
 
 def _read_toml(github: GitHub, tag: str, path: str) -> Mapping[str, object]:
     """Return the TOML file *path* of common at *tag*; raise when there is none."""
-    text = contents.read_text(github, pins.COMMON, path, ref=tag)
+    text = contents.read_text(github, commonreleases.COMMON, path, ref=tag)
     if text is None:
         raise ToolchainError(ToolchainErrorKind.NO_FILE, tag, [path])
     return tomllib.loads(text)

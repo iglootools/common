@@ -5,7 +5,6 @@ from typing import Annotated
 
 import typer
 
-from iglootools import pins
 from iglootools.adoption import (
     adopt as adoption,
     cliwiring as adoption_wiring,
@@ -16,6 +15,7 @@ from iglootools.adoption import (
 )
 from iglootools.cliwiring.console import Mark, marked, say, warn
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION, invocation, tool_runner
+from iglootools.pins import commonreleases
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
 from iglootools.services.github.client import GitHubError
@@ -64,7 +64,7 @@ def adopt_common_cmd(
     repository, github = github_session(ctx, repo)
     release = adoption_wiring.adopted_version_or_exit(github, version, latest=latest)
     try:
-        sha = pins.tag_commit(github, release)
+        sha = commonreleases.tag_commit(github, release)
         if dry_run:
             found = planning.plan(root, release, sha)
             for line in adoption_output.format_adopt_preview(

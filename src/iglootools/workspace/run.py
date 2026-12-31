@@ -18,10 +18,10 @@ from dataclasses import dataclass, field
 from enum import StrEnum, auto
 from pathlib import Path
 
-from iglootools import pins
 from iglootools.build import tasks
 from iglootools.build.owncommands import project_iglootools
 from iglootools.foundation.process import Run, RunLogged
+from iglootools.pins import references
 from iglootools.services.github.repositories import OrganizationRepository
 from iglootools.workspace import clone
 
@@ -129,7 +129,7 @@ def own_launch(args: Sequence[str], *, run: Run, check: str | None = None) -> La
     """
 
     def launch(path: Path) -> tuple[str, ...] | RunReason:
-        if not pins.locks_iglootools(path):
+        if not references.locks_iglootools(path):
             return RunReason(RunReasonKind.NO_IGLOOTOOLS)
         if check is not None:
             family = args[0]
