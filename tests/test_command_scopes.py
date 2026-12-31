@@ -14,7 +14,7 @@ from iglootools.common import cli as common_scope
 
 _ONE_BRANCH = "works on the branch checked out: a workspace has no one branch"
 _AS_A_CHECK = "a check, which `workspace checks` runs in every project"
-_AS_A_TASK = "a mise task too, which `workspace project run` runs in every project"
+_ONE_CHECKOUT = "looks into, or rebuilds, the one checkout someone is working in"
 _ONE_RELEASE = "a step of one project's release, recording or CI run"
 _BEFORE_A_CHECKOUT = "makes the workspace, or a checkout for repo commands to run in"
 
@@ -22,9 +22,8 @@ ONE_SCOPE_ONLY: dict[str, str] = {
     "pull-requests merge-when-green": _ONE_BRANCH,
     "pull-requests watch-ci": _ONE_BRANCH,
     "pull-requests ship": _ONE_BRANCH,
-    "pull-requests renovate-dry-run": _AS_A_TASK,
+    "pull-requests renovate-dry-run": _ONE_CHECKOUT,
     "commits lint": _AS_A_CHECK,
-    "checks mise-tasks": _AS_A_CHECK,
     "docs toc": _AS_A_CHECK,
     "docs depgraph": _AS_A_CHECK,
     "docs cli": _AS_A_CHECK,
@@ -35,8 +34,8 @@ ONE_SCOPE_ONLY: dict[str, str] = {
     "github-workflows checkout-release": _ONE_RELEASE,
     "github-workflows link-report": _ONE_RELEASE,
     "github-workflows retry-scheduled": _ONE_RELEASE,
-    "python build": _AS_A_TASK,
-    "python reinstall": _AS_A_TASK,
+    "python build": _ONE_CHECKOUT,
+    "python reinstall": _ONE_CHECKOUT,
     "python verify-version": _ONE_RELEASE,
     "python dev-version": _ONE_RELEASE,
     "demo record": _ONE_RELEASE,

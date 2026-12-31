@@ -3,11 +3,9 @@
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date
-from itertools import accumulate
 from pathlib import Path
 from typing import cast
 
-from iglootools.project import taskblock
 from iglootools.project.metadata import builds_package, has_python_package
 
 MISE_TOML = Path("mise.toml")
@@ -131,22 +129,6 @@ class Project:
     def builds_package(self) -> bool:
         """Whether the project itself is a package, which it can publish."""
         return builds_package(self.pyproject or {})
-
-    @property
-    def generated(self) -> frozenset[str]:
-        """The tasks `repo checks mise-tasks` generated, between its markers."""
-
-        def is_inside(inside: bool, line: str) -> bool:  # noqa: FBT001 -- accumulate passes it positionally
-            return line.startswith(taskblock.BEGIN_PREFIX) or (
-                inside and not line.startswith(taskblock.END_MARKER)
-            )
-
-        _, *inside = accumulate(self.mise_lines, is_inside, initial=False)
-        return frozenset(
-            match["name"]
-            for line, generated in zip(self.mise_lines, inside, strict=True)
-            if generated and (match := taskblock.TASK_HEADER.match(line)) is not None
-        )
 
     @property
     def manages_python(self) -> bool:

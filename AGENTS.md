@@ -6,20 +6,23 @@ calls, and the `iglootools` command.
 
 ## Commands
 
-- `mise run preflight-quick`: every lint and the fast tests, before each
-  commit.
-- `mise run preflight`: every lint and test CI runs, before review and
-  after a change it might break.
-- `mise tasks` lists the rest.
-- `mise run gen` after adding, renaming or removing a heading in a Markdown
-  file, editing `hooks/hooks.json`, a skill, an agent or a runbook under
-  `audit/`, changing a mise task, an `iglootools` command or a
-  `[tool.iglootools]` setting (`src/iglootools/project/declared.py`), the
-  sections a check enforces (`CHECK_RULES`, a `ruletable.py`), or changing the
-  checks' settings in pyproject.toml: it regenerates the mise
-  tasks, the tables of contents, the hooks, the copies of the skills and agents
-  under `.claude/`, the task reference, the command, settings and rule tables,
-  and the rules' Checked by paragraphs. `mise run fmt` after editing any file.
+- `uv run --no-sync iglootools repo checks preflight --quick`: every lint and
+  the fast tests, before each commit.
+- `uv run --no-sync iglootools repo checks preflight`: every lint and test CI
+  runs, before review and after a change it might break.
+- `mise deps install` in a new clone or worktree, before any of them.
+- `uv run --no-sync iglootools repo checks list` names every check.
+- `uv run --no-sync iglootools repo checks gen` after adding, renaming or
+  removing a heading in a Markdown file, editing `hooks/hooks.json`, a skill, an
+  agent or a runbook under `audit/`, changing a mise task, an `iglootools`
+  command or a `[tool.iglootools]` setting
+  (`src/iglootools/project/declared.py`), the sections a check enforces
+  (`CHECK_RULES`, a `ruletable.py`), or changing the checks' settings in
+  pyproject.toml: it regenerates the mise tasks, the tables of contents, the
+  hooks, the copies of the skills and agents under `.claude/`, the task
+  reference, the command, settings and rule tables, and the rules' Checked by
+  paragraphs. `uv run --no-sync iglootools repo checks fmt` after editing any
+  file.
 
 ## Guidelines
 

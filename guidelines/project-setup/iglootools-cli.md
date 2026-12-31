@@ -16,7 +16,6 @@ enforces, and the rules within `lint-setup` are in
 
 - [Install it as a dev dependency, pinned to a release](#install-it-as-a-dev-dependency-pinned-to-a-release)
 - [Check that every pin on common agrees](#check-that-every-pin-on-common-agrees)
-- [Call it from one-line mise tasks](#call-it-from-one-line-mise-tasks)
 - [Check the project's setup with `lint-setup`](#check-the-projects-setup-with-lint-setup)
 - [Configure it in `[tool.iglootools]`, only where the defaults do not fit](#configure-it-in-tooliglootools-only-where-the-defaults-do-not-fit)
 - [Teach iglootools a project's difference instead of working around it](#teach-iglootools-a-projects-difference-instead-of-working-around-it)
@@ -72,7 +71,7 @@ have one as well is in
 ## Check that every pin on common agrees
 
 In every project that pins a release of common, run
-`iglootools repo pins lint` as a `lint-common-pins` task, part of `lint`.
+`iglootools repo pins lint` as the `lint-common-pins` check, part of `lint`.
 It finds every pin on common in the tracked files, spelled any way, and fails
 when two name different releases, a SHA pin lacks its `# vX.Y.Z` comment, they
 disagree with what `uv.lock` resolved, or `iglootools repo pins adopt` would
@@ -84,30 +83,6 @@ the alternatives not pursued, are in
 [ADR-001](../../docs/architecture-decision-record.md#adr-001--check-the-pins-on-common-offline-trusting-uvlock-and-iglootools_versions-name).
 
 **Checked by:** `lint-common-pins`.
-
-## Call it from one-line mise tasks
-
-A project needs no mise task to use iglootools, and may have one as a shorthand
-for a command its developers type often. Those of the checks are generated
-([mise.md › Generate the mise tasks for the checks](mise.md#generate-the-mise-tasks-for-the-checks-where-the-project-wants-them)).
-Make each one the project writes a single call too, named as
-[mise.md](mise.md#name-tasks-by-family) describes and run through
-`uv run --no-sync`
-([python-tooling.md](python-tooling.md#invoke-tools-through-uv-run---no-sync-tool-in-mise-tasks-not-bare)):
-
-```toml
-[tasks.demo-upload-latest]
-description = "Upload the latest demo recording from CI"
-run = "uv run --no-sync iglootools repo demo upload"
-```
-
-**Why:** a task that calls one command needs no file under `mise-tasks/`, and
-adds nothing that running the command itself would miss.
-
-**Checked by:** `lint-setup`.
-
-- Arguments after the task name reach the command:
-  `mise run demo-upload-latest -- --dry-run`.
 
 ## Check the project's setup with `lint-setup`
 
@@ -131,7 +106,7 @@ checks the code against one version and runs it on another.
   | `bare-tool` | [Invoke tools through `uv run --no-sync`](python-tooling.md#invoke-tools-through-uv-run---no-sync-tool-in-mise-tasks-not-bare) |
   | `uv-interpreter` | [Pin uv to mise's interpreter by absolute path](python-tooling.md#pin-uv-to-mises-interpreter-by-absolute-path), where there is a `uv.lock` |
   | `deps-uv` | [Let `[deps.uv]` install the environment](python-tooling.md#let-depsuv-install-the-environment-and-mise-only-source-it), and [create `.venv` on `mise install`](python-tooling.md#create-venv-on-mise-install-with-a-postinstall-hook), where there is a `uv.lock` |
-  | `install-tasks` | [Keep `install` and `reinstall` as tasks over `mise deps`](python-tooling.md#keep-install-and-reinstall-as-tasks-over-mise-deps) |
+  | `install-tasks` | [Keep `install` as a task over `mise deps`](python-tooling.md#keep-install-as-a-task-over-mise-deps) |
   | `pytest-xdist` | [Run test suites in parallel with pytest-xdist](python-tooling.md#run-test-suites-in-parallel-with-pytest-xdist): pytest-xdist is a dev dependency, an own task running pytest passes `-n`, and `addopts` does not; a suite sharing one expensive resource leaves `-n` off with an ignore comment saying which |
   | `pytest-open-resources` | [Fail the tests on a resource left open](python-tooling.md#fail-the-tests-on-a-resource-left-open): pytest's `filterwarnings` makes the warnings about one errors, which holds a part of [Open every resource in a `with` block](../coding/python.md#open-every-resource-in-a-with-block) |
   | `format-tools` | [Pin dprint and rumdl in mise](formatting.md#pin-dprint-and-rumdl-in-mise) |
@@ -326,7 +301,8 @@ or a Python file on its own, has no types, tests or `--help` to hold it.
   tables, and placing them in the document, is shared.
 - **Declare the ones iglootools runs**, such as a generator or a lint, as
   [below](#declare-the-projects-own-commands). A person calls the others as
-  `uv run iglootools-<project> …`, or through a mise task.
+  `uv run --no-sync iglootools-<project> …`, or through a mise task that
+  [gives it what is the project's](mise.md#give-a-mise-task-only-to-what-is-not-one-iglootools-command).
 - **Name its commands as [cli.md › Commands](../coding/cli.md#commands) says**:
   a group per domain, such as `iglootools-nbkp docs config-reference`.
 - **Say what each command is for** in the project's
@@ -451,8 +427,7 @@ description = "Build the site, where a page that fails is a broken page"
 ```
 
 **Why:** iglootools can then build, check and clean every project without
-knowing the name of a single mise task. A task is a shorthand for a person,
-which a project may rename or go without.
+knowing the name of a single mise task.
 
 **Not checked:** not written yet.
 
@@ -478,9 +453,6 @@ which a project may rename or go without.
   checks iglootools has. `iglootools repo checks lint --list` shows them.
 - **A command must not run a family command itself**: the checks would run
   again, so it fails instead.
-- **The generated mise tasks include them**, as `configdocs` and
-  `lint-configdocs`, in a project that has those tasks
-  ([mise.md](mise.md#run-the-checks-through-iglootools)).
 
 ## Clean up after development with `iglootools repo project clean`
 
@@ -541,5 +513,5 @@ to undo it ships a dependency on a developer's directory.
 
 - `--with-editable` layers the checkout over the project's environment for that
   one command, ahead of the pinned version. `pyproject.toml`, `uv.lock` and
-  `.venv` stay on the pin, and the next plain `mise run` is back on it.
+  `.venv` stay on the pin, and the next run without it is back on the pin.
 - Once the fix is released, move the project's pin.

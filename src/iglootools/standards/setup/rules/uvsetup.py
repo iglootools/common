@@ -40,7 +40,7 @@ def mise_line(project: Project, key: str) -> int:
 
 
 def check_uv(project: Project) -> list[SetupFinding]:
-    """Check uv's interpreter, `[deps.uv]`, and the install and reinstall tasks."""
+    """Check uv's interpreter, `[deps.uv]`, and the install task."""
     return [
         *check_uv_interpreter(project),
         *check_deps_uv(project),
@@ -144,11 +144,12 @@ def _runs(hook: object, command: str) -> bool:
 
 
 def check_install_tasks(project: Project) -> list[SetupFinding]:
-    """Check that install and reinstall run over `mise deps`, not `uv sync`."""
-    wanted = (
-        ("install", "mise deps install"),
-        ("reinstall", "iglootools repo python reinstall"),
-    )
+    """Check that an install task runs over `mise deps`, not `uv sync`."""
+    name, command = "install", "mise deps install"
+    if name not in project.tasks or any(
+        command in line for line in task_commands(project.tasks[name])
+    ):
+        return []
     return [
         SetupFinding(
             MISE_TOML,
@@ -156,8 +157,5 @@ def check_install_tasks(project: Project) -> list[SetupFinding]:
             SetupRule.INSTALL_TASKS,
             name,
             expected=command,
-        )
-        for name, command in wanted
-        if name in project.tasks
-        and not any(command in line for line in task_commands(project.tasks[name]))
+        ),
     ]

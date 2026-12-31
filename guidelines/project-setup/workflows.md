@@ -51,7 +51,7 @@ Build, check, test, package and demo logic lives behind those commands.
 
 **Why:** a command runs locally as it does on a runner, so a failure is
 reproduced by copying the line. Logic inlined in YAML only runs on a runner, and
-a mise task is a shorthand a project may rename or go without.
+a mise task is a project's own, which it may rename or go without.
 
 **Not checked:** judgement.
 

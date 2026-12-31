@@ -12,12 +12,11 @@
 
 Install [mise](https://mise.jdx.dev/), then run `mise install` in the
 repository. It installs the pinned tools — Python, uv, shellcheck, and the
-formatters dprint and rumdl — and the first `mise run` creates `.venv` with the
-dev dependencies. VSCode prompts for the extensions in `.vscode/extensions.json`
-on opening the repository; `.vscode/settings.json` formats each file on save
-with the tool `mise run fmt` uses. `mise run preflight` runs every lint and
-test, which is what the `preflight` workflow runs on each pull request;
-`mise tasks` lists the rest.
+formatters dprint and rumdl — and creates `.venv` with the dev dependencies.
+VSCode prompts for the extensions in `.vscode/extensions.json` on opening the
+repository; `.vscode/settings.json` formats each file on save with the tool
+`iglootools repo checks fmt` uses. The commands that check a change are in
+[building-and-testing.md](building-and-testing.md#lints-and-tests).
 
 ## The iglootools workspace
 
@@ -94,7 +93,8 @@ its skills and agents (`/audit-pr`, `/audit-pr-stack`, `/audit-full`), so every
 session started here, from any client, has them as the branch has them; why is
 in [internals.md](internals.md#how-common-applies-its-own-guidelines). Do not
 install or enable `iglootools@iglootools-plugins` for this repository. After
-changing a skill, an agent or a runbook under `audit/`, run `mise run gen` to
+changing a skill, an agent or a runbook under `audit/`, run
+`iglootools repo checks gen` to
 regenerate the copies.
 
 To try the plugin as other projects get it, under its own names

@@ -69,7 +69,7 @@ _MESSAGES: dict[SetupRule, str] = {
     ),
     SetupRule.INSTALL_TASKS: (
         "task {subject!r} should run {expected!r} (python-tooling.md › Keep install"
-        " and reinstall as tasks over mise deps)"
+        " as a task over mise deps)"
     ),
     SetupRule.PYTEST_XDIST: (
         "{subject!r} should run the tests in parallel, with pytest-xdist and -n auto"

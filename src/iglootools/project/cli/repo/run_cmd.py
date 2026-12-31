@@ -33,13 +33,13 @@ def build(
     fix: Annotated[bool, FIX_OPTION] = False,
 ) -> None:
     """
-    Run one of the project's mise tasks: preflight, lint-*, test-*, fmt, ci-*, ….
+    Run one of the project's mise tasks, such as demo.
 
     Delegates to `mise run <task>`, passing any further arguments on, and exits with the
     task's status. With no task, lists the project's tasks by family. Options for
     iglootools repo project run itself, such as -n and --fix, go before the task;
-    everything after it goes to the task. `iglootools repo project run --fix preflight`
-    formats the files first, so formatting alone never fails preflight.
+    everything after it goes to the task. `iglootools repo project run --fix build`
+    formats the files first, with `iglootools repo checks fmt`.
     """
     ensure(ctx, requirements.BUILD)
     root = invocation(ctx).root
@@ -61,9 +61,6 @@ def build(
             " them.",
         )
         raise typer.Exit(2)
-    if fix and tasks.FIX_TASK not in names:
-        warn(f"--fix runs the mise task {tasks.FIX_TASK!r}, which this project lacks.")
-        raise typer.Exit(2)
     if dry_run:
         _print_dry_run(task, ctx.args, fix=fix)
         return
@@ -72,8 +69,7 @@ def build(
 
 def _print_dry_run(task: str, args: Sequence[str], *, fix: bool) -> None:
     if fix:
-        fmt = shlex.join(tasks.mise_command(tasks.FIX_TASK, []))
-        say(f"[dry-run] Would run: {fmt}")
+        say(f"[dry-run] Would run: {shlex.join(tasks.format_command())}")
     say(f"[dry-run] Would run: {shlex.join(tasks.mise_command(task, args))}")
 
 
@@ -89,12 +85,12 @@ def _report(root: Path, reformatted: tuple[Path, ...] | None) -> None:
     match reformatted:
         case None:
             warn(
-                f"{tasks.FIX_TASK} may have rewritten files; outside a git working"
+                "fmt may have rewritten files; outside a git working"
                 " tree, iglootools cannot tell which.",
             )
         case ():
             pass
         case files:
-            warn(f"{tasks.FIX_TASK} reformatted {len(files)} file(s); commit them:")
+            warn(f"fmt reformatted {len(files)} file(s); commit them:")
             for file in files:
                 warn(f"  {os.path.relpath(file, root)}")

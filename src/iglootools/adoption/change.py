@@ -48,8 +48,7 @@ def commit_message(
         "the Renovate presets and the iglootools command."
         + (
             "\n\nWhat the release generates in the project is written as it generates\n"
-            "it: the workflows that call the shared ones, and the mise tasks for its\n"
-            "checks among them."
+            "it: the workflows that call the shared ones."
             if added
             else ""
         )

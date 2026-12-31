@@ -14,9 +14,9 @@ The pieces, as `nbkp` and `photree` lay them out:
 | Path | What it is |
 |---|---|
 | `demo/demo.sh` | the scripted session: the commands the viewer watches, in order |
-| `demo/demo-magic.sh` | vendored [demo-magic](https://github.com/paxtonhare/demo-magic), which types each command out before running it. Marked `linguist-vendored` in `.gitattributes`, so the shellcheck task skips it ([mise.md](mise.md#lint-every-shell-script-with-shellcheck)) |
+| `demo/demo-magic.sh` | vendored [demo-magic](https://github.com/paxtonhare/demo-magic), which types each command out before running it. Marked `linguist-vendored` in `.gitattributes`, so the shellcheck lint skips it ([mise.md](mise.md#lint-every-shell-script-with-shellcheck)) |
 | `<tool> demo seed` | a command the tool itself ships, which creates the data the demo runs against |
-| `mise.toml` | the `demo-*` tasks and the `asciinema`/`agg` pins |
+| `mise.toml` | the tasks that upload the demo, and the `asciinema`/`agg` pins |
 | `.github/workflows/demo.yml` | a stub calling the shared `reusable-demo.yml`, which records the demo on every release and keeps the cast as an artifact |
 | [`iglootools repo demo record`](../iglootools-usage.md) | runs `demo.sh` under `asciinema rec` and writes `demo/demo.cast` |
 | [`iglootools repo demo upload`](../iglootools-usage.md) | publishes the newest CI recording and repoints the README at it |

@@ -97,7 +97,7 @@ def gen(
     fail_fast: Annotated[bool, FAIL_FAST_OPTION] = False,
 ) -> None:
     """
-    Regenerate what the project generates: mise tasks, references, tables of contents.
+    Regenerate what the project generates: workflows, references, tables of contents.
 
     Each generator has a lint of the same name that fails when its output is stale.
     """

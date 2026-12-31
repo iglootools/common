@@ -80,22 +80,8 @@ def plan(
     texts = {path: rewritten.text for path, rewritten in files.items()}
     fixes = plan_setup_fixes(root, texts, run=run)
     texts = {**texts, **{root / path: text for path, text in fixes.files.items()}}
-    additions = {
-        **callers.generated_workflows(root, version, sha, texts, run=run),
-        **callers.mise_tasks(root, texts, run=run),
-    }
+    additions = callers.generated_workflows(root, version, sha, texts, run=run)
     mise = root / "mise.toml"
-    tasks = additions.get(mise)
-    reference = (
-        callers.task_reference(
-            root,
-            mise.read_text(encoding="utf-8"),
-            tasks.text,
-            texts,
-        )
-        if tasks is not None and tasks.kind == callers.AdditionKind.MISE_TASKS
-        else {}
-    )
     written = {**texts, **{path: addition.text for path, addition in additions.items()}}
     return Plan(
         version,
@@ -103,7 +89,7 @@ def plan(
         files,
         fixes=fixes,
         configs=toolrenames.moved_configs(root),
-        additions={**additions, **reference},
+        additions=additions,
         locks=(
             *(
                 (Lock.MISE,)

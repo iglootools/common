@@ -32,7 +32,6 @@ from iglootools.standards.cli.repo import (
     github_settings_cmd,
     lint_commits_cmd,
     lint_setup_cmd,
-    mise_tasks_cmd,
 )
 from iglootools.standards.docs import cli as docs_cli
 from iglootools.standards.shell import cli as shell_cli
@@ -102,9 +101,6 @@ checks.command("test", epilog=rules_epilog(rules.RUN_THE_CHECKS, rules.TEST_RUNT
     family_cmds.run_tests,
 )
 checks.command("list", epilog=rules_epilog(rules.RUN_THE_CHECKS))(checks_cmd.checks_cmd)
-checks.command("mise-tasks", epilog=rules_epilog(rules.MISE_TASKS))(
-    mise_tasks_cmd.mise_tasks,
-)
 
 project = add_group(app, "project", "Run the project's tasks, and clean up after it.")
 project.command(

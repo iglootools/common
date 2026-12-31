@@ -19,7 +19,7 @@
     }
   ],
 
-  // Format on save with the tool the `format` task runs for each language, so a saved file
+  // Format on save with the tool `iglootools repo checks fmt` runs for each language, so a saved file
   // passes `lint-fmt`: tombi and VSCode's built-in formatters would otherwise claim TOML,
   // JSON and Markdown.
   "editor.formatOnSave": true,

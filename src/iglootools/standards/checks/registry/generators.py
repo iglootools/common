@@ -1,6 +1,5 @@
 """What generates part of a project's files, and which files each writes."""
 
-from iglootools.project.taskblock import BEGIN_PREFIX
 from iglootools.standards.checks.model import Context, Files
 from iglootools.standards.checks.registry.declare import MARKDOWN
 from iglootools.standards.docs.taskdocs import TASK_DOCUMENT
@@ -32,7 +31,7 @@ def generators_of(context: Context) -> list[tuple[str, str, tuple[str, ...], Fil
     Return each generator that applies: name, what, arguments, files it writes.
 
     One that fills part of a file applies where the file has the part's markers, so a
-    project without the mise tasks, or their reference, is not asked for either.
+    project without the task reference is not asked for it.
     """
     workflows = callers.wanted(workflow_facts(context))
     cli_reference = (
@@ -44,18 +43,6 @@ def generators_of(context: Context) -> list[tuple[str, str, tuple[str, ...], Fil
         )
     )
     return [
-        *(
-            [
-                (
-                    "mise-tasks",
-                    "the iglootools tasks in mise.toml",
-                    ("repo", "checks", "mise-tasks"),
-                    Files(("mise.toml",)),
-                ),
-            ]
-            if _holds(context, "mise.toml", BEGIN_PREFIX)
-            else []
-        ),
         *(
             [
                 (

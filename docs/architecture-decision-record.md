@@ -79,6 +79,11 @@ format is in
   - [Decision](#decision-13)
   - [Rationale](#rationale-13)
   - [Consequences](#consequences-13)
+- [ADR-015 — Give no mise task to what is one iglootools command](#adr-015--give-no-mise-task-to-what-is-one-iglootools-command)
+  - [Context](#context-14)
+  - [Decision](#decision-14)
+  - [Rationale](#rationale-14)
+  - [Consequences](#consequences-14)
 <!-- tocstop -->
 
 ## ADR-001 — Check the pins on common offline, trusting uv.lock and IGLOOTOOLS_VERSION's name
@@ -989,7 +994,8 @@ Alternatives not pursued:
 
 ## ADR-014 — Run commands, not mise tasks, in every project
 
-**Date:** 2026-12-30 **Status:** Accepted
+**Date:** 2026-12-30 **Status:** Accepted — superseded in part by ADR-015, which
+removes the generated tasks
 
 ### Context
 
@@ -1042,3 +1048,49 @@ Alternatives not pursued:
   with `uv run --no-sync` does not, so a new worktree needs
   `mise deps install` first, and a workflow job a step for it.
 - `repo run` and `workspace run` still run a mise task, the one a person names.
+
+## ADR-015 — Give no mise task to what is one iglootools command
+
+**Date:** 2026-12-31 **Status:** Accepted — supersedes ADR-014's generated tasks
+
+### Context
+
+ADR-014 made every caller run `iglootools` commands, and left the mise tasks as
+a shorthand a project may have. Every project had them: about 40 to 55 generated
+tasks, each running one `iglootools` command, and a few written by hand that did
+the same. Nothing called them. Each release regenerated them, with the table of
+the task reference that lists them, and the documents were split between
+`mise run lint-types` and `iglootools repo checks lint types`.
+
+### Decision
+
+- **A mise task is for what is not one command of `iglootools` or
+  `iglootools-<project>`**: another tool, several commands, or a command given
+  what only the project knows, such as the files of a host.
+- **`repo checks mise-tasks` is removed**, with its lint and the step of an
+  adoption that updated the block.
+- **The documents give the commands.**
+
+### Rationale
+
+- One name for each thing: what a person types is what CI runs and what the
+  documents, `--help` and a failed check say.
+- `mise run` installed the dependencies before the task. `repo checks` already
+  refuses to run on dependencies that are out of date, and names the fix, so
+  nothing runs on a stale environment without a word.
+
+Alternatives not pursued:
+
+- **Keep the generator for a project that wants it.** None would be left using
+  it, and an unused option still has to be tested and explained.
+- **Keep a handful of short tasks, such as `lint` and `preflight`.** Which ones
+  deserve it is a question with no answer, and the documents would again give
+  two names. A person who wants a shorter one has shell aliases.
+
+### Consequences
+
+- The commands are longer to type.
+- `workspace project run` no longer builds every project, or previews Renovate
+  in each: those commands run in one project at a time.
+- A project that still has the block keeps tasks that work, except `mise-tasks`
+  and `lint-mise-tasks`. Delete the block by hand.

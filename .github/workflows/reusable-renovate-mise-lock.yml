@@ -16,7 +16,7 @@ name: reusable-renovate-mise-lock
 # has a .rumdl.toml. Renovate rewrites mise.toml, dprint.json, renovate.json and the workflows in
 # its own style, which `dprint check` can reject; and a bump of either formatter can bring a new
 # rule the project's files break, as rumdl 0.3.5's MD076 did in every project at once. Either way
-# the branch stayed red until someone ran `mise run fmt` on it by hand. On a branch that moves
+# the branch stayed red until someone formatted it by hand. On a branch that moves
 # neither formatter nor its inputs, both are no-ops. The workflow keeps its name because renaming
 # it would break every caller's `uses:` ref.
 #

@@ -417,7 +417,7 @@ A project pins a release of common in several files.
 `iglootools repo pins adopt` moves every pin to a release, looking in every
 tracked file that mentions common rather than in a list of files, and
 `iglootools repo pins lint`, run offline as each project's
-`lint-common-pins` task, keeps them in agreement between adopts.
+`lint-common-pins` check, keeps them in agreement between adopts.
 
 | | Every project |
 |---|---|
@@ -433,8 +433,8 @@ Why the check runs offline, trusting `uv.lock`'s record, is in
 
 ### Why adopting renames commands
 
-A project calls `iglootools` commands by name, in its mise tasks above all
-(`lint-common-pins` runs `iglootools repo pins lint`), and runs the release it
+A project calls `iglootools` commands by name, in its documents and its
+`[tool.iglootools.commands]`, and runs the release it
 pins. When a release renames a command, a project adopting it would fail its own
 checks on the old name, and the adopt pull request would never merge. So adopt
 rewrites each renamed command in the project's tracked files, from the table in
@@ -467,8 +467,7 @@ change is written once, with both:
 2. what `lint-setup --fix` corrects (`iglootools.standards.setup.fixing`), which
    adopting calls rather than repeats
    ([ADR-013](architecture-decision-record.md#adr-013--fix-in-every-adoption-what-has-one-right-result));
-3. the workflows the release generates, and, in a project that has them, its
-   mise tasks and the task reference that lists them.
+3. the workflows the release generates.
 
 Then `mise.lock` is regenerated when the tools changed, and `uv.lock` always.
 The project's `iglootools repo checks gen` and `repo checks fmt` come last, on

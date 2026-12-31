@@ -5,7 +5,7 @@ iglootools/common reaches every project. Read it at the start of every task,
 before committing or asking for review, after cutting a release of common, and
 when moving something several projects share into common. How commits and pull
 requests are shaped and written is in [git.md](git.md). What `preflight` and
-`preflight-quick` run is in
+`preflight --quick` run is in
 [mise.md](../project-setup/mise.md#name-tasks-by-family).
 
 <!-- toc -->
@@ -248,7 +248,7 @@ uv run --no-sync iglootools workspace pins adopt <version>
 ```
 
 **Why:** a release often changes several things that must move together, such
-as a renamed task and the workflow calling it, so a project left behind runs
+as a renamed command and the workflow calling it, so a project left behind runs
 different checks and follows different rules from the others. Renovate holds
 iglootools' releases for 14 days
 ([dependency-automation.md](../project-setup/dependency-automation.md#extend-the-shared-renovate-presets)),

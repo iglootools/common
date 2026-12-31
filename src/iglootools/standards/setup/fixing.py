@@ -13,7 +13,6 @@ from functools import reduce
 from pathlib import Path
 from stat import S_IXGRP, S_IXOTH, S_IXUSR
 
-from iglootools.project.taskblock import BEGIN_PREFIX
 from iglootools.standards.setup import (
     extensionedit,
     jsonedit,
@@ -199,9 +198,9 @@ def _edit(path: Path, text: str, fix: TextFix) -> str | None:
 def _edit_toml(text: str, fix: SetValue | AddItem) -> str | None:
     match fix:
         case SetValue(keys, value):
-            return tomledit.set_value(text, keys, value, before=BEGIN_PREFIX)
+            return tomledit.set_value(text, keys, value)
         case AddItem(keys, item):
-            return tomledit.add_item(text, keys, item, before=BEGIN_PREFIX)
+            return tomledit.add_item(text, keys, item)
 
 
 def _edit_json(
