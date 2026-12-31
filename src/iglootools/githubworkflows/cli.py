@@ -31,6 +31,7 @@ from iglootools.githubworkflows import (
     linkreport,
     lint,
     releasetag,
+    rendering,
     retries,
     workflowfacts,
 )
@@ -397,10 +398,10 @@ def generate_cmd(
             generators.workflow_facts(context),
             pin=generate.resolve_pin(root, is_common=context.is_common),
         )
-    except generate.GenerateError as error:
+    except rendering.GenerateError as error:
         warn(describe_generate_error(error))
         raise typer.Exit(1) from None
-    refused = [error for error in found if isinstance(error, generate.GenerateError)]
+    refused = [error for error in found if isinstance(error, rendering.GenerateError)]
     stale = [
         workflow
         for workflow in found

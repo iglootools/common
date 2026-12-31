@@ -19,7 +19,7 @@ from iglootools.checks import misetasks, model
 from iglootools.checks.registry import assemble, generators, suites
 from iglootools.docs import tables as docs_tables, taskdocs
 from iglootools.docs.sections import splice
-from iglootools.githubworkflows import generate, lint
+from iglootools.githubworkflows import callers, generate, lint, rendering
 from iglootools.mise.taskblock import BEGIN_PREFIX
 from iglootools.process import Run, capture
 from iglootools.project.errors import ProjectError
@@ -197,9 +197,9 @@ def generated_workflows(
         found = generate.generate(
             root,
             generators.workflow_facts(context),
-            pin=generate.Pin(version, sha),
+            pin=rendering.Pin(version, sha),
         )
-    except ProjectError, generate.GenerateError:
+    except ProjectError, rendering.GenerateError:
         return {}
     if context.is_common:
         return {}
@@ -214,7 +214,7 @@ def generated_workflows(
     }
     rows = [
         template.row
-        for template in generate.TEMPLATES
+        for template in callers.TEMPLATES
         for workflow in written
         if workflow.current is None and workflow.path.name == template.name
     ]

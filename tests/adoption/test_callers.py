@@ -6,7 +6,7 @@ from pathlib import Path
 from iglootools.adoption import callers, planning
 from iglootools.claude import plugin
 from iglootools.docs import taskdocs
-from iglootools.githubworkflows import generate
+from iglootools.githubworkflows import callers as githubworkflows_callers
 from iglootools.mise.taskblock import BEGIN_MARKER, END_MARKER
 from iglootools.versions import CommitSha, parse_version
 
@@ -136,8 +136,8 @@ def test_every_new_workflow_gets_its_row(tmp_path: Path) -> None:
     assert "version: 2026.1.0" in links
 
 
-def _template(name: str) -> generate.Template:
-    return next(t for t in generate.TEMPLATES if t.name == name)
+def _template(name: str) -> githubworkflows_callers.Template:
+    return next(t for t in githubworkflows_callers.TEMPLATES if t.name == name)
 
 
 def _tracking(*names: str) -> Callable[..., subprocess.CompletedProcess[str]]:

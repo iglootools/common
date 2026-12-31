@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from iglootools.githubworkflows import generate, lint
+from iglootools.githubworkflows import callers, lint, misepin, rendering
 from iglootools.githubworkflows.workflowrules import listing, toolsetup
 from iglootools.githubworkflows.workflowrules.model import WorkflowFinding, WorkflowRule
 from iglootools.kebab import kebab
@@ -103,38 +103,38 @@ def format_finding(finding: WorkflowFinding, path: Path) -> str:
     return f"{path}:{finding.line}: {message} [{kebab(finding.rule)}]"
 
 
-def describe_generate_error(error: generate.GenerateError) -> str:
+def describe_generate_error(error: rendering.GenerateError) -> str:
     """Say why the workflows cannot be generated, and what to change."""
     match error.kind:
-        case generate.GenerateErrorKind.NO_MISE_VERSION:
+        case rendering.GenerateErrorKind.NO_MISE_VERSION:
             return (
                 f"{error.subject} pins mise, and no workflow under"
-                f" {generate.WORKFLOWS_DIR} has a version under"
-                f" `{generate.MISE_VERSION_MARKER}` to take: add one to"
+                f" {rendering.WORKFLOWS_DIR} has a version under"
+                f" `{misepin.MISE_VERSION_MARKER}` to take: add one to"
                 " .github/workflows/preflight.yml"
                 " (workflows.md › Pin the mise version)."
             )
-        case generate.GenerateErrorKind.UNKNOWN_HAND_WRITTEN:
+        case rendering.GenerateErrorKind.UNKNOWN_HAND_WRITTEN:
             return (
                 f"[tool.iglootools.workflows] hand-written names {error.subject}, which"
                 " iglootools does not generate. Generated: "
-                + ", ".join(sorted(generate.TEMPLATE_NAMES))
+                + ", ".join(sorted(callers.TEMPLATE_NAMES))
                 + "."
             )
-        case generate.GenerateErrorKind.UNSET_APT_PACKAGES:
+        case rendering.GenerateErrorKind.UNSET_APT_PACKAGES:
             return (
-                f"{generate.WORKFLOWS_DIR / error.subject} passes apt-packages, which"
+                f"{rendering.WORKFLOWS_DIR / error.subject} passes apt-packages, which"
                 " generating it would drop. Name them in pyproject.toml as"
                 " [tool.iglootools.demo] apt-packages, [] for none."
             )
-        case generate.GenerateErrorKind.UNSCHEDULED_RETRY:
+        case rendering.GenerateErrorKind.UNSCHEDULED_RETRY:
             name = error.subject.removesuffix(".yml")
             return (
                 f"[tool.iglootools.workflows.retry.{name}] retries the scheduled runs"
-                f" of {generate.WORKFLOWS_DIR / error.subject}, which is missing or"
+                f" of {rendering.WORKFLOWS_DIR / error.subject}, which is missing or"
                 " has no schedule: trigger."
             )
-        case generate.GenerateErrorKind.NO_PIN:
+        case rendering.GenerateErrorKind.NO_PIN:
             return (
                 "uv.lock does not lock the iglootools command, whose release the"
                 " generated workflows call common at. Add it as a dev dependency"
