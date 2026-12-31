@@ -25,7 +25,6 @@ from iglootools.docs.cliwiring import (
 from iglootools.docs.doclint import (
     check as doclint_check,
     model,
-    model as doclint_model,
 )
 from iglootools.docs.sections import SectionError, splice
 from iglootools.git.local import GitStepError, git
@@ -456,7 +455,7 @@ def lint_docs(
     docs = model.read_docs(
         root,
         tracked,
-        is_common=project(ctx).name == doclint_model.COMMON_PACKAGE,
+        is_common=project(ctx).name == model.COMMON_PACKAGE,
         repository=repository,
         adr_on_default_branch=_default_branch_adr(root),
         exclude=[*tool_settings(ctx).docs_lint_exclude, *(exclude or [])],
