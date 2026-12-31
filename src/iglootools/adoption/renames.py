@@ -16,33 +16,107 @@ from pathlib import Path
 from iglootools.foundation.process import Run, capture
 from iglootools.pins.references import SKIPPED
 
+_NEW_NAMES: dict[str, str] = {
+    # 8.0.0: every command is a scope, a group and a command.
+    "preflight": "doctor",
+    "clean": "repo project clean",
+    "mise lock-check": "repo checks lint lock-mise",
+    "shell lint": "repo checks lint shell",
+    "python lint": "repo checks lint python",
+    **{
+        f"{group} {command}": f"repo {group} {command}"
+        for group, commands in {
+            "python": ("verify-version", "build", "reinstall", "dev-version"),
+            "docs": ("toc", "depgraph", "cli", "tasks", "lint"),
+            "demo": ("record", "upload"),
+            "github-workflows": (
+                "checkout-release",
+                "link-report",
+                "retry-scheduled",
+                "generate",
+                "lint",
+            ),
+        }.items()
+        for command in commands
+    },
+    **{
+        f"{scope} {old}": f"{scope} {new}"
+        for scope in ("repo", "workspace")
+        for old, new in {
+            "sync": "checkouts sync",
+            "status": "checkouts status",
+            "prune-branches": "checkouts prune-branches",
+            "preflight": "checks preflight",
+            "preflight-quick": "checks preflight --quick",
+            "lint": "checks lint",
+            "fmt": "checks fmt",
+            "gen": "checks gen",
+            "lock": "checks lock",
+            "test": "checks test",
+            "checks": "checks list",
+            "run": "project run",
+            "adopt-common": "pins adopt",
+            "lint-common-pins": "pins lint",
+            "lint-setup": "setup lint",
+            "github-settings": "github-settings apply",
+            "renovate": "pull-requests renovate",
+        }.items()
+    },
+    "workspace init": "workspace checkouts init",
+    "workspace clone": "workspace checkouts clone",
+    "repo mise-tasks": "repo checks mise-tasks",
+    "repo lint-commits": "repo commits lint",
+    **{
+        f"repo lock-{lock}": f"repo checks lock {lock}"
+        for lock in ("mise", "uv", "build", "pnpm")
+    },
+    "repo lock-build-check": "repo checks lint lock-build",
+    **{
+        f"repo {command}": f"repo pull-requests {command}"
+        for command in (
+            "renovate-dry-run",
+            "watch-ci",
+            "merge-when-green",
+            "ship",
+        )
+    },
+    # Before 8.0.0: each goes straight to the name it has now.
+    "common adopt-all": "workspace pins adopt",
+    "common adopt": "repo pins adopt",
+    "common check-pins": "repo pins lint",
+    "build": "repo project run",
+    "python clean": "repo project clean",
+    "github lint": "repo github-workflows lint",
+    "github checkout-release": "repo github-workflows checkout-release",
+    "github link-report": "repo github-workflows link-report",
+    "github merge-when-green": "repo pull-requests merge-when-green",
+    "github prune-branches": "repo checkouts prune-branches",
+}
+"""Each old name, without the `iglootools` before it, and the name it has now."""
+
+_NOW_GROUPS: dict[str, str] = {
+    "repo checks": "list|preflight|lint|fmt|gen|lock|test|mise-tasks",
+    "workspace checks": "list|preflight|lint|fmt|gen|lock|test",
+    "repo github-settings": "apply",
+    "workspace github-settings": "apply",
+}
+"""
+The old names that are groups now, with their commands.
+
+Adopting runs at every release, so a name already new has to stay as it is.
+"""
+
 # Whole names only: `common adopt` must not match inside `common adopt-all`, nor
 # `build` inside `python build`.
-RENAMED: tuple[tuple[re.Pattern[str], str], ...] = (
+RENAMED: tuple[tuple[re.Pattern[str], str], ...] = tuple(
     (
-        re.compile(r"\biglootools common adopt-all(?![\w-])"),
-        "iglootools workspace adopt-common",
-    ),
-    (re.compile(r"\biglootools common adopt(?![\w-])"), "iglootools repo adopt-common"),
-    (
-        re.compile(r"\biglootools common check-pins(?![\w-])"),
-        "iglootools repo lint-common-pins",
-    ),
-    (re.compile(r"\biglootools build(?![\w-])"), "iglootools repo run"),
-    (re.compile(r"\biglootools python clean(?![\w-])"), "iglootools clean"),
-    *(
-        (
-            re.compile(rf"\biglootools github {command}(?![\w-])"),
-            f"iglootools {group} {command}",
-        )
-        for command, group in (
-            ("lint", "github-workflows"),
-            ("checkout-release", "github-workflows"),
-            ("link-report", "github-workflows"),
-            ("merge-when-green", "repo"),
-            ("prune-branches", "repo"),
-        )
-    ),
+        re.compile(
+            rf"\biglootools {old}(?![\w-])"
+            + (rf"(?! (?:{_NOW_GROUPS[old]})\b)" if old in _NOW_GROUPS else ""),
+        ),
+        f"iglootools {new}",
+    )
+    for old, new in _NEW_NAMES.items()
 )
 
 

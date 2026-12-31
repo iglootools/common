@@ -439,7 +439,7 @@ def test_adopting_renames_the_commands_the_release_renamed(tmp_path: Path) -> No
         path.name: (rewritten.changed, rewritten.renamed)
         for path, rewritten in found.files.items()
     } == {"mise.toml": (0, 1), "renovate.json": (1, 0)}
-    assert "iglootools repo lint-common-pins" in found.files[root / "mise.toml"].text
+    assert "iglootools repo pins lint" in found.files[root / "mise.toml"].text
     planned = preview.preview(
         root,
         GitHub("t", transport=FakeGitHub()),
