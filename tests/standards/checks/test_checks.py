@@ -9,7 +9,6 @@ from typer.testing import CliRunner, Result
 from iglootools import cli
 from iglootools.cliwiring.invocation import Invocation
 from iglootools.preflight import requirements
-from iglootools.project import taskblock
 from iglootools.project.errors import ProjectError
 from iglootools.project.settings import (
     OwnCommand,
@@ -21,7 +20,7 @@ from iglootools.project.settings import (
     Suite,
     load_settings,
 )
-from iglootools.standards.checks import misetasks, model, ruletable, runner
+from iglootools.standards.checks import model, ruletable, runner
 from iglootools.standards.checks.model import Context, Family
 from iglootools.standards.checks.registry import assemble, generators, lint, suites
 from iglootools.standards.cli import running
@@ -408,85 +407,6 @@ def test_run_all_keeps_going_unless_told_to_stop() -> None:
     assert len(stopped) == 1
 
 
-class TestMiseTasks:
-    checks = assemble.available(_context())
-
-    def test_every_check_group_and_family_has_a_task(self) -> None:
-        names = [alias.name for alias in misetasks.aliases(self.checks)]
-        for name in (
-            "preflight",
-            "preflight-quick",
-            "lint",
-            "lint-fmt",
-            "lint-types",
-            "fmt",
-            "fmt-ruff",
-            "gen",
-            "toc",
-            "lock",
-            "lock-uv",
-            "test",
-            "test-pytest",
-        ):
-            assert name in names
-        assert len(names) == len(set(names))
-
-    def test_an_own_command_has_a_task_as_any_check(self) -> None:
-        settings = Settings(commands=(_own("gen", "configdocs", "x"),))
-        checks = assemble.available(_context(settings=settings))
-        runs = {alias.name: alias.run for alias in misetasks.aliases(checks)}
-        assert runs["configdocs"].endswith("iglootools repo checks gen configdocs")
-        assert runs["lint-configdocs"].endswith(
-            "iglootools repo checks lint configdocs",
-        )
-
-    def test_the_renovate_report_needs_a_renovate_config(self) -> None:
-        tracked = TRACKED | {"renovate.json"}
-        assert [a.name for a in misetasks.reports(_context(tracked=tracked))] == [
-            "renovate-dry-run",
-        ]
-        without = _context(tracked=TRACKED - {"renovate.json"})
-        assert misetasks.reports(without) == []
-
-    def test_the_hand_written_tasks_are_replaced(self) -> None:
-        document = (
-            '[tools]\nuv = "1"\n\n'
-            '# keep me\n[tasks.install]\nrun = "mise deps install"\n\n'
-            '# the old lint\n[tasks.lint]\nrun = [{ task = "lint-ruff" }]\n\n'
-            '[tasks.lint-toolchain]\nrun = "iglootools doctor --tasks"\n'
-        )
-        block = misetasks.render(misetasks.aliases(self.checks))
-        names = [alias.name for alias in misetasks.aliases(self.checks)]
-        spliced = misetasks.splice(document, block, names)
-        assert "# keep me\n[tasks.install]" in spliced
-        assert "the old lint" not in spliced
-        assert "lint-toolchain" not in spliced
-        assert "[tasks.lint-fmt]" in spliced  # generated: two formatters
-        assert spliced.count("[tasks.lint]") == 1
-        assert misetasks.splice(spliced, block, names) == spliced
-
-    def test_the_block_is_replaced_in_place(self) -> None:
-        block = misetasks.render([misetasks.Alias("a", "A", "run a")])
-        document = f'[tools]\n\n{block}\n[tasks.own]\nrun = "x"\n'
-        new = misetasks.render([misetasks.Alias("b", "B", "run b")])
-        assert (
-            misetasks.splice(document, new, ["b"])
-            == f'[tools]\n\n{new}\n[tasks.own]\nrun = "x"\n'
-        )
-
-    def test_a_hand_written_task_the_block_gains_is_removed(self) -> None:
-        old = misetasks.render([misetasks.Alias("a", "A", "run a")])
-        new = misetasks.render([misetasks.Alias("b", "B", "run b")])
-        document = (
-            '[tasks.x]\nrun = "x"\n\n# by hand\n[tasks.b]\nrun = "b"\n\n'
-            f'{old}\n[tasks.y]\nrun = "y"\n\n[tasks.c]\nrun = "c"\n'
-        )
-        assert (
-            misetasks.splice(document, new, ["b", "c"])
-            == f'[tasks.x]\nrun = "x"\n\n{new}\n[tasks.y]\nrun = "y"\n'
-        )
-
-
 class TestSettings:
     def test_no_pyproject_means_the_defaults(self, tmp_path: Path) -> None:
         assert load_settings(tmp_path) == Settings()
@@ -688,10 +608,6 @@ class TestRules:
             f"{taskdocs.BEGIN_MARKER}\n",
             encoding="utf-8",
         )
-        (tmp_path / "mise.toml").write_text(
-            f"{taskblock.BEGIN_MARKER}\n",
-            encoding="utf-8",
-        )
         context = Context(
             tmp_path,
             TRACKED
@@ -732,9 +648,9 @@ class TestRules:
         }
         assert set(ruletable.CHECK_RULES) - names == set()
 
-    def test_a_project_without_mise_tasks_is_not_asked_for_them(self) -> None:
+    def test_a_project_without_a_task_reference_is_not_asked_for_it(self) -> None:
         names = _names(_context(), Family.GEN) + _names(_context(), Family.LINT)
-        assert {"mise-tasks", "taskdocs"} & set(names) == set()
+        assert "taskdocs" not in names
 
     def test_an_own_command_names_no_rule(self) -> None:
         settings = Settings(commands=(_own("lint", "configdocs", "x"),))

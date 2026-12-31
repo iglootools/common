@@ -99,7 +99,7 @@ class Check:
 
     @property
     def task(self) -> str:
-        """Return the check's name with its family's, as its mise task is named."""
+        """Return the check's full name: its family's and its own, as `lint-types`."""
         return task_name(self.family, self.name)
 
 

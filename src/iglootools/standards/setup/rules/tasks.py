@@ -124,7 +124,6 @@ def check_task_bodies(project: Project) -> list[SetupFinding]:
     return [
         finding
         for name, task in project.tasks.items()
-        if name not in project.generated
         for finding in _task_body_findings(project, name, task_commands(task), tools)
     ]
 

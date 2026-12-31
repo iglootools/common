@@ -162,9 +162,9 @@ Each command already checks its own requirements before its first change, so
 `doctor` is never required, only quicker than finding them one command at a
 time.
 
-`iglootools doctor --tasks` checks only what the project's mise tasks need: git,
-mise, every tool `mise.toml` pins, and dependencies as recent as their lock
-files. It prints only the requirements that fail.
+`iglootools doctor --tasks` checks only what the project's checks and mise tasks
+need: git, mise, every tool `mise.toml` pins, and dependencies as recent as
+their lock files. It prints only the requirements that fail.
 `iglootools repo checks preflight` and the family commands (`repo checks lint`,
 `fmt`, `gen`, `lock`, `test`) check the same, once per run, before their first
 check
@@ -190,7 +190,7 @@ and running the same chore in many projects. They do the same things:
 Every command is `iglootools <scope> <group> <command>`, such as
 `iglootools repo checkouts sync`. The groups `docs`, `python`, `demo` and
 `github-workflows` are `repo`'s alone: across the projects, their work is a
-check (`workspace checks gen`) or a mise task (`workspace project run build`).
+check (`workspace checks gen`), or is done in one project at a time.
 What the other commands do:
 
 | Command | `workspace` | `repo` | What it does |
@@ -203,13 +203,13 @@ What the other commands do:
 | `checks preflight` | ✓ | ✓ | Runs every lint and test, or with `--quick` every lint and the fast tests. `workspace` runs `iglootools repo checks preflight` in each project, through the iglootools it locks. |
 | `checks lint`, `fmt`, `gen`, `lock`, `test` | ✓ | ✓ | Runs that family of checks, or the one named after it (`checks lint types`), each project through the iglootools it locks; one without the check is skipped. |
 | `checks list` | ✓ | ✓ | Lists each project's checks by family, with the guideline sections each one enforces and the tracked files it reads and how many, then the tracked files no check reads, by type; `--files` names the files, and `-o json` gives it all to a script. A check with no fixed set of files, such as a test suite, says so. |
-| `project run <task>` | ✓ | ✓ | Runs one of the project's own mise tasks, such as `serve`, in each project's own environment. |
+| `project run <task>` | ✓ | ✓ | Runs one of the project's own mise tasks, such as `demo`, in each project's own environment. |
 | `project clean` | ✓ | ✓ | Deletes what development leaves behind: build artifacts, caches and bytecode. `-n` lists it first. |
 | `pull-requests watch-ci <pr>` | | ✓ | Waits for a pull request's checks without merging it, a draft included, and stops at the first failure with the command that shows each failed job's log. `-n` looks once, without waiting. |
 | `pull-requests merge-when-green <pr>` | | ✓ | Merges a pull request once every check has passed, deletes its branch, and leaves this checkout on an up-to-date default branch. |
 | `pull-requests ship` | | ✓ | Takes the commits checked out to the default branch: names a branch after the commit when they are on the default branch (a branch of any other name ships only when `--branch` confirms it), rebases, pushes, opens the pull request, then does what `merge-when-green` does. For a mechanical change, such as a version bump; `--no-merge` stops at the pull request. |
 | `pull-requests renovate` | ✓ | ✓ | Lists the open Renovate and Dependabot pull requests, the dependencies each updates (the first few; `-o json` gives them all) and what merge-when-green would do with each; `--merge` merges the ones it would not refuse. |
-| `pull-requests renovate-dry-run` | | ✓ | Lists the updates Renovate would propose from this checkout, `renovate.json` as edited, writing nothing. `workspace project run renovate-dry-run` does so in every project. |
+| `pull-requests renovate-dry-run` | | ✓ | Lists the updates Renovate would propose from this checkout, `renovate.json` as edited, writing nothing. |
 | `pins adopt` | ✓ | ✓ | Moves each project's pins on iglootools/common to a release, with the fixes and generated files it brings, through a pull request merged once green. |
 | `pins lint` | ✓ | ✓ | Fails when a project's pins on iglootools/common disagree; `workspace` also says which release each project pins. |
 | `setup lint` | ✓ | ✓ | Fails when a project's own files break a rule of the project-setup guidelines: its tasks, how uv and mise install its environment, its Python, versioning and packaging settings, how ruff, import-linter, dprint, rumdl and the editor are configured, its file tasks, `.gitignore`, the files it must not keep, Renovate presets, plugins. `--fix` corrects what has one right result, and says why it leaves the rest; `-n` only shows it. |

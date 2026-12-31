@@ -147,12 +147,12 @@ drift from it.
 
 ### Format on save with the tools the tasks run
 
-In `.vscode/settings.json`, name for each language the formatter the `fmt` task
-runs, and turn on `formatOnSave`:
+In `.vscode/settings.json`, name for each language the formatter
+`iglootools repo checks fmt` runs, and turn on `formatOnSave`:
 
 **Why:** several extensions format the same file (tombi and dprint both format
 TOML, and VSCode has built-in JSON and Markdown formatters), so a file saved in
-the editor passes `lint-fmt` only if the editor uses the task's formatter.
+the editor passes `lint-fmt` only if the editor uses the same formatter.
 Without `formatOnSave` they run only on **Format Document**.
 
 **Checked by:** `lint-setup`.

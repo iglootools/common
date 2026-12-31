@@ -2,7 +2,7 @@
 
 Which tool formats and lints each kind of file in an iglootools project,
 whatever its language: `dprint.json`, `.rumdl.toml`, `.git-blame-ignore-revs`
-and the `fmt*`, `lint-fmt*` and `lint-markdown` tasks. Read it before changing
+and the `fmt*`, `lint-fmt*` and `lint-markdown` checks. Read it before changing
 any of them, adopting the formatters, or fixing a formatting or Markdown lint
 failure. ruff's configuration is in
 [python-tooling.md](python-tooling.md#lint-and-format-with-ruff).
@@ -192,11 +192,9 @@ task fails, and a hand fix lasts only until the next run.
 
 ## Gate formatting with `lint-fmt` and `lint-markdown`
 
-Give the project the tasks `fmt`, `fmt-ruff`, `fmt-dprint`, `fmt-rumdl`,
-`lint-fmt`, `lint-fmt-ruff`, `lint-fmt-dprint` and `lint-markdown`, named as
-[mise.md](mise.md#name-tasks-by-family) describes
-([mise.toml](../../mise.toml) is a working example). `lint` runs `lint-fmt` and
-`lint-markdown`.
+`iglootools repo checks fmt` formats every file, and `repo checks lint fmt` and
+`repo checks lint markdown` fail on what it would change. `repo checks lint` and
+both preflights run the two.
 
 **Why:** the formatters exit 0 whether or not they changed anything, so only
 the check form can gate `preflight` and CI.
@@ -205,7 +203,7 @@ the check form can gate `preflight` and CI.
 
 - There is no `lint-fmt-rumdl`: `rumdl check` reports what `rumdl fmt` would
   change along with what it cannot fix, so `lint-markdown` gates both.
-- A project without Python drops the ruff tasks. One whose code another tool
+- A project without Python has no ruff check. One whose code another tool
   formats, such as ESLint in a Nuxt project, leaves that tool where it is.
 - Run `iglootools repo checks fmt` after `uv add` or `uv remove`, as
   [python-tooling.md](python-tooling.md#add-and-remove-dependencies-with-uv-add-and-uv-remove-then-run-fmt)

@@ -21,10 +21,8 @@ DOCUMENT = dedent("""\
       "D203",
     ]
 
-    # BEGIN GENERATED
     [tasks.lint]
     run = "lint"
-    # END GENERATED
     """)
 
 
@@ -43,18 +41,6 @@ class TestSetValue:
     def test_a_new_key_goes_under_its_header_not_the_next_table_s_comment(self) -> None:
         assert set_value(DOCUMENT, ("settings", "age"), "14d") == (
             DOCUMENT.replace("[settings]\n", '[settings]\nage = "14d"\n')
-        )
-
-    def test_a_new_table_goes_above_the_generated_part(self) -> None:
-        edited = set_value(
-            DOCUMENT,
-            ("hooks", "postinstall"),
-            "x",
-            before="# BEGIN GENERATED",
-        )
-        assert edited == DOCUMENT.replace(
-            "# BEGIN GENERATED",
-            '[hooks]\npostinstall = "x"\n\n# BEGIN GENERATED',
         )
 
     def test_a_new_table_follows_those_it_belongs_with(self) -> None:

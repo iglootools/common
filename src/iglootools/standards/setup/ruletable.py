@@ -69,10 +69,10 @@ SETUP_RULE_ROWS: tuple[CodeRow, ...] = (
         (
             section(
                 "guidelines/project-setup/python-tooling.md",
-                "Keep `install` and `reinstall` as tasks over `mise deps`",
+                "Keep `install` as a task over `mise deps`",
             ),
         ),
-        "[Keep `install` and `reinstall` as tasks over `mise deps`]({0})",
+        "[Keep `install` as a task over `mise deps`]({0})",
     ),
     CodeRow(
         (SetupRule.PYTEST_XDIST,),

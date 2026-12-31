@@ -47,7 +47,7 @@ applies to it all the same.
   - [Hold uv's resolution 14 days with `exclude-newer`](#hold-uvs-resolution-14-days-with-exclude-newer)
   - [Invoke tools through `uv run --no-sync <tool>` in mise tasks, not bare](#invoke-tools-through-uv-run---no-sync-tool-in-mise-tasks-not-bare)
   - [Add and remove dependencies with `uv add` and `uv remove`, then run `fmt`](#add-and-remove-dependencies-with-uv-add-and-uv-remove-then-run-fmt)
-  - [Keep `install` and `reinstall` as tasks over `mise deps`](#keep-install-and-reinstall-as-tasks-over-mise-deps)
+  - [Keep `install` as a task over `mise deps`](#keep-install-as-a-task-over-mise-deps)
 - [Code Quality Tools](#code-quality-tools)
   - [Lint and format with ruff](#lint-and-format-with-ruff)
   - [Type-check with ty, every rule an error, tests included](#type-check-with-ty-every-rule-an-error-tests-included)
@@ -330,7 +330,7 @@ These apply to every iglootools project, with Python or without, since each
 installs the `iglootools` command through uv
 ([iglootools-cli.md](iglootools-cli.md#install-it-as-a-dev-dependency-pinned-to-a-release)).
 The exception is
-[Keep `install` and `reinstall` as tasks over `mise deps`](#keep-install-and-reinstall-as-tasks-over-mise-deps),
+[Keep `install` as a task over `mise deps`](#keep-install-as-a-task-over-mise-deps),
 which is for Python projects: a project without Python has an `install` task
 only if it installs something of its own, such as its pnpm dependencies. The
 rest of this file is for Python projects only.
@@ -394,8 +394,8 @@ no environment, warns, and settles on another interpreter.
 
 ### Assert the lock in CI with `UV_LOCKED=1` and in `lint` with `uv lock --check`
 
-Set `UV_LOCKED: 1` in the environment of every CI job that syncs, and give the
-project a `lint-lock-uv` task running `uv lock --check`.
+Set `UV_LOCKED: 1` in the environment of every CI job that syncs, and have the
+`lint-lock-uv` check run `uv lock --check`.
 
 **Why:** otherwise the runner silently re-resolves a stale lockfile, and CI
 tests something nobody committed.
@@ -481,31 +481,24 @@ together, and run `iglootools repo checks fmt` before committing.
 - `mise deps add` does not support uv: its ecosystems are npm, yarn, pnpm, bun,
   deno, aube, dart and flutter.
 
-### Keep `install` and `reinstall` as tasks over `mise deps`
+### Keep `install` as a task over `mise deps`
 
 Where a project has an `install` task, it runs `mise deps install uv`, not
-`uv sync`. `reinstall` runs
-`iglootools repo python reinstall`, which deletes `.venv` and runs
-`mise deps install uv --force`.
-
-```toml
-[tasks.reinstall]
-description = "Delete .venv and reinstall dependencies from scratch"
-run = "uv run --no-sync iglootools repo python reinstall"
-```
+`uv sync`. To start over, `iglootools repo python reinstall` deletes `.venv` and
+runs `mise deps install uv --force`.
 
 **Why:** `mise deps` is experimental, and reverting to a plain `uv sync` stays a
-one-line change. `reinstall` covers the one case the hashing cannot see: a venv
+one-line change. Reinstalling covers the one case the hashing cannot see: a venv
 changed by hand with `uv pip install`.
 
 **Checked by:** `lint-setup`.
 
 - `uv sync` is exact by default, and `UV_PYTHON` picks up a raised
-  `[tools] python`, so neither needs `reinstall`.
+  `[tools] python`, so neither needs a reinstall.
 - `build` and `clean` are `iglootools repo python build` and
   `iglootools repo project clean`, so no Python task needs a file under
   `mise-tasks/`.
-- The generated-document tasks (`clidocs`, `depgraph`, `configdocs`) are in
+- The generators of documents (`clidocs`, `depgraph`, `configdocs`) are in
   [layout.md](../documentation/layout.md#generate-references-from-the-code-and-check-them).
 
 ## Code Quality Tools
@@ -647,10 +640,10 @@ include_external_packages = true   # lets a contract name rich and typer
 - `lint-boundaries` runs only where `[tool.importlinter]` is configured, so
   `lint-setup` fails a Python project that leaves the table out or incomplete
   (`boundaries-config`).
-- The comment above the table names the task and the architecture section that
+- The comment above the table names the check and the architecture section that
   explains the rules. Update it when either is renamed: nothing fails when it
   points at something that no longer exists.
-- The task is `lint-boundaries`, not `lint-imports`, which is easily mistaken
+- The check is `lint-boundaries`, not `lint-imports`, which is easily mistaken
   for the tool's command.
 - import-linter reads every import, including those inside functions, so a rule
   such as "the ML stack is imported lazily" is not a contract. Test it as

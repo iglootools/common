@@ -5,8 +5,6 @@ from pathlib import Path
 
 from iglootools.adoption import callers, planning
 from iglootools.foundation.versions import CommitSha, parse_version
-from iglootools.project.taskblock import BEGIN_MARKER, END_MARKER
-from iglootools.standards.docs import taskdocs
 from iglootools.standards.workflows import callers as githubworkflows_callers
 from iglootools.tools.claude import plugin
 
@@ -190,78 +188,3 @@ def test_pyright_lsp_gives_way_to_ty_lsp() -> None:
         plugin.PLUGIN: True,
         plugin.TY_LSP: True,
     }
-
-
-def _listing(files: Sequence[str]) -> Callable[..., subprocess.CompletedProcess[str]]:
-    def run(command: Sequence[str], _root: Path) -> subprocess.CompletedProcess[str]:
-        return subprocess.CompletedProcess(command, 0, "\n".join(files), "")
-
-    return run
-
-
-def test_adopting_generates_the_mise_tasks_once(tmp_path: Path) -> None:
-    mise = tmp_path / "mise.toml"
-    mise.write_text(
-        f'[tasks.lint]\nrun = [{{ task = "x" }}]\n\n{BEGIN_MARKER}\n{END_MARKER}\n',
-        encoding="utf-8",
-    )
-    run = _listing(["mise.toml", "mise.lock"])
-    additions = callers.mise_tasks(tmp_path, {}, run=run)
-    text = additions[mise].text
-    assert "[tasks.lint-lock-mise]" in text
-    assert '{ task = "x" }' not in text
-    assert callers.mise_tasks(tmp_path, {mise: text}, run=run) == {}
-
-
-def test_adopting_adds_no_mise_tasks_to_a_project_without_them(tmp_path: Path) -> None:
-    (tmp_path / "mise.toml").write_text("[tools]\n", encoding="utf-8")
-    run = _listing(["mise.toml", "mise.lock"])
-    assert callers.mise_tasks(tmp_path, {}, run=run) == {}
-
-
-_REFERENCE = f"""\
-# Building
-
-{taskdocs.BEGIN_MARKER}
-
-| Task | What it does |
-|---|---|
-| `mise run custom` | A file task, kept as it is |
-| `mise run lint` | Run every lint |
-| `mise run old` | Gone in the release |
-
-{taskdocs.END_MARKER}
-"""
-
-
-def test_the_task_reference_follows_the_tasks_mise_toml_changes(
-    tmp_path: Path,
-) -> None:
-    doc = tmp_path / taskdocs.TASK_DOCUMENT
-    doc.parent.mkdir()
-    doc.write_text(_REFERENCE, encoding="utf-8")
-    before = (
-        '[tasks.lint]\ndescription = "Run every lint"\n'
-        '[tasks.old]\ndescription = "Gone in the release"\n'
-    )
-    after = (
-        '[tasks.lint]\ndescription = "Run every lint"\n'
-        '[tasks.fmt-ruff-imports]\ndescription = "Sort the Python imports with ruff"\n'
-    )
-    additions = callers.task_reference(tmp_path, before, after, {})
-    assert additions[doc].kind == callers.AdditionKind.TASK_REFERENCE
-    assert taskdocs.read_cells(additions[doc].text) == {
-        "custom": "A file task, kept as it is",
-        "fmt-ruff-imports": "Sort the Python imports with ruff",
-        "lint": "Run every lint",
-    }
-
-
-def test_the_task_reference_is_left_alone_when_the_tasks_do_not_change(
-    tmp_path: Path,
-) -> None:
-    doc = tmp_path / taskdocs.TASK_DOCUMENT
-    doc.parent.mkdir()
-    doc.write_text(_REFERENCE, encoding="utf-8")
-    same = '[tasks.lint]\ndescription = "Run every lint"\n'
-    assert callers.task_reference(tmp_path, same, same, {}) == {}

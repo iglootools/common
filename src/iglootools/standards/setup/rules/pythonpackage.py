@@ -63,8 +63,7 @@ def check_pytest_xdist(project: Project) -> list[SetupFinding]:
             expected="-n auto",
         )
         for name, task in project.tasks.items()
-        if name not in project.generated
-        and any(_runs_pytest_serially(command) for command in task_commands(task))
+        if any(_runs_pytest_serially(command) for command in task_commands(task))
     ]
     return [*missing, *serial]
 

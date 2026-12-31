@@ -8,7 +8,7 @@ run each suite is in [building-and-testing.md](../building-and-testing.md).
 
 ## Suites
 
-| Suite | Task | Paths | Holds | Needs |
+| Suite | Check | Paths | Holds | Needs |
 |---|---|---|---|---|
 | Unit | `test-unit` | `tests/`, less the suites below | logic and command building, every external call against a fake | nothing |
 | Filesystem integration | `test-integration-fs` | `tests/integration_fs/` | real rsync, hard links and symlinks under `tmp_path` | a filesystem with hard links |

@@ -171,12 +171,12 @@ reader cannot tell which version wins.
 
 ### Let a check hold what a check can enforce
 
-When a tool, a test or a `lint-*` task enforces a rule, the guideline states the
-rule, names the check and the task that fixes it, and stops. The check's
+When a tool, a test or a `lint-*` check enforces a rule, the guideline states
+the rule, names the check and the command that fixes it, and stops. The check's
 configuration is the specification. When nothing enforces it yet, look for a way
 to add a check before settling for prose: one of the tools
 [general.md › Enforce with a tool what a tool can check](../../coding/general.md#enforce-with-a-tool-what-a-tool-can-check)
-names, a `lint-*` task, or a small `iglootools` command such as
+names, a `lint-*` check, or a small `iglootools` command such as
 `repo pins lint`.
 
 **Why:** prose that spells out what a check enforces goes wrong when the check
@@ -199,7 +199,7 @@ argues.
 ### Say which check enforces the rule, or why none does
 
 After the rule's **Why:**, one line says whether a check enforces it:
-`**Checked by:**` and the tasks of the checks that do, or `**Not checked:**`
+`**Checked by:**` and the names of the checks that do, or `**Not checked:**`
 and the kind of reason none does. A rule a check enforces only in part has
 both, on the same line. `repo docs lint` fails on a rule with neither, or with a
 reason that is not one of the kinds (`rule-checked`):

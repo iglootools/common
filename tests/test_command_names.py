@@ -16,7 +16,6 @@ from iglootools.checkouts import fromrelease
 from iglootools.cli import app
 from iglootools.foundation.versions import parse_version
 from iglootools.project.settings import Settings
-from iglootools.standards.checks import misetasks
 from iglootools.standards.checks.model import Context, Kind
 from iglootools.standards.checks.registry import assemble
 
@@ -72,15 +71,6 @@ def test_every_command_a_check_runs_exists() -> None:
     ]
     assert commands
     assert [each for each in commands if not _is_command(each)] == []
-
-
-def test_every_command_a_generated_mise_task_runs_exists() -> None:
-    tasks = [
-        *misetasks.aliases(assemble.available(EVERYTHING)),
-        *misetasks.reports(EVERYTHING),
-    ]
-    missing = [t.name for t in tasks if not _is_command(_after_iglootools(t.run))]
-    assert missing == []
 
 
 def test_every_command_adopting_renames_to_exists() -> None:

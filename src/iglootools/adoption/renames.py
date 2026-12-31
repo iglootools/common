@@ -1,7 +1,7 @@
 """
 The iglootools commands a release renamed, and rewriting their old names in a project.
 
-A project calls iglootools commands by name, in its mise tasks above all, and runs the
+A project calls iglootools commands by name, in its documents and settings, and runs the
 release it pins, so once it adopts a release that renamed one, the old name fails its
 own checks. Adopting therefore rewrites each old name to the new in the project's
 tracked files, in the commit that moves the pins, and the pull request passes and

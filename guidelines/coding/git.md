@@ -241,8 +241,8 @@ where `git blame` leads whoever asks why the code is as it is.
 
 - **Do not restate the diff or the commit messages.** Summarize them, and link
   to what explains more: an issue, an audit finding, an ADR.
-- **Say what a user or another project must do**, such as a renamed task or an
-  option that changed meaning, and what adopting it will change.
+- **Say what a user or another project must do**, such as a renamed command or
+  an option that changed meaning, and what adopting it will change.
 - **Say what was checked beyond CI**, when something was: a run against a real
   repository, a manual test.
 - Write it plainly, as [writing.md](../documentation/writing.md) asks. Leave out
@@ -281,9 +281,9 @@ happens to release it, and the release notes leave it out.
 
 **Checked by:** `lint-commits`.
 
-- Such a project names the files users read with `--published` on its
-  [`lint-commits` task](#check-the-messages-with-lint-commits), which then fails
-  a `docs:` commit that changes one.
+- Such a project names the files users read for its
+  [`lint-commits` check](#check-the-messages-with-lint-commits), which then
+  fails a `docs:` commit that changes one.
 - A commit changing both the published files and the project's own documents is
   typed by the published change: `fix(content): ...`.
 

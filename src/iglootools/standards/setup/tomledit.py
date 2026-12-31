@@ -11,7 +11,6 @@ foresee is therefore left to a person, never written wrong.
 import copy
 import tomllib
 from collections.abc import Callable, Iterator, Mapping, Sequence
-from functools import partial
 from typing import cast
 
 import tomlkit
@@ -23,22 +22,21 @@ from iglootools.standards.setup.fixes import Keys
 type Edit = Callable[[str, Keys, object], str | None]
 
 
-def set_value(text: str, keys: Keys, value: object, *, before: str = "") -> str | None:
+def set_value(text: str, keys: Keys, value: object) -> str | None:
     """
     Return *text* with *keys* set to *value*, or None when it cannot be done safely.
 
-    A table to add goes after the last one it belongs with, above the line starting
-    with *before*, when there is one: what follows is generated.
+    A table to add goes after the last one it belongs with, or at the end.
     """
     return _first_verified(
         text,
         keys,
         value,
-        (_replaced, _under_header, _nested, partial(_new_table, before=before)),
+        (_replaced, _under_header, _nested, _new_table),
     )
 
 
-def add_item(text: str, keys: Keys, item: str, *, before: str = "") -> str | None:
+def add_item(text: str, keys: Keys, item: str) -> str | None:
     """
     Return *text* with *item* at the end of the list at *keys*, or None as set_value().
 
@@ -48,7 +46,7 @@ def add_item(text: str, keys: Keys, item: str, *, before: str = "") -> str | Non
     current = _get(data, keys) if data is not None else None
     match current:
         case None:
-            return set_value(text, keys, [item], before=before)
+            return set_value(text, keys, [item])
         case list():
             items = [*cast("list[object]", current), item]
             return _first_verified(text, keys, items, (_appended,))
@@ -186,23 +184,17 @@ def _under_header(text: str, keys: Keys, value: object) -> str | None:
     )
 
 
-def _new_table(text: str, keys: Keys, value: object, *, before: str) -> str | None:
+def _new_table(text: str, keys: Keys, value: object) -> str | None:
     """Add a table holding the key, after the last table under the same first key."""
     if len(keys) == 1:
         return None
     lines = text.splitlines(keepends=True)
-    generated = [
-        number
-        for number, line in enumerate(lines)
-        if before and line.startswith(before)
-    ]
-    limit = generated[0] if generated else len(lines)
-    headers = [(number, found) for number, found in _headers(lines) if number < limit]
+    headers = list(_headers(lines))
     related = [
         index for index, (_, found) in enumerate(headers) if found[:1] == keys[:1]
     ]
     following = [number for number, _ in headers[related[-1] + 1 :]] if related else []
-    at = _above_comments(lines, following[0]) if following else limit
+    at = _above_comments(lines, following[0]) if following else len(lines)
     table = ".".join(map(_key, keys[:-1]))
     head = "".join(lines[:at]).rstrip("\n")
     tail = "".join(lines[at:]).lstrip("\n")

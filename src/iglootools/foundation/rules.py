@@ -59,10 +59,6 @@ _WORKFLOW = _guideline("coding/workflow.md")
 # checks every heading is in its document.
 
 RUN_THE_CHECKS = Rule(_MISE, "Run the checks through iglootools")
-MISE_TASKS = Rule(
-    _MISE,
-    "Generate the mise tasks for the checks, where the project wants them",
-)
 TEST_RUNTIMES = Rule(
     _MISE,
     "Declare what the tests can run against as test runtimes",
@@ -161,7 +157,7 @@ REHEARSE_ON_TEST_PYPI = Rule(_PYPI, "Rehearse on Test PyPI with a throwaway vers
 GUARD_ZERO_RELEASE = Rule(_PYTHON_TOOLING, "Guard against a `0.0.0` release")
 INSTALL_TASKS = Rule(
     _PYTHON_TOOLING,
-    "Keep `install` and `reinstall` as tasks over `mise deps`",
+    "Keep `install` as a task over `mise deps`",
 )
 PYTHON_LINT = Rule(
     _PYTHON_TOOLING,

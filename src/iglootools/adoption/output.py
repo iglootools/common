@@ -157,10 +157,6 @@ def format_adopt_failure(
 def format_addition(kind: AdditionKind) -> str:
     """Return what adopting adds to a file, as a noun phrase."""
     match kind:
-        case AdditionKind.MISE_TASKS:
-            return "the release's mise tasks for the checks"
-        case AdditionKind.TASK_REFERENCE:
-            return "those tasks in the task reference"
         case AdditionKind.GENERATED_WORKFLOW:
             return "the workflow the release generates"
         case AdditionKind.WORKFLOW_ROW:

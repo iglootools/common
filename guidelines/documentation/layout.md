@@ -176,7 +176,7 @@ generated one with a check cannot.
 
 **Checked by:** `lint-clidocs`, `lint-depgraph`.
 
-| Generated | From | Tasks | Command |
+| Generated | From | Checks | Command |
 |---|---|---|---|
 | `docs/cli-reference.md` — the whole file | the Typer app | `clidocs` / `lint-clidocs` | `iglootools repo docs cli` |
 | the field tables in `docs/config-reference.md` | the config models | `configdocs` / `lint-configdocs` | [the project's own command](../project-setup/iglootools-cli.md#put-a-projects-own-development-commands-in-iglootools-project), since the models are its own |
@@ -204,7 +204,7 @@ generated one with a check cannot.
   ```
 
   Keep the Markdown formatter out of both, or it reformats what the generator
-  wrote and its `lint-*` task fails on the next run:
+  wrote and its lint fails on the next run:
   [formatting.md](../project-setup/formatting.md#leave-generated-documents-to-their-generator).
 
 - **Broken links** are caught by the shared link checker — see

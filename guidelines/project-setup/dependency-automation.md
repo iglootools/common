@@ -1,7 +1,7 @@
 # Dependency Automation Guidelines
 
 How Renovate and Dependabot divide the work, and the repository settings both
-depend on: `renovate.json`, `dependabot.yml`, the Renovate tasks and pin, and
+depend on: `renovate.json`, `dependabot.yml`, the Renovate commands and pin, and
 the shared presets in `renovate/`. Read it before changing any of them, or when
 a dependency update did or did not appear. The workflow that regenerates
 `mise.lock` and `uv.lock` on Renovate branches is in
@@ -117,12 +117,12 @@ move, which looks like having nothing to update.
 
 ## Validate and preview the config with Renovate itself
 
-Pin Renovate in mise; the project then has two tasks:
+Pin Renovate in mise; the project then has two commands:
 
-| Task | Runs | Family |
+| `iglootools repo` | Runs | Family |
 |---|---|---|
-| `lint-renovate-config` | `renovate-config-validator --strict`, which validates `renovate.json` as repository config | a lint, generated: `lint` runs it, since it takes about a second |
-| `renovate-dry-run` | Renovate's local platform in lookup mode, printing the updates it would propose from this checkout | a report, generated with the lints |
+| `checks lint renovate-config` | `renovate-config-validator --strict`, which validates `renovate.json` as repository config | a lint: `lint` runs it, since it takes about a second |
+| `pull-requests renovate-dry-run` | Renovate's local platform in lookup mode, printing the updates it would propose from this checkout | a report |
 
 ```toml
 [tools]
@@ -137,11 +137,10 @@ tracked; presets of the project's own are listed in
 
 **Checked by:** `lint-renovate-config`, `lint-renovate-presets`, `lint-setup`.
 
-- **`renovate-dry-run` runs `iglootools repo pull-requests renovate-dry-run`**,
-  and `iglootools repo checks mise-tasks` generates it wherever `renovate.json`
-  is tracked. It needs `node` in `[tools]` and a GitHub token
-  (`GITHUB_COM_TOKEN`, or the one `gh` uses). It fails when Renovate rejects the
-  config, which Renovate itself reports as a success that found no update.
+- **`iglootools repo pull-requests renovate-dry-run`** needs `node` in `[tools]`
+  and a GitHub token (`GITHUB_COM_TOKEN`, or the one `gh` uses). It fails when
+  Renovate rejects the config, which Renovate itself reports as a success that
+  found no update.
 - **Pass `--strict`.** Without it, a config with a renamed or restructured
   option passes with a warning, and Renovate migrates it in memory on every run
   without telling anyone. Strict mode makes the migration land as a commit.
