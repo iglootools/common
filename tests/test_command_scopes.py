@@ -10,6 +10,7 @@ import typer
 from typer.core import TyperGroup
 
 from iglootools.cli import repo as repo_scope, workspace as workspace_scope
+from iglootools.common import cli as common_scope
 
 _ONE_BRANCH = "works on the branch checked out: a workspace has no one branch"
 _AS_A_CHECK = "a check, which `workspace checks` runs in every project"
@@ -73,5 +74,6 @@ def test_every_exclusion_is_still_in_exactly_one_scope() -> None:
 
 
 def test_every_command_is_in_a_group() -> None:
-    commands = _commands(repo_scope.app) | _commands(workspace_scope.app)
+    scopes = (common_scope.app, repo_scope.app, workspace_scope.app)
+    commands = {command for scope in scopes for command in _commands(scope)}
     assert sorted(command for command in commands if " " not in command) == []

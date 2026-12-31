@@ -1,4 +1,4 @@
-"""The `iglootools common project-skills` command."""
+"""The `iglootools common plugin project-skills` command."""
 
 from typing import Annotated
 
@@ -7,12 +7,12 @@ import typer
 from iglootools.cliwiring.console import say, warn
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import invocation
-from iglootools.common import projectskills
-from iglootools.common.cli.app import app
+from iglootools.common.cli.app import plugin
+from iglootools.common.plugin import projectskills
 from iglootools.foundation import rules
 
 
-@app.command("project-skills", epilog=rules_epilog(rules.COPIED_SKILLS))
+@plugin.command("project-skills", epilog=rules_epilog(rules.COPIED_SKILLS))
 def project_skills_cmd(
     ctx: typer.Context,
     *,
@@ -51,7 +51,7 @@ def project_skills_cmd(
         case True, True:
             for path in (*pending.written, *pending.removed):
                 warn(f"{path} is out of date with the plugin.")
-            warn("Run `iglootools common project-skills` to regenerate them.")
+            warn("Run `iglootools common plugin project-skills` to regenerate them.")
             raise typer.Exit(1)
         case False, True:
             projectskills.apply(root, copies, pending)
@@ -66,8 +66,8 @@ def _describe_skills_error(error: projectskills.SkillsError) -> str:
         case projectskills.SkillsErrorKind.LEFTOVER:
             return (
                 f"{error.path} would still name {error.detail!r} in its copy, which "
-                "nothing in common resolves: teach iglootools.common.projectskills "
-                "to rewrite it."
+                "nothing in common resolves: teach "
+                "iglootools.common.plugin.projectskills to rewrite it."
             )
         case projectskills.SkillsErrorKind.TAKEN:
             return (

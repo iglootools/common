@@ -103,19 +103,19 @@ def generators_of(context: Context) -> list[tuple[str, str, tuple[str, ...], Fil
                 (
                     "usage-table",
                     "the command table in guidelines/iglootools-usage.md",
-                    ("common", "usage-table"),
+                    ("common", "guidelines", "usage-table"),
                     Files(("guidelines/iglootools-usage.md",)),
                 ),
                 (
                     "settings-table",
                     "the settings table in guidelines/project-setup/iglootools-cli.md",
-                    ("common", "settings-table"),
+                    ("common", "guidelines", "settings-table"),
                     Files(("guidelines/project-setup/iglootools-cli.md",)),
                 ),
                 (
                     "rule-tables",
                     "the rule tables of the rule-level checks",
-                    ("common", "rule-tables"),
+                    ("common", "guidelines", "rule-tables"),
                     Files(
                         (
                             "guidelines/project-setup/iglootools-cli.md",
@@ -129,19 +129,19 @@ def generators_of(context: Context) -> list[tuple[str, str, tuple[str, ...], Fil
                 (
                     "checked-by",
                     "the Checked by paragraphs of the guidelines' rules",
-                    ("common", "checked-by"),
+                    ("common", "guidelines", "checked-by"),
                     Files(("guidelines/**/*.md",)),
                 ),
                 (
                     "project-hooks",
                     "the hooks in .claude/settings.json",
-                    ("common", "project-hooks"),
+                    ("common", "plugin", "project-hooks"),
                     Files((".claude/settings.json",)),
                 ),
                 (
                     "project-skills",
                     "the copies of the plugin's skills and agents under .claude/",
-                    ("common", "project-skills"),
+                    ("common", "plugin", "project-skills"),
                     Files(
                         (".claude/skills/**", ".claude/agents/**", ".claude/audit/**"),
                     ),

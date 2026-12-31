@@ -1,4 +1,4 @@
-from iglootools.common.enforcers import enforcers
+from iglootools.common.guidelines.enforcers import enforcers
 from iglootools.foundation import rules
 
 

@@ -11,8 +11,8 @@ import typer
 from iglootools.adoption.cli.repo import adopt_common_cmd
 from iglootools.checkouts.cli.repo import prune_branches_cmd, status_cmd, sync_cmd
 from iglootools.cli import python
-from iglootools.cli.grouping import add_group
 from iglootools.cliwiring.epilog import rules_epilog
+from iglootools.cliwiring.grouping import add_group
 from iglootools.foundation import rules
 from iglootools.pins.cli.repo import lint_common_pins_cmd
 from iglootools.project import cliwiring as project_wiring

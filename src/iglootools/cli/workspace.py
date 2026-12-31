@@ -10,8 +10,8 @@ from iglootools.checkouts.cli.workspace import (
     status_cmd,
     sync_cmd,
 )
-from iglootools.cli.grouping import add_group
 from iglootools.cliwiring.epilog import rules_epilog
+from iglootools.cliwiring.grouping import add_group
 from iglootools.foundation import rules
 from iglootools.pins.cli.workspace import lint_common_pins_cmd
 from iglootools.project import cliwiring as project_wiring

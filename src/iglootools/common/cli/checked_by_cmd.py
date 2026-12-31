@@ -1,4 +1,4 @@
-"""The `iglootools common checked-by` command."""
+"""The `iglootools common guidelines checked-by` command."""
 
 from typing import Annotated
 
@@ -7,14 +7,14 @@ import typer
 from iglootools.cliwiring.console import say, warn
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import invocation
-from iglootools.common import checkedby, enforcers
-from iglootools.common.cli.app import app
+from iglootools.common.cli.app import guidelines
+from iglootools.common.guidelines import checkedby, enforcers
 from iglootools.foundation import rules
 from iglootools.standards.docs.doclint import model
 from iglootools.tools.git.local import git
 
 
-@app.command("checked-by", epilog=rules_epilog(rules.SAY_WHICH_CHECK))
+@guidelines.command("checked-by", epilog=rules_epilog(rules.SAY_WHICH_CHECK))
 def checked_by_cmd(
     ctx: typer.Context,
     *,
@@ -53,7 +53,7 @@ def checked_by_cmd(
         case True, True:
             for path in sorted(stale):
                 warn(f"{path}: a rule's Checked by paragraph is out of date.")
-            warn("Run `iglootools common checked-by` to regenerate them.")
+            warn("Run `iglootools common guidelines checked-by` to regenerate them.")
             raise typer.Exit(1)
         case False, True:
             for path, text in sorted(stale.items()):

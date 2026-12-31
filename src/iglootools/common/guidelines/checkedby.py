@@ -6,9 +6,9 @@ documents/guidelines.md › Say which check enforces the rule, or why none does:
 by:**`), the kind of reason none does (`**Not checked:**`), or both. In common the
 checks declare the sections they enforce
 (iglootools.standards.checks.ruletable.CHECK_RULES, and each rule-level check's rows),
-so the `**Checked by:**` part is generated from them (`iglootools common checked-by`),
-and the `**Not checked:**` part, written by hand, is kept; in a project both are written
-by hand.
+so the `**Checked by:**` part is generated from them
+(`iglootools common guidelines checked-by`), and the `**Not checked:**` part, written
+by hand, is kept; in a project both are written by hand.
 """
 
 import textwrap

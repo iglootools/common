@@ -1,4 +1,4 @@
-"""The `iglootools common project-hooks` command."""
+"""The `iglootools common plugin project-hooks` command."""
 
 from typing import Annotated
 
@@ -7,12 +7,12 @@ import typer
 from iglootools.cliwiring.console import say, warn
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import invocation
-from iglootools.common import hooks
-from iglootools.common.cli.app import app
+from iglootools.common.cli.app import plugin
+from iglootools.common.plugin import hooks
 from iglootools.foundation import rules
 
 
-@app.command("project-hooks", epilog=rules_epilog(rules.COMMON_OWN_GUIDELINES))
+@plugin.command("project-hooks", epilog=rules_epilog(rules.COMMON_OWN_GUIDELINES))
 def project_hooks_cmd(
     ctx: typer.Context,
     *,
@@ -53,7 +53,7 @@ def project_hooks_cmd(
         case True, False:
             warn(
                 f"{hooks.PROJECT_SETTINGS} is out of date with {hooks.PLUGIN_HOOKS}. "
-                "Run `iglootools common project-hooks` to regenerate it.",
+                "Run `iglootools common plugin project-hooks` to regenerate it.",
             )
             raise typer.Exit(1)
         case False, False:

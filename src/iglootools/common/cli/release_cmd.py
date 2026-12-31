@@ -1,4 +1,4 @@
-"""The `iglootools common release` command."""
+"""The `iglootools common release cut` command."""
 
 import time
 from typing import Annotated
@@ -8,9 +8,8 @@ import typer
 from iglootools.cliwiring.console import say, warn
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION, invocation, version_or_exit
-from iglootools.common import output
-from iglootools.common.cli.app import app
-from iglootools.common.release import bumping, plan, releasing, tagging
+from iglootools.common.cli.app import release
+from iglootools.common.release import bumping, output, plan, releasing, tagging
 from iglootools.foundation import rules
 from iglootools.foundation.versions import Version
 from iglootools.pins import commonreleases
@@ -23,8 +22,8 @@ from iglootools.tools.git.local import GitStepError
 VERSION_ARGUMENT = typer.Argument(help="The release, as X.Y.Z.")
 
 
-@app.command("release", epilog=rules_epilog(rules.RELEASING_COMMON, rules.ADOPT_COMMON))
-def release(
+@release.command("cut", epilog=rules_epilog(rules.RELEASING_COMMON, rules.ADOPT_COMMON))
+def cut(
     ctx: typer.Context,
     version: Annotated[str, VERSION_ARGUMENT],
     *,

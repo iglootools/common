@@ -1,6 +1,6 @@
 from pathlib import PurePosixPath
 
-from iglootools.common.checkedby import regenerate
+from iglootools.common.guidelines.checkedby import regenerate
 from iglootools.foundation.rules import Rule
 from iglootools.standards.docs.doclint.model import Docs
 

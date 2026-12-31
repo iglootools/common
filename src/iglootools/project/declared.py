@@ -3,9 +3,9 @@ Every key a project may write under `[tool.iglootools]` in its pyproject.toml.
 
 SETTINGS is the one list of them: iglootools.project.keyproblems refuses a key it does
 not hold, and the settings table in guidelines/project-setup/iglootools-cli.md is
-generated from it (`iglootools common settings-table`), so the table names every key the
-commands read. Why each default fits most projects, and when to write one, is in that
-guideline.
+generated from it (`iglootools common guidelines settings-table`), so the table names
+every key the commands read. Why each default fits most projects, and when to write one,
+is in that guideline.
 """
 
 from dataclasses import dataclass
