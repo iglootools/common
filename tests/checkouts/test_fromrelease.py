@@ -13,7 +13,7 @@ def test_the_release_adopted_is_the_one_that_runs() -> None:
     ) == [
         *("mise", "exec", "--", "uvx", "--from"),
         "iglootools @ git+https://github.com/iglootools/common@v6.20.0",
-        *("iglootools", "--root", "/work", "workspace", "adopt-common", "6.20.0"),
+        *("iglootools", "--root", "/work", "workspace", "pins", "adopt", "6.20.0"),
         *("--skip-plugin", "--dry-run"),
     ]
 

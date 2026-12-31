@@ -18,7 +18,7 @@ def adopt_from_release(
     dry_run: bool,
 ) -> bool:
     """
-    Run adopt-common at *root* from release *version*, before a sync; tell if it worked.
+    Run `pins adopt` at *root* from release *version*, before a sync; tell if it worked.
 
     Its output goes straight to the terminal, live board included.
     """

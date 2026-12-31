@@ -436,14 +436,14 @@ pins. When a release renames a command, a project adopting it would fail its own
 checks on the old name, and the adopt pull request would never merge. So adopt
 rewrites each renamed command in the project's tracked files, from the table in
 `iglootools.adoption.renames`, in the commit that moves the pins. Old names are
-dropped outright rather than kept as aliases, which would need removing later;
-`iglootools repo project run` is the one exception, kept hidden for one release
-because people and agents type it. A rename stays in the table while a project
+dropped outright rather than kept as aliases, which would need removing later.
+A rename stays in the table while a project
 may still pin a release from before it.
 
-`repo adopt-common` and `workspace adopt-common`, the names of `pins adopt`
-before 8.0.0, stay for good, hidden: they are what one release's `sync` calls
-another release by, and either may be the older.
+Renaming `pins adopt` itself takes one more step: `sync --adopt-common` runs the
+command of the release it adopts, by the name its own release knows, so it fails
+across the rename. Adopt that release from common's checkout instead, as
+[releasing-and-publishing.md](releasing-and-publishing.md#releasing) does.
 
 Tools are renamed the same way, from the table in
 `iglootools.adoption.toolrenames`: jactionlint became arbitre in 6.0.0, and each
