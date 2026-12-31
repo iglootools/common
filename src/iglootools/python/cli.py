@@ -10,7 +10,6 @@ import typer
 from iglootools.cliwiring.console import say, warn
 from iglootools.cliwiring.invocation import invocation, project, relative_path
 from iglootools.foundation.kebab import kebab
-from iglootools.git.local import git
 from iglootools.project.metadata import Project
 from iglootools.python import (
     codelint,
@@ -19,6 +18,7 @@ from iglootools.python import (
     environment,
     verifyversion,
 )
+from iglootools.tools.git.local import git
 
 
 def _describe_error(error: verifyversion.VerifyVersionError, root: Path) -> str:

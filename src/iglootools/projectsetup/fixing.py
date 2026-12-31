@@ -13,7 +13,6 @@ from functools import reduce
 from pathlib import Path
 from stat import S_IXGRP, S_IXOTH, S_IXUSR
 
-from iglootools.claude import plugin
 from iglootools.mise.taskblock import BEGIN_PREFIX
 from iglootools.projectsetup import (
     extensionedit,
@@ -45,6 +44,7 @@ from iglootools.projectsetup.fixes import (
 from iglootools.projectsetup.model import VSCODE_EXTENSIONS
 from iglootools.projectsetup.reading import ProjectSource, read_project
 from iglootools.projectsetup.rules import editor
+from iglootools.tools.claude import plugin
 
 MAX_PASSES = 5
 """How often the project is checked again; two are enough for every rule so far."""

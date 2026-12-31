@@ -16,15 +16,15 @@ from iglootools.checkout.sync.model import (
     SyncWarning,
     SyncWarningKind,
 )
-from iglootools.claude.pluginsync.model import (
+from iglootools.cliwiring.console import OutputFormat
+from iglootools.github.client import GitHubError, GitHubErrorKind
+from iglootools.tools.claude.pluginsync.model import (
     PluginAction,
     PluginStep,
     PluginStepProblem,
     PluginStepProblemKind,
     PluginSync,
 )
-from iglootools.cliwiring.console import OutputFormat
-from iglootools.github.client import GitHubError, GitHubErrorKind
 
 
 class TestPrintStatus:

@@ -1,6 +1,6 @@
 """Decide which marketplaces and plugins to add, install or update."""
 
-from iglootools.claude.pluginsync.model import (
+from iglootools.tools.claude.pluginsync.model import (
     PluginAction,
     PluginFacts,
     PluginPlan,

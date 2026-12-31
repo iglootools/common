@@ -3,7 +3,6 @@
 from collections.abc import Mapping
 from typing import cast
 
-from iglootools.claude.plugin import PROJECT_PLUGINS, RETIRED_PLUGINS
 from iglootools.projectsetup.findings import SetupFinding, SetupRule
 from iglootools.projectsetup.fixes import AddLine, EnablePlugins
 from iglootools.projectsetup.model import (
@@ -12,6 +11,7 @@ from iglootools.projectsetup.model import (
     VSCODE_SETTINGS,
     Project,
 )
+from iglootools.tools.claude.plugin import PROJECT_PLUGINS, RETIRED_PLUGINS
 
 GITIGNORE_ENTRIES = (
     ".DS_Store",

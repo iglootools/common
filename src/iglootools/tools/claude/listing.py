@@ -5,11 +5,11 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from iglootools.claude.plugin import (
+from iglootools.foundation.process import Run, capture
+from iglootools.tools.claude.plugin import (
     PluginError,
     PluginFailureKind,
 )
-from iglootools.foundation.process import Run, capture
 
 type Installs = dict[tuple[str, Path], str]
 """The version installed for each (plugin, project directory), at project scope."""

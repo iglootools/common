@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from iglootools.foundation.process import Run, capture
-from iglootools.git.local import git
+from iglootools.tools.git.local import git
 
 
 @dataclass(frozen=True)

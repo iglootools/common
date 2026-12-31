@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from iglootools.git import agentworktrees
-from iglootools.git.agentworktrees import (
+from iglootools.tools.git import agentworktrees
+from iglootools.tools.git.agentworktrees import (
     AgentWorktree,
     WorktreeDecision,
     WorktreeReason,

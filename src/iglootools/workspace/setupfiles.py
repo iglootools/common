@@ -6,7 +6,7 @@ from textwrap import dedent
 from typing import cast
 
 from iglootools import pins
-from iglootools.claude.plugin import MARKETPLACE, PLUGIN, PROJECT_PLUGINS
+from iglootools.tools.claude.plugin import MARKETPLACE, PLUGIN, PROJECT_PLUGINS
 from iglootools.workspace.toolchain import Toolchain
 
 HEADER = (

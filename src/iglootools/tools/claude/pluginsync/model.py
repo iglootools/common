@@ -3,7 +3,7 @@
 from dataclasses import dataclass, field
 from enum import StrEnum, auto
 
-from iglootools.claude.plugin import PluginError
+from iglootools.tools.claude.plugin import PluginError
 
 
 class PluginAction(StrEnum):

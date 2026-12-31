@@ -1,8 +1,8 @@
 from pathlib import Path
 
-from iglootools.git import tidying
+from iglootools.tools.git import tidying
 from tests.conftest import commit, git
-from tests.git.conftest import FakeGit
+from tests.tools.git.conftest import FakeGit
 
 
 def test_leaves_the_merged_branch_for_an_updated_base_then_deletes_it(

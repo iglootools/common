@@ -8,10 +8,10 @@ import typer
 from iglootools.cliwiring.console import Mark, marked, say
 from iglootools.cliwiring.invocation import invocation, tool_settings
 from iglootools.foundation.kebab import kebab
-from iglootools.git import commitlint, local
-from iglootools.git.local import GitStepError
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
+from iglootools.tools.git import commitlint, local
+from iglootools.tools.git.local import GitStepError
 
 SHORT_SHA = 12
 """How many characters of a commit's hash name it in a finding."""

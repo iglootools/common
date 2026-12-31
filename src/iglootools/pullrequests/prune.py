@@ -20,9 +20,9 @@ from pathlib import Path
 from urllib.parse import quote
 
 from iglootools.foundation.process import Run, capture
-from iglootools.git.local import count_ahead
 from iglootools.github.client import GitHub, GitHubError, Repository
 from iglootools.pullrequests.pulls import PullState, latest_pull
+from iglootools.tools.git.local import count_ahead
 
 CLAUDE_BRANCH_PREFIX = "worktree-"
 """Claude Code names the branch of such a worktree after it: worktree-<directory>."""

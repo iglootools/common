@@ -13,11 +13,11 @@ from iglootools.checkout.sync.model import (
     SyncStepKind,
 )
 from iglootools.foundation.process import Run, capture
-from iglootools.git import agentworktrees, local, worktree
-from iglootools.git.local import GitStepError
 from iglootools.github.client import GitHub, GitHubError
 from iglootools.github.repositories import OrganizationRepository
 from iglootools.pullrequests import prune
+from iglootools.tools.git import agentworktrees, local, worktree
+from iglootools.tools.git.local import GitStepError
 
 
 def tidy(

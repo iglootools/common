@@ -19,8 +19,8 @@ from iglootools.docs.doclint import (
 )
 from iglootools.docs.output import format_doc_finding
 from iglootools.foundation import rules
-from iglootools.git.local import GitStepError, git
 from iglootools.github.client import GitHubError, origin_repository
+from iglootools.tools.git.local import GitStepError, git
 
 
 def _default_branch_adr(root: Path) -> str | None:

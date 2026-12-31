@@ -31,19 +31,19 @@ from iglootools.adoption.outcome import (
 from iglootools.adoption.preview import Preview as AdoptPreview, PreviewKind
 from iglootools.build.locks import FILES
 from iglootools.checkout.output import format_clone_failure
-from iglootools.claude.output import format_plugin_error
-from iglootools.claude.plugin import PluginError
 from iglootools.foundation.kebab import kebab
 from iglootools.foundation.parallel import CancelledError
-from iglootools.git.local import GitStepError
-from iglootools.git.output import format_fast_forward, format_git_step_error
-from iglootools.git.worktree import Start
 from iglootools.github.client import GitHubError
 from iglootools.pins import COMMON
 from iglootools.projectsetup.findings import SetupRule
 from iglootools.pullrequests.events import Branched, Opened, Pushed
 from iglootools.pullrequests.output import format_event, format_merge_outcome
 from iglootools.pullrequests.watch import Waiting
+from iglootools.tools.claude.output import format_plugin_error
+from iglootools.tools.claude.plugin import PluginError
+from iglootools.tools.git.local import GitStepError
+from iglootools.tools.git.output import format_fast_forward, format_git_step_error
+from iglootools.tools.git.worktree import Start
 
 
 def format_counts(pins: int, renamed: int) -> str:

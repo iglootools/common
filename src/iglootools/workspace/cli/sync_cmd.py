@@ -18,7 +18,6 @@ from iglootools.checkout.cliwiring.syncreport import (
     print_sync,
 )
 from iglootools.checkout.sync import syncing
-from iglootools.claude.pluginsync import model
 from iglootools.cliwiring.console import progress, warn
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION, tool_runner
 from iglootools.foundation import parallel
@@ -27,6 +26,7 @@ from iglootools.github.repositories import (
 )
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
+from iglootools.tools.claude.pluginsync import model
 from iglootools.workspace.cli.clone_cmd import clone_all
 from iglootools.workspace.cli.options import CACHE_TTL_OPTION, REFRESH_OPTION
 from iglootools.workspace.cli.session import start_session

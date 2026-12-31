@@ -22,9 +22,9 @@ from iglootools.docs.cliwiring import (
 from iglootools.docs.sections import SectionError, markers, splice
 from iglootools.docs.tables import render_table
 from iglootools.foundation.sizes import format_size
-from iglootools.git.worktreelist import worktrees
 from iglootools.project.errors import ProjectError
 from iglootools.project.settings import Runtime, Settings, Suite, load_settings
+from iglootools.tools.git.worktreelist import worktrees
 
 __all__ = [
     "CHECK_OPTION",

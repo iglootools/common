@@ -10,9 +10,9 @@ from iglootools.build import locks
 from iglootools.cliwiring.console import Mark, marked, say, warn
 from iglootools.cliwiring.invocation import invocation
 from iglootools.foundation.process import capture
-from iglootools.git import local
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
+from iglootools.tools.git import local
 
 
 def _regenerate(ctx: typer.Context, lock: locks.Lock) -> None:

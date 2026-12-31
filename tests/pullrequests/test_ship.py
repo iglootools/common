@@ -6,12 +6,12 @@ from pathlib import Path
 import pytest
 
 from iglootools.foundation.versions import CommitSha
-from iglootools.git.commitlint import Commit
-from iglootools.git.local import GitStepError
 from iglootools.github.client import GitHub, Repository
 from iglootools.pullrequests import ship
 from iglootools.pullrequests.events import Branched, Opened, Pushed
 from iglootools.pullrequests.ship import CheckoutState, Refusal, RefusalKind, ShipPlan
+from iglootools.tools.git.commitlint import Commit
+from iglootools.tools.git.local import GitStepError
 from tests.conftest import UnexpectedCallError, advance_origin, commit, git
 
 REPO = Repository("iglootools", "common")

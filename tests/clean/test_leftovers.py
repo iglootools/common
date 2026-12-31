@@ -9,7 +9,7 @@ from iglootools.clean.leftovers import (
     disk_usage,
     find_leftovers,
 )
-from iglootools.git.local import GitStepError
+from iglootools.tools.git.local import GitStepError
 from tests.conftest import track
 
 

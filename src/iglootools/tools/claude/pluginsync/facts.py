@@ -3,24 +3,24 @@
 from collections.abc import Sequence
 from pathlib import Path
 
-from iglootools.claude.listing import (
+from iglootools.foundation.process import Run, capture
+from iglootools.tools.claude.listing import (
     known_marketplaces,
     list_plugins,
     project_installs,
     user_scoped,
 )
-from iglootools.claude.plugin import (
+from iglootools.tools.claude.plugin import (
     PROJECT_PLUGINS,
     PluginError,
     declared_marketplaces,
     enabled_plugins,
 )
-from iglootools.claude.pluginsync.model import (
+from iglootools.tools.claude.pluginsync.model import (
     PluginFacts,
     PluginSyncProblem,
     PluginSyncProblemKind,
 )
-from iglootools.foundation.process import Run, capture
 
 
 def read_plugin_facts(

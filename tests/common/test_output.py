@@ -1,7 +1,7 @@
 from iglootools.common import output
 from iglootools.common.release import plan, releasing, tagging
 from iglootools.foundation.versions import parse_version
-from iglootools.git.worktree import FastForward, FastForwardAction
+from iglootools.tools.git.worktree import FastForward, FastForwardAction
 
 
 def test_a_tag_mismatch_names_both_tags() -> None:

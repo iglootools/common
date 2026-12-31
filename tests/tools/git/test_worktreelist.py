@@ -1,8 +1,8 @@
 import shutil
 from pathlib import Path
 
-from iglootools.git import worktreelist
-from iglootools.git.worktreelist import Worktree, parse_worktrees
+from iglootools.tools.git import worktreelist
+from iglootools.tools.git.worktreelist import Worktree, parse_worktrees
 from tests.conftest import git
 
 LISTED = """\

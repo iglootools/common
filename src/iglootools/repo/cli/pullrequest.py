@@ -4,9 +4,9 @@ import typer
 
 from iglootools.cliwiring.invocation import invocation
 from iglootools.foundation.versions import CommitSha
-from iglootools.git import local
 from iglootools.github.client import GitHub, GitHubError, Repository, origin_repository
 from iglootools.pullrequests import pulls
+from iglootools.tools.git import local
 
 PULL_ARGUMENT = typer.Argument(help="Number of the pull request.", min=1)
 TIMEOUT_OPTION = typer.Option(help="Give up after this many seconds.", min=1)

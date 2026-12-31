@@ -4,10 +4,14 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from iglootools.claude.listing import user_scoped
-from iglootools.claude.plugin import PROJECT_PLUGINS, PluginError, PluginFailureKind
-from iglootools.claude.pluginsync import model, plan, syncing
-from iglootools.claude.pluginsync.model import (
+from iglootools.tools.claude.listing import user_scoped
+from iglootools.tools.claude.plugin import (
+    PROJECT_PLUGINS,
+    PluginError,
+    PluginFailureKind,
+)
+from iglootools.tools.claude.pluginsync import model, plan, syncing
+from iglootools.tools.claude.pluginsync.model import (
     PluginAction,
     PluginStep,
     PluginStepProblem,

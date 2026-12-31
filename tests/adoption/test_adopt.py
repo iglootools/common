@@ -18,11 +18,11 @@ from iglootools.adoption.toolrenames import MINIMUM_MISE
 from iglootools.build.locks import Lock
 from iglootools.foundation.kebab import kebab
 from iglootools.foundation.versions import CommitSha, parse_version
-from iglootools.git import worktree
-from iglootools.git.local import GitStepError, GitStepFailureKind
 from iglootools.github.client import GitHub, Repository
 from iglootools.projectsetup.findings import SetupRule
 from iglootools.pullrequests.events import Branched, Opened, Pushed
+from iglootools.tools.git import worktree
+from iglootools.tools.git.local import GitStepError, GitStepFailureKind
 from tests.conftest import UnexpectedCallError
 
 REPO = Repository("iglootools", "nbkp")

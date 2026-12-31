@@ -13,9 +13,9 @@ from iglootools.checkout.sync.model import (
     SyncWarning,
     SyncWarningKind,
 )
-from iglootools.git import agentworktrees, worktree
-from iglootools.git.worktree import FastForwardAction
 from iglootools.pullrequests import prune
+from iglootools.tools.git import agentworktrees, worktree
+from iglootools.tools.git.worktree import FastForwardAction
 
 
 @dataclass(frozen=True)

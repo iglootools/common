@@ -6,7 +6,7 @@ from pathlib import Path
 from iglootools.common.release.plan import PLUGIN_JSON, bump_branch
 from iglootools.foundation.process import Run, capture
 from iglootools.foundation.versions import Version
-from iglootools.git import local, worktree
+from iglootools.tools.git import local, worktree
 
 _VERSION_FIELD = re.compile(r'("version"\s*:\s*")[^"]*(")')
 

@@ -6,10 +6,10 @@ import typer
 
 from iglootools.checkout.cliwiring import options, syncreport
 from iglootools.checkout.sync import syncing
-from iglootools.claude.pluginsync import model
 from iglootools.cliwiring.console import spinning
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION
 from iglootools.repo.cli.repository import this_repository
+from iglootools.tools.claude.pluginsync import model
 
 
 def prune_branches_cmd(

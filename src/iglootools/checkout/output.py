@@ -16,19 +16,19 @@ from iglootools.checkout.sync.model import (
     SyncWarningKind,
 )
 from iglootools.foundation.versions import Version
-from iglootools.git.local import GitStepError
-from iglootools.git.output import (
-    format_git_step_error,
-    format_worktree_prune_done,
-    format_worktree_prune_problems,
-    format_worktree_reason,
-)
 from iglootools.github.client import GitHubError
 from iglootools.pullrequests import prune
 from iglootools.pullrequests.output import (
     format_decision_reason,
     format_pruned_done,
     format_pruned_problems,
+)
+from iglootools.tools.git.local import GitStepError
+from iglootools.tools.git.output import (
+    format_git_step_error,
+    format_worktree_prune_done,
+    format_worktree_prune_problems,
+    format_worktree_reason,
 )
 
 DETACHED = "a detached HEAD"

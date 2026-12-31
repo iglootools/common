@@ -5,8 +5,8 @@ from enum import StrEnum, auto
 from pathlib import Path
 
 from iglootools.foundation.process import Run, capture
-from iglootools.git.local import GitStepError, git
-from iglootools.git.worktreelist import checkout_of
+from iglootools.tools.git.local import GitStepError, git
+from iglootools.tools.git.worktreelist import checkout_of
 
 
 class LeaveAction(StrEnum):

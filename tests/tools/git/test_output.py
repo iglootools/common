@@ -2,15 +2,15 @@ from pathlib import Path
 
 import pytest
 
-from iglootools.git import agentworktrees
-from iglootools.git.local import GitStepError, GitStepFailureKind
-from iglootools.git.output import (
+from iglootools.tools.git import agentworktrees
+from iglootools.tools.git.local import GitStepError, GitStepFailureKind
+from iglootools.tools.git.output import (
     format_fast_forward,
     format_git_step_error,
     format_worktree_prune_done,
     format_worktree_prune_problems,
 )
-from iglootools.git.worktree import FastForward, FastForwardAction
+from iglootools.tools.git.worktree import FastForward, FastForwardAction
 
 
 def test_a_failed_git_command_reads_as_the_command_and_what_git_said() -> None:

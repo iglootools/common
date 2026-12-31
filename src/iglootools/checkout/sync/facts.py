@@ -4,10 +4,10 @@ from pathlib import Path
 
 from iglootools.checkout.sync.plan import SyncFacts
 from iglootools.foundation.process import Run, capture
-from iglootools.git import agentworktrees, local, worktree
 from iglootools.github.client import GitHub
 from iglootools.github.repositories import OrganizationRepository
 from iglootools.pullrequests import prune
+from iglootools.tools.git import agentworktrees, local, worktree
 
 
 def read_facts(

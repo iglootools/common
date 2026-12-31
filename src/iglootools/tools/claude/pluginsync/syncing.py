@@ -3,13 +3,13 @@
 from collections.abc import Sequence
 from pathlib import Path
 
-from iglootools.claude.pluginsync.carryout import carry_out
-from iglootools.claude.pluginsync.facts import read_plugin_facts
-from iglootools.claude.pluginsync.model import (
+from iglootools.foundation.process import Run, capture
+from iglootools.tools.claude.pluginsync.carryout import carry_out
+from iglootools.tools.claude.pluginsync.facts import read_plugin_facts
+from iglootools.tools.claude.pluginsync.model import (
     PluginSync,
 )
-from iglootools.claude.pluginsync.plan import plan_plugins
-from iglootools.foundation.process import Run, capture
+from iglootools.tools.claude.pluginsync.plan import plan_plugins
 
 
 def sync_plugins(

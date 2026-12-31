@@ -11,7 +11,7 @@ from iglootools.common import checkedby, enforcers
 from iglootools.common.cli.app import app
 from iglootools.docs.doclint import model
 from iglootools.foundation import rules
-from iglootools.git.local import git
+from iglootools.tools.git.local import git
 
 
 @app.command("checked-by", epilog=rules_epilog(rules.SAY_WHICH_CHECK))

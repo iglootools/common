@@ -26,10 +26,10 @@ from iglootools.adoption import events, outcome as adoption_outcome
 from iglootools.checkout import clone
 from iglootools.foundation import parallel
 from iglootools.foundation.process import Run, capture
-from iglootools.git import local
 from iglootools.github import contents
 from iglootools.github.client import GitHub, GitHubError, Repository
 from iglootools.github.repositories import ORGANIZATION, OrganizationRepository
+from iglootools.tools.git import local
 
 
 @dataclass(frozen=True)

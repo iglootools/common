@@ -4,12 +4,12 @@ from pathlib import Path
 
 import pytest
 
-from iglootools.claude import plugin
 from iglootools.projectsetup.check import check_project
 from iglootools.projectsetup.findings import SetupRule
 from iglootools.projectsetup.fixability import FIXED, MANUAL
 from iglootools.projectsetup.fixing import plan_fixes, write_fixes
 from iglootools.projectsetup.reading import ProjectSource, read_project
+from iglootools.tools.claude import plugin
 from tests.projectsetup.test_rules import (
     DEPENDABOT,
     GITIGNORE,

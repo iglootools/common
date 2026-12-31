@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from iglootools.git import local
-from tests.git.conftest import FakeGit
+from iglootools.tools.git import local
+from tests.tools.git.conftest import FakeGit
 
 
 def test_a_commit_on_the_expected_branch_is_pushed(tmp_path: Path) -> None:

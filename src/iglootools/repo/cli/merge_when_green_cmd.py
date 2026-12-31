@@ -8,7 +8,6 @@ import typer
 
 from iglootools.cliwiring.console import say, warn
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION, invocation
-from iglootools.git import local, output, tidying, worktree
 from iglootools.github.client import GitHub, GitHubError, Repository
 from iglootools.github.cliwiring.session import REPO_OPTION, github_session
 from iglootools.preflight import requirements
@@ -20,6 +19,7 @@ from iglootools.repo.cli.pullrequest import (
     is_origin,
     pushed_head,
 )
+from iglootools.tools.git import local, output, tidying, worktree
 
 
 def merge_when_green(

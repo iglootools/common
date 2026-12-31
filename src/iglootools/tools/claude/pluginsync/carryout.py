@@ -4,9 +4,10 @@ from collections.abc import Sequence
 from dataclasses import replace
 from pathlib import Path
 
-from iglootools.claude.listing import active_in, command_output
-from iglootools.claude.plugin import PluginError
-from iglootools.claude.pluginsync.model import (
+from iglootools.foundation.process import Run, capture
+from iglootools.tools.claude.listing import active_in, command_output
+from iglootools.tools.claude.plugin import PluginError
+from iglootools.tools.claude.pluginsync.model import (
     PluginPlan,
     PluginStep,
     PluginStepProblem,
@@ -15,7 +16,6 @@ from iglootools.claude.pluginsync.model import (
     PluginSyncProblem,
     PluginSyncProblemKind,
 )
-from iglootools.foundation.process import Run, capture
 
 
 def carry_out(

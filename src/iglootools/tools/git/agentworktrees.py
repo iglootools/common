@@ -13,9 +13,9 @@ from enum import StrEnum, auto
 from pathlib import Path
 
 from iglootools.foundation.process import Run, capture
-from iglootools.git import local
-from iglootools.git.local import count_ahead
-from iglootools.git.worktreelist import Worktree, list_worktrees
+from iglootools.tools.git import local
+from iglootools.tools.git.local import count_ahead
+from iglootools.tools.git.worktreelist import Worktree, list_worktrees
 
 CLAUDE_WORKTREES = Path(".claude", "worktrees")
 """Where Claude Code puts the worktrees it creates, under the main checkout."""

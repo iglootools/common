@@ -6,9 +6,9 @@ from pathlib import Path
 
 from iglootools.foundation.parallel import CancelledError
 from iglootools.foundation.versions import Version
-from iglootools.git import local, worktree
 from iglootools.github.client import GitHubError
 from iglootools.pullrequests.merge import Outcome as MergeOutcome
+from iglootools.tools.git import local, worktree
 
 
 class Result(StrEnum):

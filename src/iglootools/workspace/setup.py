@@ -16,10 +16,10 @@ from dataclasses import dataclass, field
 from enum import StrEnum, auto
 from pathlib import Path
 
-from iglootools.claude.plugin import SETTINGS
 from iglootools.foundation.process import Run
 from iglootools.foundation.versions import Version
 from iglootools.github.client import GitHubError
+from iglootools.tools.claude.plugin import SETTINGS
 from iglootools.workspace.setupfiles import (
     render_claude_settings,
     render_mise_config,

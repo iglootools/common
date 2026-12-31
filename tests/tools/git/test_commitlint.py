@@ -5,7 +5,7 @@ from typer.testing import CliRunner
 
 from iglootools.cli import app
 from iglootools.foundation.versions import CommitSha
-from iglootools.git.commitlint import (
+from iglootools.tools.git.commitlint import (
     LOG_FORMAT,
     Commit,
     CommitRule,

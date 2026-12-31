@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from enum import StrEnum, auto
 from pathlib import Path
 
-from iglootools.git.local import git
+from iglootools.tools.git.local import git
 
 # Environments and git's own files. Their bytecode is not the project's.
 _SKIPPED = frozenset({".venv", ".git", "node_modules"})
