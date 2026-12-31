@@ -3,7 +3,13 @@
 import shlex
 
 from iglootools.checkouts.otherworktrees import OtherWorktree
-from iglootools.checkouts.run import RunReason, RunReasonKind
+from iglootools.checkouts.prune import (
+    Decision,
+    DecisionReason,
+    LocalKeep,
+    LocalKeepKind,
+    Pruned,
+)
 from iglootools.checkouts.setup import (
     SetupFailure,
     SetupProblem,
@@ -23,13 +29,8 @@ from iglootools.checkouts.sync.model import (
 )
 from iglootools.checkouts.toolchain import ToolchainError, ToolchainErrorKind
 from iglootools.foundation.versions import Version
-from iglootools.pullrequests import prune
-from iglootools.pullrequests.output import (
-    format_decision_reason,
-    format_pruned_done,
-    format_pruned_problems,
-)
-from iglootools.repo.clone import CloneFailure, CloneFailureKind
+from iglootools.repo.clone import CloneFailure
+from iglootools.repo.output import format_clone_failure
 from iglootools.services.github.client import GitHubError
 from iglootools.tools.git.local import GitStepError
 from iglootools.tools.git.output import (
@@ -40,24 +41,6 @@ from iglootools.tools.git.output import (
 )
 
 DETACHED = "a detached HEAD"
-
-
-def format_clone_failure(failure: CloneFailure) -> str:
-    """Return why clone failed on a repository."""
-    match failure.kind:
-        case CloneFailureKind.NOT_A_CHECKOUT:
-            return f"{failure.path} exists but is not a git checkout"
-        case CloneFailureKind.ORIGIN_NOT_ON_GITHUB:
-            detail = failure.error.detail if failure.error else ""
-            return f"its origin is not a GitHub repository: {detail}"
-        case CloneFailureKind.OTHER_ORIGIN:
-            origin = failure.origin.slug if failure.origin else ""
-            expected = failure.expected.slug if failure.expected else ""
-            return f"its origin is {origin}, not {expected}"
-        case CloneFailureKind.FETCH_FAILED:
-            return f"git fetch failed: {failure.stderr}"
-        case CloneFailureKind.CLONE_FAILED:
-            return f"git clone {failure.url} failed: {failure.stderr}"
 
 
 def format_status_problem(problem: StatusProblem) -> str:
@@ -174,7 +157,60 @@ def _format_sync_problem(problem: SyncProblem) -> str:
             return f"{shlex.join(problem.command)} failed: {problem.output}"
 
 
-def format_kept_branch(decision: prune.Decision) -> str:
+def format_decision_reason(decision: Decision) -> str:
+    """Return, in a few words, why prune deletes a branch or keeps it."""
+    branch, default_branch = decision.branch, decision.default_branch
+    match decision.reason:
+        case DecisionReason.DEFAULT_BRANCH:
+            return "default branch"
+        case DecisionReason.PROTECTED:
+            return "protected"
+        case DecisionReason.PUSHED_AFTER_MERGE:
+            return f"{branch.ahead} commit(s) pushed after #{branch.pull_number} merged"
+        case DecisionReason.MERGED:
+            return f"#{branch.pull_number} merged"
+        case DecisionReason.OPEN:
+            return f"#{branch.pull_number} open"
+        case DecisionReason.CLOSED:
+            return f"#{branch.pull_number} closed without merging"
+        case DecisionReason.UNMERGED_AGENT_WORK:
+            return f"{branch.local_ahead} commit(s) {default_branch} lacks"
+        case DecisionReason.MERGED_AGENT_WORK:
+            return f"Claude Code's, nothing {default_branch} lacks"
+        case DecisionReason.NO_PULL:
+            return "no pull request"
+
+
+def format_pruned_done(pruned: Pruned, *, dry_run: bool) -> list[str]:
+    """Return what deleting a merged branch did, or would do, where and why."""
+    name = pruned.decision.branch.name
+    verb = "would delete" if dry_run else "deleted"
+    reason = format_decision_reason(pruned.decision)
+    return [
+        *([f"{verb} {name} on GitHub ({reason})"] if pruned.remote else []),
+        *([f"{verb} the local {name} ({reason})"] if pruned.local else []),
+    ]
+
+
+def format_pruned_problems(pruned: Pruned) -> list[str]:
+    """Return why deleting a merged branch kept its local copy, if it did."""
+    name = pruned.decision.branch.name
+    return (
+        []
+        if pruned.kept is None
+        else [f"kept the local {name}: {_format_local_keep(pruned.kept)}"]
+    )
+
+
+def _format_local_keep(kept: LocalKeep) -> str:
+    match kept.kind:
+        case LocalKeepKind.CHECKED_OUT:
+            return "it is checked out"
+        case LocalKeepKind.REFUSED:
+            return kept.stderr
+
+
+def format_kept_branch(decision: Decision) -> str:
     """Return a branch sync kept, where it is, and why."""
     reason = format_decision_reason(decision)
     return f"kept {decision.branch.name} ({decision.branch.where}): {reason}"
@@ -263,22 +299,3 @@ def _format_toolchain_error(error: ToolchainError) -> str:
             return f"iglootools/common {error.tag} has no {', '.join(error.missing)}"
         case ToolchainErrorKind.MISSING_PIN:
             return f"iglootools/common {error.tag} lacks {', '.join(error.missing)}"
-
-
-def format_run_reason(reason: RunReason) -> str:
-    """Return why a command was skipped or failed in a repository."""
-    match reason.kind:
-        case RunReasonKind.NOT_CLONED:
-            return "not cloned"
-        case RunReasonKind.NO_IGLOOTOOLS:
-            return "does not lock iglootools"
-        case RunReasonKind.NO_SUCH_TASK:
-            return f"has no task {reason.subject!r}"
-        case RunReasonKind.NO_SUCH_CHECK:
-            return f"has no check {reason.subject!r}"
-        case RunReasonKind.CHECKS_UNLISTED:
-            return f"iglootools: {reason.error}"
-        case RunReasonKind.TASKS_UNLISTED:
-            return f"mise: {reason.error}"
-        case RunReasonKind.EXITED:
-            return f"exited {reason.exit_status}"

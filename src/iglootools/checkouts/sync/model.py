@@ -4,9 +4,9 @@ from dataclasses import dataclass, field
 from enum import StrEnum, auto
 from pathlib import Path
 
+from iglootools.checkouts import prune
 from iglootools.checkouts.otherworktrees import OtherWorktree
 from iglootools.foundation.versions import Version
-from iglootools.pullrequests import prune
 from iglootools.repo.clone import CloneFailure
 from iglootools.services.github.client import GitHubError
 from iglootools.tools.git import agentworktrees, worktree

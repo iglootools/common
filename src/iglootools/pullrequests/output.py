@@ -1,74 +1,14 @@
-"""Word what happens to pull requests and their branches, for the CLI modules."""
+"""Word what happens to pull requests, for the CLI modules."""
 
 from collections.abc import Sequence
 
 from iglootools.pullrequests.checks import Check
 from iglootools.pullrequests.events import Branched, Opened, Pushed
 from iglootools.pullrequests.merge import Outcome, OutcomeKind, Preview
-from iglootools.pullrequests.prune import (
-    Decision,
-    DecisionReason,
-    LocalKeep,
-    LocalKeepKind,
-    Pruned,
-)
 from iglootools.pullrequests.ship import RebaseError, Refusal, RefusalKind, ShipPlan
 from iglootools.pullrequests.verdict import Action, Verdict, VerdictKind
 from iglootools.pullrequests.watch import Look, Waiting
 from iglootools.services.github.client import Repository
-
-
-def format_decision_reason(decision: Decision) -> str:
-    """Return, in a few words, why prune deletes a branch or keeps it."""
-    branch, default_branch = decision.branch, decision.default_branch
-    match decision.reason:
-        case DecisionReason.DEFAULT_BRANCH:
-            return "default branch"
-        case DecisionReason.PROTECTED:
-            return "protected"
-        case DecisionReason.PUSHED_AFTER_MERGE:
-            return f"{branch.ahead} commit(s) pushed after #{branch.pull_number} merged"
-        case DecisionReason.MERGED:
-            return f"#{branch.pull_number} merged"
-        case DecisionReason.OPEN:
-            return f"#{branch.pull_number} open"
-        case DecisionReason.CLOSED:
-            return f"#{branch.pull_number} closed without merging"
-        case DecisionReason.UNMERGED_AGENT_WORK:
-            return f"{branch.local_ahead} commit(s) {default_branch} lacks"
-        case DecisionReason.MERGED_AGENT_WORK:
-            return f"Claude Code's, nothing {default_branch} lacks"
-        case DecisionReason.NO_PULL:
-            return "no pull request"
-
-
-def format_pruned_done(pruned: Pruned, *, dry_run: bool) -> list[str]:
-    """Return what deleting a merged branch did, or would do, where and why."""
-    name = pruned.decision.branch.name
-    verb = "would delete" if dry_run else "deleted"
-    reason = format_decision_reason(pruned.decision)
-    return [
-        *([f"{verb} {name} on GitHub ({reason})"] if pruned.remote else []),
-        *([f"{verb} the local {name} ({reason})"] if pruned.local else []),
-    ]
-
-
-def format_pruned_problems(pruned: Pruned) -> list[str]:
-    """Return why deleting a merged branch kept its local copy, if it did."""
-    name = pruned.decision.branch.name
-    return (
-        []
-        if pruned.kept is None
-        else [f"kept the local {name}: {_format_local_keep(pruned.kept)}"]
-    )
-
-
-def _format_local_keep(kept: LocalKeep) -> str:
-    match kept.kind:
-        case LocalKeepKind.CHECKED_OUT:
-            return "it is checked out"
-        case LocalKeepKind.REFUSED:
-            return kept.stderr
 
 
 def format_verdict(verdict: Verdict) -> str:

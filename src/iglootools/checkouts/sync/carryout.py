@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from iglootools.checkouts import prune
 from iglootools.checkouts.otherworktrees import other_worktrees, reasons_kept
 from iglootools.checkouts.sync.model import (
     MISE_STEPS,
@@ -13,7 +14,6 @@ from iglootools.checkouts.sync.model import (
     SyncStepKind,
 )
 from iglootools.foundation.process import Run, capture
-from iglootools.pullrequests import prune
 from iglootools.services.github.client import GitHub, GitHubError
 from iglootools.services.github.repositories import OrganizationRepository
 from iglootools.tools.git import agentworktrees, local, worktree

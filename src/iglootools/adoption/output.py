@@ -29,7 +29,6 @@ from iglootools.adoption.outcome import (
     Result,
 )
 from iglootools.adoption.preview import Preview as AdoptPreview, PreviewKind
-from iglootools.checkouts.output import format_clone_failure
 from iglootools.foundation.kebab import kebab
 from iglootools.foundation.parallel import CancelledError
 from iglootools.pins.commonreleases import COMMON
@@ -37,6 +36,7 @@ from iglootools.project.locks import FILES
 from iglootools.pullrequests.events import Branched, Opened, Pushed
 from iglootools.pullrequests.output import format_event, format_merge_outcome
 from iglootools.pullrequests.watch import Waiting
+from iglootools.repo.output import format_clone_failure
 from iglootools.services.github.client import GitHubError
 from iglootools.standards.setup.findings import SetupRule
 from iglootools.tools.claude.output import format_plugin_error

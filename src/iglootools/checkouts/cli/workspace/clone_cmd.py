@@ -8,11 +8,11 @@ from typing import Annotated
 import typer
 from rich.text import Text
 
-from iglootools.checkouts import output as checkouts_output
 from iglootools.cliwiring.console import Mark, marked, progress, say, tally, warn
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION
 from iglootools.foundation import parallel
 from iglootools.repo import clone
+from iglootools.repo.output import format_clone_failure
 from iglootools.services.github.repositories import (
     DEFAULT_MAX_AGE,
     OrganizationRepository,
@@ -97,11 +97,7 @@ def _print_clone(results: Sequence[clone.CloneResult], *, dry_run: bool) -> bool
             case clone.CloneAction.PRESENT:
                 say(marked(Mark.SKIPPED, f"{result.name}: already cloned"))
             case clone.CloneAction.FAILED:
-                failure = (
-                    checkouts_output.format_clone_failure(result.failure)
-                    if result.failure
-                    else ""
-                )
+                failure = format_clone_failure(result.failure) if result.failure else ""
                 warn(marked(Mark.FAILED, f"{result.name}: {failure}"))
     counts = Counter(result.action for result in results)
     summary = tally(

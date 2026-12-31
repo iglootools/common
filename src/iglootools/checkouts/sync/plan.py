@@ -3,6 +3,7 @@
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from iglootools.checkouts import prune
 from iglootools.checkouts.sync.model import (
     MISE_STEPS,
     SyncPlan,
@@ -13,7 +14,6 @@ from iglootools.checkouts.sync.model import (
     SyncWarning,
     SyncWarningKind,
 )
-from iglootools.pullrequests import prune
 from iglootools.tools.git import agentworktrees, worktree
 from iglootools.tools.git.worktree import FastForwardAction
 

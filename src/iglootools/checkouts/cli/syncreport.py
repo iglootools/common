@@ -10,6 +10,7 @@ from iglootools.checkouts import output as checkouts_output
 from iglootools.checkouts.sync import model
 from iglootools.cliwiring.console import Mark, marked, say, spinning, tally, warn
 from iglootools.repo import clone
+from iglootools.repo.output import format_clone_failure
 from iglootools.tools.claude import output as claude_output
 from iglootools.tools.claude.plugin import PluginError
 from iglootools.tools.claude.pluginsync import model as pluginsync_model, syncing
@@ -66,9 +67,7 @@ def print_sync(
     """
     label = "[dry-run] " if dry_run else ""
     clone_problems = [
-        f"{r.name}: {checkouts_output.format_clone_failure(r.failure)}"
-        for r in cloned
-        if r.failure
+        f"{r.name}: {format_clone_failure(r.failure)}" for r in cloned if r.failure
     ]
     # The workspace's own, and those of a repository whose fetch failed.
     names = {result.name for result in synced}
