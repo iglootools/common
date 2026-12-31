@@ -278,9 +278,9 @@ its own:
 |---|---|
 | `cli` | the root app, and the scopes made of several domains' commands |
 | `common`, `adoption` | maintaining common itself; moving projects to its releases |
-| `standards`, `checkouts` | what a project is held to; working on one checkout, or all of them |
+| `standards`, `checkouts` | what a project is held to; keeping one checkout, or all of them, in line with GitHub, merged branches included |
 | `pullrequests`, `pins` | landing changes, dependency updates included; which release of common a project is on |
-| `workspace` | where the workspace is, and where each repository is checked out in it |
+| `workspace` | where the workspace is, where each repository is checked out in it, and running a command in each |
 | `repo` | one repository checked out on this computer: cloning and fetching it, and its origin |
 | `project` | the project a command works on: its settings, tasks, lock files and own commands, and cleaning, building and recording it |
 | `preflight` | what a command needs before it starts |
@@ -300,9 +300,10 @@ line.
 - **A workspace holds repositories, and a repository holds projects**, so
   `workspace` may use `repo`, and `repo` may use `project`, never the reverse.
   Today each repository holds one project, at its root. `workspace` and `repo`
-  hold only what several domains need to find a checkout, clone it or fetch it.
-  What else is done to checkouts is in the domain above that it is about:
-  `sync`, `status` and `workspace project run` are in `checkouts`. A
+  know nothing of what is done in a checkout beyond finding, cloning or fetching
+  it, and running a command in it, as `workspace project run` does. The rest is
+  in the domain above that it is about: `sync`, `status` and `prune-branches`
+  are in `checkouts`. A
   repository's name and settings on GitHub are in `services.github`, its
   checkout in `repo`.
 - **Another service goes beside `services.github`**, and another program beside
@@ -330,9 +331,9 @@ not packages at the top:
   whose commands are all one package's, such as `docs`, has its Typer app there.
 - **A command is `iglootools <scope> <group> <command>`**, always in full. The
   scope is `common`, `workspace` or `repo`; the group is what the command is
-  about, a domain when it has several commands. `workspace project run` and
+  about, a domain when it has several commands. `workspace project` and
   `workspace checks` are named after what they run in each checkout, though
-  their code is in `checkouts`, so both scopes read the same. `doctor` alone has
+  their code is in `workspace`, so both scopes read the same. `doctor` alone has
   no scope: it checks this computer.
 - **`repo` and `workspace` commands never import each other**, and only the
   top-level `cli` imports a package's `cli`: a contract fails on either.

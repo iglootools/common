@@ -1,8 +1,7 @@
 from pathlib import Path
 
-from iglootools.checkouts import output as checkouts_output
+from iglootools.checkouts import output as checkouts_output, prune
 from iglootools.checkouts.otherworktrees import OtherWorktree
-from iglootools.checkouts.run import RunReason, RunReasonKind
 from iglootools.checkouts.sync.model import (
     MISE_STEPS,
     SyncProblem,
@@ -14,16 +13,14 @@ from iglootools.checkouts.sync.model import (
     SyncWarningKind,
 )
 from iglootools.foundation.versions import parse_version
-from iglootools.pullrequests import prune, pulls
-from iglootools.repo.clone import CloneFailure, CloneFailureKind
-from iglootools.services.github.client import Repository
+from iglootools.pullrequests import pulls
 
 
-def _merged(name: str) -> prune.Decision:
+def _merged(name: str, *, local: bool = False) -> prune.Decision:
     branch = prune.Branch(
         name,
         on_remote=True,
-        local=False,
+        local=local,
         protected=False,
         pull=pulls.PullState.MERGED,
         pull_number=7,
@@ -151,17 +148,39 @@ def test_another_worktree_shows_its_branch_and_lock() -> None:
     )
 
 
-def test_an_origin_elsewhere_names_both_repositories() -> None:
-    failure = CloneFailure(
-        CloneFailureKind.OTHER_ORIGIN,
-        origin=Repository("someone", "nbkp"),
-        expected=Repository("iglootools", "nbkp"),
+def test_a_pruned_branch_says_where_it_went_and_why() -> None:
+    pruned = prune.Pruned(
+        prune.Deletion(_merged("feat/x", local=True), remote=True, local=True),
     )
-    assert checkouts_output.format_clone_failure(failure) == (
-        "its origin is someone/nbkp, not iglootools/nbkp"
-    )
+    assert checkouts_output.format_pruned_done(pruned, dry_run=False) == [
+        "deleted feat/x on GitHub (#7 merged)",
+        "deleted the local feat/x (#7 merged)",
+    ]
+    assert checkouts_output.format_pruned_problems(pruned) == []
 
 
-def test_a_missing_task_is_named() -> None:
-    reason = RunReason(RunReasonKind.NO_SUCH_TASK, subject="lint")
-    assert checkouts_output.format_run_reason(reason) == "has no task 'lint'"
+def test_a_branch_git_refused_to_delete_is_kept_with_git_s_reason() -> None:
+    planned = prune.Deletion(_merged("feat/x", local=True), remote=False, local=True)
+    pruned = prune.Pruned(planned, refused="error: not fully merged")
+    assert pruned.deletion == planned
+    assert checkouts_output.format_pruned_done(pruned, dry_run=False) == []
+    assert checkouts_output.format_pruned_problems(pruned) == [
+        "kept the local feat/x: error: not fully merged",
+    ]
+
+
+def test_a_kept_local_branch_is_a_problem() -> None:
+    pruned = prune.Pruned(
+        prune.Deletion(
+            _merged("feat/x", local=True),
+            remote=True,
+            local=False,
+            kept=prune.LocalKeep(prune.LocalKeepKind.CHECKED_OUT),
+        ),
+    )
+    assert checkouts_output.format_pruned_done(pruned, dry_run=True) == [
+        "would delete feat/x on GitHub (#7 merged)",
+    ]
+    assert checkouts_output.format_pruned_problems(pruned) == [
+        "kept the local feat/x: it is checked out",
+    ]

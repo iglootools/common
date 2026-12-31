@@ -2,9 +2,9 @@
 
 from pathlib import Path
 
+from iglootools.checkouts import prune
 from iglootools.checkouts.sync.plan import SyncFacts
 from iglootools.foundation.process import Run, capture
-from iglootools.pullrequests import prune
 from iglootools.services.github.client import GitHub
 from iglootools.services.github.repositories import OrganizationRepository
 from iglootools.tools.git import agentworktrees, local, worktree

@@ -4,11 +4,9 @@ import typer
 
 from iglootools.adoption.cli.workspace import adopt_common_cmd
 from iglootools.checkouts.cli.workspace import (
-    clean_cmd,
     clone_cmd,
     init_cmd,
     prune_branches_cmd,
-    run_cmd,
     status_cmd,
     sync_cmd,
 )
@@ -23,6 +21,7 @@ from iglootools.standards.cli.workspace import (
     github_settings_cmd,
     lint_setup_cmd,
 )
+from iglootools.workspace.cli import clean_cmd, run_cmd
 
 app = typer.Typer(
     help="Work on every repository of the organization, checked out in the workspace.",

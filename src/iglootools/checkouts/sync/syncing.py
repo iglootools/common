@@ -3,6 +3,7 @@
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from iglootools.checkouts import prune
 from iglootools.checkouts.otherworktrees import (
     other_worktrees,
     reasons_kept,
@@ -18,7 +19,6 @@ from iglootools.checkouts.sync.model import (
 from iglootools.checkouts.sync.plan import install_steps, plan_sync
 from iglootools.foundation.process import Run, capture
 from iglootools.foundation.versions import Version
-from iglootools.pullrequests import prune
 from iglootools.repo.clone import fetch_origin
 from iglootools.services.github.client import GitHub, GitHubError
 from iglootools.services.github.repositories import OrganizationRepository

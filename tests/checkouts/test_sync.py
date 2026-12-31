@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from iglootools.checkouts.prune import Branch, DecisionReason, LocalKeepKind, plan
 from iglootools.checkouts.sync import (
     carryout,
     commonpins,
@@ -23,7 +24,6 @@ from iglootools.checkouts.sync.model import (
     SyncWarningKind,
 )
 from iglootools.foundation.versions import parse_version
-from iglootools.pullrequests.prune import Branch, DecisionReason, LocalKeepKind, plan
 from iglootools.pullrequests.pulls import PullState
 from iglootools.services.github.client import GitHub
 from iglootools.services.github.repositories import OrganizationRepository
