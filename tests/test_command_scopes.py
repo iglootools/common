@@ -22,7 +22,6 @@ ONE_SCOPE_ONLY: dict[str, str] = {
     "pull-requests merge-when-green": _ONE_BRANCH,
     "pull-requests watch-ci": _ONE_BRANCH,
     "pull-requests ship": _ONE_BRANCH,
-    "pull-requests renovate-dry-run": _ONE_CHECKOUT,
     "commits lint": _AS_A_CHECK,
     "docs toc": _AS_A_CHECK,
     "docs depgraph": _AS_A_CHECK,

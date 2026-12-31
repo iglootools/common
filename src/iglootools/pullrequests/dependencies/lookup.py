@@ -112,11 +112,12 @@ def _version(version: str | None, digest: str | None) -> str:
     return version or (digest or "")[:_DIGEST_SHOWN]
 
 
-def _run(
+def run_renovate(
     command: Sequence[str],
     directory: Path,
     environ: Mapping[str, str],
 ) -> subprocess.CompletedProcess[str]:
+    """Run *command* in *directory* and *environ*, both output streams in stdout."""
     return subprocess.run(
         command,
         cwd=directory,
@@ -131,12 +132,14 @@ def _run(
 def look_up(
     root: Path,
     *,
+    renovate: Sequence[str] = ("renovate",),
     environ: Mapping[str, str] = os.environ,
-    run: RunRenovate = _run,
+    run: RunRenovate = run_renovate,
 ) -> LookupResult:
     """
     Return the updates Renovate would propose for the checkout at *root*.
 
+    *renovate* is the command that starts it, the one on PATH by default.
     The token is GITHUB_COM_TOKEN, or else the one `gh` would use; LOG_LEVEL sets how
     much Renovate logs, its warnings by default. Raises RenovateError when Renovate
     fails or reads no package file, and GitHubError when there is no token.
@@ -145,7 +148,7 @@ def look_up(
         report = Path(directory) / "report.json"
         ran = run(
             [
-                "renovate",
+                *renovate,
                 "--platform=local",
                 "--dry-run=lookup",
                 "--report-type=file",

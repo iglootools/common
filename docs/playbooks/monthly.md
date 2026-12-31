@@ -45,10 +45,10 @@ Open each project's Dependency Dashboard issue. A major update left open for a
 month, or listed as awaiting approval, needs a decision: plan the migration,
 or add a hold that says why and what lifts it.
 
-To see what Renovate would propose from a checkout, without waiting for it:
+To see what Renovate would propose in every project, without waiting for it:
 
 ```bash
-cd <project> && uv run --no-sync iglootools repo pull-requests renovate-dry-run
+uv run --no-sync iglootools workspace pull-requests renovate-dry-run
 ```
 
 ## Retire the trust exemptions
