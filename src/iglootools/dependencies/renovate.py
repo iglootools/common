@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from iglootools.dependencies.updates import Update, parse_updates
 from iglootools.github.client import GitHub, GitHubError
 from iglootools.github.repositories import OrganizationRepository
-from iglootools.pullrequests import merge
+from iglootools.pullrequests import merge, verdict as pullrequests_verdict, watch
 
 RENOVATE = "renovate[bot]"
 """The login Renovate's pull requests are opened by."""
@@ -43,15 +43,15 @@ class RenovatePull:
     number: int
     title: str
     updates: tuple[Update, ...] = ()
-    verdict: merge.Verdict | None = None
+    verdict: pullrequests_verdict.Verdict | None = None
     error: GitHubError | None = None
 
     @property
     def mergeable(self) -> bool:
         """Tell whether merge-when-green would merge it, now or once checks pass."""
         return self.verdict is not None and self.verdict.action in (
-            merge.Action.MERGE,
-            merge.Action.WAIT,
+            pullrequests_verdict.Action.MERGE,
+            pullrequests_verdict.Action.WAIT,
         )
 
 
@@ -99,7 +99,7 @@ def merge_all(
     *,
     sleep: Callable[[float], None],
     now: Callable[[], float],
-    report: Callable[[RenovatePull], merge.Report],
+    report: Callable[[RenovatePull], watch.Report],
 ) -> list[tuple[RenovatePull, merge.Outcome | GitHubError]]:
     """
     Merge each of *pulls* once its checks pass, one after the other.
@@ -115,7 +115,7 @@ def _merge(
     pull: RenovatePull,
     sleep: Callable[[float], None],
     now: Callable[[], float],
-    report: merge.Report,
+    report: watch.Report,
 ) -> merge.Outcome | GitHubError:
     try:
         return merge.merge_when_green(

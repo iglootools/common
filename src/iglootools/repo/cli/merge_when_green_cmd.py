@@ -15,7 +15,7 @@ from iglootools.github.client import GitHub, GitHubError, Repository
 from iglootools.github.cliwiring.session import REPO_OPTION, github_session
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
-from iglootools.pullrequests import merge, output as pullrequests_output
+from iglootools.pullrequests import merge, output as pullrequests_output, verdict
 from iglootools.repo.cli.app import app
 from iglootools.repo.cli.pullrequest import (
     PULL_ARGUMENT,
@@ -104,7 +104,7 @@ def _preview_merge(
         raise typer.Exit(1) from None
     for line in pullrequests_output.format_merge_preview(found):
         say(f"[dry-run] {repository.slug}#{pr}: {line}")
-    if found.verdict.action == merge.Action.REFUSE:
+    if found.verdict.action == verdict.Action.REFUSE:
         raise typer.Exit(1)
 
 

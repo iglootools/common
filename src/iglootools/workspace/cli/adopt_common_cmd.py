@@ -34,7 +34,7 @@ from iglootools.github.client import GitHub, GitHubError
 from iglootools.github.repositories import DEFAULT_MAX_AGE
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
-from iglootools.pullrequests import events, merge
+from iglootools.pullrequests import events, watch
 from iglootools.versions import CommitSha, Version
 from iglootools.workspace.cli.app import app
 from iglootools.workspace.cli.options import (
@@ -111,7 +111,7 @@ class _Board:
 def _event_pull(event: adoption_events.AdoptEvent) -> int | None:
     """Return the pull request an adopt event names, if any."""
     match event:
-        case events.Opened() | merge.Waiting():
+        case events.Opened() | watch.Waiting():
             return event.pull
         case (
             events.Branched()

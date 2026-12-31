@@ -16,10 +16,10 @@ from iglootools.git.worktree import FastForward, FastForwardAction
 from iglootools.github.client import GitHubError, GitHubErrorKind
 from iglootools.parallel import CancelledError
 from iglootools.projectsetup.model import SetupRule
-from iglootools.pullrequests import merge
+from iglootools.pullrequests import merge, pulls
 from iglootools.versions import CommitSha, parse_version
 
-PULL = merge.PullRequest(
+PULL = pulls.PullRequest(
     number=9,
     state="closed",
     merged=True,

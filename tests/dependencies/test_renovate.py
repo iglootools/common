@@ -5,7 +5,7 @@ from iglootools.dependencies import renovate
 from iglootools.dependencies.updates import Update
 from iglootools.github.client import GitHub
 from iglootools.github.repositories import OrganizationRepository
-from iglootools.pullrequests import merge
+from iglootools.pullrequests import verdict
 from tests.conftest import UnexpectedCallError
 
 NBKP = OrganizationRepository(
@@ -110,16 +110,16 @@ def test_only_renovate_s_and_dependabot_s_pull_requests_are_listed_with_verdicts
 ):
     found = renovate.find_pulls(GitHub("t", transport=FakeGitHub()), NBKP)
     assert [(pull.number, pull.verdict) for pull in found] == [
-        (1, merge.Verdict(merge.Action.MERGE, merge.VerdictKind.CHECKS_PASSED)),
+        (1, verdict.Verdict(verdict.Action.MERGE, verdict.VerdictKind.CHECKS_PASSED)),
         (
             3,
-            merge.Verdict(
-                merge.Action.REFUSE,
-                merge.VerdictKind.CONFLICTS,
+            verdict.Verdict(
+                verdict.Action.REFUSE,
+                verdict.VerdictKind.CONFLICTS,
                 base_ref="main",
             ),
         ),
-        (4, merge.Verdict(merge.Action.MERGE, merge.VerdictKind.CHECKS_PASSED)),
+        (4, verdict.Verdict(verdict.Action.MERGE, verdict.VerdictKind.CHECKS_PASSED)),
     ]
     assert [pull.mergeable for pull in found] == [True, False, True]
 

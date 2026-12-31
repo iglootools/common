@@ -25,7 +25,7 @@ from iglootools.git import local, worktree
 from iglootools.github.client import GitHub, GitHubError, Repository
 from iglootools.pins import COMMON
 from iglootools.process import Run, capture
-from iglootools.pullrequests import landing, merge, pulls
+from iglootools.pullrequests import landing, merge, pulls, watch
 from iglootools.pullrequests.events import Opened, Pushed
 from iglootools.pullrequests.merge import Outcome as MergeOutcome
 from iglootools.versions import Version, parse_version
@@ -249,7 +249,7 @@ class Tagged:
     plain_tag: str
 
 
-type ReleaseEvent = Pushed | Opened | Tagged | merge.Waiting
+type ReleaseEvent = Pushed | Opened | Tagged | watch.Waiting
 """A step of a release, as it happens."""
 
 type Report = Callable[[ReleaseEvent], None]

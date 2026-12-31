@@ -42,8 +42,8 @@ from iglootools.parallel import CancelledError
 from iglootools.pins import COMMON
 from iglootools.projectsetup.model import SetupRule
 from iglootools.pullrequests.events import Branched, Opened, Pushed
-from iglootools.pullrequests.merge import Waiting
 from iglootools.pullrequests.output import format_event, format_merge_outcome
+from iglootools.pullrequests.watch import Waiting
 
 
 def format_counts(pins: int, renamed: int) -> str:

@@ -13,7 +13,7 @@ from pathlib import Path
 from iglootools.git import local, tidying, worktree, worktreelist
 from iglootools.github.client import GitHub, Repository
 from iglootools.process import Run, capture
-from iglootools.pullrequests import merge, pulls
+from iglootools.pullrequests import merge, pulls, watch
 from iglootools.pullrequests.events import Opened
 
 
@@ -62,7 +62,7 @@ def land(
     branch: str,
     base: str,
     skip_fast_forward: bool,
-    report: Callable[[merge.Waiting], None],
+    report: Callable[[watch.Waiting], None],
     sleep: Callable[[float], None],
     now: Callable[[], float],
     run: Run = capture,

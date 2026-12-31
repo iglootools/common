@@ -3,19 +3,9 @@ import pytest
 from iglootools.git.commitlint import Commit
 from iglootools.github.client import Repository
 from iglootools.pullrequests import prune, pulls, ship
+from iglootools.pullrequests.checks import Check
 from iglootools.pullrequests.events import Opened
-from iglootools.pullrequests.merge import (
-    Action,
-    Check,
-    Look,
-    Outcome,
-    OutcomeKind,
-    Preview,
-    PullRequest,
-    Verdict,
-    VerdictKind,
-    Waiting,
-)
+from iglootools.pullrequests.merge import Outcome, OutcomeKind, Preview
 from iglootools.pullrequests.output import (
     format_event,
     format_log_hints,
@@ -27,6 +17,9 @@ from iglootools.pullrequests.output import (
     format_ship_refusal,
     format_watch_outcome,
 )
+from iglootools.pullrequests.pulls import PullRequest
+from iglootools.pullrequests.verdict import Action, Verdict, VerdictKind
+from iglootools.pullrequests.watch import Look, Waiting
 from iglootools.versions import CommitSha
 
 

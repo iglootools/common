@@ -9,7 +9,7 @@ from iglootools.build.locks import Lock
 from iglootools.git import local, worktree
 from iglootools.projectsetup import fixing
 from iglootools.projectsetup.model import SetupRule
-from iglootools.pullrequests import merge
+from iglootools.pullrequests import watch
 from iglootools.pullrequests.events import Branched, Opened, Pushed
 
 
@@ -88,7 +88,7 @@ type AdoptEvent = (
     | Finishing
     | FinishingFailed
     | FastForwarded
-    | merge.Waiting
+    | watch.Waiting
 )
 """A step of an adopt, as it happens."""
 

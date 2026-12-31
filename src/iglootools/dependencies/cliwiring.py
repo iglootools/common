@@ -27,7 +27,7 @@ from iglootools.github.client import GitHub, GitHubError
 from iglootools.github.repositories import (
     OrganizationRepository,
 )
-from iglootools.pullrequests import merge, output as pulls_output
+from iglootools.pullrequests import merge, output as pulls_output, verdict
 
 MERGE_OPTION = typer.Option(
     "--merge",
@@ -60,10 +60,10 @@ def _verdict_text(pull: renovate.RenovatePull) -> Text:
     if pull.verdict is None:
         return styled("not assessed", Mark.FAILED)
     mark = {
-        merge.Action.MERGE: Mark.OK,
-        merge.Action.WAIT: Mark.WARNING,
-        merge.Action.REFUSE: Mark.FAILED,
-        merge.Action.DONE: Mark.SKIPPED,
+        verdict.Action.MERGE: Mark.OK,
+        verdict.Action.WAIT: Mark.WARNING,
+        verdict.Action.REFUSE: Mark.FAILED,
+        verdict.Action.DONE: Mark.SKIPPED,
     }[pull.verdict.action]
     reason = pulls_output.format_verdict(pull.verdict)
     return styled(f"{pull.verdict.action}: {reason}", mark)
