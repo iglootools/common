@@ -97,8 +97,8 @@ VERSION=1.34.0                     # the release to cut
 
 cd ~/Workspace/iglootools/common
 uv run --no-sync iglootools doctor                          # git, a GitHub token, mise, claude
-uv run --no-sync iglootools common release "$VERSION" -n       # the plan, changing nothing
-uv run --no-sync iglootools common release "$VERSION"
+uv run --no-sync iglootools common release cut "$VERSION" -n       # the plan, changing nothing
+uv run --no-sync iglootools common release cut "$VERSION"
 uv run --no-sync iglootools workspace pins adopt "$VERSION" -n  # every project: checks and plan
 uv run --no-sync iglootools workspace pins adopt "$VERSION"
 ```

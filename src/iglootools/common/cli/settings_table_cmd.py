@@ -1,14 +1,14 @@
-"""The `iglootools common settings-table` command."""
+"""The `iglootools common guidelines settings-table` command."""
 
 import typer
 
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import invocation
-from iglootools.common import (
+from iglootools.common.cli.app import guidelines
+from iglootools.common.cli.sections import Section, regenerate_section
+from iglootools.common.guidelines import (
     settingstable,
 )
-from iglootools.common.cli.app import app
-from iglootools.common.cli.sections import Section, regenerate_section
 from iglootools.foundation import rules
 from iglootools.project import declared
 from iglootools.standards.docs.cliwiring import (
@@ -16,7 +16,7 @@ from iglootools.standards.docs.cliwiring import (
 )
 
 
-@app.command("settings-table", epilog=rules_epilog(rules.SETTINGS))
+@guidelines.command("settings-table", epilog=rules_epilog(rules.SETTINGS))
 def settings_table_cmd(
     ctx: typer.Context,
     *,
@@ -34,7 +34,7 @@ def settings_table_cmd(
         settingstable.format_table(declared.SETTINGS),
         Section(
             "settings table",
-            "iglootools common settings-table",
+            "iglootools common guidelines settings-table",
             settingstable.BEGIN_MARKER,
             settingstable.END_MARKER,
         ),

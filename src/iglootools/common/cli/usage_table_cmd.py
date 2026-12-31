@@ -1,4 +1,4 @@
-"""The `iglootools common usage-table` command."""
+"""The `iglootools common guidelines usage-table` command."""
 
 import typer
 from typer.core import TyperArgument, TyperCommand, TyperGroup
@@ -6,18 +6,18 @@ from typer.core import TyperArgument, TyperCommand, TyperGroup
 from iglootools.cliwiring.console import warn
 from iglootools.cliwiring.epilog import parse_rules_epilog, rules_epilog
 from iglootools.cliwiring.invocation import invocation
-from iglootools.common import (
+from iglootools.common.cli.app import guidelines
+from iglootools.common.cli.sections import Section, regenerate_section
+from iglootools.common.guidelines import (
     usage,
 )
-from iglootools.common.cli.app import app
-from iglootools.common.cli.sections import Section, regenerate_section
 from iglootools.foundation import rules
 from iglootools.standards.docs.cliwiring import (
     CHECK_OPTION,
 )
 
 
-@app.command("usage-table", epilog=rules_epilog(rules.SHARED_COMMAND))
+@guidelines.command("usage-table", epilog=rules_epilog(rules.SHARED_COMMAND))
 def usage_table_cmd(
     ctx: typer.Context,
     *,
@@ -43,7 +43,7 @@ def usage_table_cmd(
         table,
         Section(
             "command table",
-            "iglootools common usage-table",
+            "iglootools common guidelines usage-table",
             usage.BEGIN_MARKER,
             usage.END_MARKER,
         ),

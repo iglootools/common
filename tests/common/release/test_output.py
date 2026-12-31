@@ -1,5 +1,4 @@
-from iglootools.common import output
-from iglootools.common.release import plan, releasing, tagging
+from iglootools.common.release import output, plan, releasing, tagging
 from iglootools.foundation.versions import parse_version
 from iglootools.tools.git.worktree import FastForward, FastForwardAction
 

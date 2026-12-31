@@ -1,7 +1,8 @@
 """
 The rules `repo checks lint python` checks, with the sections they enforce.
 
-`iglootools common rule-tables` generates its table in the guidelines from these rows.
+`iglootools common guidelines rule-tables` generates its table in the guidelines from
+these rows.
 Each note is the table's cell as written, its links' targets `({0})`, `({1})` and
 so on, the rules in their order.
 """

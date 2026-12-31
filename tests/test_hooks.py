@@ -2,7 +2,7 @@
 The plugin's SessionStart hook puts every guideline index in the session.
 
 That every guideline is listed in an index is checked by the lint-guideline-indexes
-task, `iglootools common check-indexes`.
+task, `iglootools common guidelines check-indexes`.
 """
 
 import json

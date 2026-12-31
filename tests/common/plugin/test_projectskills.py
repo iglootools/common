@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from iglootools.common import projectskills
-from iglootools.common.projectskills import Changes, SkillsError, SkillsErrorKind
+from iglootools.common.plugin import projectskills
+from iglootools.common.plugin.projectskills import Changes, SkillsError, SkillsErrorKind
 
 NAMES = frozenset({"audit-pr", "audit-pr-stack", "auditor"})
 SKILL = Path("skills/audit-pr/SKILL.md")

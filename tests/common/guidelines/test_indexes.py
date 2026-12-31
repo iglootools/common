@@ -1,7 +1,7 @@
 from pathlib import Path, PurePosixPath
 
-from iglootools.common import indexes
-from iglootools.common.indexes import Unlisted
+from iglootools.common.guidelines import indexes
+from iglootools.common.guidelines.indexes import Unlisted
 from tests.conftest import track
 
 

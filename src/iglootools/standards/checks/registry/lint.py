@@ -241,6 +241,7 @@ def _generated_checks(context: Context) -> list[Check]:
                     "guideline-indexes",
                     "Check that every guideline is listed in its directory's index",
                     "common",
+                    "guidelines",
                     "check-indexes",
                     files=Files(("guidelines/**",)),
                 ),

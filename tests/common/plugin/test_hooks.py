@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from iglootools.common import hooks
-from iglootools.common.hooks import HooksError, HooksErrorKind
+from iglootools.common.plugin import hooks
+from iglootools.common.plugin.hooks import HooksError, HooksErrorKind
 
 WIRED = {"hooks/push.sh": True, "hooks/start.sh": False}
 
@@ -105,5 +105,5 @@ def test_load_plugin_hooks_fails_without_a_hooks_object(tmp_path: Path) -> None:
 
 
 def test_every_script_the_plugin_runs_is_declared() -> None:
-    root = Path(__file__).resolve().parents[2]
+    root = Path(__file__).resolve().parents[3]
     hooks.build_project_hooks(hooks.load_plugin_hooks(root))
