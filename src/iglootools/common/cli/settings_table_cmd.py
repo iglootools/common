@@ -9,11 +9,11 @@ from iglootools.common import (
 )
 from iglootools.common.cli.app import app
 from iglootools.common.cli.sections import Section, regenerate_section
-from iglootools.docs.cliwiring import (
-    CHECK_OPTION,
-)
 from iglootools.foundation import rules
 from iglootools.project import declared
+from iglootools.standards.docs.cliwiring import (
+    CHECK_OPTION,
+)
 
 
 @app.command("settings-table", epilog=rules_epilog(rules.SETTINGS))

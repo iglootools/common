@@ -6,10 +6,10 @@ from pathlib import Path
 
 from iglootools.adoption import callers
 from iglootools.project.locks import Lock
-from iglootools.projectsetup import fixing
-from iglootools.projectsetup.findings import SetupRule
 from iglootools.pullrequests import watch
 from iglootools.pullrequests.events import Branched, Opened, Pushed
+from iglootools.standards.setup import fixing
+from iglootools.standards.setup.findings import SetupRule
 from iglootools.tools.git import local, worktree
 
 

@@ -11,10 +11,10 @@ from iglootools.common import (
 )
 from iglootools.common.cli.app import app
 from iglootools.common.cli.sections import Section, regenerate_section
-from iglootools.docs.cliwiring import (
+from iglootools.foundation import rules
+from iglootools.standards.docs.cliwiring import (
     CHECK_OPTION,
 )
-from iglootools.foundation import rules
 
 
 @app.command("usage-table", epilog=rules_epilog(rules.SHARED_COMMAND))

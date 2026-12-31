@@ -23,10 +23,10 @@ from iglootools.foundation.process import Run
 from iglootools.foundation.versions import CommitSha, Version
 from iglootools.project.locks import FILES, Lock
 from iglootools.project.owncommands import project_iglootools
-from iglootools.projectsetup import fixing
-from iglootools.projectsetup.findings import SetupRule
 from iglootools.pullrequests.events import Branched, Pushed
 from iglootools.services.github.client import GitHubError
+from iglootools.standards.setup import fixing
+from iglootools.standards.setup.findings import SetupRule
 from iglootools.tools.git import local, worktree
 
 

@@ -15,10 +15,10 @@ from iglootools.adoption.planning import plan_setup_fixes
 from iglootools.foundation.kebab import kebab
 from iglootools.foundation.process import Run, capture
 from iglootools.foundation.versions import CommitSha, Version
-from iglootools.projectsetup.findings import SetupFinding
 from iglootools.pullrequests import landing, pulls
 from iglootools.pullrequests.events import Opened
 from iglootools.services.github.client import GitHub, Repository
+from iglootools.standards.setup.findings import SetupFinding
 from iglootools.tools.git import worktree
 
 

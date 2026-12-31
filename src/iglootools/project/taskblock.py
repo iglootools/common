@@ -1,8 +1,8 @@
 """
 How the block of generated tasks in a project's mise.toml is recognized.
 
-`iglootools.checks.misetasks` writes the block, and the setup rules and fixes read
-where it stands, so what marks it is here, where both can import it.
+`iglootools.standards.checks.misetasks` writes the block, and the setup rules and fixes
+read where it stands, so what marks it is here, where both can import it.
 """
 
 import re

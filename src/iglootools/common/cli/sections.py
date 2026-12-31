@@ -6,8 +6,8 @@ from pathlib import Path, PurePosixPath
 import typer
 
 from iglootools.cliwiring.console import warn
-from iglootools.docs.cliwiring import describe_section_error, write_or_check
-from iglootools.docs.sections import SectionError, splice
+from iglootools.standards.docs.cliwiring import describe_section_error, write_or_check
+from iglootools.standards.docs.sections import SectionError, splice
 
 
 @dataclass(frozen=True)

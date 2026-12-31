@@ -15,8 +15,12 @@ from iglootools.pins.cli.workspace import lint_common_pins_cmd
 from iglootools.project import cliwiring as project_wiring
 from iglootools.project.cli.workspace import run_cmd
 from iglootools.pullrequests.cli.workspace import renovate_cmd
-from iglootools.standards.cli.workspace import github_settings_cmd
-from iglootools.workspace.cli import adopt_common_cmd, checks_cmd, lint_setup_cmd
+from iglootools.standards.cli.workspace import (
+    checks_cmd,
+    github_settings_cmd,
+    lint_setup_cmd,
+)
+from iglootools.workspace.cli import adopt_common_cmd
 
 app = typer.Typer(
     help="Work on every repository of the organization, checked out in the workspace.",

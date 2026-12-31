@@ -2,9 +2,9 @@ from pathlib import Path
 
 import pytest
 
-from iglootools.checks.ruletable import CHECK_RULES
 from iglootools.foundation import rules
 from iglootools.foundation.rules import Rule
+from iglootools.standards.checks.ruletable import CHECK_RULES
 
 _ROOT = Path(__file__).parents[2]
 _CITED = [value for value in vars(rules).values() if isinstance(value, Rule)]

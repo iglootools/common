@@ -14,12 +14,6 @@ checked out, and `renovate-dry-run`, which previews the configuration in this ch
 import typer
 
 from iglootools.checkouts.cli.repo import prune_branches_cmd, status_cmd, sync_cmd
-from iglootools.checks.cli import (
-    checks_cmd,
-    family_cmds as checks_cli,
-    mise_tasks_cmd,
-    preflight_quick_cmd,
-)
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.foundation import rules
 from iglootools.pins.cli.repo import lint_common_pins_cmd
@@ -32,8 +26,16 @@ from iglootools.pullrequests.cli.repo import (
     ship_cmd,
     watch_ci_cmd,
 )
-from iglootools.repo.cli import adopt_common_cmd, lint_commits_cmd, lint_setup_cmd
-from iglootools.standards.cli.repo import github_settings_cmd
+from iglootools.repo.cli import adopt_common_cmd
+from iglootools.standards.cli.repo import (
+    checks_cmd,
+    family_cmds,
+    github_settings_cmd,
+    lint_commits_cmd,
+    lint_setup_cmd,
+    mise_tasks_cmd,
+    preflight_quick_cmd,
+)
 
 app = typer.Typer(
     help="Work on the repository at --root, as workspace does on every one.",
@@ -52,17 +54,17 @@ app.command(
         rules.PREFLIGHT_BEFORE_REVIEW,
         rules.TEST_RUNTIMES,
     ),
-)(checks_cli.preflight)
-app.command("lint", epilog=rules_epilog(rules.RUN_THE_CHECKS))(checks_cli.lint)
+)(family_cmds.preflight)
+app.command("lint", epilog=rules_epilog(rules.RUN_THE_CHECKS))(family_cmds.lint)
 app.command("fmt", epilog=rules_epilog(rules.RUN_THE_CHECKS, rules.GATE_FORMATTING))(
-    checks_cli.fmt,
+    family_cmds.fmt,
 )
-app.command("gen", epilog=rules_epilog(rules.RUN_THE_CHECKS))(checks_cli.gen)
+app.command("gen", epilog=rules_epilog(rules.RUN_THE_CHECKS))(family_cmds.gen)
 app.command("lock", epilog=rules_epilog(rules.RUN_THE_CHECKS, rules.REGENERATE_LOCKS))(
-    checks_cli.lock,
+    family_cmds.lock,
 )
 app.command("test", epilog=rules_epilog(rules.RUN_THE_CHECKS, rules.TEST_RUNTIMES))(
-    checks_cli.run_tests,
+    family_cmds.run_tests,
 )
 app.command("mise-tasks", epilog=rules_epilog(rules.MISE_TASKS))(
     mise_tasks_cmd.mise_tasks,

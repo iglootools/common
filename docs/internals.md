@@ -419,7 +419,7 @@ change is written once, with both:
 
 1. the pins, the commands and tools the release renamed, and a mise version too
    old for it;
-2. what `lint-setup --fix` corrects (`iglootools.projectsetup.fixing`), which
+2. what `lint-setup --fix` corrects (`iglootools.standards.setup.fixing`), which
    adopting calls rather than repeats
    ([ADR-013](architecture-decision-record.md#adr-013--fix-in-every-adoption-what-has-one-right-result));
 3. the workflows the release generates, and, in a project that has them, its

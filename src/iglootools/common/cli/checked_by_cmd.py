@@ -9,8 +9,8 @@ from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import invocation
 from iglootools.common import checkedby, enforcers
 from iglootools.common.cli.app import app
-from iglootools.docs.doclint import model
 from iglootools.foundation import rules
+from iglootools.standards.docs.doclint import model
 from iglootools.tools.git.local import git
 
 

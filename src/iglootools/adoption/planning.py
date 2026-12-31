@@ -11,9 +11,9 @@ from iglootools.foundation.versions import CommitSha, Version
 from iglootools.pins import references
 from iglootools.project import locks as project_locks
 from iglootools.project.locks import Lock
-from iglootools.projectsetup import fixing
-from iglootools.projectsetup.model import MISE_TOML
-from iglootools.projectsetup.source import read_source
+from iglootools.standards.setup import fixing
+from iglootools.standards.setup.model import MISE_TOML
+from iglootools.standards.setup.source import read_source
 
 
 @dataclass(frozen=True)

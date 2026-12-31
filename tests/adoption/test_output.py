@@ -14,9 +14,9 @@ from iglootools.adoption.outcome import Outcome, OutcomeKind, Result
 from iglootools.foundation.parallel import CancelledError
 from iglootools.foundation.versions import CommitSha, parse_version
 from iglootools.project.locks import Lock
-from iglootools.projectsetup.findings import SetupRule
 from iglootools.pullrequests import merge, pulls
 from iglootools.services.github.client import GitHubError, GitHubErrorKind
+from iglootools.standards.setup.findings import SetupRule
 from iglootools.tools.git.worktree import FastForward, FastForwardAction
 
 PULL = pulls.PullRequest(

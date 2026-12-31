@@ -13,9 +13,9 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 
-from iglootools.docs.tables import cell, render_table
-from iglootools.docs.toc import slug
 from iglootools.foundation.rules import Rule
+from iglootools.standards.docs.tables import cell, render_table
+from iglootools.standards.docs.toc import slug
 
 USAGE_DOCUMENT = PurePosixPath("guidelines/iglootools-usage.md")
 

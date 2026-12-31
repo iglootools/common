@@ -211,8 +211,8 @@ COPIED_SKILLS = Rule(
     "Why the skills are copied, and how",
 )
 
-# The sections only checks cite (iglootools.checks.registry); the commands that run
-# them cite the ones above.
+# The sections only checks cite (iglootools.standards.checks.registry); the commands
+# that run them cite the ones above.
 
 RUFF = Rule(_PYTHON_TOOLING, "Lint and format with ruff")
 TY = Rule(_PYTHON_TOOLING, "Type-check with ty, every rule an error, tests included")

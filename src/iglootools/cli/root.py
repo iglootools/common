@@ -11,14 +11,14 @@ from iglootools.cliwiring.console import say
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import Invocation
 from iglootools.common import cli as common_cli
-from iglootools.docs import cli as docs_cli
 from iglootools.foundation import rules
-from iglootools.githubworkflows import cli as githubworkflows_cli
 from iglootools.preflight import cli as preflight_cli
 from iglootools.project.clean import cli as clean_cli
 from iglootools.project.cli import mise as mise_cli
 from iglootools.project.demo import cli as demo_cli
-from iglootools.shell import cli as shell_cli
+from iglootools.standards.docs import cli as docs_cli
+from iglootools.standards.shell import cli as shell_cli
+from iglootools.standards.workflows import cli as workflows_cli
 
 app = typer.Typer(
     name="iglootools",
@@ -31,7 +31,7 @@ app.add_typer(python.app, name="python")
 app.add_typer(demo_cli.app, name="demo")
 app.add_typer(mise_cli.app, name="mise")
 app.add_typer(shell_cli.app, name="shell")
-app.add_typer(githubworkflows_cli.app, name="github-workflows")
+app.add_typer(workflows_cli.app, name="github-workflows")
 app.add_typer(common_cli.app, name="common")
 app.add_typer(workspace.app, name="workspace")
 app.add_typer(repo.app, name="repo")
