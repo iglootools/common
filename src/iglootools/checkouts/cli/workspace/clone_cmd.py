@@ -70,7 +70,7 @@ def clone_all(
         return parallel.each(
             repositories,
             lambda repository: clone.clone_one(
-                workspace,
+                clone.checkout_path(workspace, repository),
                 repository,
                 protocol,
                 fetch=fetch,

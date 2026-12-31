@@ -108,7 +108,7 @@ def existing_origins(
 
 
 def clone_one(
-    workspace: Path,
+    path: Path,
     repository: OrganizationRepository,
     protocol: CloneProtocol,
     *,
@@ -117,14 +117,12 @@ def clone_one(
     run: Run = capture,
 ) -> CloneResult:
     """
-    Clone *repository* into *workspace* if it is missing, else fetch it if *fetch*.
+    Clone *repository* to *path* if it is missing, else fetch it if *fetch*.
 
-    A dry run checks what is there and reports what it would do, running nothing that
-    changes the workspace.
+    A dry run checks what is there and reports what it would do, changing nothing.
     """
-    path = checkout_path(workspace, repository)
     if not path.exists():
-        return _clone(workspace, repository, protocol, dry_run=dry_run, run=run)
+        return _clone(path, repository, protocol, dry_run=dry_run, run=run)
     if not is_checkout(path):
         return CloneResult(
             repository.name,
@@ -155,7 +153,7 @@ def fetch_origin(path: Path, *, run: Run = capture) -> CloneFailure | None:
 
 
 def _clone(
-    workspace: Path,
+    path: Path,
     repository: OrganizationRepository,
     protocol: CloneProtocol,
     *,
@@ -167,7 +165,7 @@ def _clone(
     )
     if dry_run:
         return CloneResult(repository.name, CloneAction.CLONED)
-    result = run(["git", "clone", "-q", url, repository.name], workspace)
+    result = run(["git", "clone", "-q", url, path.name], path.parent)
     if result.returncode != 0:
         return CloneResult(
             repository.name,
