@@ -12,7 +12,7 @@ from iglootools.cliwiring.console import (
 )
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION
 from iglootools.pullrequests.cli import renovating as dependencies_wiring
-from iglootools.workspace.cliwiring.repository import this_repository
+from iglootools.repo.cliwiring import this_repository
 
 
 def renovate_cmd(

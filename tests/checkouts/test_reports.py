@@ -16,6 +16,7 @@ from iglootools.checkouts.sync.model import (
     SyncWarningKind,
 )
 from iglootools.cliwiring.console import OutputFormat
+from iglootools.repo.clone import CloneAction, CloneResult
 from iglootools.services.github.client import GitHubError, GitHubErrorKind
 from iglootools.tools.claude.pluginsync.model import (
     PluginAction,
@@ -24,7 +25,6 @@ from iglootools.tools.claude.pluginsync.model import (
     PluginStepProblemKind,
     PluginSync,
 )
-from iglootools.workspace.clone import CloneAction, CloneResult
 
 
 class TestPrintStatus:

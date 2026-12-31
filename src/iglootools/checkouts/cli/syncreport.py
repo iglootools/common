@@ -9,10 +9,10 @@ from rich.text import Text
 from iglootools.checkouts import output as checkouts_output
 from iglootools.checkouts.sync import model
 from iglootools.cliwiring.console import Mark, marked, say, spinning, tally, warn
+from iglootools.repo import clone
 from iglootools.tools.claude import output as claude_output
 from iglootools.tools.claude.plugin import PluginError
 from iglootools.tools.claude.pluginsync import model as pluginsync_model, syncing
-from iglootools.workspace import clone
 
 
 def bring_plugins_up_to_date(

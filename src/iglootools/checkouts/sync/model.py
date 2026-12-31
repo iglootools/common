@@ -7,10 +7,10 @@ from pathlib import Path
 from iglootools.checkouts.otherworktrees import OtherWorktree
 from iglootools.foundation.versions import Version
 from iglootools.pullrequests import prune
+from iglootools.repo.clone import CloneFailure
 from iglootools.services.github.client import GitHubError
 from iglootools.tools.git import agentworktrees, worktree
 from iglootools.tools.git.local import GitStepError
-from iglootools.workspace.clone import CloneFailure
 
 
 class SyncStepKind(StrEnum):

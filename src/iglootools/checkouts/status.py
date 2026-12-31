@@ -12,11 +12,11 @@ from pathlib import Path
 from iglootools.checkouts.otherworktrees import other_worktrees
 from iglootools.foundation.process import Run, capture
 from iglootools.pullrequests.dependencies.renovate import RENOVATE
+from iglootools.repo import clone
 from iglootools.services.github.client import GitHub, GitHubError
 from iglootools.services.github.repositories import OrganizationRepository
 from iglootools.tools.git import local
 from iglootools.tools.git.local import GitStepError
-from iglootools.workspace import clone
 
 type StatusProblem = GitHubError | GitStepError | clone.CloneFailure
 """What kept a status from being read whole: GitHub's error, git's, or a fetch's."""

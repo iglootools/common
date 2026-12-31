@@ -19,11 +19,11 @@ from iglootools.checkouts.sync.plan import install_steps, plan_sync
 from iglootools.foundation.process import Run, capture
 from iglootools.foundation.versions import Version
 from iglootools.pullrequests import prune
+from iglootools.repo.clone import fetch_origin
 from iglootools.services.github.client import GitHub, GitHubError
 from iglootools.services.github.repositories import OrganizationRepository
 from iglootools.tools.git import agentworktrees
 from iglootools.tools.git.local import GitStepError
-from iglootools.workspace.clone import fetch_origin
 
 
 def sync_one(

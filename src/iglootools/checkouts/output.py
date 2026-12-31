@@ -29,6 +29,7 @@ from iglootools.pullrequests.output import (
     format_pruned_done,
     format_pruned_problems,
 )
+from iglootools.repo.clone import CloneFailure, CloneFailureKind
 from iglootools.services.github.client import GitHubError
 from iglootools.tools.git.local import GitStepError
 from iglootools.tools.git.output import (
@@ -37,7 +38,6 @@ from iglootools.tools.git.output import (
     format_worktree_prune_problems,
     format_worktree_reason,
 )
-from iglootools.workspace.clone import CloneFailure, CloneFailureKind
 
 DETACHED = "a detached HEAD"
 

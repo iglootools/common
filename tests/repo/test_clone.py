@@ -5,16 +5,16 @@ from pathlib import Path
 import pytest
 
 from iglootools.foundation.process import Run, capture
-from iglootools.services.github.client import Repository
-from iglootools.services.github.repositories import OrganizationRepository
-from iglootools.workspace import clone
-from iglootools.workspace.clone import (
+from iglootools.repo import clone
+from iglootools.repo.clone import (
     CloneAction,
     CloneFailure,
     CloneFailureKind,
     CloneProtocol,
     CloneResult,
 )
+from iglootools.services.github.client import Repository
+from iglootools.services.github.repositories import OrganizationRepository
 from tests.conftest import commit, git
 
 

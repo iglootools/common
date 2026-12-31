@@ -16,12 +16,13 @@ from iglootools.cliwiring.console import (
 )
 from iglootools.project.errors import ProjectError
 from iglootools.project.settings import load_settings
+from iglootools.repo import clone
 from iglootools.services.github.repositories import DEFAULT_MAX_AGE
 from iglootools.standards.checks.coverage import Coverage, ToolConfigError
 from iglootools.standards.checks.output import coverage_json, format_coverage
 from iglootools.standards.checks.registry import assemble, suites
 from iglootools.standards.cli import coverage as coverage_cli
-from iglootools.workspace import clone
+from iglootools.workspace import repositories
 from iglootools.workspace.cliwiring.options import CACHE_TTL_OPTION, REFRESH_OPTION
 from iglootools.workspace.cliwiring.session import start_session
 
@@ -47,7 +48,7 @@ def checks_cmd(
     found: dict[str, Coverage] = {}
     failed = False
     for repository in session.repositories:
-        path = clone.checkout_path(session.workspace, repository)
+        path = repositories.checkout_path(session.workspace, repository)
         if not clone.is_checkout(path) or not (path / "mise.toml").is_file():
             warn(marked(Mark.SKIPPED, f"{repository.name}: no project here"))
             continue

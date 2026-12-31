@@ -5,9 +5,10 @@ from typing import Annotated
 import typer
 
 from iglootools.cliwiring.console import Mark, marked, say
+from iglootools.repo import clone
 from iglootools.services.github.repositories import DEFAULT_MAX_AGE
 from iglootools.standards.cli import setupcheck
-from iglootools.workspace import clone
+from iglootools.workspace import repositories
 from iglootools.workspace.cliwiring.options import CACHE_TTL_OPTION, REFRESH_OPTION
 from iglootools.workspace.cliwiring.session import start_session
 
@@ -32,7 +33,7 @@ def lint_setup_cmd(
     session = start_session(ctx, cache_ttl=cache_ttl, refresh=refresh)
     failed = False
     for repository in session.repositories:
-        path = clone.checkout_path(session.workspace, repository)
+        path = repositories.checkout_path(session.workspace, repository)
         if not clone.is_checkout(path) or not (path / "mise.toml").is_file():
             say(marked(Mark.SKIPPED, f"{repository.name}: no project here"))
             continue

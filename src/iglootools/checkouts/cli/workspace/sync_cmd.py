@@ -22,11 +22,12 @@ from iglootools.cliwiring.invocation import DRY_RUN_OPTION, tool_runner
 from iglootools.foundation import parallel
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
+from iglootools.repo import clone
 from iglootools.services.github.repositories import (
     DEFAULT_MAX_AGE,
 )
 from iglootools.tools.claude.pluginsync import model
-from iglootools.workspace import clone
+from iglootools.workspace import repositories
 from iglootools.workspace.cliwiring.options import CACHE_TTL_OPTION, REFRESH_OPTION
 from iglootools.workspace.cliwiring.session import start_session
 from iglootools.workspace.location import SENTINEL
@@ -102,13 +103,13 @@ def sync_cmd(
         repository
         for repository, result in zip(session.repositories, cloned, strict=True)
         if result.action != clone.CloneAction.FAILED
-        and clone.is_checkout(clone.checkout_path(session.workspace, repository))
+        and clone.is_checkout(repositories.checkout_path(session.workspace, repository))
     ]
     with progress("Syncing", [r.name for r in present]) as done:
         synced = parallel.each(
             present,
             lambda repository: syncing.sync_one(
-                clone.checkout_path(session.workspace, repository),
+                repositories.checkout_path(session.workspace, repository),
                 repository,
                 session.github,
                 force=force,
@@ -125,7 +126,10 @@ def sync_cmd(
         else bring_plugins_up_to_date(
             [
                 (WORKSPACE_PROJECT, session.workspace),
-                *((r.name, clone.checkout_path(session.workspace, r)) for r in present),
+                *(
+                    (r.name, repositories.checkout_path(session.workspace, r))
+                    for r in present
+                ),
             ],
             session.workspace,
             dry_run=dry_run,

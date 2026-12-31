@@ -15,8 +15,8 @@ from iglootools.checkouts.sync.model import (
 )
 from iglootools.foundation.versions import parse_version
 from iglootools.pullrequests import prune, pulls
+from iglootools.repo.clone import CloneFailure, CloneFailureKind
 from iglootools.services.github.client import Repository
-from iglootools.workspace.clone import CloneFailure, CloneFailureKind
 
 
 def _merged(name: str) -> prune.Decision:

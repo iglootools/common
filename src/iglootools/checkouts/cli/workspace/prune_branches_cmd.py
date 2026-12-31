@@ -10,11 +10,12 @@ from iglootools.checkouts.sync.syncing import prune_checkout
 from iglootools.cliwiring.console import progress
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION
 from iglootools.foundation import parallel
+from iglootools.repo import clone
 from iglootools.services.github.repositories import (
     DEFAULT_MAX_AGE,
 )
 from iglootools.tools.claude.pluginsync import model
-from iglootools.workspace import clone
+from iglootools.workspace import repositories
 from iglootools.workspace.cliwiring.options import CACHE_TTL_OPTION, REFRESH_OPTION
 from iglootools.workspace.cliwiring.session import start_session
 
@@ -42,13 +43,13 @@ def prune_branches_cmd(
     present = [
         repository
         for repository in session.repositories
-        if clone.is_checkout(clone.checkout_path(session.workspace, repository))
+        if clone.is_checkout(repositories.checkout_path(session.workspace, repository))
     ]
     with progress("Pruning", [r.name for r in present]) as done:
         pruned = parallel.each(
             present,
             lambda repository: prune_checkout(
-                clone.checkout_path(session.workspace, repository),
+                repositories.checkout_path(session.workspace, repository),
                 repository,
                 session.github,
                 dry_run=dry_run,

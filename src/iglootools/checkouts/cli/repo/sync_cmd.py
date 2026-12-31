@@ -14,10 +14,10 @@ from iglootools.foundation.versions import Version
 from iglootools.pins import commonreleases
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
+from iglootools.repo import clone
+from iglootools.repo.cliwiring import this_repository
 from iglootools.services.github.client import GitHub, GitHubError
 from iglootools.tools.claude.pluginsync import model
-from iglootools.workspace import clone
-from iglootools.workspace.cliwiring.repository import this_repository
 
 
 def sync_cmd(

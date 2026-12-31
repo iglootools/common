@@ -1,9 +1,8 @@
 """
-Clone every repository of the organization that the workspace lacks, and fetch the rest.
+Clone a repository that is not checked out yet, and fetch one that is.
 
-Archived repositories are left out: they take no change. A checkout is
-`<workspace>/<repository name>`, and one whose origin is another repository, or a
-directory there that is not a checkout, is reported rather than touched.
+A checkout whose origin is another repository, or a directory that is not a checkout, is
+reported rather than touched.
 """
 
 from collections.abc import Sequence
@@ -81,30 +80,9 @@ class CloneResult:
     failure: CloneFailure | None = None
 
 
-def checkout_path(workspace: Path, repository: OrganizationRepository) -> Path:
-    """Return where *repository* is checked out in *workspace*."""
-    return workspace / repository.name
-
-
 def is_checkout(path: Path) -> bool:
     """Tell whether *path* is a git checkout: its own, or a worktree's `.git` file."""
     return (path / ".git").exists()
-
-
-def existing_origins(
-    workspace: Path,
-    repositories: Sequence[OrganizationRepository],
-    *,
-    run: Run = capture,
-) -> list[str]:
-    """Return the origin URL of each of *repositories* already checked out."""
-    paths = [checkout_path(workspace, found) for found in repositories]
-    results = [
-        run(["git", "remote", "get-url", "origin"], path)
-        for path in paths
-        if is_checkout(path)
-    ]
-    return [result.stdout.strip() for result in results if result.returncode == 0]
 
 
 def clone_one(
