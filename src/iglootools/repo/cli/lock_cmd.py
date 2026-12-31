@@ -6,14 +6,13 @@ from pathlib import Path
 
 import typer
 
-from iglootools.build import cliwiring as build_wiring, locks
+from iglootools.build import locks
 from iglootools.cliwiring.console import Mark, marked, say, warn
 from iglootools.cliwiring.invocation import invocation
 from iglootools.git import local
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
 from iglootools.process import capture
-from iglootools.repo.cli.app import app
 
 
 def _regenerate(ctx: typer.Context, lock: locks.Lock) -> None:
@@ -65,7 +64,6 @@ def _mise_tool(root: Path, tool: str) -> str:
     return path
 
 
-@app.command("lock-mise", hidden=True, context_settings=build_wiring.EXTRA_ARGS)
 def lock_mise_cmd(ctx: typer.Context) -> None:
     """
     Regenerate mise.lock from mise.toml, as the shared lock regenerator does on CI.
@@ -78,7 +76,6 @@ def lock_mise_cmd(ctx: typer.Context) -> None:
     _regenerate(ctx, locks.Lock.MISE)
 
 
-@app.command("lock-uv", hidden=True, context_settings=build_wiring.EXTRA_ARGS)
 def lock_uv_cmd(ctx: typer.Context) -> None:
     """
     Regenerate uv.lock from pyproject.toml, on mise's Python.
@@ -91,7 +88,6 @@ def lock_uv_cmd(ctx: typer.Context) -> None:
     _regenerate(ctx, locks.Lock.UV)
 
 
-@app.command("lock-build", hidden=True, context_settings=build_wiring.EXTRA_ARGS)
 def lock_build_cmd(ctx: typer.Context) -> None:
     """
     Regenerate build-constraints.txt from build-constraint-dependencies, with hashes.
@@ -104,7 +100,6 @@ def lock_build_cmd(ctx: typer.Context) -> None:
     _regenerate(ctx, locks.Lock.BUILD)
 
 
-@app.command("lock-build-check", hidden=True)
 def lock_build_check_cmd(ctx: typer.Context) -> None:
     """
     Fail when build-constraints.txt differs from what lock-build would write.
@@ -158,7 +153,6 @@ def _build_requirements_or_exit(root: Path) -> str:
         raise typer.Exit(2) from None
 
 
-@app.command("lock-pnpm", hidden=True, context_settings=build_wiring.EXTRA_ARGS)
 def lock_pnpm_cmd(ctx: typer.Context) -> None:
     """
     Regenerate pnpm-lock.yaml from package.json, installing nothing.

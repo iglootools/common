@@ -11,7 +11,7 @@ import typer
 from rich.console import Console
 from rich.live import Live
 
-from iglootools import pins, rules
+from iglootools import pins
 from iglootools.adoption import (
     adopt as adoption,
     adopt_all as everywhere,
@@ -24,7 +24,6 @@ from iglootools.adoption import (
 )
 from iglootools.claude import output as claude_output, plugin
 from iglootools.cliwiring.console import Mark, marked, say, spinning, warn
-from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION, tool_runner
 from iglootools.github.client import GitHub, GitHubError
 from iglootools.github.repositories import DEFAULT_MAX_AGE
@@ -32,7 +31,6 @@ from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
 from iglootools.versions import CommitSha, Version
 from iglootools.workspace.cli.adoptboard import Board, adopt_mark
-from iglootools.workspace.cli.app import app
 from iglootools.workspace.cli.options import (
     CACHE_TTL_OPTION,
     REFRESH_OPTION,
@@ -41,7 +39,6 @@ from iglootools.workspace.cli.session import start_session
 from iglootools.workspace.cli.setup import print_setup, set_up_workspace
 
 
-@app.command("adopt-common", epilog=rules_epilog(rules.ADOPT_COMMON))
 def adopt_common_cmd(
     ctx: typer.Context,
     version: Annotated[str | None, adoption_wiring.ADOPTED_VERSION_ARGUMENT] = None,

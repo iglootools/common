@@ -7,9 +7,7 @@ from typing import Annotated
 
 import typer
 
-from iglootools import rules
 from iglootools.cliwiring.console import Mark, marked, say, warn
-from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION, invocation
 from iglootools.git import output
 from iglootools.git.local import GitStepError
@@ -18,14 +16,9 @@ from iglootools.github.cliwiring.session import github_session
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
 from iglootools.pullrequests import output as pullrequests_output, pulls, ship
-from iglootools.repo.cli.app import app
 from iglootools.repo.cli.merge_when_green_cmd import tidy_checkout
 
 
-@app.command(
-    "ship",
-    epilog=rules_epilog(rules.MERGE_WHEN_GREEN, rules.REBASE_BEFORE_REVIEW),
-)
 def ship_cmd(
     ctx: typer.Context,
     *,

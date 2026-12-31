@@ -4,17 +4,13 @@ from typing import Annotated
 
 import typer
 
-from iglootools import rules
 from iglootools.cliwiring.console import Mark, marked, say
-from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import invocation
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
 from iglootools.projectsetup import cliwiring as setup_wiring
-from iglootools.repo.cli.app import app
 
 
-@app.command("lint-setup", epilog=rules_epilog(rules.LINT_SETUP))
 def lint_setup_cmd(
     ctx: typer.Context,
     *,

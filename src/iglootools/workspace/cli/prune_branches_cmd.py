@@ -4,24 +4,21 @@ from typing import Annotated
 
 import typer
 
-from iglootools import parallel, rules
+from iglootools import parallel
 from iglootools.checkout import clone
 from iglootools.checkout.cliwiring.options import VERBOSE_OPTION
 from iglootools.checkout.cliwiring.syncreport import print_sync
 from iglootools.checkout.sync.syncing import prune_checkout
 from iglootools.claude.pluginsync import model
 from iglootools.cliwiring.console import progress
-from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION
 from iglootools.github.repositories import (
     DEFAULT_MAX_AGE,
 )
-from iglootools.workspace.cli.app import app
 from iglootools.workspace.cli.options import CACHE_TTL_OPTION, REFRESH_OPTION
 from iglootools.workspace.cli.session import start_session
 
 
-@app.command("prune-branches", epilog=rules_epilog(rules.CLEAN_UP_BRANCHES))
 def prune_branches_cmd(
     ctx: typer.Context,
     *,

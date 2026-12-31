@@ -206,7 +206,7 @@ error-on-warning = true
 # standard contracts (python-tooling.md) adapted to it: a group's CLI is
 # `<group>/cli.py`, or a `cli/` package when it has several commands; its wording is
 # `<group>/output.py`; the shared CLI helpers are the package `cliwiring`; and
-# `iglootools.cli` is the root app.
+# `iglootools.cli` holds the root app and the scopes made of several groups' commands.
 [tool.importlinter]
 root_package = "iglootools"
 include_external_packages = true
@@ -227,7 +227,7 @@ forbidden_modules = [
 ignore_imports = [
   # The presentation layers themselves.
   "iglootools.api -> **",
-  "iglootools.cli -> **",
+  "iglootools.cli.** -> **",
   "iglootools.**.cli -> **",
   "iglootools.**.cli.** -> **",
   "iglootools.cliwiring.** -> **",
@@ -271,15 +271,14 @@ allowed_importers = [
 ]
 
 # The standard "only the root app imports a CLI sub-app" and "CLI sub-apps do not import
-# each other" become one contract here: `repo` is composed from other groups' commands
-# (`repo run` is build's, `repo lint` checks'), so it may import any group's CLI module,
-# and no other one may. What another group's commands use besides is in that group's
-# `cliwiring`.
+# each other" become one contract here. A scope, such as `repo`, is made of several
+# groups' commands, which a module of `iglootools.cli` registers. What another group's
+# commands use besides is in that group's `cliwiring`.
 [[tool.importlinter.contracts]]
-name = "Only the root app and the composed repo app import a group's CLI module"
+name = "Only the root app and its scopes import a group's CLI module"
 type = "protected"
 protected_modules = ["iglootools.**.cli"]
-allowed_importers = ["iglootools.cli", "iglootools.repo.cli"]
+allowed_importers = ["iglootools.cli"]
 
 # Both run the same core, repo on one checkout and workspace on each: what they share is
 # in the package that owns it, checkout above all, not in one for the other to import.
@@ -295,10 +294,10 @@ name = "Packages do not import each other in a cycle"
 type = "acyclic_siblings"
 ancestors = ["iglootools"]
 ignore_imports = [
-  # The CLI: the root app and the composed repo app import other groups'
-  # commands. `api` is for the projects' commands.
+  # The CLI: the root app and its scopes import other groups' commands. `api` is for
+  # the projects' commands.
   "iglootools.api -> **",
-  "iglootools.cli -> **",
+  "iglootools.cli.** -> **",
   "iglootools.**.cli -> **",
   "iglootools.**.cli.** -> **",
   # What every command shares reads the project's settings, and the domains' CLI

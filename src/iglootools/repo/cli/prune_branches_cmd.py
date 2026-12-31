@@ -4,18 +4,14 @@ from typing import Annotated
 
 import typer
 
-from iglootools import rules
 from iglootools.checkout.cliwiring import options, syncreport
 from iglootools.checkout.sync import syncing
 from iglootools.claude.pluginsync import model
 from iglootools.cliwiring.console import spinning
-from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION
-from iglootools.repo.cli.app import app
 from iglootools.repo.cli.repository import this_repository
 
 
-@app.command("prune-branches", epilog=rules_epilog(rules.CLEAN_UP_BRANCHES))
 def prune_branches_cmd(
     ctx: typer.Context,
     *,

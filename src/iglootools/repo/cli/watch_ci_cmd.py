@@ -5,16 +5,13 @@ from typing import Annotated
 
 import typer
 
-from iglootools import rules
 from iglootools.cliwiring.console import Mark, marked, say, warn
-from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION
 from iglootools.github.client import GitHub, GitHubError, Repository
 from iglootools.github.cliwiring.session import REPO_OPTION, github_session
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
 from iglootools.pullrequests import output, verdict, watch
-from iglootools.repo.cli.app import app
 from iglootools.repo.cli.pullrequest import (
     PULL_ARGUMENT,
     TIMEOUT_OPTION,
@@ -22,7 +19,6 @@ from iglootools.repo.cli.pullrequest import (
 )
 
 
-@app.command("watch-ci", epilog=rules_epilog(rules.WATCH_THE_CHECKS))
 def watch_ci_cmd(
     ctx: typer.Context,
     pr: Annotated[int, PULL_ARGUMENT],

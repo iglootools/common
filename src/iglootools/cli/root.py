@@ -8,6 +8,7 @@ import typer
 
 from iglootools import rules
 from iglootools.clean import cli as clean_cli
+from iglootools.cli import python, repo, workspace
 from iglootools.cliwiring.console import say
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import Invocation
@@ -17,10 +18,7 @@ from iglootools.docs import cli as docs_cli
 from iglootools.githubworkflows import cli as githubworkflows_cli
 from iglootools.mise import cli as mise_cli
 from iglootools.preflight import cli as preflight_cli
-from iglootools.python import cli as python_cli
-from iglootools.repo import cli as repo_cli
 from iglootools.shell import cli as shell_cli
-from iglootools.workspace import cli as workspace_cli
 
 app = typer.Typer(
     name="iglootools",
@@ -29,14 +27,14 @@ app = typer.Typer(
     add_completion=False,
 )
 app.add_typer(docs_cli.app, name="docs")
-app.add_typer(python_cli.app, name="python")
+app.add_typer(python.app, name="python")
 app.add_typer(demo_cli.app, name="demo")
 app.add_typer(mise_cli.app, name="mise")
 app.add_typer(shell_cli.app, name="shell")
 app.add_typer(githubworkflows_cli.app, name="github-workflows")
 app.add_typer(common_cli.app, name="common")
-app.add_typer(workspace_cli.app, name="workspace")
-app.add_typer(repo_cli.app, name="repo")
+app.add_typer(workspace.app, name="workspace")
+app.add_typer(repo.app, name="repo")
 app.command("preflight", epilog=rules_epilog(rules.MACHINE_REQUIREMENTS))(
     preflight_cli.preflight,
 )

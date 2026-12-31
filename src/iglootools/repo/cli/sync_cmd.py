@@ -5,24 +5,21 @@ from typing import Annotated
 
 import typer
 
-from iglootools import pins, rules
+from iglootools import pins
 from iglootools.adoption import cliwiring as adoption_wiring, fromrelease
 from iglootools.checkout import clone
 from iglootools.checkout.cliwiring import options, syncreport
 from iglootools.checkout.sync import syncing
 from iglootools.claude.pluginsync import model
 from iglootools.cliwiring.console import spinning
-from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION, tool_runner
 from iglootools.github.client import GitHub, GitHubError
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
-from iglootools.repo.cli.app import app
 from iglootools.repo.cli.repository import this_repository
 from iglootools.versions import Version
 
 
-@app.command("sync", epilog=rules_epilog(rules.WORK_ACROSS_PROJECTS))
 def sync_cmd(
     ctx: typer.Context,
     *,

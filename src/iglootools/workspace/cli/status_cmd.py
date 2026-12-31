@@ -4,7 +4,7 @@ from typing import Annotated
 
 import typer
 
-from iglootools import parallel, rules
+from iglootools import parallel
 from iglootools.checkout import clone, status
 from iglootools.checkout.cliwiring.options import FETCH_OPTION
 from iglootools.checkout.cliwiring.statustable import show_status
@@ -16,16 +16,13 @@ from iglootools.cliwiring.console import (
     say,
     warn,
 )
-from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.github.repositories import (
     DEFAULT_MAX_AGE,
 )
-from iglootools.workspace.cli.app import app
 from iglootools.workspace.cli.options import CACHE_TTL_OPTION, REFRESH_OPTION
 from iglootools.workspace.cli.session import start_session
 
 
-@app.command("status", epilog=rules_epilog(rules.WORK_ACROSS_PROJECTS))
 def status_cmd(
     ctx: typer.Context,
     *,

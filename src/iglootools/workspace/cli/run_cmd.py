@@ -11,10 +11,9 @@ from typing import Annotated
 import typer
 from rich.text import Text
 
-from iglootools import parallel, process, rules
-from iglootools.build import cliwiring as build_wiring, tasks
+from iglootools import parallel, process
+from iglootools.build import tasks
 from iglootools.cliwiring.console import Mark, marked, progress, say, tally, warn
-from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION, tool_runner
 from iglootools.github.repositories import (
     DEFAULT_MAX_AGE,
@@ -23,7 +22,6 @@ from iglootools.github.repositories import (
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
 from iglootools.workspace import output, run
-from iglootools.workspace.cli.app import app
 from iglootools.workspace.cli.options import CACHE_TTL_OPTION, REFRESH_OPTION
 from iglootools.workspace.cli.session import Session, start_session
 
@@ -35,11 +33,6 @@ JOBS_OPTION = typer.Option(
 )
 
 
-@app.command(
-    "run",
-    context_settings=build_wiring.EXTRA_ARGS,
-    epilog=rules_epilog(rules.WORK_ACROSS_PROJECTS),
-)
 def run_cmd(
     ctx: typer.Context,
     task: Annotated[str, typer.Argument(help="The mise task to run in each project.")],
@@ -115,11 +108,6 @@ def _run_everywhere(
         raise typer.Exit(1)
 
 
-@app.command(
-    "preflight",
-    context_settings=build_wiring.EXTRA_ARGS,
-    epilog=rules_epilog(rules.RUN_THE_CHECKS, rules.PREFLIGHT_BEFORE_REVIEW),
-)
 def preflight_cmd(
     ctx: typer.Context,
     *,
@@ -144,11 +132,6 @@ def preflight_cmd(
     )
 
 
-@app.command(
-    "preflight-quick",
-    context_settings=build_wiring.EXTRA_ARGS,
-    epilog=rules_epilog(rules.RUN_THE_CHECKS, rules.CHECK_EACH_COMMIT),
-)
 def preflight_quick_cmd(
     ctx: typer.Context,
     *,
@@ -245,15 +228,6 @@ def format_family_help(family: str) -> str:
         " the checks of the release it pins. A project without the check, or without"
         " iglootools, is skipped."
     )
-
-
-for each_family in FAMILIES:
-    app.command(
-        each_family,
-        context_settings=build_wiring.EXTRA_ARGS,
-        epilog=rules_epilog(rules.RUN_THE_CHECKS),
-        help=format_family_help(each_family),
-    )(build_family_command(each_family))
 
 
 def _preview_run(session: Session, command: str, launch: run.Launch) -> None:

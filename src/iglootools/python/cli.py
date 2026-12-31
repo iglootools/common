@@ -7,9 +7,7 @@ from typing import Annotated
 
 import typer
 
-from iglootools import rules
 from iglootools.cliwiring.console import say, warn
-from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import invocation, project, relative_path
 from iglootools.git.local import git
 from iglootools.kebab import kebab
@@ -22,11 +20,6 @@ from iglootools.python import (
     verifyversion,
 )
 
-app = typer.Typer(
-    help="Build and check a Python project managed with uv.",
-    no_args_is_help=True,
-)
-
 
 def _describe_error(error: verifyversion.VerifyVersionError, root: Path) -> str:
     wheel = relative_path(error.wheel, root)
@@ -37,7 +30,6 @@ def _describe_error(error: verifyversion.VerifyVersionError, root: Path) -> str:
             return f"{wheel}: its METADATA has no Version field."
 
 
-@app.command("verify-version", epilog=rules_epilog(rules.GUARD_ZERO_RELEASE))
 def verify_version(
     ctx: typer.Context,
     dist_dir: Annotated[
@@ -105,7 +97,6 @@ def _failed(error: environment.EnvironmentCommandError) -> typer.Exit:
     return typer.Exit(1)
 
 
-@app.command(epilog=rules_epilog(rules.BUILD_AND_VERIFY, rules.GUARD_ZERO_RELEASE))
 def build(ctx: typer.Context) -> None:
     """
     Build the sdist and wheel into an emptied dist/, and check the wheel's version.
@@ -124,7 +115,6 @@ def build(ctx: typer.Context) -> None:
         _verify_or_exit(proj, proj.root / "dist", proj.fallback_version)
 
 
-@app.command(epilog=rules_epilog(rules.INSTALL_TASKS))
 def reinstall(ctx: typer.Context) -> None:
     """
     Delete .venv and reinstall the locked dependencies from scratch.
@@ -140,7 +130,6 @@ def reinstall(ctx: typer.Context) -> None:
     say("Reinstalled .venv from uv.lock.")
 
 
-@app.command("dev-version", epilog=rules_epilog(rules.REHEARSE_ON_TEST_PYPI))
 def dev_version_cmd(ctx: typer.Context) -> None:
     """
     Print a throwaway version for a Test PyPI rehearsal: <last release>.dev<UTC time>.
@@ -197,7 +186,6 @@ def format_code_finding(finding: codelint.CodeFinding) -> str:
     )
 
 
-@app.command("lint", epilog=rules_epilog(rules.PYTHON_LINT))
 def lint_code(ctx: typer.Context) -> None:
     """
     Check the tracked Python files for what the coding guidelines ask and ruff cannot.

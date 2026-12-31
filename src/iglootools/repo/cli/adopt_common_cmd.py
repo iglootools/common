@@ -5,7 +5,7 @@ from typing import Annotated
 
 import typer
 
-from iglootools import pins, rules
+from iglootools import pins
 from iglootools.adoption import (
     adopt as adoption,
     cliwiring as adoption_wiring,
@@ -16,17 +16,14 @@ from iglootools.adoption import (
 )
 from iglootools.claude import plugin
 from iglootools.cliwiring.console import Mark, marked, say, warn
-from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION, invocation, tool_runner
 from iglootools.git.local import GitStepError
 from iglootools.github.client import GitHubError
 from iglootools.github.cliwiring.session import REPO_OPTION, github_session
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
-from iglootools.repo.cli.app import app
 
 
-@app.command("adopt-common", epilog=rules_epilog(rules.ADOPT_COMMON))
 def adopt_common_cmd(
     ctx: typer.Context,
     version: Annotated[str | None, adoption_wiring.ADOPTED_VERSION_ARGUMENT] = None,

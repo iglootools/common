@@ -4,24 +4,20 @@ from typing import Annotated
 
 import typer
 
-from iglootools import rules
 from iglootools.cliwiring.console import (
     FILE_OPTION,
     OUTPUT_OPTION,
     OutputFormat,
     spinning,
 )
-from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION
 from iglootools.github.cliwiring import settings as settings_wiring
 from iglootools.github.cliwiring.session import REPO_OPTION, github_session
 from iglootools.github.settings import organization as settings_organization, review
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
-from iglootools.repo.cli.app import app
 
 
-@app.command("github-settings", epilog=rules_epilog(rules.GITHUB_SETTINGS))
 def github_settings_cmd(
     ctx: typer.Context,
     repo: Annotated[str | None, REPO_OPTION] = None,

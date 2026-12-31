@@ -6,7 +6,6 @@ import os
 
 import typer
 
-from iglootools import rules
 from iglootools.cliwiring.console import (
     FILE_OPTION,
     OUTPUT_OPTION,
@@ -17,15 +16,12 @@ from iglootools.cliwiring.console import (
     spinning,
     warn,
 )
-from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import invocation
 from iglootools.dependencies import lookup, output as dependencies_output
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
-from iglootools.repo.cli.app import app
 
 
-@app.command("renovate-dry-run", epilog=rules_epilog(rules.VALIDATE_RENOVATE))
 def renovate_dry_run_cmd(
     ctx: typer.Context,
     *,

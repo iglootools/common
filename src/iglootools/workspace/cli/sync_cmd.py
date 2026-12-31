@@ -4,7 +4,7 @@ from typing import Annotated
 
 import typer
 
-from iglootools import parallel, rules
+from iglootools import parallel
 from iglootools.adoption import cliwiring as adoption_wiring, fromrelease
 from iglootools.checkout import clone
 from iglootools.checkout.cliwiring.options import (
@@ -21,14 +21,12 @@ from iglootools.checkout.cliwiring.syncreport import (
 from iglootools.checkout.sync import syncing
 from iglootools.claude.pluginsync import model
 from iglootools.cliwiring.console import progress, warn
-from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION, tool_runner
 from iglootools.github.repositories import (
     DEFAULT_MAX_AGE,
 )
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
-from iglootools.workspace.cli.app import app
 from iglootools.workspace.cli.clone_cmd import clone_all
 from iglootools.workspace.cli.options import CACHE_TTL_OPTION, REFRESH_OPTION
 from iglootools.workspace.cli.session import start_session
@@ -42,10 +40,6 @@ can have it, since GitHub allows no parenthesis in a name.
 """
 
 
-@app.command(
-    "sync",
-    epilog=rules_epilog(rules.WORK_ACROSS_PROJECTS, rules.THE_WORKSPACE),
-)
 def sync_cmd(
     ctx: typer.Context,
     *,

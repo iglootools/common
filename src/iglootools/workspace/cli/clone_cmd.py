@@ -8,24 +8,18 @@ from typing import Annotated
 import typer
 from rich.text import Text
 
-from iglootools import parallel, rules
+from iglootools import parallel
 from iglootools.checkout import clone, output as checkout_output
 from iglootools.cliwiring.console import Mark, marked, progress, say, tally, warn
-from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION
 from iglootools.github.repositories import (
     DEFAULT_MAX_AGE,
     OrganizationRepository,
 )
-from iglootools.workspace.cli.app import app
 from iglootools.workspace.cli.options import CACHE_TTL_OPTION, REFRESH_OPTION
 from iglootools.workspace.cli.session import start_session
 
 
-@app.command(
-    "clone",
-    epilog=rules_epilog(rules.WORK_ACROSS_PROJECTS, rules.THE_WORKSPACE),
-)
 def clone_cmd(
     ctx: typer.Context,
     *,

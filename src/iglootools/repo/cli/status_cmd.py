@@ -4,7 +4,6 @@ from typing import Annotated
 
 import typer
 
-from iglootools import rules
 from iglootools.checkout import status
 from iglootools.checkout.cliwiring import options, statustable
 from iglootools.cliwiring.console import (
@@ -13,12 +12,9 @@ from iglootools.cliwiring.console import (
     OutputFormat,
     spinning,
 )
-from iglootools.cliwiring.epilog import rules_epilog
-from iglootools.repo.cli.app import app
 from iglootools.repo.cli.repository import this_repository
 
 
-@app.command("status", epilog=rules_epilog(rules.WORK_ACROSS_PROJECTS))
 def status_cmd(
     ctx: typer.Context,
     *,
