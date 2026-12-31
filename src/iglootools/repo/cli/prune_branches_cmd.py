@@ -7,7 +7,7 @@ import typer
 from iglootools import rules
 from iglootools.checkout.cliwiring import options, syncreport
 from iglootools.checkout.sync import syncing
-from iglootools.claude import plugins
+from iglootools.claude.pluginsync import model
 from iglootools.cliwiring.console import spinning
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION
@@ -46,7 +46,7 @@ def prune_branches_cmd(
     if not syncreport.print_sync(
         [],
         [pruned],
-        plugins.PluginSync([], []),
+        model.PluginSync([], []),
         verbose=verbose,
         dry_run=dry_run,
         did="pruned",

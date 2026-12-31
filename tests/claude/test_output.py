@@ -2,7 +2,7 @@ from pathlib import Path
 
 from iglootools.claude import output as claude_output
 from iglootools.claude.plugin import PluginError, PluginFailureKind
-from iglootools.claude.plugins import PluginSyncProblem, PluginSyncProblemKind
+from iglootools.claude.pluginsync.model import PluginSyncProblem, PluginSyncProblemKind
 
 
 def test_a_marketplace_that_failed_without_output_says_so() -> None:

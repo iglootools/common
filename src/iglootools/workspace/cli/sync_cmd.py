@@ -19,7 +19,7 @@ from iglootools.checkout.cliwiring.syncreport import (
     print_sync,
 )
 from iglootools.checkout.sync import syncing
-from iglootools.claude import plugins
+from iglootools.claude.pluginsync import model
 from iglootools.cliwiring.console import progress, warn
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION, tool_runner
@@ -128,7 +128,7 @@ def sync_cmd(
             on_done=lambda repository, _: done(repository.name),
         )
     plugin_sync = (
-        plugins.PluginSync([], [])
+        model.PluginSync([], [])
         if skip_plugins
         else bring_plugins_up_to_date(
             [

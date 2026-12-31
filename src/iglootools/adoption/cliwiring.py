@@ -9,7 +9,8 @@ import typer
 
 from iglootools import pins, process
 from iglootools.adoption import fromrelease
-from iglootools.claude import output as claude_output, plugin, plugins
+from iglootools.claude import output as claude_output, plugin
+from iglootools.claude.pluginsync import model, syncing
 from iglootools.cliwiring.console import say, warn
 from iglootools.cliwiring.invocation import version_or_exit
 from iglootools.github.client import GitHub, GitHubError
@@ -109,7 +110,7 @@ def update_plugins(projects: Sequence[tuple[str, Path]], version: Version) -> bo
     if not projects:
         return True
     try:
-        synced = plugins.sync_plugins(projects, projects[0][1], dry_run=False)
+        synced = syncing.sync_plugins(projects, projects[0][1], dry_run=False)
     except plugin.PluginError as error:
         detail = claude_output.format_plugin_error(error)
         warn(f"Claude Code plugins not updated anywhere: {detail}")
@@ -124,7 +125,7 @@ def update_plugins(projects: Sequence[tuple[str, Path]], version: Version) -> bo
     return not synced.problems and all(reported)
 
 
-def _report_plugin_step(step: plugins.PluginStep, version: Version) -> bool:
+def _report_plugin_step(step: model.PluginStep, version: Version) -> bool:
     """Say where one project's plugin ended up; tell whether that is fine."""
     name = step.project
     if step.problem is not None:

@@ -1,7 +1,7 @@
 """The wording of the plugin updates, for the CLI modules to print."""
 
 from iglootools.claude.plugin import PluginError, PluginFailureKind
-from iglootools.claude.plugins import (
+from iglootools.claude.pluginsync.model import (
     PluginStep,
     PluginStepProblem,
     PluginStepProblemKind,

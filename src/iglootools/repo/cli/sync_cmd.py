@@ -10,7 +10,7 @@ from iglootools.adoption import cliwiring as adoption_wiring, fromrelease
 from iglootools.checkout import clone
 from iglootools.checkout.cliwiring import options, syncreport
 from iglootools.checkout.sync import syncing
-from iglootools.claude import plugins
+from iglootools.claude.pluginsync import model
 from iglootools.cliwiring.console import spinning
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION, tool_runner
@@ -93,7 +93,7 @@ def sync_cmd(
         ),
     ]
     plugin_sync = (
-        plugins.PluginSync([], [])
+        model.PluginSync([], [])
         if skip_plugins
         else syncreport.bring_plugins_up_to_date(
             [(repository.name, root)],

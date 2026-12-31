@@ -4,16 +4,16 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from iglootools.claude import plugins
+from iglootools.claude.listing import user_scoped
 from iglootools.claude.plugin import PROJECT_PLUGINS, PluginError, PluginFailureKind
-from iglootools.claude.plugins import (
+from iglootools.claude.pluginsync import model, plan, syncing
+from iglootools.claude.pluginsync.model import (
     PluginAction,
     PluginStep,
     PluginStepProblem,
     PluginStepProblemKind,
     PluginSyncProblem,
     PluginSyncProblemKind,
-    user_scoped,
 )
 
 IGLOOTOOLS = "iglootools@iglootools-plugins"
@@ -101,7 +101,7 @@ def test_an_installed_plugin_is_updated_and_a_missing_one_installed(
 ) -> None:
     nbkp = _project(tmp_path, "nbkp", [IGLOOTOOLS, TY_LSP])
     claude = FakeClaude({(IGLOOTOOLS, nbkp[1].resolve()): "2.5.0"})
-    result = plugins.sync_plugins([nbkp], tmp_path, dry_run=False, run=claude)
+    result = syncing.sync_plugins([nbkp], tmp_path, dry_run=False, run=claude)
     assert result.steps == [
         PluginStep("nbkp", IGLOOTOOLS, PluginAction.UPDATE, "2.6.0"),
         PluginStep("nbkp", TY_LSP, PluginAction.INSTALL, "2.6.0"),
@@ -119,7 +119,7 @@ def test_each_marketplace_is_refreshed_once(tmp_path: Path) -> None:
         _project(tmp_path, "photree", [IGLOOTOOLS]),
     ]
     claude = FakeClaude({})
-    plugins.sync_plugins(projects, tmp_path, dry_run=False, run=claude)
+    syncing.sync_plugins(projects, tmp_path, dry_run=False, run=claude)
     refreshed = [c for c, _ in claude.commands if c[2:4] == ["marketplace", "update"]]
     assert refreshed == [
         ["claude", "plugin", "marketplace", "update", "claude-plugins-official"],
@@ -130,7 +130,7 @@ def test_each_marketplace_is_refreshed_once(tmp_path: Path) -> None:
 def test_a_dry_run_only_reads(tmp_path: Path) -> None:
     nbkp = _project(tmp_path, "nbkp", [IGLOOTOOLS])
     claude = FakeClaude({})
-    result = plugins.sync_plugins([nbkp], tmp_path, dry_run=True, run=claude)
+    result = syncing.sync_plugins([nbkp], tmp_path, dry_run=True, run=claude)
     assert result.steps == [PluginStep("nbkp", IGLOOTOOLS, PluginAction.INSTALL)]
     assert [c for c, _ in claude.commands] == [
         ["claude", "plugin", "marketplace", "list", "--json"],
@@ -141,7 +141,7 @@ def test_a_dry_run_only_reads(tmp_path: Path) -> None:
 def test_a_failed_install_is_that_plugin_s_problem_alone(tmp_path: Path) -> None:
     nbkp = _project(tmp_path, "nbkp", [IGLOOTOOLS, TY_LSP])
     claude = FakeClaude({}, fail=TY_LSP)
-    result = plugins.sync_plugins([nbkp], tmp_path, dry_run=False, run=claude)
+    result = syncing.sync_plugins([nbkp], tmp_path, dry_run=False, run=claude)
     assert result.steps == [
         PluginStep("nbkp", IGLOOTOOLS, PluginAction.INSTALL, "2.6.0"),
         PluginStep(
@@ -161,7 +161,7 @@ def test_unreadable_settings_are_a_problem_and_the_rest_go_on(tmp_path: Path) ->
     broken = tmp_path / "photree"
     (broken / ".claude").mkdir(parents=True)
     (broken / ".claude/settings.json").write_text("[]", encoding="utf-8")
-    result = plugins.sync_plugins(
+    result = syncing.sync_plugins(
         [nbkp, ("photree", broken)],
         tmp_path,
         dry_run=False,
@@ -183,7 +183,7 @@ def test_a_marketplace_the_machine_lacks_is_added_from_its_declaration(
 ) -> None:
     nbkp = _project(tmp_path, "nbkp", [IGLOOTOOLS])
     claude = FakeClaude({}, known=())
-    result = plugins.sync_plugins([nbkp], tmp_path, dry_run=False, run=claude)
+    result = syncing.sync_plugins([nbkp], tmp_path, dry_run=False, run=claude)
     assert result.added == ["iglootools-plugins"]
     assert result.problems == []
     assert result.steps == [
@@ -202,7 +202,7 @@ def test_a_marketplace_the_machine_lacks_is_added_from_its_declaration(
 
 def test_an_unknown_undeclared_marketplace_is_a_problem(tmp_path: Path) -> None:
     nbkp = _project(tmp_path, "nbkp", [IGLOOTOOLS], declares=False)
-    result = plugins.sync_plugins(
+    result = syncing.sync_plugins(
         [nbkp],
         tmp_path,
         dry_run=False,
@@ -222,7 +222,7 @@ def test_a_plugin_installed_but_turned_off_in_its_project_is_a_problem(
 ) -> None:
     nbkp = _project(tmp_path, "nbkp", [IGLOOTOOLS, TY_LSP])
     claude = FakeClaude({}, disabled=frozenset({TY_LSP}))
-    result = plugins.sync_plugins([nbkp], tmp_path, dry_run=False, run=claude)
+    result = syncing.sync_plugins([nbkp], tmp_path, dry_run=False, run=claude)
     assert result.steps == [
         PluginStep("nbkp", IGLOOTOOLS, PluginAction.INSTALL, "2.6.0"),
         PluginStep(
@@ -248,8 +248,8 @@ def test_a_project_plugin_installed_at_user_scope_is_found() -> None:
 
 
 def test_the_plan_adds_what_is_declared_and_updates_what_is_installed() -> None:
-    planned = plugins.plan_plugins(
-        plugins.PluginFacts(
+    planned = plan.plan_plugins(
+        model.PluginFacts(
             projects=["nbkp"],
             enabled={"nbkp": [IGLOOTOOLS, OFFICIAL, "x@elsewhere"]},
             installed={"nbkp": {OFFICIAL}},

@@ -16,7 +16,7 @@ from iglootools.checkout.sync.model import (
     SyncWarning,
     SyncWarningKind,
 )
-from iglootools.claude.plugins import (
+from iglootools.claude.pluginsync.model import (
     PluginAction,
     PluginStep,
     PluginStepProblem,
