@@ -170,7 +170,7 @@ files. It prints only the requirements that fail.
 check
 ([mise.md](../guidelines/project-setup/mise.md#run-the-checks-through-iglootools)).
 
-It is not `iglootools repo checks preflight` (`mise run preflight`), which runs
+It is not `iglootools repo checks preflight`, which runs
 every lint and test.
 
 ## Work across the projects with `workspace` and `repo`
