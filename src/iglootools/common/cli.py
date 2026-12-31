@@ -19,11 +19,11 @@ from iglootools.common import (
     indexes,
     output,
     projectskills,
-    release as releasing,
     ruletables,
     settingstable,
     usage,
 )
+from iglootools.common.release import bumping, plan, releasing, tagging
 from iglootools.docs.cliwiring import (
     CHECK_OPTION,
     describe_section_error,
@@ -107,9 +107,9 @@ def release(
     except (
         GitHubError,
         GitStepError,
-        releasing.VersionFieldError,
+        bumping.VersionFieldError,
         releasing.WrongRepositoryError,
-        releasing.TagMismatchError,
+        tagging.TagMismatchError,
     ) as error:
         warn(f"{repository.slug}: {output.format_release_failure(error)}")
         raise typer.Exit(1) from None
@@ -125,10 +125,10 @@ def _release_plan_or_exit(
     github: GitHub,
     repository: Repository,
     version: Version,
-) -> releasing.Plan:
+) -> plan.Plan:
     """Return the release's plan, or exit when it cannot be read or must not go on."""
     try:
-        found = releasing.plan_from_github(github, version)
+        found = plan.plan_from_github(github, version)
     except GitHubError as error:
         warn(f"{repository.slug}: {error.detail}")
         raise typer.Exit(1) from None

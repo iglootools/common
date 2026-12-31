@@ -1,17 +1,18 @@
-from iglootools.common import output, release
+from iglootools.common import output
+from iglootools.common.release import plan, releasing, tagging
 from iglootools.git.worktree import FastForward, FastForwardAction
 from iglootools.versions import parse_version
 
 
 def test_a_tag_mismatch_names_both_tags() -> None:
-    error = release.TagMismatchError("v1.33.0", "iglootools--v1.33.0")
+    error = tagging.TagMismatchError("v1.33.0", "iglootools--v1.33.0")
     worded = output.format_release_failure(error)
     assert "v1.33.0" in worded
     assert "iglootools--v1.33.0" in worded
 
 
 def test_a_completed_release_says_what_became_of_the_default_branch() -> None:
-    outcome = release.Outcome(
+    outcome = releasing.Outcome(
         12,
         released=True,
         base="main",
@@ -23,11 +24,11 @@ def test_a_completed_release_says_what_became_of_the_default_branch() -> None:
 
 
 def test_the_dry_run_of_a_resumed_release_lists_only_what_is_left() -> None:
-    found = release.Plan(
-        release.PlanKind.RESUME_AFTER_PLUGIN_TAG,
+    found = plan.Plan(
+        plan.PlanKind.RESUME_AFTER_PLUGIN_TAG,
         parse_version("1.33.0"),
         parse_version("1.33.0"),
-        (release.Stage.PLAIN_TAG,),
+        (plan.Stage.PLAIN_TAG,),
     )
     assert output.format_release_steps(found) == [
         "Resuming: iglootools--v1.33.0 exists.",
@@ -40,8 +41,8 @@ def test_the_dry_run_of_a_resumed_release_lists_only_what_is_left() -> None:
 
 
 def test_a_version_not_newer_names_the_current_one() -> None:
-    found = release.Plan(
-        release.PlanKind.NOT_NEWER,
+    found = plan.Plan(
+        plan.PlanKind.NOT_NEWER,
         parse_version("1.31.9"),
         parse_version("1.32.2"),
     )
@@ -51,11 +52,11 @@ def test_a_version_not_newer_names_the_current_one() -> None:
 
 
 def test_the_dry_run_of_an_open_bump_waits_for_it_rather_than_making_another() -> None:
-    found = release.Plan(
-        release.PlanKind.RESUME_BUMP,
+    found = plan.Plan(
+        plan.PlanKind.RESUME_BUMP,
         parse_version("1.33.0"),
         parse_version("1.32.2"),
-        (release.Stage.BUMP,),
+        (plan.Stage.BUMP,),
         pull_number=9,
     )
     assert output.format_release_steps(found)[:2] == [

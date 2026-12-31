@@ -5,19 +5,20 @@ Only CLI code imports this module: release returns kinds and fields, and reports
 events as values; these functions turn them into the unindented text a user reads.
 """
 
-from iglootools.common.release import (
+from iglootools.common.release.bumping import VersionFieldError
+from iglootools.common.release.events import ReleaseEvent, Tagged
+from iglootools.common.release.plan import (
     PLUGIN_JSON,
-    Outcome as ReleaseOutcome,
     Plan as ReleasePlan,
     PlanKind,
-    ReleaseEvent,
     Stage,
-    Tagged,
-    TagMismatchError,
-    VersionFieldError,
-    WrongRepositoryError,
     bump_branch,
 )
+from iglootools.common.release.releasing import (
+    Outcome as ReleaseOutcome,
+    WrongRepositoryError,
+)
+from iglootools.common.release.tagging import TagMismatchError
 from iglootools.git.local import GitStepError
 from iglootools.git.output import format_fast_forward, format_git_step_error
 from iglootools.github.client import GitHubError
