@@ -6,7 +6,6 @@ user reads for one of them, and the command indents and marks it.
 """
 
 from iglootools.services.github.client import GitHubError
-from iglootools.workspace.run import RunReason, RunReasonKind
 from iglootools.workspace.setup import (
     SetupFailure,
     SetupProblem,
@@ -14,25 +13,6 @@ from iglootools.workspace.setup import (
     SetupStepKind,
 )
 from iglootools.workspace.toolchain import ToolchainError, ToolchainErrorKind
-
-
-def format_run_reason(reason: RunReason) -> str:
-    """Return why a command was skipped or failed in a repository."""
-    match reason.kind:
-        case RunReasonKind.NOT_CLONED:
-            return "not cloned"
-        case RunReasonKind.NO_IGLOOTOOLS:
-            return "does not lock iglootools"
-        case RunReasonKind.NO_SUCH_TASK:
-            return f"has no task {reason.subject!r}"
-        case RunReasonKind.NO_SUCH_CHECK:
-            return f"has no check {reason.subject!r}"
-        case RunReasonKind.CHECKS_UNLISTED:
-            return f"iglootools: {reason.error}"
-        case RunReasonKind.TASKS_UNLISTED:
-            return f"mise: {reason.error}"
-        case RunReasonKind.EXITED:
-            return f"exited {reason.exit_status}"
 
 
 def format_setup_step(step: SetupStep, *, dry_run: bool) -> str:

@@ -7,7 +7,7 @@ from itertools import accumulate
 from pathlib import Path
 from typing import cast
 
-from iglootools.mise import taskblock
+from iglootools.project import taskblock
 from iglootools.project.metadata import builds_package, has_python_package
 
 MISE_TOML = Path("mise.toml")

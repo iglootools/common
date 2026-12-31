@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from itertools import pairwise, takewhile
 
 from iglootools.checks.model import Check, Context, Family, groups, task_name
-from iglootools.mise.taskblock import (
+from iglootools.project.taskblock import (
     BEGIN_MARKER,
     BEGIN_PREFIX,
     END_MARKER,

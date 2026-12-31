@@ -13,10 +13,6 @@ checked out, and `renovate-dry-run`, which previews the configuration in this ch
 
 import typer
 
-from iglootools.build import (
-    cli as build_cli,
-    cliwiring as build_wiring,
-)
 from iglootools.checks.cli import (
     checks_cmd,
     family_cmds as checks_cli,
@@ -26,11 +22,12 @@ from iglootools.checks.cli import (
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.foundation import rules
 from iglootools.pins.cli.repo import lint_common_pins_cmd
+from iglootools.project import cliwiring as project_wiring
+from iglootools.project.cli.repo import lock_cmd, run_cmd
 from iglootools.repo.cli import (
     adopt_common_cmd,
     lint_commits_cmd,
     lint_setup_cmd,
-    lock_cmd,
     merge_when_green_cmd,
     prune_branches_cmd,
     renovate_cmd,
@@ -49,9 +46,9 @@ app = typer.Typer(
 
 app.command(
     "run",
-    context_settings=build_wiring.EXTRA_ARGS,
+    context_settings=project_wiring.EXTRA_ARGS,
     epilog=rules_epilog(rules.WORK_ACROSS_PROJECTS),
-)(build_cli.build)
+)(run_cmd.build)
 app.command(
     "preflight",
     epilog=rules_epilog(
@@ -91,17 +88,17 @@ app.command("lint-setup", epilog=rules_epilog(rules.LINT_SETUP))(
 app.command("lint-commits", epilog=rules_epilog(rules.LINT_COMMITS))(
     lint_commits_cmd.lint_commits_cmd,
 )
-app.command("lock-mise", hidden=True, context_settings=build_wiring.EXTRA_ARGS)(
+app.command("lock-mise", hidden=True, context_settings=project_wiring.EXTRA_ARGS)(
     lock_cmd.lock_mise_cmd,
 )
-app.command("lock-uv", hidden=True, context_settings=build_wiring.EXTRA_ARGS)(
+app.command("lock-uv", hidden=True, context_settings=project_wiring.EXTRA_ARGS)(
     lock_cmd.lock_uv_cmd,
 )
-app.command("lock-build", hidden=True, context_settings=build_wiring.EXTRA_ARGS)(
+app.command("lock-build", hidden=True, context_settings=project_wiring.EXTRA_ARGS)(
     lock_cmd.lock_build_cmd,
 )
 app.command("lock-build-check", hidden=True)(lock_cmd.lock_build_check_cmd)
-app.command("lock-pnpm", hidden=True, context_settings=build_wiring.EXTRA_ARGS)(
+app.command("lock-pnpm", hidden=True, context_settings=project_wiring.EXTRA_ARGS)(
     lock_cmd.lock_pnpm_cmd,
 )
 app.command("sync", epilog=rules_epilog(rules.WORK_ACROSS_PROJECTS))(sync_cmd.sync_cmd)

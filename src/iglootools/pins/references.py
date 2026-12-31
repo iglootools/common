@@ -142,15 +142,6 @@ def locked(uv_lock: str) -> Locked | None:
             return Locked(parse_version(found["version"]), CommitSha(found["sha"]))
 
 
-def locks_iglootools(root: Path) -> bool:
-    """Tell whether the project at *root* locks the iglootools command, common's too."""
-    uv_lock = root / "uv.lock"
-    return uv_lock.is_file() and any(
-        line == 'name = "iglootools"'
-        for line in uv_lock.read_text(encoding="utf-8").splitlines()
-    )
-
-
 def problems(found: Sequence[Reference], lock: Locked | None, root: Path) -> list[str]:
     """List what is wrong with the pins: one a rewrite misses, or two that disagree."""
 

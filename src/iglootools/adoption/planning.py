@@ -6,10 +6,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from iglootools.adoption import callers, renames, toolrenames
-from iglootools.build.locks import Lock
 from iglootools.foundation.process import Run, capture
 from iglootools.foundation.versions import CommitSha, Version
 from iglootools.pins import references
+from iglootools.project import locks as project_locks
+from iglootools.project.locks import Lock
 from iglootools.projectsetup import fixing
 from iglootools.projectsetup.model import MISE_TOML
 from iglootools.projectsetup.source import read_source
@@ -104,7 +105,7 @@ def plan(root: Path, version: Version, sha: CommitSha, *, run: Run = capture) ->
             ),
             *((Lock.UV,) if (root / "uv.lock").is_file() else ()),
         ),
-        finishing=FINISHING if references.locks_iglootools(root) else (),
+        finishing=FINISHING if project_locks.locks_iglootools(root) else (),
     )
 
 

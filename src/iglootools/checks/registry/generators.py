@@ -4,7 +4,7 @@ from iglootools.checks.model import Context, Files
 from iglootools.checks.registry.declare import MARKDOWN
 from iglootools.docs.taskdocs import TASK_DOCUMENT
 from iglootools.githubworkflows import callers, rendering
-from iglootools.mise.taskblock import BEGIN_PREFIX
+from iglootools.project.taskblock import BEGIN_PREFIX
 
 
 def _holds(context: Context, path: str, marker: str) -> bool:

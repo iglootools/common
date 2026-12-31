@@ -13,7 +13,7 @@ from functools import reduce
 from pathlib import Path
 from stat import S_IXGRP, S_IXOTH, S_IXUSR
 
-from iglootools.mise.taskblock import BEGIN_PREFIX
+from iglootools.project.taskblock import BEGIN_PREFIX
 from iglootools.projectsetup import (
     extensionedit,
     jsonedit,

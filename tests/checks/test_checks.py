@@ -13,8 +13,8 @@ from iglootools.checks.model import Context, Family
 from iglootools.checks.registry import assemble, generators, lint, suites
 from iglootools.cliwiring.invocation import Invocation
 from iglootools.docs import taskdocs
-from iglootools.mise import taskblock
 from iglootools.preflight import requirements
+from iglootools.project import taskblock
 from iglootools.project.errors import ProjectError
 from iglootools.project.settings import (
     OwnCommand,

@@ -4,7 +4,6 @@ import shlex
 from collections import Counter
 from dataclasses import replace
 
-from iglootools.build.owncommands import argv_of
 from iglootools.checks.model import (
     Check,
     Context,
@@ -24,6 +23,7 @@ from iglootools.checks.registry.locks import locks_of
 from iglootools.checks.registry.suites import runtime_of, suite_check, suites
 from iglootools.checks.ruletable import rules_of
 from iglootools.project.declared import CHECK_FAMILIES
+from iglootools.project.owncommands import argv_of
 from iglootools.project.settings import OwnCommand
 
 

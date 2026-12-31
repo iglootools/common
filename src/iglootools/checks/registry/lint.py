@@ -3,7 +3,6 @@
 import re
 from pathlib import Path
 
-from iglootools.build.owncommands import in_environment
 from iglootools.checks.model import (
     Check,
     Context,
@@ -23,6 +22,7 @@ from iglootools.checks.registry.generators import generators_of
 from iglootools.checks.registry.locks import lint_lock, locks_of
 from iglootools.githubworkflows import lint as workflowlint
 from iglootools.preflight import requirements
+from iglootools.project.owncommands import in_environment
 
 SETUP_FILES = (
     "mise.toml",

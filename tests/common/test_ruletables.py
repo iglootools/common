@@ -12,8 +12,8 @@ from iglootools.githubworkflows.ruletable import WORKFLOW_RULE_ROWS
 from iglootools.githubworkflows.workflowrules.model import WorkflowRule
 from iglootools.projectsetup.findings import SetupRule
 from iglootools.projectsetup.ruletable import SETUP_RULE_ROWS
-from iglootools.python.codelint import CodeRule
-from iglootools.python.ruletable import CODE_RULE_ROWS
+from iglootools.standards.python.codelint import CodeRule
+from iglootools.standards.python.ruletable import CODE_RULE_ROWS
 from iglootools.tools.git.commitlint import CommitRule
 from iglootools.tools.git.ruletable import COMMIT_RULE_ROWS
 

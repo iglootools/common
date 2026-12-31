@@ -5,7 +5,6 @@ from typing import Annotated
 
 import typer
 
-from iglootools.build import tasks
 from iglootools.checks import runner
 from iglootools.checks.cli.running import (
     available,
@@ -19,6 +18,7 @@ from iglootools.cliwiring.console import (
     warn,
 )
 from iglootools.cliwiring.invocation import invocation
+from iglootools.project import tasks
 
 NAMES_ARGUMENT = typer.Argument(
     help="Checks to run, by name or group (`fmt` runs fmt-ruff and fmt-dprint);"

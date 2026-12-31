@@ -2,10 +2,11 @@
 
 import typer
 
-from iglootools.build import cliwiring as build_wiring
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.foundation import rules
 from iglootools.pins.cli.workspace import lint_common_pins_cmd
+from iglootools.project import cliwiring as project_wiring
+from iglootools.project.cli.workspace import run_cmd
 from iglootools.standards.cli.workspace import github_settings_cmd
 from iglootools.workspace.cli import (
     adopt_common_cmd,
@@ -15,7 +16,6 @@ from iglootools.workspace.cli import (
     lint_setup_cmd,
     prune_branches_cmd,
     renovate_cmd,
-    run_cmd,
     status_cmd,
     sync_cmd,
 )
@@ -42,23 +42,23 @@ app.command("status", epilog=rules_epilog(rules.WORK_ACROSS_PROJECTS))(
 )
 app.command(
     "run",
-    context_settings=build_wiring.EXTRA_ARGS,
+    context_settings=project_wiring.EXTRA_ARGS,
     epilog=rules_epilog(rules.WORK_ACROSS_PROJECTS),
 )(run_cmd.run_cmd)
 app.command(
     "preflight",
-    context_settings=build_wiring.EXTRA_ARGS,
+    context_settings=project_wiring.EXTRA_ARGS,
     epilog=rules_epilog(rules.RUN_THE_CHECKS, rules.PREFLIGHT_BEFORE_REVIEW),
 )(run_cmd.preflight_cmd)
 app.command(
     "preflight-quick",
-    context_settings=build_wiring.EXTRA_ARGS,
+    context_settings=project_wiring.EXTRA_ARGS,
     epilog=rules_epilog(rules.RUN_THE_CHECKS, rules.CHECK_EACH_COMMIT),
 )(run_cmd.preflight_quick_cmd)
 for each_family in run_cmd.FAMILIES:
     app.command(
         each_family,
-        context_settings=build_wiring.EXTRA_ARGS,
+        context_settings=project_wiring.EXTRA_ARGS,
         epilog=rules_epilog(rules.RUN_THE_CHECKS),
         help=run_cmd.format_family_help(each_family),
     )(run_cmd.build_family_command(each_family))

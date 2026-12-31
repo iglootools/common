@@ -17,12 +17,12 @@ from iglootools.adoption.events import (
 )
 from iglootools.adoption.outcome import KeptWorktreeError, Outcome, OutcomeKind, Result
 from iglootools.adoption.planning import Plan, newer_pin, plan
-from iglootools.build.locks import FILES, Lock
-from iglootools.build.owncommands import project_iglootools
 from iglootools.foundation.kebab import kebab
 from iglootools.foundation.parallel import CancelledError
 from iglootools.foundation.process import Run
 from iglootools.foundation.versions import CommitSha, Version
+from iglootools.project.locks import FILES, Lock
+from iglootools.project.owncommands import project_iglootools
 from iglootools.projectsetup import fixing
 from iglootools.projectsetup.findings import SetupRule
 from iglootools.pullrequests.events import Branched, Pushed

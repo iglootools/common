@@ -7,7 +7,7 @@ from iglootools.adoption import callers, planning
 from iglootools.docs import taskdocs
 from iglootools.foundation.versions import CommitSha, parse_version
 from iglootools.githubworkflows import callers as githubworkflows_callers
-from iglootools.mise.taskblock import BEGIN_MARKER, END_MARKER
+from iglootools.project.taskblock import BEGIN_MARKER, END_MARKER
 from iglootools.tools.claude import plugin
 
 SHA = CommitSha("0123456789abcdef0123456789abcdef01234567")

@@ -4,8 +4,8 @@ from typing import Annotated
 
 import typer
 
-from iglootools.build import cliwiring
 from iglootools.checks.cli import family_cmds as checks_cli
+from iglootools.project import cliwiring
 
 
 def preflight_quick_cmd(

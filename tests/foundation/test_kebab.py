@@ -5,9 +5,9 @@ from iglootools.docs.output import format_doc_finding
 from iglootools.foundation.kebab import kebab
 from iglootools.projectsetup.cliwiring import format_finding
 from iglootools.projectsetup.findings import SetupFinding, SetupRule
-from iglootools.python.cli import format_code_finding
-from iglootools.python.codelint import CodeFinding, CodeRule
 from iglootools.standards.github.model import SettingKind
+from iglootools.standards.python.cli import format_code_finding
+from iglootools.standards.python.codelint import CodeFinding, CodeRule
 
 
 def test_words_are_joined_with_hyphens() -> None:

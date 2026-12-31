@@ -13,7 +13,7 @@ from iglootools.docs.ruletable import DOC_RULE_ROWS
 from iglootools.foundation.rules import CodeRow, Rule
 from iglootools.githubworkflows.ruletable import WORKFLOW_RULE_ROWS
 from iglootools.projectsetup.ruletable import SETUP_RULE_ROWS
-from iglootools.python.ruletable import CODE_RULE_ROWS
+from iglootools.standards.python.ruletable import CODE_RULE_ROWS
 from iglootools.tools.git.ruletable import COMMIT_RULE_ROWS
 
 ROW_TASKS: tuple[tuple[str, tuple[CodeRow, ...]], ...] = (

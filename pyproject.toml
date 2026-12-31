@@ -179,9 +179,6 @@ filterwarnings = [
   "error::ResourceWarning",
   "error::pytest.PytestUnraisableExceptionWarning",
 ]
-# pytest's defaults without "build", which would skip tests/build/, the tests of
-# iglootools.build. testpaths already keeps pytest out of the build output.
-norecursedirs = ["*.egg", ".*", "_darcs", "CVS", "dist", "node_modules", "venv", "{arch}"]
 
 # guidelines/project-setup/python-tooling.md › Type-check with ty, every rule an error, tests
 # included. ty takes the Python version from requires-python's floor.

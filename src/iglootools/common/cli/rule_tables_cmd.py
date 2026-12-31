@@ -19,7 +19,7 @@ from iglootools.foundation import rules
 from iglootools.foundation.rules import CodeRow
 from iglootools.githubworkflows.ruletable import WORKFLOW_RULE_ROWS
 from iglootools.projectsetup.ruletable import SETUP_RULE_ROWS
-from iglootools.python.ruletable import CODE_RULE_ROWS
+from iglootools.standards.python.ruletable import CODE_RULE_ROWS
 from iglootools.tools.git.ruletable import COMMIT_RULE_ROWS
 
 _RULE_TABLES: tuple[tuple[PurePosixPath, tuple[CodeRow, ...]], ...] = (

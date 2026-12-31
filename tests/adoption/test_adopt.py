@@ -15,9 +15,9 @@ from iglootools.adoption import (
 from iglootools.adoption.callers import AdditionKind
 from iglootools.adoption.outcome import OutcomeKind, Result
 from iglootools.adoption.toolrenames import MINIMUM_MISE
-from iglootools.build.locks import Lock
 from iglootools.foundation.kebab import kebab
 from iglootools.foundation.versions import CommitSha, parse_version
+from iglootools.project.locks import Lock
 from iglootools.projectsetup.findings import SetupRule
 from iglootools.pullrequests.events import Branched, Opened, Pushed
 from iglootools.services.github.client import GitHub, Repository

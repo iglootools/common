@@ -8,7 +8,6 @@ from pathlib import Path
 
 import typer
 
-from iglootools.build.owncommands import run_program
 from iglootools.checks import model, runner
 from iglootools.checks.cliwiring import format_taken_name, project_context
 from iglootools.checks.model import Check, Family, Kind, check_command
@@ -17,6 +16,7 @@ from iglootools.cliwiring.console import Mark, marked, say, warn
 from iglootools.cliwiring.invocation import invocation, tool_settings
 from iglootools.preflight import requirements
 from iglootools.preflight.output import format_status
+from iglootools.project.owncommands import run_program
 
 
 def context(ctx: typer.Context) -> model.Context:
