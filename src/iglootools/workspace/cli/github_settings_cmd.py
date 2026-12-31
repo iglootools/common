@@ -15,9 +15,9 @@ from iglootools.cliwiring.console import (
 )
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION
-from iglootools.github import settings
 from iglootools.github.cliwiring import settings as settings_wiring
 from iglootools.github.repositories import DEFAULT_MAX_AGE, ORGANIZATION
+from iglootools.github.settings import organization as settings_organization, review
 from iglootools.workspace.cli.app import app
 from iglootools.workspace.cli.options import CACHE_TTL_OPTION, REFRESH_OPTION
 from iglootools.workspace.cli.session import start_session
@@ -55,10 +55,13 @@ def github_settings_cmd(
     ) as done:
         reviewed = parallel.each(
             session.repositories,
-            lambda found: settings.review(session.github, found.repository),
+            lambda found: review.review(session.github, found.repository),
             on_done=lambda found, _: done(found.name),
         )
-    organization = settings.check_organization(session.github, ORGANIZATION)
+    organization = settings_organization.check_organization(
+        session.github,
+        ORGANIZATION,
+    )
     if not settings_wiring.finish_settings(
         reviewed,
         organization,

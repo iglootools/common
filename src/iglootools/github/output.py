@@ -8,7 +8,7 @@ functions turn them into the unindented text a user reads.
 import tomllib
 
 from iglootools.github.client import GitHubError
-from iglootools.github.settings import ReadError
+from iglootools.github.settings.review import ReadError
 from iglootools.project import ProjectError, ProjectErrorKind
 
 

@@ -8,7 +8,6 @@ from textwrap import dedent
 import pytest
 
 from iglootools.cliwiring.console import OutputFormat
-from iglootools.github import settings
 from iglootools.github.client import (
     GitHub,
     GitHubError,
@@ -18,11 +17,16 @@ from iglootools.github.client import (
 )
 from iglootools.github.cliwiring import settings as settings_wiring
 from iglootools.github.settings import (
-    OrganizationCheckKind,
-    Request,
-    SettingKind,
-    SettingState,
+    applying,
+    facts,
+    features,
+    model,
+    organization,
+    review,
+    rulesets as settings_rulesets,
 )
+from iglootools.github.settings.model import Request, SettingKind, SettingState
+from iglootools.github.settings.organization import OrganizationCheckKind
 from iglootools.project import GitHubSettings, ProjectError, parse_github_settings
 from tests.conftest import UnexpectedCallError
 
@@ -107,13 +111,13 @@ def _answers(
     security_updates: bool = True,
     reporting: bool = True,
     token: str = "read",
-    secrets: tuple[str, ...] = settings.LOCK_SECRETS,
+    secrets: tuple[str, ...] = features.LOCK_SECRETS,
     scanning: str | None = "enabled",
 ) -> dict[str, Json]:
     """Answer every read of a repository whose settings are all in place, by default."""
     slug = f"/repos/{REPO.slug}"
-    main = _ruleset(settings.build_main_ruleset(("preflight", "build")), 1)
-    tags = _ruleset(settings.build_release_tag_ruleset(("v", "nbkp--v")), 2)
+    main = _ruleset(settings_rulesets.build_main_ruleset(("preflight", "build")), 1)
+    tags = _ruleset(settings_rulesets.build_release_tag_ruleset(("v", "nbkp--v")), 2)
     found = (main, tags) if rulesets is None else rulesets
     contents = f"{slug}/contents/"
     return {
@@ -131,13 +135,13 @@ def _answers(
             ),
         },
         "/orgs/iglootools": {"plan": {"name": plan}},
-        f"{contents}{settings.PREFLIGHT_WORKFLOW}": (
+        f"{contents}{facts.PREFLIGHT_WORKFLOW}": (
             _file(preflight) if preflight is not None else 404
         ),
-        f"{contents}{settings.PYPROJECT}": (
+        f"{contents}{facts.PYPROJECT}": (
             _file(pyproject) if pyproject is not None else 404
         ),
-        f"{contents}{settings.LOCK_WORKFLOW}": _file("name: lock")
+        f"{contents}{facts.LOCK_WORKFLOW}": _file("name: lock")
         if lock_workflow
         else 404,
         f"{slug}/rulesets?includes_parents=false&per_page=100&page=1": [
@@ -158,52 +162,57 @@ def _answers(
     }
 
 
-def _review(answers: Mapping[str, Json]) -> settings.RepositorySettings:
-    return settings.review(GitHub("t", FakeGitHub(answers)), REPO)
+def _review(answers: Mapping[str, Json]) -> review.RepositorySettings:
+    return review.review(GitHub("t", FakeGitHub(answers)), REPO)
 
 
 def _check(
-    found: settings.RepositorySettings,
+    found: review.RepositorySettings,
     kind: SettingKind,
-) -> settings.SettingCheck:
+) -> model.SettingCheck:
     return next(check for check in found.checks if check.kind is kind)
 
 
 class TestParseJobNames:
     def test_the_jobs_under_jobs_are_found_and_their_keys_are_not(self) -> None:
-        assert settings.parse_job_names(PREFLIGHT) == {"preflight", "build"}
+        assert facts.parse_job_names(PREFLIGHT) == {"preflight", "build"}
 
     def test_a_workflow_without_jobs_has_none(self) -> None:
-        assert settings.parse_job_names("name: x\non: push\n") == frozenset()
+        assert facts.parse_job_names("name: x\non: push\n") == frozenset()
 
     def test_a_top_level_key_after_jobs_ends_them(self) -> None:
         workflow = "jobs:\n  preflight:\n    runs-on: x\nenv:\n  build:\n"
-        assert settings.parse_job_names(workflow) == {"preflight"}
+        assert facts.parse_job_names(workflow) == {"preflight"}
 
 
 class TestCompareRuleset:
-    WANTED = settings.build_main_ruleset(("preflight",))
+    WANTED = settings_rulesets.build_main_ruleset(("preflight",))
 
     def test_a_parameter_github_adds_is_no_difference(self) -> None:
-        assert settings.compare_ruleset(_ruleset(self.WANTED, 1), self.WANTED) == []
+        assert (
+            settings_rulesets.compare_ruleset(_ruleset(self.WANTED, 1), self.WANTED)
+            == []
+        )
 
     def test_a_reordered_list_is_no_difference(self) -> None:
-        wanted = settings.build_release_tag_ruleset(("v", "x--v"))
-        live = settings.build_release_tag_ruleset(("x--v", "v"))
-        assert settings.compare_ruleset(live, wanted) == []
+        wanted = settings_rulesets.build_release_tag_ruleset(("v", "x--v"))
+        live = settings_rulesets.build_release_tag_ruleset(("x--v", "v"))
+        assert settings_rulesets.compare_ruleset(live, wanted) == []
 
     def test_a_missing_required_check_is_a_difference(self) -> None:
-        wanted = settings.build_main_ruleset(("preflight", "build"))
-        assert settings.compare_ruleset(_ruleset(self.WANTED, 1), wanted) == [
+        wanted = settings_rulesets.build_main_ruleset(("preflight", "build"))
+        assert settings_rulesets.compare_ruleset(_ruleset(self.WANTED, 1), wanted) == [
             "rules.required_status_checks",
         ]
 
     def test_a_rule_the_shared_ruleset_lacks_is_a_difference(self) -> None:
         live = {**self.WANTED, "rules": [*self.WANTED["rules"], {"type": "creation"}]}
-        assert settings.compare_ruleset(live, self.WANTED) == ["rules.creation"]
+        assert settings_rulesets.compare_ruleset(live, self.WANTED) == [
+            "rules.creation",
+        ]
 
     def test_no_required_check_drops_the_rule(self) -> None:
-        rules = settings.build_main_ruleset(())["rules"]
+        rules = settings_rulesets.build_main_ruleset(())["rules"]
         assert "required_status_checks" not in [rule["type"] for rule in rules]
 
 
@@ -223,7 +232,7 @@ class TestReview:
             Request(
                 "PUT",
                 f"/repos/{REPO.slug}/rulesets/1",
-                settings.build_main_ruleset(("preflight",)),
+                settings_rulesets.build_main_ruleset(("preflight",)),
             ),
         )
 
@@ -235,7 +244,7 @@ class TestReview:
             Request(
                 "POST",
                 f"/repos/{REPO.slug}/rulesets",
-                settings.build_release_tag_ruleset(("v", "nbkp--v")),
+                settings_rulesets.build_release_tag_ruleset(("v", "nbkp--v")),
             ),
         )
 
@@ -254,8 +263,8 @@ class TestReview:
         )
 
     def test_adding_a_prefix_unprotects_nothing(self) -> None:
-        tags = _ruleset(settings.build_release_tag_ruleset(("v",)), 2)
-        main = _ruleset(settings.build_main_ruleset(("preflight", "build")), 1)
+        tags = _ruleset(settings_rulesets.build_release_tag_ruleset(("v",)), 2)
+        main = _ruleset(settings_rulesets.build_main_ruleset(("preflight", "build")), 1)
         found = _review(_answers(rulesets=(main, tags)))
         check = _check(found, SettingKind.RELEASE_TAG_RULESET)
         assert check.differences == ("conditions",)
@@ -285,7 +294,7 @@ class TestReview:
     def test_a_writable_token_is_made_read_only(self) -> None:
         check = _check(_review(_answers(token="write")), SettingKind.WORKFLOW_TOKEN)
         assert check.differences == ("default_workflow_permissions",)
-        assert check.fix[0].body == settings.WORKFLOW_TOKEN
+        assert check.fix[0].body == features.WORKFLOW_TOKEN
 
     def test_missing_lock_secrets_are_left_to_be_set_by_hand(self) -> None:
         found = _review(_answers(secrets=("RENOVATE_LOCK_APP_CLIENT_ID",)))
@@ -303,7 +312,7 @@ class TestReview:
 
     def test_a_refused_read_is_the_repository_problem(self) -> None:
         answers = {**_answers(), "/orgs/iglootools": 403}
-        found = settings.review(GitHub("t", FakeGitHub(answers)), REPO)
+        found = review.review(GitHub("t", FakeGitHub(answers)), REPO)
         assert isinstance(found.error, GitHubError)
         assert found.error.status == 403
         assert not found.in_place
@@ -313,15 +322,15 @@ class TestApply:
     def test_the_fixes_are_sent_in_order(self) -> None:
         transport = FakeGitHub(_answers(alerts=404, token="write"))
         github = GitHub("t", transport)
-        found = settings.review(github, REPO)
-        settings.apply_fixes(github, found.fixes)
+        found = review.review(github, REPO)
+        applying.apply_fixes(github, found.fixes)
         assert [(r.method, r.path) for r in transport.sent] == [
             ("PUT", f"/repos/{REPO.slug}/vulnerability-alerts"),
             ("PUT", f"/repos/{REPO.slug}/actions/permissions/workflow"),
         ]
 
     def test_the_refs_a_fix_unprotects_are_named(self) -> None:
-        check = settings.SettingCheck(
+        check = model.SettingCheck(
             SettingKind.RELEASE_TAG_RULESET,
             SettingState.DRIFT,
             ("conditions",),
@@ -333,7 +342,7 @@ class TestApply:
     def test_a_dry_run_sends_nothing_and_fails_on_drift(self) -> None:
         transport = FakeGitHub(_answers(token="write"))
         github = GitHub("t", transport)
-        found = settings.review(github, REPO)
+        found = review.review(github, REPO)
         assert not settings_wiring.finish_settings(
             [found],
             [],
@@ -347,8 +356,8 @@ class TestApply:
     def test_nothing_is_applied_when_a_repository_cannot_be_read(self) -> None:
         transport = FakeGitHub(_answers(token="write"))
         github = GitHub("t", transport)
-        found = settings.review(github, REPO)
-        unread = settings.RepositorySettings(
+        found = review.review(github, REPO)
+        unread = review.RepositorySettings(
             Repository("iglootools", "x"),
             error=GitHubError(GitHubErrorKind.REQUEST_FAILED, "403", 403),
         )
@@ -365,7 +374,7 @@ class TestApply:
     def test_an_applied_run_with_everything_set_succeeds(self) -> None:
         transport = FakeGitHub(_answers(token="write"))
         github = GitHub("t", transport)
-        found = settings.review(github, REPO)
+        found = review.review(github, REPO)
         assert settings_wiring.finish_settings(
             [found],
             [],
@@ -379,7 +388,7 @@ class TestApply:
     def test_an_audit_sends_nothing_and_fails_on_drift(self) -> None:
         transport = FakeGitHub(_answers(token="write"))
         github = GitHub("t", transport)
-        found = settings.review(github, REPO)
+        found = review.review(github, REPO)
         assert not settings_wiring.finish_settings(
             [found],
             [],
@@ -394,7 +403,7 @@ class TestApply:
     def test_the_json_names_the_gh_command_of_each_fix(self, tmp_path: Path) -> None:
         transport = FakeGitHub(_answers(alerts=404))
         github = GitHub("t", transport)
-        found = settings.review(github, REPO)
+        found = review.review(github, REPO)
         out = tmp_path / "settings.json"
         settings_wiring.finish_settings(
             [found],
@@ -419,7 +428,7 @@ class TestApply:
 
 class TestGhCommand:
     def test_a_request_without_a_body_is_one_line(self) -> None:
-        command = settings.gh_command(Request("PUT", "/repos/o/r/vulnerability-alerts"))
+        command = applying.gh_command(Request("PUT", "/repos/o/r/vulnerability-alerts"))
         assert shlex.split(command) == [
             "gh",
             "api",
@@ -432,7 +441,7 @@ class TestGhCommand:
 
     def test_a_body_goes_on_standard_input_as_it_is(self) -> None:
         body: Json = {"name": "it's main", "rules": [{"type": "deletion"}]}
-        command = settings.gh_command(Request("POST", "/repos/o/r/rulesets", body))
+        command = applying.gh_command(Request("POST", "/repos/o/r/rulesets", body))
         first, *lines, end = command.splitlines()
         assert first.endswith(" repos/o/r/rulesets --input - <<'JSON'")
         assert end == "JSON"
@@ -440,21 +449,21 @@ class TestGhCommand:
 
 
 class TestCheckOrganization:
-    def _checks(self, answer: Json) -> list[settings.OrganizationCheck]:
+    def _checks(self, answer: Json) -> list[organization.OrganizationCheck]:
         transport = FakeGitHub({"/orgs/iglootools/installations": answer})
-        return settings.check_organization(GitHub("t", transport), "iglootools")
+        return organization.check_organization(GitHub("t", transport), "iglootools")
 
     def test_both_apps_on_every_repository_pass(self) -> None:
         installations = [
             {"app_slug": app, "repository_selection": "all"}
-            for app in (settings.RENOVATE_APP, settings.LOCK_APP)
+            for app in (organization.RENOVATE_APP, organization.LOCK_APP)
         ]
         checks = self._checks({"installations": installations})
         assert all(check.passed for check in checks)
 
     def test_an_app_on_selected_repositories_or_missing_fails(self) -> None:
         installations = [
-            {"app_slug": settings.RENOVATE_APP, "repository_selection": "selected"},
+            {"app_slug": organization.RENOVATE_APP, "repository_selection": "selected"},
         ]
         wrong = {
             c.kind: c.wrong for c in self._checks({"installations": installations})
@@ -492,8 +501,8 @@ class TestSecretScanning:
     def test_scanning_turned_off_is_turned_on_with_push_protection(self) -> None:
         found = _review(_answers(scanning="disabled"))
         check = _check(found, SettingKind.SECRET_SCANNING)
-        assert check.state is settings.SettingState.DRIFT
-        assert check.differences == settings.SECRET_SCANNING
+        assert check.state is model.SettingState.DRIFT
+        assert check.differences == features.SECRET_SCANNING
         assert check.fix == (
             Request(
                 "PATCH",
@@ -509,4 +518,4 @@ class TestSecretScanning:
 
     def test_a_repository_github_offers_no_scanning_is_unavailable(self) -> None:
         check = _check(_review(_answers(scanning=None)), SettingKind.SECRET_SCANNING)
-        assert check.state is settings.SettingState.UNAVAILABLE
+        assert check.state is model.SettingState.UNAVAILABLE

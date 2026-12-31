@@ -13,9 +13,9 @@ from iglootools.cliwiring.console import (
 )
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION
-from iglootools.github import settings
 from iglootools.github.cliwiring import settings as settings_wiring
 from iglootools.github.cliwiring.session import REPO_OPTION, github_session
+from iglootools.github.settings import organization as settings_organization, review
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
 from iglootools.repo.cli.app import app
@@ -47,8 +47,11 @@ def github_settings_cmd(
     ensure(ctx, requirements.GITHUB)
     repository, github = github_session(ctx, repo)
     with spinning(f"Reading the GitHub settings of {repository.name}"):
-        reviewed = [settings.review(github, repository)]
-        organization = settings.check_organization(github, repository.owner)
+        reviewed = [review.review(github, repository)]
+        organization = settings_organization.check_organization(
+            github,
+            repository.owner,
+        )
     if not settings_wiring.finish_settings(
         reviewed,
         organization,
