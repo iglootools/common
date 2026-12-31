@@ -48,7 +48,14 @@ class Plan:
         )
 
 
-def plan(root: Path, version: Version, sha: CommitSha, *, run: Run = capture) -> Plan:
+def plan(
+    root: Path,
+    version: Version,
+    sha: CommitSha,
+    *,
+    run: Run = capture,
+    renamed: renames.Renames = renames.RENAMED,
+) -> Plan:
     """
     Plan the files under *root*, as they stand, that change to adopt *version*.
 
@@ -67,7 +74,7 @@ def plan(root: Path, version: Version, sha: CommitSha, *, run: Run = capture) ->
     files = {
         path: rewritten
         for path in paths
-        for rewritten in [_rewrite(root, path, version, sha)]
+        for rewritten in [_rewrite(root, path, version, sha, renamed)]
         if rewritten.text != path.read_text(encoding="utf-8")
     }
     texts = {path: rewritten.text for path, rewritten in files.items()}
@@ -136,14 +143,15 @@ def _rewrite(
     path: Path,
     version: Version,
     sha: CommitSha,
+    renamed: renames.Renames,
 ) -> references.Rewrite:
     """Return *path*'s text with its pins moved, and its old names renamed."""
     moved = references.rewrite(path.read_text(encoding="utf-8"), version, sha)
-    renamed, commands = renames.rename(moved.text)
+    text, commands = renames.rename(moved.text, renamed)
     if path == root / toolrenames.MISE_TOML:
-        renamed, names = toolrenames.rename(renamed)
-        return references.Rewrite(renamed, moved.changed, commands + names)
-    raised, count = toolrenames.raise_mise(renamed)
+        text, names = toolrenames.rename(text)
+        return references.Rewrite(text, moved.changed, commands + names)
+    raised, count = toolrenames.raise_mise(text)
     return references.Rewrite(raised, moved.changed + count, commands)
 
 

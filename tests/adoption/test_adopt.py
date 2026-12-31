@@ -11,6 +11,7 @@ from iglootools.adoption import (
     outcome as adoption_outcome,
     planning,
     preview,
+    renames,
 )
 from iglootools.adoption.callers import AdditionKind
 from iglootools.adoption.outcome import OutcomeKind, Result
@@ -434,7 +435,13 @@ def test_adopting_renames_the_commands_the_release_renamed(tmp_path: Path) -> No
     task = 'run = "uv run --no-sync iglootools common check-pins"'
     (root / "mise.toml").write_text(f"[tasks.lint-common-pins]\n{task}\n")
     tools = FakeTools()
-    found = planning.plan(root, parse_version("1.33.1"), SHA, run=tools)
+    found = planning.plan(
+        root,
+        parse_version("1.33.1"),
+        SHA,
+        run=tools,
+        renamed=renames.patterns({"common check-pins": "repo pins lint"}, {}),
+    )
     assert {
         path.name: (rewritten.changed, rewritten.renamed)
         for path, rewritten in found.files.items()

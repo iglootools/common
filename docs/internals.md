@@ -441,7 +441,8 @@ rewrites each renamed command in the project's tracked files, from the table in
 `iglootools.adoption.renames`, in the commit that moves the pins. Old names are
 dropped outright rather than kept as aliases, which would need removing later.
 A rename stays in the table while a project
-may still pin a release from before it.
+may still pin a release from before it. The table is empty now: every
+project pins a release from after the last rename, of 8.0.0.
 
 Renaming `pins adopt` itself takes one more step: `sync --adopt-common` runs the
 command of the release it adopts, by the name its own release knows, so it fails
