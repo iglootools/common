@@ -174,3 +174,18 @@ def test_a_project_without_iglootools_is_skipped(tmp_path: Path) -> None:
         RunOutcome.SKIPPED,
         RunReason(RunReasonKind.NO_IGLOOTOOLS),
     )
+
+
+def test_clean_runs_through_the_iglootools_the_project_locks(tmp_path: Path) -> None:
+    workspace = _locking_checkout(tmp_path)
+    fake = FakeRun(0, "")
+    result = _run_in(workspace, fake, run.clean_launch(["--dry-run"]))
+    assert result.outcome == RunOutcome.PASSED
+    assert fake.commands == [[*OWN[:-1], "project", "clean", "--dry-run"]]
+
+
+def test_a_project_without_iglootools_is_not_cleaned(tmp_path: Path) -> None:
+    fake = FakeRun(0, "")
+    result = _run_in(_checkout(tmp_path), fake, run.clean_launch([]))
+    assert result.reason == RunReason(RunReasonKind.NO_IGLOOTOOLS)
+    assert fake.commands == []

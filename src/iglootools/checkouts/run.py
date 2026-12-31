@@ -147,6 +147,17 @@ def own_launch(args: Sequence[str], *, run: Run, check: str | None = None) -> La
     return launch
 
 
+def clean_launch(options: Sequence[str]) -> Launch:
+    """Return what cleans a project with *options*, by the iglootools it locks."""
+
+    def launch(path: Path) -> tuple[str, ...] | RunReason:
+        if not locks.locks_iglootools(path):
+            return RunReason(RunReasonKind.NO_IGLOOTOOLS)
+        return project_iglootools("repo", "project", "clean", *options)
+
+    return launch
+
+
 def _first_words(listing: str) -> set[str]:
     """Return the first word of each indented line of a `--list`: a check or group."""
     return {

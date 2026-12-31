@@ -51,7 +51,7 @@ def run_cmd(
     task runs in the project's own environment, not common's. Fails if it failed
     anywhere.
     """
-    _run_everywhere(
+    run_everywhere(
         ctx,
         shlex.join(tasks.mise_command(task, ctx.args)),
         run.task_launch(task, ctx.args),
@@ -62,7 +62,7 @@ def run_cmd(
     )
 
 
-def _run_everywhere(
+def run_everywhere(
     ctx: typer.Context,
     command: str,
     launch: run.Launch,
@@ -71,8 +71,13 @@ def _run_everywhere(
     refresh: bool,
     jobs: int,
     dry_run: bool,
+    show_output: bool = False,
 ) -> None:
-    """Run what *launch* returns in every project, calling it *command* in messages."""
+    """
+    Run what *launch* returns in every project, calling it *command* in messages.
+
+    *show_output* prints what it said in each project, not only where it failed.
+    """
     ensure(ctx, requirements.WORKSPACE_MISE)
     session = start_session(ctx, cache_ttl=cache_ttl, refresh=refresh)
     if dry_run:
@@ -90,7 +95,7 @@ def _run_everywhere(
             repository: OrganizationRepository,
             result: run.ProjectRun,
         ) -> None:
-            _print_run(result)
+            _print_run(result, show_output=show_output)
             done(repository.name)
 
         results = parallel.each(
@@ -154,7 +159,7 @@ def _run_own(
     Each project runs `iglootools repo checks preflight` through the iglootools it
     locks.
     """
-    _run_everywhere(
+    run_everywhere(
         ctx,
         shlex.join(["iglootools", "repo", "checks", *args]),
         run.own_launch(args, run=tool_runner(), check=check),
@@ -232,11 +237,14 @@ def _preview_run(session: Session, command: str, launch: run.Launch) -> None:
                 say(f"[dry-run] {repository.name}: would run {command}")
 
 
-def _print_run(result: run.ProjectRun) -> None:
+def _print_run(result: run.ProjectRun, *, show_output: bool) -> None:
     """Print how the command ended in one project; a failure, with its log's end."""
     match result.outcome:
         case run.RunOutcome.PASSED:
             say(marked(Mark.OK, f"{result.name}: passed in {result.seconds:.0f}s"))
+            if show_output and result.log is not None:
+                for line in result.log.read_text(encoding="utf-8").splitlines():
+                    say(f"  | {line}")
         case run.RunOutcome.SKIPPED:
             say(marked(Mark.SKIPPED, f"{result.name}: skipped, {_reason(result)}"))
         case run.RunOutcome.FAILED:

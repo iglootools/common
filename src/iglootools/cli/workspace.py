@@ -4,6 +4,7 @@ import typer
 
 from iglootools.adoption.cli.workspace import adopt_common_cmd
 from iglootools.checkouts.cli.workspace import (
+    clean_cmd,
     clone_cmd,
     init_cmd,
     prune_branches_cmd,
@@ -78,12 +79,13 @@ for each_family in run_cmd.FAMILIES:
     )(run_cmd.build_family_command(each_family))
 checks.command("list", epilog=rules_epilog(rules.RUN_THE_CHECKS))(checks_cmd.checks_cmd)
 
-project = add_group(app, "project", "Run a task in every project.")
+project = add_group(app, "project", "Run a task in every project, or clean them.")
 project.command(
     "run",
     context_settings=project_wiring.EXTRA_ARGS,
     epilog=rules_epilog(rules.WORK_ACROSS_PROJECTS),
 )(run_cmd.run_cmd)
+project.command("clean", epilog=rules_epilog(rules.CLEAN))(clean_cmd.clean_cmd)
 
 setup = add_group(app, "setup", "Check every project's setup against the guidelines.")
 setup.command("lint", epilog=rules_epilog(rules.LINT_SETUP))(

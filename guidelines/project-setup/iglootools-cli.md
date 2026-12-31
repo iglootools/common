@@ -495,6 +495,9 @@ run = "iglootools-<project> clean"
 description = "Delete the virtual machines and images of the tests"
 ```
 
+`iglootools workspace project clean` does the same in every project of the
+workspace, with the same options.
+
 **Why:** nothing else removes these, and each takes knowing that it exists and
 which command deletes it. nbkp's took about 48 GB after
 two days of work.

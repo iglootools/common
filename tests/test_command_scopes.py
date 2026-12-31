@@ -40,7 +40,6 @@ ONE_SCOPE_ONLY: dict[str, str] = {
     "python dev-version": _ONE_RELEASE,
     "demo record": _ONE_RELEASE,
     "demo upload": _ONE_RELEASE,
-    "project clean": _AS_A_TASK,
     "checkouts init": _BEFORE_A_CHECKOUT,
     "checkouts clone": _BEFORE_A_CHECKOUT,
 }
