@@ -11,15 +11,9 @@ import pytest
 from iglootools.claude import plugin
 from iglootools.github.client import GitHub
 from iglootools.versions import parse_version
-from iglootools.workspace import toolchain
-from iglootools.workspace.toolchain import (
-    SetupFailure,
-    SetupResult,
-    SetupStepKind,
-    Toolchain,
-    ToolchainError,
-    ToolchainErrorKind,
-)
+from iglootools.workspace import setup, setupfiles, toolchain
+from iglootools.workspace.setup import SetupFailure, SetupResult, SetupStepKind
+from iglootools.workspace.toolchain import Toolchain, ToolchainError, ToolchainErrorKind
 
 ROOT = Path(__file__).resolve().parents[2]
 MISE = dedent("""\
@@ -110,7 +104,7 @@ def test_no_release_at_all_is_an_error() -> None:
 
 
 def test_the_workspace_mise_config_holds_the_inherited_entries_only() -> None:
-    written = tomllib.loads(toolchain.render_mise_config(TOOLCHAIN))
+    written = tomllib.loads(setupfiles.render_mise_config(TOOLCHAIN))
     assert written == {
         "tools": {"python": "3.15.2", "uv": "0.13.7"},
         "env": {
@@ -131,7 +125,7 @@ def test_every_inherited_entry_is_in_common_s_own_mise_config() -> None:
     entries, missing = toolchain.select(common, toolchain.INHERITED)
     assert [toolchain.describe_key(path) for path in missing] == []
     written = tomllib.loads(
-        toolchain.render_mise_config(
+        setupfiles.render_mise_config(
             Toolchain(parse_version("2.5.0"), ">=3.14", entries),
         ),
     )
@@ -141,7 +135,7 @@ def test_every_inherited_entry_is_in_common_s_own_mise_config() -> None:
 
 
 def test_the_workspace_pyproject_pins_the_release() -> None:
-    pyproject = toolchain.render_pyproject(TOOLCHAIN)
+    pyproject = setupfiles.render_pyproject(TOOLCHAIN)
     assert (
         '"iglootools @ git+https://github.com/iglootools/common@v2.5.0",' in pyproject
     )
@@ -155,8 +149,8 @@ def test_a_value_toml_cannot_hold_is_refused() -> None:
         ">=3.14",
         ((("tools", "python"), object()),),
     )
-    with pytest.raises(toolchain.UnrenderableValueError):
-        toolchain.render_mise_config(odd)
+    with pytest.raises(setupfiles.UnrenderableValueError):
+        setupfiles.render_mise_config(odd)
 
 
 class FakeTools:
@@ -185,8 +179,8 @@ def _set_up(
     found: Toolchain,
     tools: FakeTools,
 ) -> SetupResult:
-    steps = toolchain.plan_set_up(toolchain.read_setup_state(workspace), found)
-    return toolchain.set_up(workspace, steps, run=tools)
+    steps = setup.plan_set_up(setup.read_setup_state(workspace), found)
+    return setup.set_up(workspace, steps, run=tools)
 
 
 def _kinds(result: SetupResult) -> list[tuple[SetupStepKind, str]]:
@@ -224,7 +218,7 @@ def test_a_new_release_rewrites_only_what_changed(tmp_path: Path) -> None:
 
 
 def test_planning_writes_nothing(tmp_path: Path) -> None:
-    steps = toolchain.plan_set_up(toolchain.read_setup_state(tmp_path), TOOLCHAIN)
+    steps = setup.plan_set_up(setup.read_setup_state(tmp_path), TOOLCHAIN)
     assert [step.kind for step in steps] == [
         SetupStepKind.WRITE,
         SetupStepKind.WRITE,
@@ -250,8 +244,8 @@ def test_a_failed_install_is_a_problem(tmp_path: Path) -> None:
 
 
 def test_a_create_step_makes_the_directory(tmp_path: Path) -> None:
-    step = toolchain.SetupStep(SetupStepKind.CREATE, name=".iglootools-workspace")
-    result = toolchain.set_up(tmp_path, [step], run=FakeTools())
+    step = setup.SetupStep(SetupStepKind.CREATE, name=".iglootools-workspace")
+    result = setup.set_up(tmp_path, [step], run=FakeTools())
     assert result.done == [step]
     assert (tmp_path / ".iglootools-workspace").is_dir()
 
@@ -268,7 +262,7 @@ def test_set_up_enables_the_plugin_as_projects_declare_it(tmp_path: Path) -> Non
 
 def test_rewriting_only_the_claude_settings_installs_nothing(tmp_path: Path) -> None:
     _set_up(tmp_path, TOOLCHAIN, FakeTools())
-    (tmp_path / toolchain.CLAUDE_SETTINGS).write_text("{}\n", encoding="utf-8")
+    (tmp_path / setup.CLAUDE_SETTINGS).write_text("{}\n", encoding="utf-8")
     tools = FakeTools()
     assert _kinds(_set_up(tmp_path, TOOLCHAIN, tools)) == [
         (SetupStepKind.WRITE, ".claude/settings.json"),

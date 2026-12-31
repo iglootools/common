@@ -11,7 +11,7 @@ from iglootools.cliwiring.invocation import DRY_RUN_OPTION, invocation, tool_run
 from iglootools.github.cliwiring.session import github_client
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
-from iglootools.workspace import toolchain
+from iglootools.workspace import setup as workspace_setup
 from iglootools.workspace.cli.app import app
 from iglootools.workspace.cli.setup import print_setup, set_up_workspace
 from iglootools.workspace.location import SENTINEL
@@ -46,12 +46,17 @@ def init_cmd(
     marker = (
         []
         if (root / SENTINEL).is_dir()
-        else [toolchain.SetupStep(toolchain.SetupStepKind.CREATE, name=SENTINEL)]
+        else [
+            workspace_setup.SetupStep(
+                workspace_setup.SetupStepKind.CREATE,
+                name=SENTINEL,
+            ),
+        ]
     )
     created = (
         marker
         if dry_run
-        else toolchain.set_up(
+        else workspace_setup.set_up(
             root,
             marker,
             run=tool_runner(),
@@ -59,7 +64,7 @@ def init_cmd(
     )
     setup = set_up_workspace(root, github_client(ctx), version=None, dry_run=dry_run)
     print_setup(
-        toolchain.SetupResult([*created, *setup.done], setup.problems),
+        workspace_setup.SetupResult([*created, *setup.done], setup.problems),
         dry_run=dry_run,
     )
     if setup.problems:

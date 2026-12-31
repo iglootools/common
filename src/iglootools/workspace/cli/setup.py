@@ -7,7 +7,7 @@ from iglootools.cliwiring.console import Mark, marked, say, spinning, warn
 from iglootools.cliwiring.invocation import tool_runner
 from iglootools.github.client import GitHub, GitHubError
 from iglootools.versions import Version
-from iglootools.workspace import output, toolchain
+from iglootools.workspace import output, setup as workspace_setup, toolchain
 
 
 def set_up_workspace(
@@ -16,7 +16,7 @@ def set_up_workspace(
     *,
     version: Version | None,
     dry_run: bool,
-) -> toolchain.SetupResult:
+) -> workspace_setup.SetupResult:
     """Put the workspace's iglootools on release *version*; the newest if None."""
     with spinning("Setting up the workspace's own iglootools"):
         try:
@@ -26,11 +26,14 @@ def set_up_workspace(
                 else toolchain.at_release(github, version)
             )
         except (GitHubError, toolchain.ToolchainError) as error:
-            return toolchain.SetupResult(problems=[error])
-        steps = toolchain.plan_set_up(toolchain.read_setup_state(workspace), found)
+            return workspace_setup.SetupResult(problems=[error])
+        steps = workspace_setup.plan_set_up(
+            workspace_setup.read_setup_state(workspace),
+            found,
+        )
         if dry_run:
-            return toolchain.SetupResult(steps, release=found.version)
-        result = toolchain.set_up(
+            return workspace_setup.SetupResult(steps, release=found.version)
+        result = workspace_setup.set_up(
             workspace,
             steps,
             run=tool_runner(),
@@ -39,7 +42,7 @@ def set_up_workspace(
 
 
 def print_setup(
-    setup: toolchain.SetupResult,
+    setup: workspace_setup.SetupResult,
     *,
     dry_run: bool,
     verbose: bool = True,
