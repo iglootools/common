@@ -91,6 +91,13 @@ def test_the_dry_run_command_is_the_one_a_run_would_use() -> None:
     ]
 
 
+def test_fixing_formats_with_the_release_the_project_locks() -> None:
+    assert tasks.format_command() == [
+        *("mise", "exec", "--", "uv", "run", "--no-sync"),
+        *("iglootools", "repo", "checks", "fmt"),
+    ]
+
+
 def _git(root: Path, *args: str) -> None:
     subprocess.run(["git", *args], cwd=root, check=True, capture_output=True)
 
@@ -120,11 +127,12 @@ def _formatting(
     seen: list[str],
 ) -> tasks.Delegate:
     def delegate(command: Sequence[str], _directory: Path) -> int:
-        seen.append(command[2])
-        if command[2] == "fmt":
+        ran = "fmt" if list(command) == tasks.format_command() else command[2]
+        seen.append(ran)
+        if ran == "fmt":
             for name in rewrites:
                 (root / name).write_text("formatted\n", encoding="utf-8")
-        return statuses[command[2]]
+        return statuses[ran]
 
     return delegate
 

@@ -2,8 +2,8 @@
 The project's mise tasks, by family, and running one.
 
 The tasks are the project's own: `iglootools repo project run` only names them uniformly
-and runs them through mise, so a contributor or an agent reaches `preflight`,
-`lint-types` or `test` the same way in every project. Their families follow
+and runs them through mise, so a contributor or an agent reaches `demo` the same way in
+every project that has it. Their families follow
 guidelines/project-setup/mise.md › Name tasks by family.
 """
 
@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from iglootools.foundation.process import Run, capture
+from iglootools.project.owncommands import project_iglootools
 
 FAMILIES = (
     ("preflight", "Preflight"),
@@ -104,7 +105,8 @@ def run_task(
     return delegate(mise_command(task, args), root)
 
 
-FIX_TASK = "fmt"
+FORMAT = ("repo", "checks", "fmt")
+"""The iglootools command `--fix` runs first, which needs no task of the project's."""
 
 type Snapshot = dict[Path, str]
 
@@ -112,10 +114,10 @@ type Snapshot = dict[Path, str]
 @dataclass(frozen=True)
 class Fixed:
     """
-    What `repo project run --fix` did: the last status, and the files `fmt` rewrote.
+    What `repo project run --fix` did: the last status, and what was reformatted.
 
     *reformatted* is None when the project is not in a git working tree, so the files
-    `fmt` rewrote could not be told apart from the ones already changed.
+    rewritten could not be told apart from the ones already changed.
     """
 
     status: int
@@ -131,7 +133,7 @@ def run_task_fixing(
     run: Run = capture,
 ) -> Fixed:
     """
-    Run `fmt`, then *task*; return the task's status, or `fmt`'s if it fails.
+    Run `repo checks fmt`, then *task*; return the task's status, or fmt's if it fails.
 
     `fmt` leaves formatted files alone, so it rewrites only what `lint-fmt` or
     `lint-markdown` would have failed on: formatting first costs one `fmt` run, where
@@ -140,7 +142,7 @@ def run_task_fixing(
     need committing.
     """
     before = snapshot(root, run=run)
-    formatted = run_task(root, FIX_TASK, [], delegate=delegate)
+    formatted = delegate(format_command(), root)
     after = snapshot(root, run=run)
     rewritten = None if before is None or after is None else reformatted(before, after)
     status = (
@@ -195,6 +197,11 @@ def reformatted(before: Snapshot, after: Snapshot) -> tuple[Path, ...]:
 
 def _digest(file: Path) -> str:
     return hashlib.sha256(file.read_bytes()).hexdigest()
+
+
+def format_command() -> list[str]:
+    """Return the command that formats every file, on the release the project locks."""
+    return list(project_iglootools(*FORMAT))
 
 
 def mise_command(task: str, args: Sequence[str]) -> list[str]:

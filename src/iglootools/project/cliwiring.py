@@ -35,5 +35,5 @@ def run_own_commands(
 
 FIX_OPTION = typer.Option(
     "--fix",
-    help="Run fmt first, so formatting alone never fails the task.",
+    help="Run `repo checks fmt` first, so formatting alone never fails the task.",
 )
