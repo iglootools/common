@@ -11,12 +11,13 @@ from typing import Annotated
 import typer
 from rich.text import Text
 
+from iglootools.checkouts import output, run
 from iglootools.cliwiring.console import Mark, marked, progress, say, tally, warn
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION, tool_runner
 from iglootools.foundation import parallel, process
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
-from iglootools.project import output as project_output, run, tasks
+from iglootools.project import tasks
 from iglootools.services.github.repositories import (
     DEFAULT_MAX_AGE,
     OrganizationRepository,
@@ -233,7 +234,7 @@ def _preview_run(session: Session, command: str, launch: run.Launch) -> None:
     for repository in session.repositories:
         match run.command_in(session.workspace, repository, launch):
             case run.RunReason() as reason:
-                said = project_output.format_run_reason(reason)
+                said = output.format_run_reason(reason)
                 failed = reason.outcome == run.RunOutcome.FAILED
                 line = f"[dry-run] {repository.name}: {said}"
                 if failed:
@@ -258,7 +259,7 @@ def _print_run(result: run.ProjectRun) -> None:
 
 
 def _reason(result: run.ProjectRun) -> str:
-    return project_output.format_run_reason(result.reason) if result.reason else ""
+    return output.format_run_reason(result.reason) if result.reason else ""
 
 
 def _print_run_summary(results: Sequence[run.ProjectRun], log_dir: Path) -> bool:

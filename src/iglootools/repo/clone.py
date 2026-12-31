@@ -1,9 +1,8 @@
 """
-Clone every repository of the organization that the workspace lacks, and fetch the rest.
+Clone a repository that is not checked out yet, and fetch one that is.
 
-Archived repositories are left out: they take no change. A checkout is
-`<workspace>/<repository name>`, and one whose origin is another repository, or a
-directory there that is not a checkout, is reported rather than touched.
+A checkout whose origin is another repository, or a directory that is not a checkout, is
+reported rather than touched.
 """
 
 from collections.abc import Sequence
@@ -81,34 +80,13 @@ class CloneResult:
     failure: CloneFailure | None = None
 
 
-def checkout_path(workspace: Path, repository: OrganizationRepository) -> Path:
-    """Return where *repository* is checked out in *workspace*."""
-    return workspace / repository.name
-
-
 def is_checkout(path: Path) -> bool:
     """Tell whether *path* is a git checkout: its own, or a worktree's `.git` file."""
     return (path / ".git").exists()
 
 
-def existing_origins(
-    workspace: Path,
-    repositories: Sequence[OrganizationRepository],
-    *,
-    run: Run = capture,
-) -> list[str]:
-    """Return the origin URL of each of *repositories* already checked out."""
-    paths = [checkout_path(workspace, found) for found in repositories]
-    results = [
-        run(["git", "remote", "get-url", "origin"], path)
-        for path in paths
-        if is_checkout(path)
-    ]
-    return [result.stdout.strip() for result in results if result.returncode == 0]
-
-
 def clone_one(
-    workspace: Path,
+    path: Path,
     repository: OrganizationRepository,
     protocol: CloneProtocol,
     *,
@@ -117,14 +95,12 @@ def clone_one(
     run: Run = capture,
 ) -> CloneResult:
     """
-    Clone *repository* into *workspace* if it is missing, else fetch it if *fetch*.
+    Clone *repository* to *path* if it is missing, else fetch it if *fetch*.
 
-    A dry run checks what is there and reports what it would do, running nothing that
-    changes the workspace.
+    A dry run checks what is there and reports what it would do, changing nothing.
     """
-    path = checkout_path(workspace, repository)
     if not path.exists():
-        return _clone(workspace, repository, protocol, dry_run=dry_run, run=run)
+        return _clone(path, repository, protocol, dry_run=dry_run, run=run)
     if not is_checkout(path):
         return CloneResult(
             repository.name,
@@ -155,7 +131,7 @@ def fetch_origin(path: Path, *, run: Run = capture) -> CloneFailure | None:
 
 
 def _clone(
-    workspace: Path,
+    path: Path,
     repository: OrganizationRepository,
     protocol: CloneProtocol,
     *,
@@ -167,7 +143,7 @@ def _clone(
     )
     if dry_run:
         return CloneResult(repository.name, CloneAction.CLONED)
-    result = run(["git", "clone", "-q", url, repository.name], workspace)
+    result = run(["git", "clone", "-q", url, path.name], path.parent)
     if result.returncode != 0:
         return CloneResult(
             repository.name,

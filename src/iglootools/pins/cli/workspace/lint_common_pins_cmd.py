@@ -6,8 +6,9 @@ import typer
 
 from iglootools.cliwiring.console import Mark, marked, say, warn
 from iglootools.pins import commonreleases, references
+from iglootools.repo import clone
 from iglootools.services.github.repositories import DEFAULT_MAX_AGE
-from iglootools.workspace import clone
+from iglootools.workspace import repositories
 from iglootools.workspace.cliwiring.options import CACHE_TTL_OPTION, REFRESH_OPTION
 from iglootools.workspace.cliwiring.session import start_session
 
@@ -30,7 +31,7 @@ def lint_common_pins_cmd(
     releases: dict[str, list[str]] = {}
     failed = False
     for repository in session.repositories:
-        path = clone.checkout_path(session.workspace, repository)
+        path = repositories.checkout_path(session.workspace, repository)
         if repository.repository == commonreleases.COMMON:
             # Its pins are the examples its tests and docs give, not pins of its own.
             continue

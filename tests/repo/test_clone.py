@@ -5,16 +5,16 @@ from pathlib import Path
 import pytest
 
 from iglootools.foundation.process import Run, capture
-from iglootools.services.github.client import Repository
-from iglootools.services.github.repositories import OrganizationRepository
-from iglootools.workspace import clone
-from iglootools.workspace.clone import (
+from iglootools.repo import clone
+from iglootools.repo.clone import (
     CloneAction,
     CloneFailure,
     CloneFailureKind,
     CloneProtocol,
     CloneResult,
 )
+from iglootools.services.github.client import Repository
+from iglootools.services.github.repositories import OrganizationRepository
 from tests.conftest import commit, git
 
 
@@ -83,7 +83,7 @@ def test_a_missing_repository_is_cloned(tmp_path: Path) -> None:
     workspace.mkdir()
     repository = _repository(tmp_path, "nbkp")
     result = clone.clone_one(
-        workspace,
+        workspace / repository.name,
         repository,
         CloneProtocol.SSH,
         fetch=True,
@@ -98,7 +98,7 @@ def test_a_dry_run_clones_nothing(tmp_path: Path) -> None:
     workspace.mkdir()
     repository = _repository(tmp_path, "nbkp")
     result = clone.clone_one(
-        workspace,
+        workspace / repository.name,
         repository,
         CloneProtocol.SSH,
         fetch=True,
@@ -114,7 +114,7 @@ def test_a_checkout_already_there_is_fetched(tmp_path: Path) -> None:
     git(tmp_path, "clone", "-q", repository.ssh_url, str(workspace / "nbkp"))
     run = _as_github({"nbkp": "git@github.com:iglootools/nbkp.git"})
     result = clone.clone_one(
-        workspace,
+        workspace / repository.name,
         repository,
         CloneProtocol.SSH,
         fetch=True,
@@ -123,7 +123,7 @@ def test_a_checkout_already_there_is_fetched(tmp_path: Path) -> None:
     )
     assert result == CloneResult("nbkp", CloneAction.FETCHED)
     unfetched = clone.clone_one(
-        workspace,
+        workspace / repository.name,
         repository,
         CloneProtocol.SSH,
         fetch=False,
@@ -141,7 +141,7 @@ def test_a_checkout_of_another_repository_is_reported_not_touched(
     git(tmp_path, "clone", "-q", repository.ssh_url, str(workspace / "nbkp"))
     run = _as_github({"nbkp": "git@github.com:someone/nbkp.git"})
     result = clone.clone_one(
-        workspace,
+        workspace / repository.name,
         repository,
         CloneProtocol.SSH,
         fetch=True,
@@ -163,7 +163,7 @@ def test_a_directory_that_is_not_a_checkout_is_reported(tmp_path: Path) -> None:
     workspace = tmp_path / "workspace"
     (workspace / "nbkp").mkdir(parents=True)
     result = clone.clone_one(
-        workspace,
+        workspace / "nbkp",
         _repository(tmp_path, "nbkp"),
         CloneProtocol.SSH,
         fetch=True,
@@ -187,7 +187,7 @@ def test_a_clone_that_fails_says_why(tmp_path: Path) -> None:
         https_url="",
     )
     result = clone.clone_one(
-        workspace,
+        workspace / missing.name,
         missing,
         CloneProtocol.SSH,
         fetch=True,

@@ -21,8 +21,9 @@ from pathlib import Path
 from iglootools.foundation.process import Run, RunLogged
 from iglootools.project import locks, tasks
 from iglootools.project.owncommands import project_iglootools
+from iglootools.repo import clone
 from iglootools.services.github.repositories import OrganizationRepository
-from iglootools.workspace import clone
+from iglootools.workspace import repositories
 
 TAIL_LINES = 20
 
@@ -175,7 +176,7 @@ def run_in(
         return ProjectRun(repository.name, command.outcome, command)
     log = log_dir / f"{repository.name}.log"
     started = now()
-    status = run(command, clone.checkout_path(workspace, repository), log)
+    status = run(command, repositories.checkout_path(workspace, repository), log)
     seconds = now() - started
     if status == 0:
         return ProjectRun(repository.name, RunOutcome.PASSED, seconds=seconds, log=log)
@@ -196,7 +197,7 @@ def command_in(
     launch: Launch,
 ) -> tuple[str, ...] | RunReason:
     """Return what *launch* would run in *repository*'s checkout, or why nothing."""
-    path = clone.checkout_path(workspace, repository)
+    path = repositories.checkout_path(workspace, repository)
     if not clone.is_checkout(path):
         return RunReason(RunReasonKind.NOT_CLONED)
     return launch(path)

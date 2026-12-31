@@ -25,11 +25,12 @@ from iglootools.adoption import events, outcome as adoption_outcome
 from iglootools.foundation import parallel
 from iglootools.foundation.process import Run, capture
 from iglootools.pins import commonreleases, references
+from iglootools.repo import clone
 from iglootools.services.github import contents
 from iglootools.services.github.client import GitHub, GitHubError, Repository
 from iglootools.services.github.repositories import ORGANIZATION, OrganizationRepository
 from iglootools.tools.git import local
-from iglootools.workspace import clone
+from iglootools.workspace import repositories as workspace_repositories
 
 
 @dataclass(frozen=True)
@@ -110,7 +111,7 @@ def _classify(
     run: Run,
 ) -> Project | Skipped | None:
     """Return the project, why it is passed over, or None when it is not checked out."""
-    path = clone.checkout_path(workspace, repository)
+    path = workspace_repositories.checkout_path(workspace, repository)
     if repository.archived:
         return Skipped(repository.name, SkipKind.ARCHIVED)
     if not clone.is_checkout(path):

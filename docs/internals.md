@@ -280,8 +280,9 @@ its own:
 | `common`, `adoption` | maintaining common itself; moving projects to its releases |
 | `standards`, `checkouts` | what a project is held to; working on one checkout, or all of them |
 | `pullrequests`, `pins` | landing changes, dependency updates included; which release of common a project is on |
+| `workspace` | where the workspace is, and where each repository is checked out in it |
+| `repo` | one repository checked out on this computer: cloning and fetching it, and its origin |
 | `project` | the project a command works on: its settings, tasks, lock files and own commands, and cleaning, building and recording it |
-| `workspace` | where the workspace is, and each repository's checkout in it |
 | `preflight` | what a command needs before it starts |
 | `tools`, `services` | the programs on this computer (`git`, `claude`); the services on the network (`github`) |
 | `foundation` | helpers and types that know no domain |
@@ -296,6 +297,13 @@ line.
   project. `standards` has one package per kind of standard: `checks`, which
   runs them all, `setup`, `docs`, `python`, `shell`, `workflows` and `github`,
   the repository's settings.
+- **A workspace holds repositories, and a repository holds projects**, so
+  `workspace` may use `repo`, and `repo` may use `project`, never the reverse.
+  Today each repository holds one project, at its root. `workspace` and `repo`
+  hold only what several domains need to find a checkout, clone it or fetch it.
+  What else is done to checkouts is in the domain above that it is about:
+  `sync`, `status` and `workspace run` are in `checkouts`. A repository's name
+  and settings on GitHub are in `services.github`, its checkout in `repo`.
 - **Another service goes beside `services.github`**, and another program beside
   `tools.git`. Only the code that knows no rule of ours is there: which GitHub
   settings we want is in `standards.github`.
@@ -326,11 +334,11 @@ not packages at the top:
   `epilog` cites the guidelines in `--help`.
 - **A package's own `cliwiring` holds the CLI code that other packages' commands
   use**: `services.github.cliwiring` opens GitHub, `workspace.cliwiring` finds
-  the repositories a command works on, `preflight.cliwiring` checks a command's
-  requirements, `project.cliwiring` runs the project's own commands,
-  `checkouts.cliwiring` sets the workspace up, and `standards.docs.cliwiring`
-  regenerates a document's part. What only a package's own commands share stays
-  in its `cli`.
+  the repositories a command works on, `repo.cliwiring` the one at `--root`,
+  `preflight.cliwiring` checks a command's requirements, `project.cliwiring`
+  runs the project's own commands, `checkouts.cliwiring` sets the workspace up,
+  and `standards.docs.cliwiring` regenerates a document's part. What only a
+  package's own commands share stays in its `cli`.
 - **`api.py` is for the projects' own commands**
   ([iglootools-cli.md](../guidelines/project-setup/iglootools-cli.md#import-only-iglootoolsapi)):
   it gathers what they may import, and nothing here imports it.
@@ -558,7 +566,7 @@ them, and the reverse. A command added to one group alone leaves the other
 without it until someone notices. The test makes adding a command to one group
 a choice, with its reason written down, not something nobody noticed.
 
-- **Both forms share one core**, as `sync` shares `checkout/sync/`. The
+- **Both forms share one core**, as `sync` shares `checkouts/sync/`. The
   `workspace` form runs it in each checkout at once, and the `repo` form runs it
   in `--root`. Their options and output match, so neither needs explaining
   apart.

@@ -12,11 +12,12 @@ from iglootools.checkouts import output as checkouts_output
 from iglootools.cliwiring.console import Mark, marked, progress, say, tally, warn
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION
 from iglootools.foundation import parallel
+from iglootools.repo import clone
 from iglootools.services.github.repositories import (
     DEFAULT_MAX_AGE,
     OrganizationRepository,
 )
-from iglootools.workspace import clone
+from iglootools.workspace import repositories as workspace_repositories
 from iglootools.workspace.cliwiring.options import CACHE_TTL_OPTION, REFRESH_OPTION
 from iglootools.workspace.cliwiring.session import start_session
 
@@ -62,7 +63,9 @@ def clone_all(
     dry_run: bool,
 ) -> list[clone.CloneResult]:
     """Clone or fetch each of *repositories* at once, as the clone command does."""
-    protocol = clone.infer_protocol(clone.existing_origins(workspace, repositories))
+    protocol = clone.infer_protocol(
+        workspace_repositories.existing_origins(workspace, repositories),
+    )
     with progress(
         "Cloning and fetching" if fetch else "Cloning",
         [r.name for r in repositories],
@@ -70,7 +73,7 @@ def clone_all(
         return parallel.each(
             repositories,
             lambda repository: clone.clone_one(
-                workspace,
+                workspace_repositories.checkout_path(workspace, repository),
                 repository,
                 protocol,
                 fetch=fetch,

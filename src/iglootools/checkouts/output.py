@@ -3,6 +3,7 @@
 import shlex
 
 from iglootools.checkouts.otherworktrees import OtherWorktree
+from iglootools.checkouts.run import RunReason, RunReasonKind
 from iglootools.checkouts.setup import (
     SetupFailure,
     SetupProblem,
@@ -28,6 +29,7 @@ from iglootools.pullrequests.output import (
     format_pruned_done,
     format_pruned_problems,
 )
+from iglootools.repo.clone import CloneFailure, CloneFailureKind
 from iglootools.services.github.client import GitHubError
 from iglootools.tools.git.local import GitStepError
 from iglootools.tools.git.output import (
@@ -36,7 +38,6 @@ from iglootools.tools.git.output import (
     format_worktree_prune_problems,
     format_worktree_reason,
 )
-from iglootools.workspace.clone import CloneFailure, CloneFailureKind
 
 DETACHED = "a detached HEAD"
 
@@ -262,3 +263,22 @@ def _format_toolchain_error(error: ToolchainError) -> str:
             return f"iglootools/common {error.tag} has no {', '.join(error.missing)}"
         case ToolchainErrorKind.MISSING_PIN:
             return f"iglootools/common {error.tag} lacks {', '.join(error.missing)}"
+
+
+def format_run_reason(reason: RunReason) -> str:
+    """Return why a command was skipped or failed in a repository."""
+    match reason.kind:
+        case RunReasonKind.NOT_CLONED:
+            return "not cloned"
+        case RunReasonKind.NO_IGLOOTOOLS:
+            return "does not lock iglootools"
+        case RunReasonKind.NO_SUCH_TASK:
+            return f"has no task {reason.subject!r}"
+        case RunReasonKind.NO_SUCH_CHECK:
+            return f"has no check {reason.subject!r}"
+        case RunReasonKind.CHECKS_UNLISTED:
+            return f"iglootools: {reason.error}"
+        case RunReasonKind.TASKS_UNLISTED:
+            return f"mise: {reason.error}"
+        case RunReasonKind.EXITED:
+            return f"exited {reason.exit_status}"

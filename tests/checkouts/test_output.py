@@ -2,6 +2,7 @@ from pathlib import Path
 
 from iglootools.checkouts import output as checkouts_output
 from iglootools.checkouts.otherworktrees import OtherWorktree
+from iglootools.checkouts.run import RunReason, RunReasonKind
 from iglootools.checkouts.sync.model import (
     MISE_STEPS,
     SyncProblem,
@@ -14,8 +15,8 @@ from iglootools.checkouts.sync.model import (
 )
 from iglootools.foundation.versions import parse_version
 from iglootools.pullrequests import prune, pulls
+from iglootools.repo.clone import CloneFailure, CloneFailureKind
 from iglootools.services.github.client import Repository
-from iglootools.workspace.clone import CloneFailure, CloneFailureKind
 
 
 def _merged(name: str) -> prune.Decision:
@@ -159,3 +160,8 @@ def test_an_origin_elsewhere_names_both_repositories() -> None:
     assert checkouts_output.format_clone_failure(failure) == (
         "its origin is someone/nbkp, not iglootools/nbkp"
     )
+
+
+def test_a_missing_task_is_named() -> None:
+    reason = RunReason(RunReasonKind.NO_SUCH_TASK, subject="lint")
+    assert checkouts_output.format_run_reason(reason) == "has no task 'lint'"

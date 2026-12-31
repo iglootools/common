@@ -1,1 +1,1 @@
-"""The iglootools workspace: where it is, and each project's checkout."""
+"""The directory the iglootools repositories are cloned into."""
