@@ -3,15 +3,10 @@
 from collections.abc import Mapping, Sequence
 from typing import cast
 
+from iglootools.projectsetup.findings import SetupFinding, SetupRule
 from iglootools.projectsetup.fixes import AddItem, Fix, SetValue
-from iglootools.projectsetup.model import (
-    PYPROJECT,
-    Project,
-    SetupFinding,
-    SetupRule,
-    pyproject_line,
-    table,
-)
+from iglootools.projectsetup.lookup import pyproject_line
+from iglootools.projectsetup.model import PYPROJECT, Project, table
 from iglootools.projectsetup.rules.values import strings
 
 PATCHING_APIS = ("unittest.mock", "pytest.MonkeyPatch")

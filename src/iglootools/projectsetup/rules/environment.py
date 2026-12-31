@@ -13,6 +13,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import cast
 
+from iglootools.projectsetup.findings import SetupFinding, SetupRule
 from iglootools.projectsetup.fixes import (
     AddItem,
     AddLine,
@@ -20,18 +21,14 @@ from iglootools.projectsetup.fixes import (
     DisableVersionUpdates,
     SetValue,
 )
+from iglootools.projectsetup.lookup import pyproject_line, task_commands, task_line
 from iglootools.projectsetup.model import (
     DEPENDABOT,
     GITIGNORE,
     MISE_TOML,
     PYPROJECT,
     Project,
-    SetupFinding,
-    SetupRule,
-    pyproject_line,
     table,
-    task_commands,
-    task_line,
 )
 
 UV_ENVIRONMENT = {

@@ -12,14 +12,8 @@ from pathlib import Path
 
 from iglootools import ignorecomments
 from iglootools.projectsetup import model
-from iglootools.projectsetup.model import (
-    GITIGNORE,
-    MISE_TOML,
-    PYPROJECT,
-    Project,
-    SetupFinding,
-    SetupRule,
-)
+from iglootools.projectsetup.findings import SetupFinding, SetupRule
+from iglootools.projectsetup.model import GITIGNORE, MISE_TOML, PYPROJECT, Project
 from iglootools.projectsetup.rules import editor
 from iglootools.projectsetup.rules.editor import check_editor
 from iglootools.projectsetup.rules.environment import check_environment

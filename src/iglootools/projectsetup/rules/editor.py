@@ -16,6 +16,7 @@ from typing import cast
 
 from iglootools import jsonc
 from iglootools.kebab import kebab
+from iglootools.projectsetup.findings import SetupFinding, SetupRule
 from iglootools.projectsetup.fixes import (
     AddItem,
     Fix,
@@ -32,8 +33,6 @@ from iglootools.projectsetup.model import (
     VSCODE_EXTENSIONS,
     VSCODE_SETTINGS,
     Project,
-    SetupFinding,
-    SetupRule,
 )
 from iglootools.projectsetup.rules.values import mapping, strings
 

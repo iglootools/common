@@ -5,7 +5,8 @@ from pathlib import Path
 
 from iglootools.git.local import git
 from iglootools.process import Run, capture
-from iglootools.projectsetup.model import EXECUTABLE_MODE, ProjectSource
+from iglootools.projectsetup.model import EXECUTABLE_MODE
+from iglootools.projectsetup.reading import ProjectSource
 
 
 def read_source(

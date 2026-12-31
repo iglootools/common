@@ -15,7 +15,7 @@ from iglootools.build.locks import Lock
 from iglootools.git.worktree import FastForward, FastForwardAction
 from iglootools.github.client import GitHubError, GitHubErrorKind
 from iglootools.parallel import CancelledError
-from iglootools.projectsetup.model import SetupRule
+from iglootools.projectsetup.findings import SetupRule
 from iglootools.pullrequests import merge, pulls
 from iglootools.versions import CommitSha, parse_version
 

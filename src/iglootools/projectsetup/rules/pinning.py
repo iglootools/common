@@ -6,6 +6,7 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import cast
 
+from iglootools.projectsetup.findings import SetupFinding, SetupRule
 from iglootools.projectsetup.fixes import SetValue, SetYamlKey
 from iglootools.projectsetup.model import (
     DEVCONTAINER,
@@ -13,8 +14,6 @@ from iglootools.projectsetup.model import (
     PNPM_WORKSPACE,
     PYPROJECT,
     Project,
-    SetupFinding,
-    SetupRule,
     table,
 )
 from iglootools.projectsetup.rules.values import line_of, mapping

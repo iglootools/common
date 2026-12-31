@@ -17,6 +17,7 @@ from iglootools.claude import plugin
 from iglootools.mise.taskblock import BEGIN_PREFIX
 from iglootools.projectsetup import jsonedit, tomledit, typechecker, yamledit
 from iglootools.projectsetup.check import check_project
+from iglootools.projectsetup.findings import SetupFinding
 from iglootools.projectsetup.fixes import (
     AddAfterHeader,
     AddItem,
@@ -35,12 +36,8 @@ from iglootools.projectsetup.fixes import (
     SyncExtensions,
     TextFix,
 )
-from iglootools.projectsetup.model import (
-    VSCODE_EXTENSIONS,
-    ProjectSource,
-    SetupFinding,
-    read_project,
-)
+from iglootools.projectsetup.model import VSCODE_EXTENSIONS
+from iglootools.projectsetup.reading import ProjectSource, read_project
 from iglootools.projectsetup.rules import editor
 
 MAX_PASSES = 5

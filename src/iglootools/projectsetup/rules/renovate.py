@@ -4,15 +4,9 @@ import re
 from collections.abc import Sequence
 from typing import cast
 
+from iglootools.projectsetup.findings import SetupFinding, SetupRule
 from iglootools.projectsetup.fixes import AddItem, ReplaceItem, SetValue
-from iglootools.projectsetup.model import (
-    MISE_TOML,
-    RENOVATE,
-    Project,
-    SetupFinding,
-    SetupRule,
-    table,
-)
+from iglootools.projectsetup.model import MISE_TOML, RENOVATE, Project, table
 from iglootools.projectsetup.rules.values import line_of, mapping, strings
 
 RENOVATE_TOOL = "npm:renovate"

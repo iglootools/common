@@ -3,15 +3,9 @@
 from collections.abc import Mapping, Sequence
 from pathlib import PurePosixPath
 
+from iglootools.projectsetup.findings import SetupFinding, SetupRule
 from iglootools.projectsetup.fixes import AddItem, RemoveItem, SetValue
-from iglootools.projectsetup.model import (
-    DPRINT,
-    RUMDL,
-    Project,
-    SetupFinding,
-    SetupRule,
-    table,
-)
+from iglootools.projectsetup.model import DPRINT, RUMDL, Project, table
 from iglootools.projectsetup.rules.values import line_of, mapping, strings
 
 DPRINT_PLUGINS = ("json", "toml", "yaml", "dockerfile")
