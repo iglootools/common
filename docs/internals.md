@@ -330,8 +330,9 @@ not packages at the top:
   function: `cli/repo.py`, `cli/workspace.py` and `cli/python.py` give the
   commands their names, their order in `--help` and the rules they cite. A group
   whose commands are all one package's, such as `docs`, has its Typer app there.
-- **A command is `iglootools <scope> <group> <command>`**, always in full. The
-  scope is `common`, `workspace` or `repo`; the group is what the command is
+- **A command is `iglootools <scope> <group> <command>`**, always in full, as
+  [the shared rules on commands](../guidelines/coding/cli.md#commands) have it.
+  The scope is `common`, `workspace` or `repo`; the group is what the command is
   about, a domain when it has several commands. `workspace project` and
   `workspace checks` are named after what they run in each checkout, though
   their code is in `workspace`, so both scopes read the same. `doctor` alone has

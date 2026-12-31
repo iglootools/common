@@ -327,6 +327,8 @@ or a Python file on its own, has no types, tests or `--help` to hold it.
 - **Declare the ones iglootools runs**, such as a generator or a lint, as
   [below](#declare-the-projects-own-commands). A person calls the others as
   `uv run iglootools-<project> …`, or through a mise task.
+- **Name its commands as [cli.md › Commands](../coding/cli.md#commands) says**:
+  a group per domain, such as `iglootools-nbkp docs config-reference`.
 - **Say what each command is for** in the project's
   `docs/building-and-testing.md`, and link to this section for the reasons.
 

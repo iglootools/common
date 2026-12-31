@@ -13,6 +13,9 @@ with. [python.md](python.md) gives the Typer and Rich form of these rules, and
 - [Commands](#commands)
   - [Make the CLI navigable from its own output](#make-the-cli-navigable-from-its-own-output)
   - [Give the same operation the same verb in every command group](#give-the-same-operation-the-same-verb-in-every-command-group)
+  - [Name a command group after the domain that holds its code](#name-a-command-group-after-the-domain-that-holds-its-code)
+  - [Make one item and all of them two scopes, with the same commands](#make-one-item-and-all-of-them-two-scopes-with-the-same-commands)
+  - [Give each command one name, in full](#give-each-command-one-name-in-full)
 - [Options](#options)
   - [Declare an option several commands share once, with the same flags everywhere](#declare-an-option-several-commands-share-once-with-the-same-flags-everywhere)
   - [Expand `~` in every path a user writes](#expand--in-every-path-a-user-writes)
@@ -103,6 +106,76 @@ others, and a new group reuses the verbs before inventing its own.
 - photree checks an album, a batch of albums and a gallery with `album check`,
   `albums check` and `gallery check`; iglootools lints a repository and a
   workspace with `repo checks lint` and `workspace checks lint`.
+
+### Name a command group after the domain that holds its code
+
+A command is `<tool> <group> <command>`: the group is the domain it is about,
+under the name the domain's package has, and the command says what is done. Give
+every command a group, and never put the group in the command's own name:
+`mega keepalive`, not `mega-keepalive`.
+
+**Why:** whoever knows the command knows where its code is, and the reverse. A
+name that carries its group with a hyphen is one the group's `--help` does not
+list.
+
+**Not checked:** judgement.
+
+- **A command may stay outside every group when it is about the tool as a
+  whole**, such as `nbkp run`, or `iglootools doctor`, which checks this
+  computer.
+- **A group whose name differs from the package's is one a user knows better**:
+  `pull-requests` is `pullrequests` in Python, and `workspace checks` is named
+  after what it runs in each project, so that both
+  [scopes](#make-one-item-and-all-of-them-two-scopes-with-the-same-commands)
+  read the same.
+- **A group with many commands may have a group of its own**, such as
+  `iphone profile apply`.
+- The package's own form is
+  [python.md › Name a package after its domain slice](python.md#name-a-package-after-its-domain-slice-and-its-layers-by-fixed-names).
+
+### Make one item and all of them two scopes, with the same commands
+
+When the same operations work on one item and on all of them, the CLI has a
+scope for each, the first word of the command, and offers the same groups and
+commands in both: `iglootools repo checks lint` and
+`iglootools workspace checks lint`. No flag (`--all`) or suffix (`adopt-all`)
+says it instead.
+
+**Why:** a user who knows a command for one item knows it for all of them. With
+a flag or a suffix, each command has its own way, and nothing shows that one has
+none.
+
+**Not checked:** judgement.
+
+- **A command that makes no sense in one scope is left out of it**, and the
+  reason is written down where a test compares the two, as common's
+  `tests/test_command_scopes.py` does: `repo pull-requests ship` works on the
+  branch checked out, and a workspace has no one branch.
+- **The scope may be the noun's number**, as in photree's `album check` and
+  `albums check`.
+- **A tool that works on one thing has no scope**: nbkp reads one configuration,
+  and `nbkp disks mount` needs no word before `disks`.
+
+### Give each command one name, in full
+
+A command has one name, its full one: no short form, and no hidden alias. A
+rename drops the old name in the same change, which updates every place that
+calls it.
+
+**Why:** a second name is one more to document, to search for and to keep
+working. A hidden one is in nobody's `--help`, so nothing says it is still used.
+
+**Not checked:** judgement.
+
+- **For a published tool, a rename breaks its users**: the commit says so, as
+  [git.md](git.md#mark-no-commit-as-breaking-before-100) allows, and the release
+  notes give the new name.
+- **iglootools' own renames** are carried to every project by
+  `iglootools repo pins adopt`, from the table in `iglootools.adoption.renames`.
+- **A command only a tool runs may be hidden**, such as the lints
+  `iglootools repo checks lint` starts. It is hidden from people, and still has
+  one name.
+- **Shell completion, not a short form, is what saves typing.**
 
 ## Options
 
