@@ -17,8 +17,8 @@ from iglootools.foundation import parallel
 from iglootools.github.cliwiring import settings as settings_wiring
 from iglootools.github.repositories import DEFAULT_MAX_AGE, ORGANIZATION
 from iglootools.github.settings import organization as settings_organization, review
-from iglootools.workspace.cli.options import CACHE_TTL_OPTION, REFRESH_OPTION
-from iglootools.workspace.cli.session import start_session
+from iglootools.workspace.cliwiring.options import CACHE_TTL_OPTION, REFRESH_OPTION
+from iglootools.workspace.cliwiring.session import start_session
 
 
 def github_settings_cmd(

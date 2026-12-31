@@ -22,8 +22,8 @@ from iglootools.github.repositories import (
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
 from iglootools.workspace import output, run
-from iglootools.workspace.cli.options import CACHE_TTL_OPTION, REFRESH_OPTION
-from iglootools.workspace.cli.session import Session, start_session
+from iglootools.workspace.cliwiring.options import CACHE_TTL_OPTION, REFRESH_OPTION
+from iglootools.workspace.cliwiring.session import Session, start_session
 
 JOBS_OPTION = typer.Option(
     "--jobs",

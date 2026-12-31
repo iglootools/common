@@ -4,15 +4,12 @@ from typing import Annotated
 
 import typer
 
-from iglootools.checkout import clone
 from iglootools.cliwiring.console import Mark, marked, say
 from iglootools.github.repositories import DEFAULT_MAX_AGE
 from iglootools.projectsetup import cliwiring as setup_wiring
-from iglootools.workspace.cli.options import (
-    CACHE_TTL_OPTION,
-    REFRESH_OPTION,
-)
-from iglootools.workspace.cli.session import start_session
+from iglootools.workspace import clone
+from iglootools.workspace.cliwiring.options import CACHE_TTL_OPTION, REFRESH_OPTION
+from iglootools.workspace.cliwiring.session import start_session
 
 
 def lint_setup_cmd(

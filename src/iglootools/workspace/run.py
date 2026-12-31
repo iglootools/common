@@ -21,9 +21,9 @@ from pathlib import Path
 from iglootools import pins
 from iglootools.build import tasks
 from iglootools.build.owncommands import project_iglootools
-from iglootools.checkout import clone
 from iglootools.foundation.process import Run, RunLogged
 from iglootools.github.repositories import OrganizationRepository
+from iglootools.workspace import clone
 
 TAIL_LINES = 20
 

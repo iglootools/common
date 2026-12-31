@@ -4,7 +4,7 @@ from typing import Annotated
 
 import typer
 
-from iglootools.checkout import clone, status
+from iglootools.checkout import status
 from iglootools.checkout.cliwiring.options import FETCH_OPTION
 from iglootools.checkout.cliwiring.statustable import show_status
 from iglootools.cliwiring.console import (
@@ -19,8 +19,9 @@ from iglootools.foundation import parallel
 from iglootools.github.repositories import (
     DEFAULT_MAX_AGE,
 )
-from iglootools.workspace.cli.options import CACHE_TTL_OPTION, REFRESH_OPTION
-from iglootools.workspace.cli.session import start_session
+from iglootools.workspace import clone
+from iglootools.workspace.cliwiring.options import CACHE_TTL_OPTION, REFRESH_OPTION
+from iglootools.workspace.cliwiring.session import start_session
 
 
 def status_cmd(

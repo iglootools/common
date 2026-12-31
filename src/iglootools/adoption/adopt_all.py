@@ -23,13 +23,13 @@ from pathlib import Path
 
 from iglootools import pins
 from iglootools.adoption import events, outcome as adoption_outcome
-from iglootools.checkout import clone
 from iglootools.foundation import parallel
 from iglootools.foundation.process import Run, capture
 from iglootools.github import contents
 from iglootools.github.client import GitHub, GitHubError, Repository
 from iglootools.github.repositories import ORGANIZATION, OrganizationRepository
 from iglootools.tools.git import local
+from iglootools.workspace import clone
 
 
 @dataclass(frozen=True)

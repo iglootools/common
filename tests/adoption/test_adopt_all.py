@@ -16,11 +16,11 @@ from iglootools.adoption.adopt_all import (
     SkipKind,
     Skipped,
 )
-from iglootools.checkout.clone import CloneFailure, CloneFailureKind
 from iglootools.foundation.parallel import CancelledError
 from iglootools.github.client import GitHub, GitHubError, GitHubErrorKind, Repository
 from iglootools.github.repositories import OrganizationRepository
 from iglootools.pullrequests.events import Opened
+from iglootools.workspace.clone import CloneFailure, CloneFailureKind
 from tests.conftest import UnexpectedCallError
 
 ORIGINS = {

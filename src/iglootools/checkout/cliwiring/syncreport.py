@@ -6,12 +6,13 @@ from pathlib import Path
 
 from rich.text import Text
 
-from iglootools.checkout import clone, output as checkout_output
+from iglootools.checkout import output as checkout_output
 from iglootools.checkout.sync import model
 from iglootools.cliwiring.console import Mark, marked, say, spinning, tally, warn
 from iglootools.tools.claude import output as claude_output
 from iglootools.tools.claude.plugin import PluginError
 from iglootools.tools.claude.pluginsync import model as pluginsync_model, syncing
+from iglootools.workspace import clone
 
 
 def bring_plugins_up_to_date(

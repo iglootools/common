@@ -12,7 +12,7 @@ from iglootools.cliwiring.console import (
     OutputFormat,
     spinning,
 )
-from iglootools.repo.cli.repository import this_repository
+from iglootools.workspace.cliwiring.repository import this_repository
 
 
 def status_cmd(

@@ -7,7 +7,6 @@ import typer
 
 from iglootools import pins
 from iglootools.adoption import cliwiring as adoption_wiring, fromrelease
-from iglootools.checkout import clone
 from iglootools.checkout.cliwiring import options, syncreport
 from iglootools.checkout.sync import syncing
 from iglootools.cliwiring.console import spinning
@@ -16,8 +15,9 @@ from iglootools.foundation.versions import Version
 from iglootools.github.client import GitHub, GitHubError
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
-from iglootools.repo.cli.repository import this_repository
 from iglootools.tools.claude.pluginsync import model
+from iglootools.workspace import clone
+from iglootools.workspace.cliwiring.repository import this_repository
 
 
 def sync_cmd(

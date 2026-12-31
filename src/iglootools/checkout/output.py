@@ -2,7 +2,6 @@
 
 import shlex
 
-from iglootools.checkout.clone import CloneFailure, CloneFailureKind
 from iglootools.checkout.otherworktrees import OtherWorktree
 from iglootools.checkout.status import StatusProblem
 from iglootools.checkout.sync.model import (
@@ -30,6 +29,7 @@ from iglootools.tools.git.output import (
     format_worktree_prune_problems,
     format_worktree_reason,
 )
+from iglootools.workspace.clone import CloneFailure, CloneFailureKind
 
 DETACHED = "a detached HEAD"
 

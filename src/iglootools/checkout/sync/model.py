@@ -4,13 +4,13 @@ from dataclasses import dataclass, field
 from enum import StrEnum, auto
 from pathlib import Path
 
-from iglootools.checkout.clone import CloneFailure
 from iglootools.checkout.otherworktrees import OtherWorktree
 from iglootools.foundation.versions import Version
 from iglootools.github.client import GitHubError
 from iglootools.pullrequests import prune
 from iglootools.tools.git import agentworktrees, worktree
 from iglootools.tools.git.local import GitStepError
+from iglootools.workspace.clone import CloneFailure
 
 
 class SyncStepKind(StrEnum):

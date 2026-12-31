@@ -3,7 +3,6 @@
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from iglootools.checkout.clone import fetch_origin
 from iglootools.checkout.otherworktrees import (
     other_worktrees,
     reasons_kept,
@@ -24,6 +23,7 @@ from iglootools.github.repositories import OrganizationRepository
 from iglootools.pullrequests import prune
 from iglootools.tools.git import agentworktrees
 from iglootools.tools.git.local import GitStepError
+from iglootools.workspace.clone import fetch_origin
 
 
 def sync_one(

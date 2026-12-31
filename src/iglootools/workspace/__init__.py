@@ -1,1 +1,1 @@
-"""The iglootools workspace: the directory the organization's projects live in."""
+"""The iglootools workspace: where it is, and each project's checkout."""

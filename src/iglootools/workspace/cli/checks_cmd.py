@@ -5,7 +5,6 @@ from typing import Annotated
 
 import typer
 
-from iglootools.checkout import clone
 from iglootools.checks import cliwiring as checks_wiring
 from iglootools.checks.coverage import Coverage, ToolConfigError
 from iglootools.checks.output import coverage_json, format_coverage
@@ -22,11 +21,9 @@ from iglootools.cliwiring.console import (
 from iglootools.github.repositories import DEFAULT_MAX_AGE
 from iglootools.project.errors import ProjectError
 from iglootools.project.settings import load_settings
-from iglootools.workspace.cli.options import (
-    CACHE_TTL_OPTION,
-    REFRESH_OPTION,
-)
-from iglootools.workspace.cli.session import start_session
+from iglootools.workspace import clone
+from iglootools.workspace.cliwiring.options import CACHE_TTL_OPTION, REFRESH_OPTION
+from iglootools.workspace.cliwiring.session import start_session
 
 
 def checks_cmd(

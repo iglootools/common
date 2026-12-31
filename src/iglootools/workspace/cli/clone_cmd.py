@@ -8,7 +8,7 @@ from typing import Annotated
 import typer
 from rich.text import Text
 
-from iglootools.checkout import clone, output as checkout_output
+from iglootools.checkout import output as checkout_output
 from iglootools.cliwiring.console import Mark, marked, progress, say, tally, warn
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION
 from iglootools.foundation import parallel
@@ -16,8 +16,9 @@ from iglootools.github.repositories import (
     DEFAULT_MAX_AGE,
     OrganizationRepository,
 )
-from iglootools.workspace.cli.options import CACHE_TTL_OPTION, REFRESH_OPTION
-from iglootools.workspace.cli.session import start_session
+from iglootools.workspace import clone
+from iglootools.workspace.cliwiring.options import CACHE_TTL_OPTION, REFRESH_OPTION
+from iglootools.workspace.cliwiring.session import start_session
 
 
 def clone_cmd(

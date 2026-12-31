@@ -4,7 +4,6 @@ from pathlib import Path
 import pytest
 
 from iglootools.checkout.cliwiring import statustable, syncreport
-from iglootools.checkout.clone import CloneAction, CloneResult
 from iglootools.checkout.status import RepositoryStatus
 from iglootools.checkout.sync.model import (
     SyncPlan,
@@ -25,6 +24,7 @@ from iglootools.tools.claude.pluginsync.model import (
     PluginStepProblemKind,
     PluginSync,
 )
+from iglootools.workspace.clone import CloneAction, CloneResult
 
 
 class TestPrintStatus:

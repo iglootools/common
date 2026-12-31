@@ -31,12 +31,9 @@ from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
 from iglootools.tools.claude import output as claude_output, plugin
 from iglootools.workspace.cli.adoptboard import Board, adopt_mark
-from iglootools.workspace.cli.options import (
-    CACHE_TTL_OPTION,
-    REFRESH_OPTION,
-)
-from iglootools.workspace.cli.session import start_session
 from iglootools.workspace.cli.setup import print_setup, set_up_workspace
+from iglootools.workspace.cliwiring.options import CACHE_TTL_OPTION, REFRESH_OPTION
+from iglootools.workspace.cliwiring.session import start_session
 
 
 def adopt_common_cmd(

@@ -5,7 +5,6 @@ from typing import Annotated
 import typer
 
 from iglootools.adoption import cliwiring as adoption_wiring, fromrelease
-from iglootools.checkout import clone
 from iglootools.checkout.cliwiring.options import (
     ADOPT_COMMON_OPTION,
     FORCE_OPTION,
@@ -27,10 +26,11 @@ from iglootools.github.repositories import (
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
 from iglootools.tools.claude.pluginsync import model
+from iglootools.workspace import clone
 from iglootools.workspace.cli.clone_cmd import clone_all
-from iglootools.workspace.cli.options import CACHE_TTL_OPTION, REFRESH_OPTION
-from iglootools.workspace.cli.session import start_session
 from iglootools.workspace.cli.setup import print_setup, set_up_workspace
+from iglootools.workspace.cliwiring.options import CACHE_TTL_OPTION, REFRESH_OPTION
+from iglootools.workspace.cliwiring.session import start_session
 from iglootools.workspace.location import SENTINEL
 
 WORKSPACE_PROJECT = "(workspace)"

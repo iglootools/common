@@ -1,7 +1,6 @@
 from pathlib import Path
 
 from iglootools.checkout import output as checkout_output
-from iglootools.checkout.clone import CloneFailure, CloneFailureKind
 from iglootools.checkout.otherworktrees import OtherWorktree
 from iglootools.checkout.sync.model import (
     MISE_STEPS,
@@ -16,6 +15,7 @@ from iglootools.checkout.sync.model import (
 from iglootools.foundation.versions import parse_version
 from iglootools.github.client import Repository
 from iglootools.pullrequests import prune, pulls
+from iglootools.workspace.clone import CloneFailure, CloneFailureKind
 
 
 def _merged(name: str) -> prune.Decision:
