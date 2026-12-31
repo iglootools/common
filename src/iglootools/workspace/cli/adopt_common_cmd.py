@@ -21,6 +21,7 @@ from iglootools.adoption import (
     planning,
     preview,
 )
+from iglootools.checkouts.cliwiring.setup import print_setup, set_up_workspace
 from iglootools.cliwiring.console import Mark, marked, say, spinning, warn
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION, tool_runner
 from iglootools.foundation.versions import CommitSha, Version
@@ -31,7 +32,6 @@ from iglootools.services.github.client import GitHub, GitHubError
 from iglootools.services.github.repositories import DEFAULT_MAX_AGE
 from iglootools.tools.claude import output as claude_output, plugin
 from iglootools.workspace.cli.adoptboard import Board, adopt_mark
-from iglootools.workspace.cli.setup import print_setup, set_up_workspace
 from iglootools.workspace.cliwiring.options import CACHE_TTL_OPTION, REFRESH_OPTION
 from iglootools.workspace.cliwiring.session import start_session
 

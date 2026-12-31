@@ -598,7 +598,7 @@ each machine
 Sync reads everything from common's newest release, so the workspace follows
 the releases with nothing to bump by hand. Its `mise.toml` is not a template:
 it holds the entries of common's own `mise.toml` at the release that
-`INHERITED`, in `iglootools.workspace.toolchain`, names, with their values, so
+`INHERITED`, in `iglootools.checkouts.toolchain`, names, with their values, so
 a change to the guidelines reaches the workspace through common's file, which
 follows them. A test fails when an entry on that list disappears from common's
 `mise.toml`.

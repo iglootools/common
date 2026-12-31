@@ -13,6 +13,7 @@ checked out, and `renovate-dry-run`, which previews the configuration in this ch
 
 import typer
 
+from iglootools.checkouts.cli.repo import prune_branches_cmd, status_cmd, sync_cmd
 from iglootools.checks.cli import (
     checks_cmd,
     family_cmds as checks_cli,
@@ -31,14 +32,7 @@ from iglootools.pullrequests.cli.repo import (
     ship_cmd,
     watch_ci_cmd,
 )
-from iglootools.repo.cli import (
-    adopt_common_cmd,
-    lint_commits_cmd,
-    lint_setup_cmd,
-    prune_branches_cmd,
-    status_cmd,
-    sync_cmd,
-)
+from iglootools.repo.cli import adopt_common_cmd, lint_commits_cmd, lint_setup_cmd
 from iglootools.standards.cli.repo import github_settings_cmd
 
 app = typer.Typer(

@@ -29,7 +29,7 @@ from iglootools.adoption.outcome import (
     Result,
 )
 from iglootools.adoption.preview import Preview as AdoptPreview, PreviewKind
-from iglootools.checkout.output import format_clone_failure
+from iglootools.checkouts.output import format_clone_failure
 from iglootools.foundation.kebab import kebab
 from iglootools.foundation.parallel import CancelledError
 from iglootools.pins.commonreleases import COMMON
