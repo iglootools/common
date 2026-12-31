@@ -6,6 +6,8 @@ import shutil
 from collections.abc import Sequence
 from pathlib import Path
 
+import typer
+
 from iglootools.build.owncommands import argv_of, located, run_each, run_program
 from iglootools.cliwiring.console import Mark, marked, warn
 from iglootools.project.settings import OwnCommand
@@ -29,3 +31,9 @@ def run_own_commands(
     for command in failed:
         warn(marked(Mark.FAILED, f"{shlex.join(argv_of(command))} failed."))
     return not failed
+
+
+FIX_OPTION = typer.Option(
+    "--fix",
+    help="Run fmt first, so formatting alone never fails the task.",
+)

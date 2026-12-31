@@ -9,6 +9,7 @@ from typing import Annotated
 import typer
 
 from iglootools.build import tasks
+from iglootools.build.cliwiring import FIX_OPTION
 from iglootools.cliwiring.console import say, warn
 from iglootools.cliwiring.invocation import invocation
 from iglootools.preflight import requirements
@@ -18,10 +19,6 @@ DRY_RUN_OPTION = typer.Option(
     "--dry-run",
     "-n",
     help="Print the mise command instead of running it.",
-)
-FIX_OPTION = typer.Option(
-    "--fix",
-    help="Run fmt first, so formatting alone never fails the task.",
 )
 
 

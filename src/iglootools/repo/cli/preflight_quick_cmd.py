@@ -5,7 +5,7 @@ from typing import Annotated
 import typer
 
 from iglootools import rules
-from iglootools.build import cli as build_cli
+from iglootools.build import cliwiring
 from iglootools.checks.cli import family_cmds as checks_cli
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.repo.cli.app import app
@@ -18,7 +18,7 @@ from iglootools.repo.cli.app import app
 def preflight_quick_cmd(
     ctx: typer.Context,
     *,
-    fix: Annotated[bool, build_cli.FIX_OPTION] = False,
+    fix: Annotated[bool, cliwiring.FIX_OPTION] = False,
     dry_run: Annotated[bool, checks_cli.DRY_RUN_OPTION] = False,
 ) -> None:
     """Run every lint and the quick tests, each check once: `preflight --quick`."""
