@@ -13,7 +13,7 @@ import re
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum, auto
 from http import HTTPStatus
 from pathlib import Path
@@ -142,21 +142,45 @@ def _message(raw: bytes) -> str:
         return raw.decode(errors="replace")[:200]
 
 
-def resolve_token(root: Path, *, environ: Mapping[str, str], run: Run = capture) -> str:
-    """Return the token `gh` would use: GH_TOKEN, GITHUB_TOKEN, then `gh auth token`."""
-    for name in ("GH_TOKEN", "GITHUB_TOKEN"):
+TOKEN_VARIABLES = ("GH_TOKEN", "GITHUB_TOKEN")
+"""The environment variables a token is read from, the first set winning."""
+
+
+@dataclass(frozen=True)
+class FoundToken:
+    """A token, and the environment variable it came from, empty when `gh` gave it."""
+
+    value: str = field(repr=False)
+    variable: str = ""
+
+
+def find_token(
+    root: Path,
+    *,
+    environ: Mapping[str, str],
+    run: Run = capture,
+) -> FoundToken | None:
+    """Return the token `gh` would use: a variable's, else what `gh auth token` says."""
+    for name in TOKEN_VARIABLES:
         if environ.get(name, ""):
-            return environ[name]
+            return FoundToken(environ[name], variable=name)
     try:
         result = run(["gh", "auth", "token"], root)
     except FileNotFoundError:
-        result = None
-    if result is None or result.returncode != 0 or not result.stdout.strip():
+        return None
+    token = result.stdout.strip()
+    return FoundToken(token) if result.returncode == 0 and token else None
+
+
+def resolve_token(root: Path, *, environ: Mapping[str, str], run: Run = capture) -> str:
+    """Return the token `gh` would use, or raise GitHubError when there is none."""
+    found = find_token(root, environ=environ, run=run)
+    if found is None:
         raise GitHubError(
             GitHubErrorKind.NO_TOKEN,
             "set GH_TOKEN, or log in with `gh auth login`",
         )
-    return result.stdout.strip()
+    return found.value
 
 
 _REMOTE = re.compile(

@@ -16,11 +16,10 @@ from pathlib import Path
 from typing import cast
 
 from iglootools.foundation.process import Run, capture
+from iglootools.services.github.client import FoundToken, find_token
 
 type Which = Callable[[str], str | None]
 """Finds a program on PATH, as shutil.which does."""
-
-TOKEN_VARIABLES = ("GH_TOKEN", "GITHUB_TOKEN")
 
 
 class Kind(StrEnum):
@@ -285,16 +284,13 @@ def _token(
     which: Which,
     run: Run,
 ) -> Result:
-    for variable in TOKEN_VARIABLES:
-        if environ.get(variable, ""):
-            return Result(
-                requirement,
-                Status.TOKEN_FROM_VARIABLE,
-                variable=variable,
-            )
-    if which("gh") is None:
-        return Result(requirement, Status.NO_TOKEN_NOR_GH)
-    result = run(["gh", "auth", "token"], root)
-    if result.returncode != 0 or not result.stdout.strip():
-        return Result(requirement, Status.GH_NOT_LOGGED_IN)
-    return Result(requirement, Status.TOKEN_FROM_GH)
+    found = find_token(root, environ=environ, run=run)
+    match found:
+        case FoundToken(variable=""):
+            return Result(requirement, Status.TOKEN_FROM_GH)
+        case FoundToken(variable=variable):
+            return Result(requirement, Status.TOKEN_FROM_VARIABLE, variable=variable)
+        case None if which("gh") is None:
+            return Result(requirement, Status.NO_TOKEN_NOR_GH)
+        case None:
+            return Result(requirement, Status.GH_NOT_LOGGED_IN)

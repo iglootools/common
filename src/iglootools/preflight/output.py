@@ -5,7 +5,8 @@ Only CLI code imports this module: the check returns a status and its fields, an
 turns them into the text a user reads.
 """
 
-from iglootools.preflight.requirements import TOKEN_VARIABLES, Result, Status
+from iglootools.preflight.requirements import Result, Status
+from iglootools.services.github.client import TOKEN_VARIABLES
 
 
 def format_status(result: Result) -> str:
