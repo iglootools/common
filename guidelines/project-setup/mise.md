@@ -201,6 +201,7 @@ Name the project's own the same way:
 | `lint-*` | fails without writing anything | `lint-ruff`, `lint-types`, `lint-fmt`, `lint-toc`, `lint-lock-uv` |
 | `test`, `test-*` | runs tests | `test`, `test-unit`, `test-integration` |
 | `preflight`, `preflight-quick` | everything to run before a push | — |
+| one of the project's own commands, named after it | what the command does | `mega-keepalive`, for `iglootools-network-infra mega keepalive` |
 | a report, named for what it shows | prints, and neither writes nor fails on what it finds | `renovate-dry-run`, `depgraph-mermaid` |
 
 **Why:** a person then finds the same task under the same name in every project.
@@ -226,6 +227,16 @@ Nothing in iglootools depends on a task's name, or on there being one.
   the two run the same thing, and `preflight-quick` still exists, so the command
   works in every project.
 - **There is no `check`, `check-all` or `format` task.**
+- **A task over
+  [the project's own command](iglootools-cli.md#put-a-projects-own-development-commands-in-iglootools-project)
+  is `<group>-<command>`**, the words of the command joined by hyphens, and is
+  renamed with it: `secrets-copy` runs `iglootools-network-infra secrets copy`.
+  Knowing one then gives the other. A family's name wins over the command's: a
+  writer or a lint keeps its form above, and since `test-*` runs tests, nbkp's
+  `iglootools-nbkp test-runtime start` is `start-test-machines`.
+- **A task fixed to one host starts with the host**:
+  `mbp2023-nbkp-b2-remotes`. Where the host already says the group, the group is
+  left out: `iphone13-apply` runs `iphone apply` with that phone's files.
 
 ## Regenerate every lock with `iglootools repo checks lock`
 
