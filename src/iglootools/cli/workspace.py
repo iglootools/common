@@ -7,6 +7,7 @@ from iglootools.checkouts.cli.workspace import (
     clone_cmd,
     init_cmd,
     prune_branches_cmd,
+    run_cmd,
     status_cmd,
     sync_cmd,
 )
@@ -14,7 +15,6 @@ from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.foundation import rules
 from iglootools.pins.cli.workspace import lint_common_pins_cmd
 from iglootools.project import cliwiring as project_wiring
-from iglootools.project.cli.workspace import run_cmd
 from iglootools.pullrequests.cli.workspace import renovate_cmd
 from iglootools.standards.cli.workspace import (
     checks_cmd,

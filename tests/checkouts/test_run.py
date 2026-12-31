@@ -4,8 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from iglootools.project import run, tasks
-from iglootools.project.run import ProjectRun, RunOutcome, RunReason, RunReasonKind
+from iglootools.checkouts import run
+from iglootools.checkouts.run import ProjectRun, RunOutcome, RunReason, RunReasonKind
+from iglootools.project import tasks
 from iglootools.services.github.repositories import OrganizationRepository
 
 NBKP = OrganizationRepository(
