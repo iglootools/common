@@ -1,7 +1,7 @@
 from pathlib import PurePosixPath
 
 from iglootools.common import settingstable
-from iglootools.projectsettings import Setting, SettingType
+from iglootools.project.declared import Setting, SettingType
 from iglootools.rules import Rule
 
 

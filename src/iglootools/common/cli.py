@@ -8,7 +8,7 @@ from typing import Annotated
 import typer
 from typer.core import TyperArgument, TyperCommand, TyperGroup
 
-from iglootools import pins, projectsettings, rules
+from iglootools import pins, rules
 from iglootools.cliwiring.console import say, warn
 from iglootools.cliwiring.epilog import parse_rules_epilog, rules_epilog
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION, invocation, version_or_exit
@@ -39,6 +39,7 @@ from iglootools.github.cliwiring.session import github_session
 from iglootools.githubworkflows.ruletable import WORKFLOW_RULE_ROWS
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
+from iglootools.project import declared
 from iglootools.projectsetup.ruletable import SETUP_RULE_ROWS
 from iglootools.python.ruletable import CODE_RULE_ROWS
 from iglootools.rules import CodeRow
@@ -393,7 +394,7 @@ def settings_table_cmd(
     _regenerate_section(
         invocation(ctx).root,
         settingstable.SETTINGS_DOCUMENT,
-        settingstable.format_table(projectsettings.SETTINGS),
+        settingstable.format_table(declared.SETTINGS),
         _Section(
             "settings table",
             "iglootools common settings-table",

@@ -8,6 +8,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any, cast
 
+from iglootools.project.declared import COMMAND_FAMILIES
 from iglootools.project.errors import ProjectError, ProjectErrorKind
 from iglootools.project.reading import (
     read_boolean,
@@ -16,9 +17,6 @@ from iglootools.project.reading import (
     read_iglootools_table,
     read_string,
     read_strings,
-)
-from iglootools.projectsettings import (
-    COMMAND_FAMILIES,
 )
 
 DEFAULT_DEMO_SCRIPT = "demo/demo.sh"

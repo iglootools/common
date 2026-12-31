@@ -5,10 +5,7 @@ from pathlib import Path
 from typing import Any, TypeIs, cast
 
 from iglootools.project.errors import ProjectError, ProjectErrorKind
-from iglootools.projectsettings import (
-    KeyProblemKind,
-    find_key_problems,
-)
+from iglootools.project.keyproblems import KeyProblemKind, find_key_problems
 
 
 def read_iglootools_table(tool: dict[str, Any], path: Path) -> dict[str, Any]:

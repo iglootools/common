@@ -14,7 +14,7 @@ calls, and the `iglootools` command.
 - `mise run gen` after adding, renaming or removing a heading in a Markdown
   file, editing `hooks/hooks.json`, a skill, an agent or a runbook under
   `audit/`, changing a mise task, an `iglootools` command or a
-  `[tool.iglootools]` setting (`src/iglootools/projectsettings.py`), the
+  `[tool.iglootools]` setting (`src/iglootools/project/declared.py`), the
   sections a check enforces (`CHECK_RULES`, a `ruletable.py`), or changing the
   checks' settings in pyproject.toml: it regenerates the mise
   tasks, the tables of contents, the hooks, the copies of the skills and agents
