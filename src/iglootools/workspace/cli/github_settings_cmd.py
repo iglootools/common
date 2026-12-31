@@ -4,7 +4,6 @@ from typing import Annotated
 
 import typer
 
-from iglootools import parallel
 from iglootools.cliwiring.console import (
     FILE_OPTION,
     OUTPUT_OPTION,
@@ -14,6 +13,7 @@ from iglootools.cliwiring.console import (
     warn,
 )
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION
+from iglootools.foundation import parallel
 from iglootools.github.cliwiring import settings as settings_wiring
 from iglootools.github.repositories import DEFAULT_MAX_AGE, ORGANIZATION
 from iglootools.github.settings import organization as settings_organization, review

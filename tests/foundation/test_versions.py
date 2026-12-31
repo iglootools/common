@@ -1,6 +1,6 @@
 import pytest
 
-from iglootools.versions import InvalidVersionError, parse_version
+from iglootools.foundation.versions import InvalidVersionError, parse_version
 
 
 def test_a_version_reads_and_prints_as_x_y_z() -> None:

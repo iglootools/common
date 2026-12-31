@@ -4,12 +4,12 @@ from typing import Annotated
 
 import typer
 
-from iglootools import rules
 from iglootools.checks import model
 from iglootools.checks.registry import generators
 from iglootools.cliwiring.console import say, warn
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import invocation, tool_settings
+from iglootools.foundation import rules
 from iglootools.githubworkflows import generate, rendering
 from iglootools.githubworkflows.cli.app import app
 from iglootools.githubworkflows.output import describe_generate_error

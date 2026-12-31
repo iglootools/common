@@ -7,10 +7,10 @@ from pathlib import Path
 
 import typer
 
-from iglootools import rules
 from iglootools.cliwiring.console import say, warn
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import invocation, relative_path
+from iglootools.foundation import rules
 from iglootools.githubworkflows import (
     lint,
     workflowfacts,

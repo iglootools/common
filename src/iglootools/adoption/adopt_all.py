@@ -21,14 +21,15 @@ from dataclasses import dataclass
 from enum import StrEnum, auto
 from pathlib import Path
 
-from iglootools import parallel, pins
+from iglootools import pins
 from iglootools.adoption import events, outcome as adoption_outcome
 from iglootools.checkout import clone
+from iglootools.foundation import parallel
+from iglootools.foundation.process import Run, capture
 from iglootools.git import local
 from iglootools.github import contents
 from iglootools.github.client import GitHub, GitHubError, Repository
 from iglootools.github.repositories import ORGANIZATION, OrganizationRepository
-from iglootools.process import Run, capture
 
 
 @dataclass(frozen=True)

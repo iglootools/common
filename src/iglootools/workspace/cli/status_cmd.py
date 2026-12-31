@@ -4,7 +4,6 @@ from typing import Annotated
 
 import typer
 
-from iglootools import parallel
 from iglootools.checkout import clone, status
 from iglootools.checkout.cliwiring.options import FETCH_OPTION
 from iglootools.checkout.cliwiring.statustable import show_status
@@ -16,6 +15,7 @@ from iglootools.cliwiring.console import (
     say,
     warn,
 )
+from iglootools.foundation import parallel
 from iglootools.github.repositories import (
     DEFAULT_MAX_AGE,
 )

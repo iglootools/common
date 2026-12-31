@@ -3,14 +3,15 @@ Every rule of the project-setup guidelines, run over one project.
 
 Each rule is in iglootools.projectsetup.rules, by subject; this applies the ignore
 comments over all of them. A finding in a file with `#` comments is silenced as a
-workflow's is (iglootools.ignorecomments), by a comment naming the rule and the reason:
+workflow's is (iglootools.foundation.ignorecomments), by a comment naming the rule and
+the reason:
 
     run = "ruff check ."  # iglootools: ignore=bare-tool <reason>
 """
 
 from pathlib import Path
 
-from iglootools import ignorecomments
+from iglootools.foundation import ignorecomments
 from iglootools.projectsetup import model
 from iglootools.projectsetup.findings import SetupFinding, SetupRule
 from iglootools.projectsetup.model import GITIGNORE, MISE_TOML, PYPROJECT, Project

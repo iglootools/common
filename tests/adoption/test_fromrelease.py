@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from iglootools.adoption.fromrelease import Scope, adopt_command
-from iglootools.versions import parse_version
+from iglootools.foundation.versions import parse_version
 
 
 def test_the_release_adopted_is_the_one_that_runs() -> None:

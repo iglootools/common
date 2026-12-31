@@ -3,8 +3,8 @@
 from collections.abc import Mapping
 from pathlib import Path
 
+from iglootools.foundation.process import Run, capture
 from iglootools.git.local import git
-from iglootools.process import Run, capture
 from iglootools.projectsetup.model import EXECUTABLE_MODE
 from iglootools.projectsetup.reading import ProjectSource
 

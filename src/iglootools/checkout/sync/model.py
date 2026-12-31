@@ -6,11 +6,11 @@ from pathlib import Path
 
 from iglootools.checkout.clone import CloneFailure
 from iglootools.checkout.otherworktrees import OtherWorktree
+from iglootools.foundation.versions import Version
 from iglootools.git import agentworktrees, worktree
 from iglootools.git.local import GitStepError
 from iglootools.github.client import GitHubError
 from iglootools.pullrequests import prune
-from iglootools.versions import Version
 
 
 class SyncStepKind(StrEnum):

@@ -4,6 +4,7 @@ import pytest
 from typer.testing import CliRunner
 
 from iglootools.cli import app
+from iglootools.foundation.versions import CommitSha
 from iglootools.git.commitlint import (
     LOG_FORMAT,
     Commit,
@@ -12,7 +13,6 @@ from iglootools.git.commitlint import (
     is_stable,
     parse_log,
 )
-from iglootools.versions import CommitSha
 from tests.conftest import git
 
 

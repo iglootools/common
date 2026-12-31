@@ -4,9 +4,9 @@ import re
 from pathlib import Path
 
 from iglootools.common.release.plan import PLUGIN_JSON, bump_branch
+from iglootools.foundation.process import Run, capture
+from iglootools.foundation.versions import Version
 from iglootools.git import local, worktree
-from iglootools.process import Run, capture
-from iglootools.versions import Version
 
 _VERSION_FIELD = re.compile(r'("version"\s*:\s*")[^"]*(")')
 

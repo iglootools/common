@@ -11,9 +11,9 @@ from dataclasses import dataclass
 from enum import StrEnum, auto
 from pathlib import Path
 
+from iglootools.foundation.process import Run, capture
 from iglootools.github.client import GitHubError, Repository, origin_repository
 from iglootools.github.repositories import OrganizationRepository
-from iglootools.process import Run, capture
 
 
 class CloneProtocol(StrEnum):

@@ -1,5 +1,5 @@
-from iglootools import rules
 from iglootools.cliwiring.epilog import parse_rules_epilog, rules_epilog
+from iglootools.foundation import rules
 
 
 class TestRulesEpilog:

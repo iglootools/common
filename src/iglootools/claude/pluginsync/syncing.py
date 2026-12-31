@@ -9,7 +9,7 @@ from iglootools.claude.pluginsync.model import (
     PluginSync,
 )
 from iglootools.claude.pluginsync.plan import plan_plugins
-from iglootools.process import Run, capture
+from iglootools.foundation.process import Run, capture
 
 
 def sync_plugins(

@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from enum import StrEnum, auto
 from pathlib import PurePosixPath
 
-from iglootools.versions import CommitSha
+from iglootools.foundation.versions import CommitSha
 
 
 class CommitRule(StrEnum):

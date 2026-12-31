@@ -1,6 +1,6 @@
 import pytest
 
-from iglootools.sizes import format_size
+from iglootools.foundation.sizes import format_size
 
 
 @pytest.mark.parametrize(

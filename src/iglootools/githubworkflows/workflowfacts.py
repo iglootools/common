@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import NotRequired, TypedDict, cast
 
-from iglootools.process import Run, capture
+from iglootools.foundation.process import Run, capture
 
 
 class _LocationFact(TypedDict):

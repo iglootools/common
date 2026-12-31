@@ -20,7 +20,7 @@ from iglootools.claude.pluginsync.model import (
     PluginSyncProblem,
     PluginSyncProblemKind,
 )
-from iglootools.process import Run, capture
+from iglootools.foundation.process import Run, capture
 
 
 def read_plugin_facts(

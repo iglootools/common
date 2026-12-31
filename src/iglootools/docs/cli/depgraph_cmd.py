@@ -6,14 +6,14 @@ from typing import Annotated
 
 import typer
 
-from iglootools import rules
 from iglootools.cliwiring.console import say, warn
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import project, relative_path
-from iglootools.distributions import third_party_imports
 from iglootools.docs import depgraph as depgraphs
 from iglootools.docs.cli.app import app
 from iglootools.docs.cliwiring import CHECK_OPTION
+from iglootools.foundation import rules
+from iglootools.foundation.distributions import third_party_imports
 from iglootools.project.metadata import Project
 
 

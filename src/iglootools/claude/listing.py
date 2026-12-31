@@ -9,7 +9,7 @@ from iglootools.claude.plugin import (
     PluginError,
     PluginFailureKind,
 )
-from iglootools.process import Run, capture
+from iglootools.foundation.process import Run, capture
 
 type Installs = dict[tuple[str, Path], str]
 """The version installed for each (plugin, project directory), at project scope."""

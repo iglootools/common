@@ -14,7 +14,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from iglootools.process import Run, capture
+from iglootools.foundation.process import Run, capture
 
 FAMILIES = (
     ("preflight", "Preflight"),

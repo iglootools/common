@@ -15,7 +15,7 @@ from pathlib import PurePosixPath
 
 from iglootools.docs.tables import cell, render_table
 from iglootools.docs.toc import slug
-from iglootools.rules import Rule
+from iglootools.foundation.rules import Rule
 
 USAGE_DOCUMENT = PurePosixPath("guidelines/iglootools-usage.md")
 

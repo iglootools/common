@@ -15,7 +15,7 @@ from enum import StrEnum, auto
 from pathlib import Path
 from typing import cast
 
-from iglootools.process import Run, capture
+from iglootools.foundation.process import Run, capture
 
 type Which = Callable[[str], str | None]
 """Finds a program on PATH, as shutil.which does."""

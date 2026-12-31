@@ -6,7 +6,7 @@ from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from iglootools.distributions import third_party_imports
+from iglootools.foundation.distributions import third_party_imports
 
 
 @dataclass(frozen=True)

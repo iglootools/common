@@ -7,7 +7,7 @@ so on, the rules in their order.
 """
 
 from iglootools.docs.doclint.model import DocRule
-from iglootools.rules import CodeRow, section
+from iglootools.foundation.rules import CodeRow, section
 
 DOC_RULE_ROWS: tuple[CodeRow, ...] = (
     CodeRow(

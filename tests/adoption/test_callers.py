@@ -6,9 +6,9 @@ from pathlib import Path
 from iglootools.adoption import callers, planning
 from iglootools.claude import plugin
 from iglootools.docs import taskdocs
+from iglootools.foundation.versions import CommitSha, parse_version
 from iglootools.githubworkflows import callers as githubworkflows_callers
 from iglootools.mise.taskblock import BEGIN_MARKER, END_MARKER
-from iglootools.versions import CommitSha, parse_version
 
 SHA = CommitSha("0123456789abcdef0123456789abcdef01234567")
 DOC = """# Continuous Integration

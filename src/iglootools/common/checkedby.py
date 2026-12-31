@@ -25,7 +25,7 @@ from iglootools.docs.doclint.rulesections import (
     rule_sections,
 )
 from iglootools.docs.toc import outside_fences
-from iglootools.rules import Rule
+from iglootools.foundation.rules import Rule
 
 WIDTH = 80
 """rumdl's, which rewraps the prose to it."""

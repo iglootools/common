@@ -2,10 +2,10 @@
 
 import typer
 
-from iglootools import rules
 from iglootools.cliwiring.console import say, warn
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import invocation
+from iglootools.foundation import rules
 from iglootools.shell import lint
 
 app = typer.Typer(help="Check the project's shell scripts.", no_args_is_help=True)

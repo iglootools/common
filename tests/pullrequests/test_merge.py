@@ -5,6 +5,7 @@ from typing import TypedDict, Unpack
 
 import pytest
 
+from iglootools.foundation.versions import CommitSha
 from iglootools.github.client import GitHub, Repository
 from iglootools.pullrequests import (
     checks as pullrequests_checks,
@@ -16,7 +17,6 @@ from iglootools.pullrequests.checks import Check
 from iglootools.pullrequests.merge import OutcomeKind
 from iglootools.pullrequests.pulls import PullRequest
 from iglootools.pullrequests.verdict import Action, Verdict, VerdictKind
-from iglootools.versions import CommitSha
 from tests.conftest import UnexpectedCallError
 
 REPO = Repository("iglootools", "common")

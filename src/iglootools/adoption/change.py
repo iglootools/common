@@ -19,15 +19,15 @@ from iglootools.adoption.outcome import KeptWorktreeError, Outcome, OutcomeKind,
 from iglootools.adoption.planning import Plan, newer_pin, plan
 from iglootools.build.locks import FILES, Lock
 from iglootools.build.owncommands import project_iglootools
+from iglootools.foundation.kebab import kebab
+from iglootools.foundation.parallel import CancelledError
+from iglootools.foundation.process import Run
+from iglootools.foundation.versions import CommitSha, Version
 from iglootools.git import local, worktree
 from iglootools.github.client import GitHubError
-from iglootools.kebab import kebab
-from iglootools.parallel import CancelledError
-from iglootools.process import Run
 from iglootools.projectsetup import fixing
 from iglootools.projectsetup.findings import SetupRule
 from iglootools.pullrequests.events import Branched, Pushed
-from iglootools.versions import CommitSha, Version
 
 
 def commit_message(

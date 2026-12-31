@@ -18,7 +18,7 @@ from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 
-from iglootools.kebab import kebab
+from iglootools.foundation.kebab import kebab
 
 _IGNORE = re.compile(
     r"(?:#|<!--|//)\s*iglootools:\s*ignore=(?P<rule>[\w-]+)(?P<reason>.*?)\s*(?:-->)?\s*$",

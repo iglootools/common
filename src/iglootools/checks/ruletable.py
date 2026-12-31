@@ -1,8 +1,8 @@
 """The sections of common's guidelines each check enforces, for its Checked by lines."""
 
-from iglootools import rules
 from iglootools.checks.model import Check, Family
-from iglootools.rules import Rule
+from iglootools.foundation import rules
+from iglootools.foundation.rules import Rule
 
 _CHECK = rules.RUN_THE_CHECKS
 

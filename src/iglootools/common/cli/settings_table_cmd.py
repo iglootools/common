@@ -2,7 +2,6 @@
 
 import typer
 
-from iglootools import rules
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import invocation
 from iglootools.common import (
@@ -13,6 +12,7 @@ from iglootools.common.cli.sections import Section, regenerate_section
 from iglootools.docs.cliwiring import (
     CHECK_OPTION,
 )
+from iglootools.foundation import rules
 from iglootools.project import declared
 
 

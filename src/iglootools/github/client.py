@@ -19,7 +19,7 @@ from http import HTTPStatus
 from pathlib import Path
 from typing import Any
 
-from iglootools.process import Run, capture
+from iglootools.foundation.process import Run, capture
 
 API = "https://api.github.com"
 API_VERSION = "2022-11-28"

@@ -1,5 +1,6 @@
 import pytest
 
+from iglootools.foundation.versions import CommitSha
 from iglootools.git.commitlint import Commit
 from iglootools.github.client import Repository
 from iglootools.pullrequests import prune, pulls, ship
@@ -20,7 +21,6 @@ from iglootools.pullrequests.output import (
 from iglootools.pullrequests.pulls import PullRequest
 from iglootools.pullrequests.verdict import Action, Verdict, VerdictKind
 from iglootools.pullrequests.watch import Look, Waiting
-from iglootools.versions import CommitSha
 
 
 def _merged(name: str) -> prune.Decision:

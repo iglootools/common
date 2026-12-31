@@ -17,9 +17,9 @@ from enum import StrEnum, auto
 from pathlib import Path
 
 from iglootools.claude.plugin import SETTINGS
+from iglootools.foundation.process import Run
+from iglootools.foundation.versions import Version
 from iglootools.github.client import GitHubError
-from iglootools.process import Run
-from iglootools.versions import Version
 from iglootools.workspace.setupfiles import (
     render_claude_settings,
     render_mise_config,

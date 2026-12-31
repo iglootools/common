@@ -7,9 +7,9 @@ import typer
 
 from iglootools.cliwiring.console import Mark, marked, say
 from iglootools.cliwiring.invocation import invocation, tool_settings
+from iglootools.foundation.kebab import kebab
 from iglootools.git import commitlint, local
 from iglootools.git.local import GitStepError
-from iglootools.kebab import kebab
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
 

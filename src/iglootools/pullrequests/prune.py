@@ -19,9 +19,9 @@ from enum import StrEnum, auto
 from pathlib import Path
 from urllib.parse import quote
 
+from iglootools.foundation.process import Run, capture
 from iglootools.git.local import count_ahead
 from iglootools.github.client import GitHub, GitHubError, Repository
-from iglootools.process import Run, capture
 from iglootools.pullrequests.pulls import PullState, latest_pull
 
 CLAUDE_BRANCH_PREFIX = "worktree-"

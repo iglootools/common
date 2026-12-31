@@ -2,9 +2,9 @@
 
 import typer
 
-from iglootools import rules
 from iglootools.build import cliwiring as build_wiring
 from iglootools.cliwiring.epilog import rules_epilog
+from iglootools.foundation import rules
 from iglootools.workspace.cli import (
     adopt_common_cmd,
     checks_cmd,

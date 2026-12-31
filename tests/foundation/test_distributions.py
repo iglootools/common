@@ -1,4 +1,4 @@
-from iglootools.distributions import third_party_imports
+from iglootools.foundation.distributions import third_party_imports
 
 
 def test_third_party_imports_maps_requirements_to_import_names() -> None:

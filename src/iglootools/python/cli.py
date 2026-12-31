@@ -9,8 +9,8 @@ import typer
 
 from iglootools.cliwiring.console import say, warn
 from iglootools.cliwiring.invocation import invocation, project, relative_path
+from iglootools.foundation.kebab import kebab
 from iglootools.git.local import git
-from iglootools.kebab import kebab
 from iglootools.project.metadata import Project
 from iglootools.python import (
     codelint,

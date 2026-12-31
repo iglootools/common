@@ -19,12 +19,12 @@ from iglootools.checks import misetasks, model
 from iglootools.checks.registry import assemble, generators, suites
 from iglootools.docs import tables as docs_tables, taskdocs
 from iglootools.docs.sections import splice
+from iglootools.foundation.process import Run, capture
+from iglootools.foundation.versions import CommitSha, Version
 from iglootools.githubworkflows import callers, generate, lint, rendering
 from iglootools.mise.taskblock import BEGIN_PREFIX
-from iglootools.process import Run, capture
 from iglootools.project.errors import ProjectError
 from iglootools.project.settings import load_settings
-from iglootools.versions import CommitSha, Version
 
 _WORKFLOWS_HEADING = re.compile(r"^## Workflows\s*$")
 

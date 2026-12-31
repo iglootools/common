@@ -6,10 +6,10 @@ from typing import Annotated
 import typer
 from rich.text import Text
 
-from iglootools import rules
 from iglootools.cliwiring.console import Mark, marked, say
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import tool_settings
+from iglootools.foundation import rules
 from iglootools.github.cliwiring.session import github_session
 from iglootools.githubworkflows import retries
 from iglootools.githubworkflows.cli.app import app

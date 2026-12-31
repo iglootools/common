@@ -9,7 +9,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import cast
 
-from iglootools import jsonc
+from iglootools.foundation import jsonc
 from iglootools.projectsetup.model import (
     CLAUDE_SETTINGS,
     DEPENDABOT,

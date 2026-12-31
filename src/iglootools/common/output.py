@@ -19,6 +19,7 @@ from iglootools.common.release.releasing import (
     WrongRepositoryError,
 )
 from iglootools.common.release.tagging import TagMismatchError
+from iglootools.foundation.versions import Version
 from iglootools.git.local import GitStepError
 from iglootools.git.output import format_fast_forward, format_git_step_error
 from iglootools.github.client import GitHubError
@@ -26,7 +27,6 @@ from iglootools.pins import COMMON
 from iglootools.pullrequests.events import Opened, Pushed
 from iglootools.pullrequests.output import format_event, format_merge_outcome
 from iglootools.pullrequests.watch import Waiting
-from iglootools.versions import Version
 
 
 def format_release_failure(

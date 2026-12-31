@@ -6,8 +6,8 @@ Each note is the table's cell as written, its links' targets `({0})`, `({1})` an
 so on, the rules in their order.
 """
 
+from iglootools.foundation.rules import CodeRow, section
 from iglootools.python.codelint import CodeRule
-from iglootools.rules import CodeRow, section
 
 CODE_RULE_ROWS: tuple[CodeRow, ...] = (
     CodeRow(

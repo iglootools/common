@@ -6,7 +6,7 @@ CLI: a data class left mutable (python.md), a network call with no timeout
 (general.md), an exit code outside 0, 1 and 2, an output or file option without its
 short form (cli.md), and an import that a published package does not declare
 (python-tooling.md). A finding is silenced by a comment naming the rule and the
-reason, on its line or the line above (iglootools.ignorecomments):
+reason, on its line or the line above (iglootools.foundation.ignorecomments):
 
     @dataclass  # iglootools: ignore=frozen-dataclass <reason>
 """
@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from enum import StrEnum, auto
 from pathlib import Path
 
-from iglootools import ignorecomments
+from iglootools.foundation import ignorecomments
 from iglootools.python.declaredimports import PublishedPackage, undeclared_imports
 
 

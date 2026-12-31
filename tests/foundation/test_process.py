@@ -1,6 +1,6 @@
 import os
 
-from iglootools import process
+from iglootools.foundation import process
 
 
 def test_the_child_environment_drops_this_process_s_venv_and_mise_state() -> None:

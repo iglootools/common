@@ -4,10 +4,10 @@ from pathlib import Path
 
 from iglootools import pins
 from iglootools.checkout.sync.model import SyncWarning, SyncWarningKind
+from iglootools.foundation.process import Run, capture
+from iglootools.foundation.versions import Version, parse_version
 from iglootools.git import local
 from iglootools.github.repositories import OrganizationRepository
-from iglootools.process import Run, capture
-from iglootools.versions import Version, parse_version
 
 
 def check_common_pins(

@@ -4,9 +4,9 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+from iglootools.foundation.process import Run, capture
 from iglootools.git import agentworktrees
 from iglootools.git.worktreelist import Worktree, list_worktrees
-from iglootools.process import Run, capture
 
 
 @dataclass(frozen=True)

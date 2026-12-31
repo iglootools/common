@@ -2,7 +2,6 @@
 
 import typer
 
-from iglootools import rules
 from iglootools.cliwiring.console import warn
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import invocation
@@ -14,9 +13,10 @@ from iglootools.docs.cliwiring import (
     write_or_check,
 )
 from iglootools.docs.sections import SectionError, splice
+from iglootools.foundation import rules
+from iglootools.foundation.process import capture
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
-from iglootools.process import capture
 
 
 @app.command("tasks", epilog=rules_epilog(rules.TASK_REFERENCE))

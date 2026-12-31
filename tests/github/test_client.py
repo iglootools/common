@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from iglootools import process
+from iglootools.foundation import process
 from iglootools.github import client
 from iglootools.github.client import GitHub, GitHubError, GitHubErrorKind, Repository
 

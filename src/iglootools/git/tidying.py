@@ -4,9 +4,9 @@ from dataclasses import dataclass
 from enum import StrEnum, auto
 from pathlib import Path
 
+from iglootools.foundation.process import Run, capture
 from iglootools.git.local import GitStepError, git
 from iglootools.git.worktreelist import checkout_of
-from iglootools.process import Run, capture
 
 
 class LeaveAction(StrEnum):

@@ -13,6 +13,7 @@ import typer
 from rich.text import Text
 
 from iglootools.cliwiring.console import Mark, OutputFormat, emit, marked, say, warn
+from iglootools.foundation.kebab import kebab
 from iglootools.github.client import GitHub, GitHubError
 from iglootools.github.output import format_read_error
 from iglootools.github.settings import (
@@ -21,7 +22,6 @@ from iglootools.github.settings import (
     organization as settings_organization,
     review,
 )
-from iglootools.kebab import kebab
 
 AUDIT_OPTION = typer.Option(
     "--audit",

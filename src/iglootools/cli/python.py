@@ -2,8 +2,8 @@
 
 import typer
 
-from iglootools import rules
 from iglootools.cliwiring.epilog import rules_epilog
+from iglootools.foundation import rules
 from iglootools.python import cli as python_cli
 
 app = typer.Typer(

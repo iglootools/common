@@ -27,9 +27,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum, auto
 
+from iglootools.foundation.versions import CommitSha
 from iglootools.pullrequests.checks import Check
 from iglootools.pullrequests.pulls import PullRequest
-from iglootools.versions import CommitSha
 
 MERGEABLE_STATES = frozenset({"clean", "unstable", "has_hooks"})
 

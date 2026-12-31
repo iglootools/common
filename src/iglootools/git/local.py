@@ -5,8 +5,8 @@ from enum import StrEnum, auto
 from pathlib import Path
 from typing import override
 
-from iglootools.process import Run, capture
-from iglootools.versions import CommitSha
+from iglootools.foundation.process import Run, capture
+from iglootools.foundation.versions import CommitSha
 
 
 def local_branches(root: Path, *, run: Run = capture) -> list[str]:

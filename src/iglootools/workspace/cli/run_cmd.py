@@ -11,10 +11,10 @@ from typing import Annotated
 import typer
 from rich.text import Text
 
-from iglootools import parallel, process
 from iglootools.build import tasks
 from iglootools.cliwiring.console import Mark, marked, progress, say, tally, warn
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION, tool_runner
+from iglootools.foundation import parallel, process
 from iglootools.github.repositories import (
     DEFAULT_MAX_AGE,
     OrganizationRepository,

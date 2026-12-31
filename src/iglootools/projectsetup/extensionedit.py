@@ -5,8 +5,8 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from iglootools import jsonc
-from iglootools.kebab import kebab
+from iglootools.foundation import jsonc
+from iglootools.foundation.kebab import kebab
 from iglootools.projectsetup.findings import SetupRule
 from iglootools.projectsetup.rules.values import mapping, strings
 

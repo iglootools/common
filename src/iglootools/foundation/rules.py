@@ -54,9 +54,9 @@ _WORKFLOWS = _guideline("project-setup/workflows.md")
 _LAYOUT = _guideline("documentation/layout.md")
 _WORKFLOW = _guideline("coding/workflow.md")
 
-# The sections the commands cite, one constant per section, shared by every command
-# that applies it. Each command's --help ends with its own; tests/test_rules.py checks
-# every heading is in its document.
+# The sections the commands cite, one constant per section, shared by every command that
+# applies it. Each command's --help ends with its own; tests/foundation/test_rules.py
+# checks every heading is in its document.
 
 RUN_THE_CHECKS = Rule(_MISE, "Run the checks through iglootools")
 MISE_TASKS = Rule(

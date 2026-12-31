@@ -4,7 +4,7 @@ from pathlib import PurePosixPath
 
 from rich.markup import escape
 
-from iglootools.rules import Rule
+from iglootools.foundation.rules import Rule
 
 RULES_HEADER = "Rules, in iglootools/common:"
 

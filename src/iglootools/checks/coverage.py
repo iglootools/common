@@ -14,8 +14,8 @@ from itertools import groupby
 from pathlib import Path, PurePosixPath
 from typing import cast
 
-from iglootools import jsonc
 from iglootools.checks.model import Check, Context, Finder
+from iglootools.foundation import jsonc
 from iglootools.shell.lint import shell_scripts
 
 type FindScriptsFn = Callable[[Path], list[Path]]

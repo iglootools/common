@@ -5,12 +5,12 @@ from typing import Annotated
 
 import typer
 
-from iglootools import rules
 from iglootools.cliwiring.console import say, warn
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import invocation, relative_path, tool_settings
 from iglootools.docs import toc as tocs
 from iglootools.docs.cli.app import app
+from iglootools.foundation import rules
 
 
 class AddWithCheckError(typer.BadParameter):

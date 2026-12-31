@@ -4,7 +4,6 @@ from typing import Annotated
 
 import typer
 
-from iglootools import parallel
 from iglootools.cliwiring.console import (
     FILE_OPTION,
     OUTPUT_OPTION,
@@ -19,6 +18,7 @@ from iglootools.dependencies.cliwiring import (
     finish_renovate,
     renovate_pulls,
 )
+from iglootools.foundation import parallel
 from iglootools.github.repositories import DEFAULT_MAX_AGE
 from iglootools.workspace.cli.options import CACHE_TTL_OPTION, REFRESH_OPTION
 from iglootools.workspace.cli.session import start_session

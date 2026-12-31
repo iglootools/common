@@ -12,9 +12,14 @@ from dataclasses import dataclass
 from http import HTTPStatus
 from pathlib import Path
 
+from iglootools.foundation.process import Run, capture
+from iglootools.foundation.versions import (
+    CommitSha,
+    InvalidVersionError,
+    Version,
+    parse_version,
+)
 from iglootools.github.client import GitHub, GitHubError, GitHubErrorKind, Repository
-from iglootools.process import Run, capture
-from iglootools.versions import CommitSha, InvalidVersionError, Version, parse_version
 
 COMMON = Repository("iglootools", "common")
 _TAG = r"v\d+\.\d+\.\d+"

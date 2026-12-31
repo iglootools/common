@@ -7,12 +7,12 @@ from typing import Annotated
 
 import typer
 
-from iglootools import rules
 from iglootools.build.cliwiring import run_own_commands
 from iglootools.cliwiring.console import say, warn
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import project, relative_path, tool_settings
 from iglootools.demo import record as recording, upload as uploads
+from iglootools.foundation import rules
 from iglootools.project.declared import DEMO
 from iglootools.project.metadata import DemoSettings
 

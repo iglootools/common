@@ -7,14 +7,15 @@ from pathlib import Path
 
 import typer
 
-from iglootools import pins, process
+from iglootools import pins
 from iglootools.adoption import fromrelease
 from iglootools.claude import output as claude_output, plugin
 from iglootools.claude.pluginsync import model, syncing
 from iglootools.cliwiring.console import say, warn
 from iglootools.cliwiring.invocation import version_or_exit
+from iglootools.foundation import process
+from iglootools.foundation.versions import Version
 from iglootools.github.client import GitHub, GitHubError
-from iglootools.versions import Version
 
 ADOPTED_VERSION_ARGUMENT = typer.Argument(
     help="The release to adopt, as X.Y.Z; or pass --latest.",

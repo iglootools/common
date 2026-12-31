@@ -8,11 +8,11 @@ from pathlib import Path
 from iglootools import pins
 from iglootools.adoption import callers, renames, toolrenames
 from iglootools.build.locks import Lock
-from iglootools.process import Run, capture
+from iglootools.foundation.process import Run, capture
+from iglootools.foundation.versions import CommitSha, Version
 from iglootools.projectsetup import fixing
 from iglootools.projectsetup.model import MISE_TOML
 from iglootools.projectsetup.source import read_source
-from iglootools.versions import CommitSha, Version
 
 
 @dataclass(frozen=True)

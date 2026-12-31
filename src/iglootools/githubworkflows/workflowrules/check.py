@@ -7,7 +7,7 @@ above, naming the rule and the reason:
     name: renovate-mise-lock  # iglootools: ignore=manual-dispatch <reason>
 """
 
-from iglootools import ignorecomments
+from iglootools.foundation import ignorecomments
 from iglootools.githubworkflows.workflowfacts import Job, Workflow
 from iglootools.githubworkflows.workflowrules.model import WorkflowFinding, WorkflowRule
 from iglootools.githubworkflows.workflowrules.naming import (

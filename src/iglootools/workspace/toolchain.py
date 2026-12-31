@@ -16,9 +16,9 @@ from enum import StrEnum, auto
 from typing import cast
 
 from iglootools import pins
+from iglootools.foundation.versions import Version
 from iglootools.github import contents
 from iglootools.github.client import GitHub
-from iglootools.versions import Version
 
 MISE_CONFIG = "mise.toml"
 PYPROJECT = "pyproject.toml"

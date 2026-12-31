@@ -6,8 +6,8 @@ from dataclasses import dataclass
 from enum import StrEnum, auto
 from pathlib import Path
 
+from iglootools.foundation.versions import CommitSha, Version
 from iglootools.githubworkflows.callers import Template
-from iglootools.versions import CommitSha, Version
 
 WORKFLOWS_DIR = Path(".github/workflows")
 

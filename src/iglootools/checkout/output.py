@@ -15,6 +15,7 @@ from iglootools.checkout.sync.model import (
     SyncWarning,
     SyncWarningKind,
 )
+from iglootools.foundation.versions import Version
 from iglootools.git.local import GitStepError
 from iglootools.git.output import (
     format_git_step_error,
@@ -29,7 +30,6 @@ from iglootools.pullrequests.output import (
     format_pruned_done,
     format_pruned_problems,
 )
-from iglootools.versions import Version
 
 DETACHED = "a detached HEAD"
 

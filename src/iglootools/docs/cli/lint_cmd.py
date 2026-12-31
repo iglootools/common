@@ -5,7 +5,6 @@ from typing import Annotated
 
 import typer
 
-from iglootools import rules
 from iglootools.cliwiring.console import say
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import (
@@ -19,6 +18,7 @@ from iglootools.docs.doclint import (
     model,
 )
 from iglootools.docs.output import format_doc_finding
+from iglootools.foundation import rules
 from iglootools.git.local import GitStepError, git
 from iglootools.github.client import GitHubError, origin_repository
 

@@ -4,7 +4,6 @@ from typing import Annotated
 
 import typer
 
-from iglootools import parallel
 from iglootools.checkout import clone
 from iglootools.checkout.cliwiring.options import VERBOSE_OPTION
 from iglootools.checkout.cliwiring.syncreport import print_sync
@@ -12,6 +11,7 @@ from iglootools.checkout.sync.syncing import prune_checkout
 from iglootools.claude.pluginsync import model
 from iglootools.cliwiring.console import progress
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION
+from iglootools.foundation import parallel
 from iglootools.github.repositories import (
     DEFAULT_MAX_AGE,
 )

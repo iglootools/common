@@ -4,6 +4,7 @@ import pytest
 from typer.testing import CliRunner
 
 from iglootools.cli import app
+from iglootools.foundation.versions import CommitSha, parse_version
 from iglootools.githubworkflows import (
     callers,
     generate,
@@ -15,7 +16,6 @@ from iglootools.githubworkflows.callers import Facts
 from iglootools.githubworkflows.generate import Generated
 from iglootools.githubworkflows.rendering import GenerateError, GenerateErrorKind, Pin
 from iglootools.githubworkflows.workflowrules.check import check_workflow
-from iglootools.versions import CommitSha, parse_version
 from tests.conftest import track
 
 SHA = CommitSha("536388d5808de49232756aad8322cfed6bb00d2c")

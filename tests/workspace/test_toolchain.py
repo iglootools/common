@@ -9,8 +9,8 @@ from textwrap import dedent
 import pytest
 
 from iglootools.claude import plugin
+from iglootools.foundation.versions import parse_version
 from iglootools.github.client import GitHub
-from iglootools.versions import parse_version
 from iglootools.workspace import setup, setupfiles, toolchain
 from iglootools.workspace.setup import SetupFailure, SetupResult, SetupStepKind
 from iglootools.workspace.toolchain import Toolchain, ToolchainError, ToolchainErrorKind

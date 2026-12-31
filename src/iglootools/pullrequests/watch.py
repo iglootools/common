@@ -3,6 +3,7 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from iglootools.foundation.versions import CommitSha
 from iglootools.github.client import GitHub, Repository
 from iglootools.pullrequests.checks import Check, fetch_checks, fetch_required
 from iglootools.pullrequests.pulls import PullRequest, fetch_pull
@@ -13,7 +14,6 @@ from iglootools.pullrequests.verdict import (
     assess,
     assess_checks,
 )
-from iglootools.versions import CommitSha
 
 
 @dataclass(frozen=True)

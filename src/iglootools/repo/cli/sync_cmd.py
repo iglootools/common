@@ -13,11 +13,11 @@ from iglootools.checkout.sync import syncing
 from iglootools.claude.pluginsync import model
 from iglootools.cliwiring.console import spinning
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION, tool_runner
+from iglootools.foundation.versions import Version
 from iglootools.github.client import GitHub, GitHubError
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
 from iglootools.repo.cli.repository import this_repository
-from iglootools.versions import Version
 
 
 def sync_cmd(

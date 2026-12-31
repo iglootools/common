@@ -1,7 +1,7 @@
 """Word what the docs lint finds."""
 
 from iglootools.docs.doclint import model
-from iglootools.kebab import kebab
+from iglootools.foundation.kebab import kebab
 
 _DOC_MESSAGES: dict[model.DocRule, str] = {
     model.DocRule.REQUIRED_DOC: (

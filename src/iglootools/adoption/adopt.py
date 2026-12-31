@@ -12,14 +12,14 @@ from iglootools.adoption.events import (
 )
 from iglootools.adoption.outcome import Outcome, OutcomeKind, Result
 from iglootools.adoption.planning import plan_setup_fixes
+from iglootools.foundation.kebab import kebab
+from iglootools.foundation.process import Run, capture
+from iglootools.foundation.versions import CommitSha, Version
 from iglootools.git import worktree
 from iglootools.github.client import GitHub, Repository
-from iglootools.kebab import kebab
-from iglootools.process import Run, capture
 from iglootools.projectsetup.findings import SetupFinding
 from iglootools.pullrequests import landing, pulls
 from iglootools.pullrequests.events import Opened
-from iglootools.versions import CommitSha, Version
 
 
 def pull_body(

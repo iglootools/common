@@ -10,7 +10,7 @@ from enum import StrEnum
 from pathlib import Path
 
 from iglootools import pins
-from iglootools.versions import Version
+from iglootools.foundation.versions import Version
 
 
 class Scope(StrEnum):

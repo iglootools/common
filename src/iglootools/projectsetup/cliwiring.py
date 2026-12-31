@@ -11,7 +11,7 @@ from pathlib import Path
 import typer
 
 from iglootools.cliwiring.console import warn
-from iglootools.kebab import kebab
+from iglootools.foundation.kebab import kebab
 from iglootools.projectsetup import check, fixability, fixing, reading
 from iglootools.projectsetup.findings import SetupFinding, SetupRule
 from iglootools.projectsetup.fixability import ManualReason

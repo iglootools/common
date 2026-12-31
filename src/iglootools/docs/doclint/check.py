@@ -2,14 +2,14 @@
 Check a project's Markdown against every rule, less what its comments silence.
 
 A finding is silenced by an HTML comment naming the rule and the reason, at the end of
-the line it is reported at or alone on the line above (iglootools.ignorecomments):
+the line it is reported at or alone on the line above
+(iglootools.foundation.ignorecomments):
 
     <!-- iglootools: ignore=rule-why the section describes a kind, not a rule -->
 """
 
 from pathlib import Path
 
-from iglootools import ignorecomments
 from iglootools.docs.doclint.decisionlog import check_adr
 from iglootools.docs.doclint.links import check_links
 from iglootools.docs.doclint.model import (
@@ -34,6 +34,7 @@ from iglootools.docs.doclint.templates import (
     check_testing,
 )
 from iglootools.docs.toc import outside_fences
+from iglootools.foundation import ignorecomments
 
 
 def check_docs(docs: Docs) -> list[DocFinding]:

@@ -13,9 +13,9 @@ from iglootools.checkout.sync.model import (
     SyncWarning,
     SyncWarningKind,
 )
+from iglootools.foundation.versions import parse_version
 from iglootools.github.client import Repository
 from iglootools.pullrequests import prune, pulls
-from iglootools.versions import parse_version
 
 
 def _merged(name: str) -> prune.Decision:

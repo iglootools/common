@@ -19,8 +19,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
+from iglootools.foundation.process import Run, capture
 from iglootools.githubworkflows.misepin import MISE_VERSION_MARKER, mise_version_key
-from iglootools.process import Run, capture
 
 MISE_TOML = "mise.toml"
 MISE_LOCK = "mise.lock"

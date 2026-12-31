@@ -7,6 +7,7 @@ import pytest
 from iglootools.common import ruletables
 from iglootools.docs.doclint.model import DocRule
 from iglootools.docs.ruletable import DOC_RULE_ROWS
+from iglootools.foundation.rules import CodeRow, Rule
 from iglootools.git.commitlint import CommitRule
 from iglootools.git.ruletable import COMMIT_RULE_ROWS
 from iglootools.githubworkflows.ruletable import WORKFLOW_RULE_ROWS
@@ -15,7 +16,6 @@ from iglootools.projectsetup.findings import SetupRule
 from iglootools.projectsetup.ruletable import SETUP_RULE_ROWS
 from iglootools.python.codelint import CodeRule
 from iglootools.python.ruletable import CODE_RULE_ROWS
-from iglootools.rules import CodeRow, Rule
 
 _ROOT = Path(__file__).parent.parent.parent
 

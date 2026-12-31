@@ -10,9 +10,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from iglootools.foundation.process import Run, capture
 from iglootools.git import local, tidying, worktree, worktreelist
 from iglootools.github.client import GitHub, Repository
-from iglootools.process import Run, capture
 from iglootools.pullrequests import merge, pulls, watch
 from iglootools.pullrequests.events import Opened
 

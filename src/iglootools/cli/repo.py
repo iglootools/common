@@ -13,7 +13,6 @@ checked out, and `renovate-dry-run`, which previews the configuration in this ch
 
 import typer
 
-from iglootools import rules
 from iglootools.build import (
     cli as build_cli,
     cliwiring as build_wiring,
@@ -25,6 +24,7 @@ from iglootools.checks.cli import (
     preflight_quick_cmd,
 )
 from iglootools.cliwiring.epilog import rules_epilog
+from iglootools.foundation import rules
 from iglootools.repo.cli import (
     adopt_common_cmd,
     github_settings_cmd,

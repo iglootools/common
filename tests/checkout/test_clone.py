@@ -12,9 +12,9 @@ from iglootools.checkout.clone import (
     CloneProtocol,
     CloneResult,
 )
+from iglootools.foundation.process import Run, capture
 from iglootools.github.client import Repository
 from iglootools.github.repositories import OrganizationRepository
-from iglootools.process import Run, capture
 from tests.conftest import commit, git
 
 

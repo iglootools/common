@@ -2,10 +2,10 @@
 
 from pathlib import Path
 
+from iglootools.foundation.kebab import kebab
 from iglootools.githubworkflows import callers, lint, misepin, rendering
 from iglootools.githubworkflows.workflowrules import listing, toolsetup
 from iglootools.githubworkflows.workflowrules.model import WorkflowFinding, WorkflowRule
-from iglootools.kebab import kebab
 
 _FINDING_MESSAGES: dict[WorkflowRule, str] = {
     WorkflowRule.WORKFLOW_NAME: (

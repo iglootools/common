@@ -3,8 +3,8 @@
 from dataclasses import dataclass
 from enum import StrEnum, auto
 
+from iglootools.foundation.versions import CommitSha
 from iglootools.github.client import GitHub, Json, Repository
-from iglootools.versions import CommitSha
 
 
 def open_pull(

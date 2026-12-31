@@ -3,6 +3,7 @@ from textwrap import dedent
 
 import pytest
 
+from iglootools.foundation.versions import CommitSha, parse_version
 from iglootools.githubworkflows import callers, rendering, workflowfacts
 from iglootools.githubworkflows.workflowrules.check import check_workflow
 from iglootools.githubworkflows.workflowrules.listing import check_listing
@@ -12,7 +13,6 @@ from iglootools.githubworkflows.workflowrules.shared import (
     check_shared_workflows,
 )
 from iglootools.githubworkflows.workflowrules.toolsetup import SHARED_MISE_WORKFLOWS
-from iglootools.versions import CommitSha, parse_version
 
 MARKER = "# renovate: datasource=github-releases depName=jdx/mise"
 CHECKOUT = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7"

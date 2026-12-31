@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from iglootools.clean.leftovers import Leftover, LeftoverKind, total_size
-from iglootools.sizes import format_size
+from iglootools.foundation.sizes import format_size
 
 _LABELS = {
     LeftoverKind.BUILD_ARTIFACT: "build artifacts",

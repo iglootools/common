@@ -3,7 +3,6 @@
 import typer
 from typer.core import TyperArgument, TyperCommand, TyperGroup
 
-from iglootools import rules
 from iglootools.cliwiring.console import warn
 from iglootools.cliwiring.epilog import parse_rules_epilog, rules_epilog
 from iglootools.cliwiring.invocation import invocation
@@ -15,6 +14,7 @@ from iglootools.common.cli.sections import Section, regenerate_section
 from iglootools.docs.cliwiring import (
     CHECK_OPTION,
 )
+from iglootools.foundation import rules
 
 
 @app.command("usage-table", epilog=rules_epilog(rules.SHARED_COMMAND))

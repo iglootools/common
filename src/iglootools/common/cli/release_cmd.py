@@ -5,19 +5,20 @@ from typing import Annotated
 
 import typer
 
-from iglootools import pins, rules
+from iglootools import pins
 from iglootools.cliwiring.console import say, warn
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION, invocation, version_or_exit
 from iglootools.common import output
 from iglootools.common.cli.app import app
 from iglootools.common.release import bumping, plan, releasing, tagging
+from iglootools.foundation import rules
+from iglootools.foundation.versions import Version
 from iglootools.git.local import GitStepError
 from iglootools.github.client import GitHub, GitHubError, Repository
 from iglootools.github.cliwiring.session import github_session
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
-from iglootools.versions import Version
 
 VERSION_ARGUMENT = typer.Argument(help="The release, as X.Y.Z.")
 

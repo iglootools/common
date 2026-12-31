@@ -12,7 +12,6 @@ from rich.console import Console
 from rich.table import Table
 from rich.text import Text
 
-from iglootools import parallel
 from iglootools.cliwiring.console import (
     Mark,
     OutputFormat,
@@ -23,6 +22,7 @@ from iglootools.cliwiring.console import (
     warn,
 )
 from iglootools.dependencies import output as dependencies_output, renovate
+from iglootools.foundation import parallel
 from iglootools.github.client import GitHub, GitHubError
 from iglootools.github.repositories import (
     OrganizationRepository,

@@ -16,10 +16,10 @@ from dataclasses import dataclass, replace
 from enum import StrEnum, auto
 from pathlib import Path
 
+from iglootools.foundation.process import Run, capture
 from iglootools.git import commitlint, local
 from iglootools.git.commitlint import Commit
 from iglootools.github.client import GitHub, Repository
-from iglootools.process import Run, capture
 from iglootools.pullrequests import landing, merge, pulls, watch
 from iglootools.pullrequests.events import Branched, Opened, Pushed
 from iglootools.pullrequests.merge import Outcome as MergeOutcome

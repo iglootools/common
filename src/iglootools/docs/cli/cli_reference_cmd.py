@@ -2,13 +2,13 @@
 
 import typer
 
-from iglootools import rules
 from iglootools.cliwiring.console import say, warn
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import project, relative_path
 from iglootools.docs import clidocs
 from iglootools.docs.cli.app import app
 from iglootools.docs.cliwiring import CHECK_OPTION
+from iglootools.foundation import rules
 
 
 @app.command("cli", epilog=rules_epilog(rules.GENERATE_REFERENCES))

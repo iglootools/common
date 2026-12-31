@@ -3,8 +3,8 @@
 from dataclasses import dataclass
 from pathlib import Path
 
+from iglootools.foundation.process import Run, capture
 from iglootools.git.local import git
-from iglootools.process import Run, capture
 
 
 @dataclass(frozen=True)
