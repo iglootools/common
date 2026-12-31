@@ -8,14 +8,9 @@ import typer
 
 from iglootools import process
 from iglootools.cliwiring.console import warn
-from iglootools.project import (
-    Project,
-    ProjectError,
-    ProjectErrorKind,
-    Settings,
-    load_project,
-    load_settings,
-)
+from iglootools.project.errors import ProjectError, ProjectErrorKind
+from iglootools.project.metadata import Project, load_project
+from iglootools.project.settings import Settings, load_settings
 from iglootools.versions import InvalidVersionError, Version, parse_version
 
 DRY_RUN_OPTION = typer.Option(

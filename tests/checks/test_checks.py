@@ -14,9 +14,9 @@ from iglootools.cliwiring.invocation import Invocation
 from iglootools.docs import taskdocs
 from iglootools.mise import taskblock
 from iglootools.preflight import requirements
-from iglootools.project import (
+from iglootools.project.errors import ProjectError
+from iglootools.project.settings import (
     OwnCommand,
-    ProjectError,
     RetryPolicy,
     RetryWhen,
     Runtime,

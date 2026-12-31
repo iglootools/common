@@ -13,7 +13,7 @@ from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import invocation, project, relative_path
 from iglootools.git.local import git
 from iglootools.kebab import kebab
-from iglootools.project import Project
+from iglootools.project.metadata import Project
 from iglootools.python import (
     codelint,
     declaredimports,

@@ -13,7 +13,7 @@ from iglootools.cliwiring.console import say, warn
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import project, relative_path, tool_settings
 from iglootools.demo import record as recording, upload as uploads
-from iglootools.project import DemoSettings
+from iglootools.project.metadata import DemoSettings
 from iglootools.projectsettings import DEMO
 
 app = typer.Typer(help="Publish the project's terminal demo.", no_args_is_help=True)

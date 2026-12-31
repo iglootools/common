@@ -10,11 +10,8 @@ from typing import Any
 
 from iglootools.preflight import requirements
 from iglootools.preflight.requirements import Requirement
-from iglootools.project import (
-    Settings,
-    builds_package,
-    has_python_package,
-)
+from iglootools.project.metadata import builds_package, has_python_package
+from iglootools.project.settings import Settings
 from iglootools.rules import Rule
 
 COMMON_PROJECT = "iglootools"

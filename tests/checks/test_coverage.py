@@ -12,7 +12,7 @@ from iglootools.checks.model import Check, Context, Family, Files, Finder, Kind
 from iglootools.checks.output import NO_FIXED_SET, coverage_json, format_coverage
 from iglootools.checks.registry import assemble, declare, lint
 from iglootools.cli import app
-from iglootools.project import Settings
+from iglootools.project.settings import Settings
 from tests.conftest import track
 
 

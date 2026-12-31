@@ -13,7 +13,7 @@ from typing import cast
 
 from iglootools import jsonc
 from iglootools.mise import taskblock
-from iglootools.project import builds_package, has_python_package
+from iglootools.project.metadata import builds_package, has_python_package
 from iglootools.projectsetup.fixes import (
     Fix,
 )

@@ -33,7 +33,7 @@ from iglootools.kebab import kebab
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
 from iglootools.process import capture
-from iglootools.project import Project
+from iglootools.project.metadata import Project
 
 app = typer.Typer(
     help="Generate documentation from the project and check that it is up to date.",

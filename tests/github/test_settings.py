@@ -27,7 +27,8 @@ from iglootools.github.settings import (
 )
 from iglootools.github.settings.model import Request, SettingKind, SettingState
 from iglootools.github.settings.organization import OrganizationCheckKind
-from iglootools.project import GitHubSettings, ProjectError, parse_github_settings
+from iglootools.project.errors import ProjectError
+from iglootools.project.metadata import GitHubSettings, parse_github_settings
 from tests.conftest import UnexpectedCallError
 
 REPO = Repository("iglootools", "nbkp")

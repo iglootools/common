@@ -25,7 +25,7 @@ from iglootools.github.settings.rulesets import (
     check_ruleset,
     fetch_rulesets,
 )
-from iglootools.project import ProjectError
+from iglootools.project.errors import ProjectError
 
 
 def check_settings(

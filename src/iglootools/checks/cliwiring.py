@@ -7,7 +7,7 @@ import typer
 
 from iglootools.checks import coverage, model
 from iglootools.checks.registry import assemble, suites
-from iglootools.project import Settings
+from iglootools.project.settings import Settings
 
 FILES_OPTION = typer.Option("--files", help="Name the files each check reads.")
 

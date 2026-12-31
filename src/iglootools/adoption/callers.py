@@ -22,7 +22,8 @@ from iglootools.docs.sections import splice
 from iglootools.githubworkflows import generate, lint
 from iglootools.mise.taskblock import BEGIN_PREFIX
 from iglootools.process import Run, capture
-from iglootools.project import ProjectError, load_settings
+from iglootools.project.errors import ProjectError
+from iglootools.project.settings import load_settings
 from iglootools.versions import CommitSha, Version
 
 _WORKFLOWS_HEADING = re.compile(r"^## Workflows\s*$")

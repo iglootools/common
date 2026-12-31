@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from enum import StrEnum, auto
 
 from iglootools.github.client import Json
-from iglootools.project import GitHubSettings
+from iglootools.project.metadata import GitHubSettings
 
 
 class SettingKind(StrEnum):

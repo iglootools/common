@@ -22,7 +22,8 @@ from iglootools.cliwiring.console import (
 )
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.github.repositories import DEFAULT_MAX_AGE
-from iglootools.project import ProjectError, load_settings
+from iglootools.project.errors import ProjectError
+from iglootools.project.settings import load_settings
 from iglootools.workspace.cli.app import app
 from iglootools.workspace.cli.options import (
     CACHE_TTL_OPTION,

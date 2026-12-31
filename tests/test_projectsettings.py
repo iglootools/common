@@ -3,12 +3,9 @@ from pathlib import Path
 
 import pytest
 
-from iglootools.project import (
-    ProjectError,
-    ProjectErrorKind,
-    load_project,
-    load_settings,
-)
+from iglootools.project.errors import ProjectError, ProjectErrorKind
+from iglootools.project.metadata import load_project
+from iglootools.project.settings import load_settings
 from iglootools.projectsettings import (
     ANY_NAME,
     FAMILY,

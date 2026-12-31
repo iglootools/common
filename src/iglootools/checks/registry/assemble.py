@@ -23,7 +23,7 @@ from iglootools.checks.registry.lint import lint_checks
 from iglootools.checks.registry.locks import locks_of
 from iglootools.checks.registry.suites import runtime_of, suite_check, suites
 from iglootools.checks.ruletable import rules_of
-from iglootools.project import OwnCommand
+from iglootools.project.settings import OwnCommand
 from iglootools.projectsettings import CHECK_FAMILIES
 
 

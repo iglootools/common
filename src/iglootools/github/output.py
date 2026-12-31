@@ -9,7 +9,7 @@ import tomllib
 
 from iglootools.github.client import GitHubError
 from iglootools.github.settings.review import ReadError
-from iglootools.project import ProjectError, ProjectErrorKind
+from iglootools.project.errors import ProjectError, ProjectErrorKind
 
 
 def format_read_error(error: ReadError) -> str:
