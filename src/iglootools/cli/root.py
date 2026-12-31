@@ -18,7 +18,6 @@ app = typer.Typer(
     name="iglootools",
     help="Shared build and documentation tools for iglootools projects.",
     no_args_is_help=True,
-    add_completion=False,
 )
 app.add_typer(common_cli.app, name="common")
 app.add_typer(workspace.app, name="workspace")
