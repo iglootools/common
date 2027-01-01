@@ -13,6 +13,7 @@ from iglootools.common.guidelines.cli.app import app
 from iglootools.common.guidelines.cli.sections import Section, regenerate_section
 from iglootools.foundation import rules
 from iglootools.foundation.rules import CodeRow
+from iglootools.standards.commits.ruletable import COMMIT_RULE_ROWS
 from iglootools.standards.docs.cliwiring import (
     CHECK_OPTION,
 )
@@ -20,7 +21,6 @@ from iglootools.standards.docs.ruletable import DOC_RULE_ROWS
 from iglootools.standards.githubworkflows.ruletable import WORKFLOW_RULE_ROWS
 from iglootools.standards.python.ruletable import CODE_RULE_ROWS
 from iglootools.standards.setup.ruletable import SETUP_RULE_ROWS
-from iglootools.tools.git.ruletable import COMMIT_RULE_ROWS
 
 _RULE_TABLES: tuple[tuple[PurePosixPath, tuple[CodeRow, ...]], ...] = (
     (PurePosixPath("guidelines/project-setup/iglootools-cli.md"), SETUP_RULE_ROWS),

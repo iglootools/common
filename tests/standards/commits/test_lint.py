@@ -5,14 +5,8 @@ from typer.testing import CliRunner
 
 from iglootools.cli import app
 from iglootools.foundation.versions import CommitSha
-from iglootools.tools.git.commitlint import (
-    LOG_FORMAT,
-    Commit,
-    CommitRule,
-    check_commits,
-    is_stable,
-    parse_log,
-)
+from iglootools.standards.commits.lint import CommitRule, check_commits, is_stable
+from iglootools.tools.git.commitlog import Commit
 from tests.conftest import git
 
 
@@ -148,20 +142,6 @@ def _commit(checkout: Path, message: str) -> None:
         "-m",
         message,
     )
-
-
-def test_parse_log_reads_subjects_and_multi_line_bodies(git_repo: Path) -> None:
-    _commit(git_repo, "feat: one")
-    _commit(git_repo, "fix: two\n\nWhy it broke.\n\nMore.")
-    (git_repo / "page.md").write_text("page", encoding="utf-8")
-    git(git_repo, "add", "page.md")
-    _commit(git_repo, "docs: three")
-    log = git(git_repo, "log", "--name-only", f"--format={LOG_FORMAT}")
-    assert [(c.subject, c.body, c.files) for c in parse_log(log)] == [
-        ("docs: three", "", ("page.md",)),
-        ("fix: two", "Why it broke.\n\nMore.", ()),
-        ("feat: one", "", ()),
-    ]
 
 
 def _lint(checkout: Path, *args: str) -> tuple[int, str]:

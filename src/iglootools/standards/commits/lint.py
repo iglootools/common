@@ -1,5 +1,5 @@
 """
-The rules of git.md a branch's commit messages break, read from `git log`.
+The rules of git.md a branch's commit messages break.
 
 Each subject must be a Conventional Commit of a type git.md lists, no fixup may be left
 unfolded, while the project is at 0.x no commit may mark itself breaking, with a `!`
@@ -16,6 +16,14 @@ from enum import StrEnum, auto
 from pathlib import PurePosixPath
 
 from iglootools.foundation.versions import CommitSha
+from iglootools.tools.git.commitlog import Commit, find_conventional
+
+SUBJECT_MAX_LENGTH = 72
+"""How much of a subject GitHub shows before cutting it (git.md › Write the message)."""
+
+_FIXUP = re.compile(r"^(?:fixup|squash|amend)! ")
+_BREAKING_FOOTER = re.compile(r"^BREAKING[ -]CHANGE: ", re.MULTILINE)
+_RELEASE_TAG = re.compile(r"v(?P<major>\d+)\.\d+\.\d+$")
 
 
 class CommitRule(StrEnum):
@@ -30,88 +38,12 @@ class CommitRule(StrEnum):
 
 
 @dataclass(frozen=True)
-class Commit:
-    """A commit's hash, subject, body and the files it changes, relative to the root."""
-
-    sha: CommitSha
-    subject: str
-    body: str
-    files: tuple[str, ...] = ()
-
-
-@dataclass(frozen=True)
 class CommitFinding:
     """A broken rule, in the commit *sha*, whose subject is *subject*."""
 
     sha: CommitSha
     subject: str
     rule: CommitRule
-
-
-TYPES = (
-    "feat",
-    "fix",
-    "refactor",
-    "style",
-    "perf",
-    "test",
-    "docs",
-    "build",
-    "ci",
-    "chore",
-    "revert",
-)
-"""git.md › Write the subject as a Conventional Commit, and the body as the why."""
-
-LOG_FORMAT = "%x1e%H%x1f%s%x1f%b%x1f"
-"""
-`git log --name-only --format` for parse_log: each commit starts with RS, its fields
-split by US, the last of them the files `--name-only` lists after the message.
-"""
-
-SUBJECT_MAX_LENGTH = 72
-"""How much of a subject GitHub shows before cutting it (git.md › Write the message)."""
-
-_FIELDS = 4
-_DOCS = re.compile(r"^docs(?:\([\w./-]+\))?!?: ")
-_CONVENTIONAL = re.compile(
-    rf"^(?P<type>{'|'.join(TYPES)})(?:\((?P<scope>[\w./-]+)\))?(?P<breaking>!)?:"
-    r" (?P<description>\S.*)",
-)
-_FIXUP = re.compile(r"^(?:fixup|squash|amend)! ")
-_BREAKING_FOOTER = re.compile(r"^BREAKING[ -]CHANGE: ", re.MULTILINE)
-_RELEASE_TAG = re.compile(r"v(?P<major>\d+)\.\d+\.\d+$")
-
-
-def parse_log(output: str) -> list[Commit]:
-    """Return the commits of `git log --name-only --format=LOG_FORMAT` *output*."""
-    return [
-        Commit(CommitSha(sha), subject, body.strip(), tuple(files.split()))
-        for record in output.split("\x1e")
-        if len(fields := record.split("\x1f")) == _FIELDS
-        for sha, subject, body, files in [fields]
-    ]
-
-
-@dataclass(frozen=True)
-class ConventionalSubject:
-    """The parts of a Conventional Commit's subject; *scope* is empty without one."""
-
-    type: str
-    scope: str
-    description: str
-
-
-def find_conventional(subject: str) -> ConventionalSubject | None:
-    """Return the parts of *subject*, None when it is no Conventional Commit."""
-    match = _CONVENTIONAL.match(subject)
-    if match is None:
-        return None
-    return ConventionalSubject(
-        match["type"],
-        match["scope"] or "",
-        match["description"],
-    )
 
 
 def is_stable(tags: Iterable[str]) -> bool:
@@ -154,15 +86,19 @@ def _broken_rules(
     stable: bool,
     published: Sequence[str],
 ) -> list[CommitRule]:
-    conventional = _CONVENTIONAL.match(commit.subject)
+    conventional = find_conventional(commit.subject)
     fixup = _FIXUP.match(commit.subject) is not None
     breaking = (
-        conventional is not None and conventional["breaking"] is not None
+        conventional is not None and conventional.breaking
     ) or _BREAKING_FOOTER.search(commit.body) is not None
-    docs_published = _DOCS.match(commit.subject) is not None and any(
-        PurePosixPath(path).full_match(glob)
-        for path in commit.files
-        for glob in published
+    docs_published = (
+        conventional is not None
+        and conventional.type == "docs"
+        and any(
+            PurePosixPath(path).full_match(glob)
+            for path in commit.files
+            for glob in published
+        )
     )
     broken = {
         CommitRule.UNFOLDED_FIXUP: fixup,

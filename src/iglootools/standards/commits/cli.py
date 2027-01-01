@@ -6,42 +6,47 @@ from typing import Annotated
 import typer
 
 from iglootools.cliwiring.console import Mark, marked, say
+from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import invocation, tool_settings
+from iglootools.foundation import rules
 from iglootools.foundation.kebab import kebab
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
-from iglootools.tools.git import commitlint, local
+from iglootools.standards.commits import lint
+from iglootools.tools.git import commitlog, local
 from iglootools.tools.git.local import GitStepError
+
+app = typer.Typer(help="Check the branch's commits.", no_args_is_help=True)
 
 SHORT_SHA = 12
 """How many characters of a commit's hash name it in a finding."""
 
 _COMMIT_MESSAGES = {
-    commitlint.CommitRule.CONVENTIONAL_COMMIT: (
+    lint.CommitRule.CONVENTIONAL_COMMIT: (
         "is no Conventional Commit: start it with a type git.md lists, as in"
         " `feat: ...` or `fix(scope): ...`"
     ),
-    commitlint.CommitRule.UNFOLDED_FIXUP: (
+    lint.CommitRule.UNFOLDED_FIXUP: (
         "is a fixup left unfolded: fold it into the commit it corrects"
         " (`git rebase -i --autosquash`)"
     ),
-    commitlint.CommitRule.DOCS_PUBLISHED: (
+    lint.CommitRule.DOCS_PUBLISHED: (
         "changes what the project publishes to its users as `docs:`, which releases"
         " nothing: type it `feat:` for new content or `fix:` for a correction"
     ),
-    commitlint.CommitRule.BREAKING_BEFORE_1: (
+    lint.CommitRule.BREAKING_BEFORE_1: (
         "marks itself breaking before 1.0.0: drop the `!` and the `BREAKING CHANGE:`"
         " footer, and say what broke in the body"
     ),
-    commitlint.CommitRule.SUBJECT_LENGTH: (
-        f"is longer than {commitlint.SUBJECT_MAX_LENGTH} characters: say it in fewer"
+    lint.CommitRule.SUBJECT_LENGTH: (
+        f"is longer than {lint.SUBJECT_MAX_LENGTH} characters: say it in fewer"
         " words, and move the detail to the body"
     ),
-    commitlint.CommitRule.SUBJECT_PERIOD: "ends with a period: drop it",
+    lint.CommitRule.SUBJECT_PERIOD: "ends with a period: drop it",
 }
 
 
-def format_commit_finding(finding: commitlint.CommitFinding) -> str:
+def format_commit_finding(finding: lint.CommitFinding) -> str:
     """Return the line reporting *finding*, as `sha: subject message [rule]`."""
     return (
         f"{finding.sha[:SHORT_SHA]}: {finding.subject!r}"
@@ -62,6 +67,7 @@ def _base(root: Path, base: str | None) -> str | None:
         return None
 
 
+@app.command("lint", epilog=rules_epilog(rules.LINT_COMMITS))
 def lint_cmd(
     ctx: typer.Context,
     *,
@@ -107,14 +113,14 @@ def lint_cmd(
         "log",
         "--no-merges",
         "--name-only",
-        f"--format={commitlint.LOG_FORMAT}",
+        f"--format={commitlog.LOG_FORMAT}",
         f"{start}..HEAD",
     )
-    commits = commitlint.parse_log(log)
+    commits = commitlog.parse_log(log)
     tags = local.git(root, "tag", "--merged", "HEAD").split()
-    findings = commitlint.check_commits(
+    findings = lint.check_commits(
         commits,
-        stable=commitlint.is_stable(tags),
+        stable=lint.is_stable(tags),
         published=[*tool_settings(ctx).published, *(published or [])],
     )
     for finding in findings:

@@ -125,10 +125,7 @@ setup.command("lint", epilog=rules_epilog(rules.LINT_SETUP))(
     setup_lint_cmd.lint_cmd,
 )
 
-commits = add_group(app, "commits", "Check the branch's commits.")
-commits.command("lint", epilog=rules_epilog(rules.LINT_COMMITS))(
-    commits_cli.lint_cmd,
-)
+app.add_typer(commits_cli.app, name="commits")
 
 pins = add_group(app, "pins", "Check and move the project's pins on iglootools/common.")
 pins.command("lint", epilog=rules_epilog(rules.COMMON_PINS))(

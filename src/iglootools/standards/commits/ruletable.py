@@ -8,7 +8,7 @@ so on, the rules in their order.
 """
 
 from iglootools.foundation.rules import CodeRow, section
-from iglootools.tools.git.commitlint import CommitRule
+from iglootools.standards.commits.lint import CommitRule
 
 COMMIT_RULE_ROWS: tuple[CodeRow, ...] = (
     CodeRow(

@@ -10,11 +10,11 @@ its own tests, not to a guideline.
 from iglootools.foundation.rules import CodeRow, Rule
 from iglootools.standards.checks.model import Family, task_name
 from iglootools.standards.checks.ruletable import CHECK_RULES
+from iglootools.standards.commits.ruletable import COMMIT_RULE_ROWS
 from iglootools.standards.docs.ruletable import DOC_RULE_ROWS
 from iglootools.standards.githubworkflows.ruletable import WORKFLOW_RULE_ROWS
 from iglootools.standards.python.ruletable import CODE_RULE_ROWS
 from iglootools.standards.setup.ruletable import SETUP_RULE_ROWS
-from iglootools.tools.git.ruletable import COMMIT_RULE_ROWS
 
 ROW_TASKS: tuple[tuple[str, tuple[CodeRow, ...]], ...] = (
     (task_name(Family.LINT, "setup"), SETUP_RULE_ROWS),

@@ -18,7 +18,7 @@ from iglootools.pullrequests.pulls import PullRequest
 from iglootools.pullrequests.verdict import Action, Verdict, VerdictKind
 from iglootools.pullrequests.watch import Look, Waiting
 from iglootools.services.github.client import Repository
-from iglootools.tools.git.commitlint import Commit
+from iglootools.tools.git.commitlog import Commit
 
 _PULL = PullRequest(
     number=7,
