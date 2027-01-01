@@ -1,8 +1,10 @@
 # Internals
 
-How the plugin delivers the guidelines to Claude Code: the hook that loads the
-guideline indexes, and the audit skills. Installing
-it is in [installation.md](installation.md), and running the audits in
+For anyone changing the plugin or the `iglootools` command: how the plugin
+delivers the guidelines to Claude Code, and how the commands that adopt a
+release and keep the workspace in line behave, with the reasons. How the
+command's code is organized is in [architecture.md](architecture.md). Installing
+the plugin is in [installation.md](installation.md), and running the audits in
 [usage.md](usage.md).
 
 <!-- toc -->
@@ -29,6 +31,14 @@ it is in [installation.md](installation.md), and running the audits in
   - [Why sync installs plugins, not only updates them](#why-sync-installs-plugins-not-only-updates-them)
   - [Why the workspace is set up as a project](#why-the-workspace-is-set-up-as-a-project)
   - [Why run cleans the environment it starts tasks in](#why-run-cleans-the-environment-it-starts-tasks-in)
+- [External Commands](#external-commands)
+  - [In a checkout](#in-a-checkout)
+  - [Shipping a branch](#shipping-a-branch)
+  - [Adopting or releasing](#adopting-or-releasing)
+  - [Claude Code's plugins](#claude-codes-plugins)
+  - [In a project](#in-a-project)
+  - [The demo](#the-demo)
+  - [Reading only](#reading-only)
 <!-- tocstop -->
 
 ## Indexes always, guidelines on demand
@@ -276,106 +286,9 @@ rather than loading the plugin is
 
 ## The `iglootools` command
 
-The shared command lives in `src/iglootools/`, one package per domain. The
-domains are in order, highest first, and each imports only from the lines below
-its own:
-
-| Package | What it is about |
-|---|---|
-| `cli` | the root app, and the scopes made of several domains' commands |
-| `common`, `pins` | maintaining common itself; checking the projects' pins on it, and moving them to its releases |
-| `standards`, `checkouts`, `project` | what a project is held to; keeping one checkout, or all of them, in line with GitHub, merged branches included; running, cleaning, building and recording a project |
-| `pullrequests`, `commonpins` | landing changes, dependency updates included; which release of common a project pins, and which there are |
-| `workspace` | where the workspace is, where each repository is checked out in it, and running a command in each |
-| `repo` | one repository checked out on this computer: cloning and fetching it, and its origin |
-| `projectfacts` | the project a command works on, as the other domains read it: its settings, tasks, lock files and own commands |
-| `preflight` | what a command needs before it starts |
-| `tools`, `services` | the programs on this computer (`git`, `claude`); the services on the network (`github`) |
-| `foundation` | helpers and types that know no domain |
-
-Two packages on one line do not import each other. Two more serve every line, so
-they are on none: `cliwiring`, which every command shares, and `api`, for the
-projects' own commands. A new package fails the contract until it is given its
-line.
-
-- **New code goes to the domain it changes with.** In `standards` is what
-  changes when a guideline does; in `project`, what runs or builds a project,
-  and in `projectfacts`, what several domains read of one. `standards` has one
-  package per kind of standard, named after its command group: `checks`, which
-  runs them all, `setup`, `commits`, `docs`, `python`, `shell`,
-  `githubworkflows` and `githubsettings`.
-- **A workspace holds repositories, and a repository holds projects**, so
-  `workspace` may use `repo`, and `repo` may use `projectfacts`, never the
-  reverse. Today each repository holds one project, at its root. `workspace` and
-  `repo` know nothing of what is done in a checkout beyond finding, cloning or
-  fetching it, and running in it the command a domain above gives. The rest is
-  in the domain above that it is about: what `workspace project run` runs is in
-  `project`, and `sync`, `status` and `prune-branches` are in `checkouts`. A
-  repository's name and settings on GitHub are in `services.github`, its
-  checkout in `repo`.
-- **Another service goes beside `services.github`**, and another program beside
-  `tools.git`. Only the code that knows no rule of ours is there: which GitHub
-  settings we want is in `standards.githubsettings`.
-- **`foundation` is only for what knows no domain.** What one domain owns is in
-  that domain, even when several others use it.
-
-A package prints only from its `cli`, a module or, with several commands, a
-package of one module per command, and from the `cliwiring` modules. No package
-imports another that imports it back, nor a module a sibling that imports it
-back, outside the CLI. The packages are grouped by domain, so the layers of
-[cli.md › Layers](../guidelines/coding/cli.md#layers) are modules within each,
-not packages at the top:
-
-- **Presentation** is each package's `cli`, the `output` module that
-  words its results, the `cliwiring` modules below, and the top-level `cli`.
-  Only presentation imports Rich, Typer or an `output` module.
-- **A command is in the domain it is about, and its scope registers it.**
-  `iglootools repo checkouts sync` is `checkouts/cli/repo/sync_cmd.py`, and
-  `workspace checkouts sync` is `checkouts/cli/workspace/sync_cmd.py`, with what
-  both take and print beside them, in `checkouts/cli/`. Each is a plain
-  function: `cli/repo.py`, `cli/workspace.py` and `cli/python.py` give the
-  commands their names, their order in `--help` and the rules they cite. A group
-  whose commands are all one package's, such as `docs`, has its Typer app there,
-  as all of `common`'s do: `cli/common.py` only puts them together.
-- **A command is `iglootools <scope> <group> <command>`**, always in full, as
-  [the shared rules on commands](../guidelines/coding/cli.md#commands) have it.
-  The scope is `common`, `workspace` or `repo`; the group is
-  [named after a domain](../guidelines/coding/cli.md#name-a-command-group-after-the-domain-that-holds-its-code).
-  `doctor` alone has no scope: it checks this computer.
-- **A command's name gives its module.** `<scope> <group> <command>` is in the
-  package named after the group, in `cli/<scope>/<command>_cmd.py`, in
-  `cli/<command>_cmd.py` when one scope has the group, or in `cli.py` when that
-  holds the whole group. `tests/test_command_modules.py` fails on a command
-  elsewhere, and lists the modules made for several commands, such as
-  `family_cmds.py`.
-- **`repo` and `workspace` commands never import each other**, and only the
-  top-level `cli` imports a package's `cli`: a contract fails on either.
-- **The top-level `cliwiring` holds what every command shares**, one module per
-  thing: `console` prints, `invocation` says what the command runs on, `epilog`
-  cites the guidelines in `--help`, and `grouping` adds a group to a scope.
-- **A package's own `cliwiring` holds the CLI code that other packages' commands
-  use**: `services.github.cliwiring` opens GitHub, `workspace.cliwiring` finds
-  the repositories a command works on and runs a command in each,
-  `repo.cliwiring` the one at `--root`, `preflight.cliwiring` checks a command's
-  requirements, `project.cliwiring` runs the project's own commands,
-  `checkouts.cliwiring` sets the workspace up, and `standards.docs.cliwiring`
-  regenerates a document's part. What only a package's own commands share stays
-  in its `cli`.
-- **`api.py` is for the projects' own commands**
-  ([iglootools-cli.md](../guidelines/project-setup/iglootools-cli.md#import-only-iglootoolsapi)):
-  it gathers what they may import, and nothing here imports it.
-- **An operation of several steps is a package, one module per step**, as
-  `checkouts.sync` and `tools.claude.pluginsync` are: `model` holds the values,
-  `facts` reads, `plan` decides, `carryout` changes, and one more module runs
-  them.
-- **Everything else is core**: it returns kinds and fields, reports progress as
-  values, and never imports presentation.
-
-The import-linter contracts in `pyproject.toml` and `tests/test_core_imports.py`
-enforce these, run by `iglootools repo checks lint boundaries` and the tests.
-Its tests are under `tests/`. How projects install, configure and pin it, and
-how to try a change against one of them before releasing, is in
-[guidelines/project-setup/iglootools-cli.md](../guidelines/project-setup/iglootools-cli.md).
+How its code is organized, and where a new command goes, is in
+[architecture.md](architecture.md). Two of its choices concern what it does when
+it runs.
 
 ### Why each command checks its own requirements
 
@@ -686,3 +599,128 @@ activation describes common's configuration. Started from there, a task in
 another project found common's Python ahead of its own. `run` starts each task
 without them, so mise builds the project's environment from its own
 configuration.
+
+## External Commands
+
+Every program `iglootools` runs, with its arguments, `<…>` standing for a value.
+What each one is for and how to install it is declared in
+[requirements.py](../src/iglootools/preflight/requirements.py), and
+`iglootools doctor` says which are missing:
+
+| Program | Used for | Needed by |
+|---|---|---|
+| `git` | reading and changing checkouts, and pushing | nearly every command |
+| `mise` | running a project's tools, tasks and locks | `checks`, `project`, `pins adopt`, `checkouts sync` |
+| `uv` | a project's environment, build and lock, through mise | the same, and `repo python` |
+| `claude` | installing plugins, and tagging a release of this one | `checkouts sync`, `pins adopt`, `common release cut` |
+| `gh` | its token, when no variable holds one, and the demo's workflow runs | every command that calls GitHub, `repo demo upload` |
+| `asciinema` | recording and uploading a demo | `repo demo` |
+| `renovate`, `arbitre`, `shellcheck`, `dot` | looking up updates, linting, drawing the module graph | the command that does each |
+
+GitHub itself is called over its API, not through `gh`.
+
+### In a checkout
+
+These change a checkout, its branches or what is on GitHub:
+
+| Command | Purpose |
+|---|---|
+| `git clone -q <url> <name>` | clone a repository the workspace lacks |
+| `git fetch -q [--prune] origin [<branch>]` | read what GitHub has, and forget the branches it deleted |
+| `git stash push --include-untracked -m <message>` | set uncommitted changes aside, in `checkouts sync --force` |
+| `git switch -q <branch>` | go to the default branch |
+| `git switch -q --detach origin/<base>` | leave a merged branch when another worktree has the base |
+| `git merge -q --ff-only <commit>` | fast-forward the default branch where it is checked out |
+| `git update-ref refs/heads/<base> <new> <old>` | fast-forward it where no checkout has it |
+| `git branch -q -d <branch>` | delete a merged branch, which git refuses if it holds other commits |
+| `git branch -q -D <branch>` | delete a `worktree-<name>` branch of Claude Code's, [already found in the default branch](#why-sync-leaves-some-checkouts-where-they-are) |
+| `git worktree prune`, `git worktree remove <path>` | remove a finished agent's worktree |
+| `mise install`, `mise deps install` | install a checkout's tools and dependencies after a sync |
+| `mise trust --quiet <workspace>/mise.toml` | trust the workspace's own configuration |
+| `mise exec -- uv sync --python <version>` | install the workspace's `iglootools` |
+
+### Shipping a branch
+
+`repo pull-requests ship` runs these, and the merge itself goes through GitHub's
+API:
+
+| Command | Purpose |
+|---|---|
+| `git switch -q -c <branch>` | move commits made on the default branch to one of their own |
+| `git branch -f <base> origin/<base>` | put the default branch back to GitHub's |
+| `git rebase -q origin/<base>` | bring the branch up to date; `git rebase --abort` undoes one that conflicts |
+| `git push -q -u --force-with-lease=refs/heads/<branch>:<seen> origin <branch>` | push it, unless GitHub has a commit this clone has not seen |
+
+### Adopting or releasing
+
+Both work in a temporary worktree, so the checkout's files stay as they are
+until the merge, when the default branch is fast-forwarded as
+[above](#in-a-checkout):
+
+| Command | Purpose |
+|---|---|
+| `git worktree add -q --detach <path> origin/<base>` | make the worktree |
+| `git switch -q -c <branch>`, or `-C <branch> origin/<branch>` | start the branch, or take up the one an earlier run pushed |
+| `git add -- <paths>`, `git commit -q -m <message>` | commit what changed |
+| `git push -q -u origin <branch>` | push it |
+| `git worktree remove --force <path>` | remove the worktree, changes included |
+| `mise exec -- uvx --from "iglootools @ git+https://github.com/iglootools/common@v<version>" iglootools --root <root> <scope> pins adopt <version> --skip-plugin` | adopt with the release's own `iglootools` |
+| `mise lock` | regenerate `mise.lock` |
+| `mise exec -- uv lock --upgrade-package iglootools` | move `iglootools` in `uv.lock` |
+| `mise exec -- uv run --no-sync iglootools repo checks <family>` | write again what the release generates differently |
+| `claude plugin validate .` | check the plugin before tagging it |
+| `claude plugin tag --push -m "Release %s"` | make and push the plugin's tag |
+| `git tag -a v<version> -m "Release <version>" <plugin tag>^{}` | tag the same commit for the workflows and the command |
+| `git push -q origin v<version>` | push that tag |
+
+The mise commands run under `env MISE_TRUSTED_CONFIG_PATHS=<worktree>`, which
+trusts the worktree for that command alone, and `mise lock` without
+`MISE_PYTHON_VERSION`, which it would lock in place of the pinned Python.
+
+### Claude Code's plugins
+
+| Command | Purpose |
+|---|---|
+| `claude plugin list --json`, `claude plugin marketplace list --json` | read what is installed |
+| `claude plugin marketplace add <source>`, or `update <name>` | add a marketplace, or refresh it |
+| `claude plugin install <plugin> --scope project`, or `update` | install a plugin, or update it |
+
+### In a project
+
+| Command | Purpose |
+|---|---|
+| `mise run <task> <arguments>` | run a project's task |
+| `mise deps install uv --force` | recreate `.venv`, which `repo python reinstall` deletes first |
+| `uv build --sdist --wheel` | build into `dist/`, emptied first, with `--require-hashes --build-constraints build-constraints.txt` where that file exists |
+| `mise lock`, `uv lock`, `pnpm install --lockfile-only` | regenerate a lock, in `repo checks lock` |
+| `uv pip compile - --universal --generate-hashes --no-header --no-annotate --quiet --output-file build-constraints.txt` | regenerate the build's lock |
+| `git checkout -q --detach refs/tags/<tag>` | check out the release a workflow publishes |
+| `mise exec -- uv run --no-sync iglootools repo <command>` | run a check or a cleanup with the iglootools each project locks, in the `workspace` commands |
+| `renovate --platform=local --dry-run=lookup --report-type=file --report-path=<file>` | look up updates, changing nothing; in the `workspace` form, after `mise exec --no-deps --` |
+| `arbitre --shellcheck=<path> --pyflakes= --config-file=<file> <workflows>` | lint the workflows |
+| `arbitre --export-facts --no-online <workflows>` | read what the [workflow rules](#why-the-workflow-rules-read-arbitres-facts) judge |
+| `shellcheck --external-sources <scripts>` | lint the shell scripts |
+| `python -m pydeps <package> --show-dot --no-output …` | read the imports the module graph shows |
+| `python -m typer <module> utils docs --name <command>` | write the CLI reference |
+
+The other tools the checks run, such as ruff, ty and pytest, depend on the
+project: `iglootools repo checks preflight --dry-run` prints each command.
+
+### The demo
+
+| Command | Purpose |
+|---|---|
+| `asciinema rec --return --overwrite --title <title> --window-size <size> --command <script> <file>` | record it |
+| `gh run list --workflow <file> --status success --limit 1 --json <fields>`, `gh run view <id> --json <fields>` | find the run that recorded it |
+| `gh run download <id> --name <artifact> --dir <directory>` | download its recording |
+| `asciinema upload <file>` | publish the recording on asciinema.org |
+| `git commit --message <message> -- <README>` | commit the README's new link |
+
+### Reading only
+
+The commands read a checkout with git commands that change nothing:
+`status`, `log`, `diff`, `ls-files`, `ls-remote`, `show`, `show-ref`,
+`for-each-ref`, `rev-parse`, `rev-list`, `merge-base`, `describe`,
+`tag --merged`, `branch --show-current`, `remote get-url origin` and
+`worktree list`. Others read `mise ls`, `mise which`, `mise tasks` and
+`gh auth token`.

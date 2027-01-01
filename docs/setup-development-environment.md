@@ -19,6 +19,9 @@ need. The commands that check a change are in
 Install [mise](https://mise.jdx.dev/), then run `mise install` in the
 repository. It installs the tools pinned in [mise.toml](../mise.toml), Python
 and uv among them, and creates `.venv` with the dev dependencies.
+Install [graphviz](https://graphviz.org/) too (`brew install graphviz`, or
+`apt install graphviz`), which mise does not provide: `lint-depgraph` draws the
+module graph with its `dot`.
 VSCode prompts for the extensions in `.vscode/extensions.json` on opening the
 repository; `.vscode/settings.json` formats each file on save with the tool
 `iglootools repo checks fmt` uses. The commands that check a change are in
