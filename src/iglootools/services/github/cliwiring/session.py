@@ -1,11 +1,14 @@
 """The GitHub repository and client a command works with."""
 
 import os
+import threading
+from datetime import UTC, datetime
 
 import typer
 
-from iglootools.cliwiring.console import warn
+from iglootools.cliwiring.console import Mark, marked, warn
 from iglootools.cliwiring.invocation import invocation
+from iglootools.foundation import parallel
 from iglootools.services.github.client import (
     GitHub,
     GitHubError,
@@ -14,6 +17,8 @@ from iglootools.services.github.client import (
     parse_slug,
     resolve_token,
 )
+from iglootools.services.github.output import format_rate_limit_wait
+from iglootools.services.github.ratelimit import RateLimitPause
 
 REPO_OPTION = typer.Option(
     "--repo",
@@ -36,19 +41,46 @@ def _repository(ctx: typer.Context, slug: str | None) -> Repository:
         raise typer.Exit(2) from None
 
 
-def github_session(ctx: typer.Context, slug: str | None) -> tuple[Repository, GitHub]:
+def github_session(
+    ctx: typer.Context,
+    slug: str | None,
+    *,
+    pause: RateLimitPause | None = None,
+) -> tuple[Repository, GitHub]:
     """
     Return the repository to work on and an authenticated client.
 
-    Exits 2, saying why, when either cannot be had.
+    Exits 2, saying why, when either cannot be had. *pause* is github_client's.
     """
-    return _repository(ctx, slug), github_client(ctx)
+    return _repository(ctx, slug), github_client(ctx, pause=pause)
 
 
-def github_client(ctx: typer.Context) -> GitHub:
-    """Return a GitHub client with the user's token; exit 2 when there is none."""
+def github_client(
+    ctx: typer.Context,
+    *,
+    pause: RateLimitPause | None = None,
+) -> GitHub:
+    """
+    Return a GitHub client with the user's token; exit 2 when there is none.
+
+    With *pause*, it waits for GitHub's rate limit to reset instead of failing.
+    """
     try:
-        return GitHub(resolve_token(invocation(ctx).root, environ=os.environ))
+        github = GitHub(resolve_token(invocation(ctx).root, environ=os.environ))
     except GitHubError as error:
         warn(f"No GitHub token: {error.detail}.")
         raise typer.Exit(2) from None
+    return github if pause is None else pause.client(github)
+
+
+def rate_limit_pause(stop: threading.Event) -> RateLimitPause:
+    """
+    Return a pause that says on stderr how long it waits for GitHub's rate limit.
+
+    Setting *stop* ends the wait with parallel.CancelledError.
+    """
+    return RateLimitPause(
+        now=lambda: datetime.now(UTC),
+        sleep=parallel.interruptible_sleep(stop),
+        report=lambda wait: warn(marked(Mark.WARNING, format_rate_limit_wait(wait))),
+    )

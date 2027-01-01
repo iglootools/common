@@ -26,13 +26,15 @@ from iglootools.foundation import parallel
 from iglootools.pullrequests import merge, output as pulls_output, verdict
 from iglootools.pullrequests.dependencies import output as dependencies_output, renovate
 from iglootools.services.github.client import GitHub, GitHubError
+from iglootools.services.github.ratelimit import RateLimitPause
 from iglootools.services.github.repositories import (
     OrganizationRepository,
 )
 
 MERGE_OPTION = typer.Option(
     "--merge",
-    help="Merge each one once its checks pass, as merge-when-green does.",
+    help="Merge each one once its checks pass, as merge-when-green does, waiting when"
+    " GitHub's rate limit is used up.",
 )
 
 
@@ -49,6 +51,41 @@ def renovate_pulls(
         return renovate.find_pulls(github, repository), None
     except GitHubError as error:
         return [], renovate.Unread(repository.name, error)
+
+
+def every_renovate_pull(
+    github: GitHub,
+    repositories: Sequence[OrganizationRepository],
+    *,
+    stop: threading.Event,
+    on_done: Callable[[str], None],
+) -> tuple[list[renovate.RenovatePull], list[renovate.Unread]]:
+    """
+    Return the pull requests of *repositories*, read at once, and what was unreadable.
+
+    Calls *on_done* with the name of each repository read. Ctrl-C sets *stop*, which
+    ends a wait for GitHub's rate limit, and aborts the command.
+    """
+
+    def read(
+        repository: OrganizationRepository,
+        _sleep: parallel.Sleep,
+    ) -> tuple[list[renovate.RenovatePull], renovate.Unread | None]:
+        result = renovate_pulls(github, repository)
+        on_done(repository.name)
+        return result
+
+    try:
+        found = parallel.each_interruptible(repositories, read, stop=stop)
+    except parallel.CancelledError as error:
+        raise typer.Abort from error
+    if stop.is_set():
+        # Interrupted while nothing waited: every repository was read all the same.
+        raise typer.Abort
+    return (
+        [pull for pulls, _ in found for pull in pulls],
+        [unread for _, unread in found if unread is not None],
+    )
 
 
 def _pull_name(pull: renovate.RenovatePull) -> str:
@@ -127,11 +164,14 @@ def _merge_pulls(
     *,
     dry_run: bool,
     announce: Callable[[str | Text], None],
+    stop: threading.Event,
+    pause: RateLimitPause,
 ) -> bool:
     """
     Merge each pull request not refused, by repository; tell whether all merged.
 
-    *announce* prints what becomes of each: say, or warn beside a JSON result.
+    *announce* prints what becomes of each: say, or warn beside a JSON result. The time
+    *pause* spends on GitHub's rate limit does not count towards the checks' timeout.
     """
     chosen = [pull for pull in pulls if pull.mergeable]
     for pull in pulls:
@@ -166,7 +206,7 @@ def _merge_pulls(
                 github,
                 group,
                 sleep=sleep,
-                now=time.monotonic,
+                now=lambda: time.monotonic() - pause.paused().total_seconds(),
                 report=lambda pull: (
                     lambda event: announce(
                         f"[{_pull_name(pull)}] {pulls_output.format_event(event)}",
@@ -181,7 +221,7 @@ def _merge_pulls(
         for group in parallel.each_interruptible(
             groups,
             merge_group,
-            stop=threading.Event(),
+            stop=stop,
         )
         for result in group
     ]
@@ -221,11 +261,14 @@ def finish_renovate(
     dry_run: bool,
     output: OutputFormat,
     file: Path | None,
+    stop: threading.Event,
+    pause: RateLimitPause,
 ) -> bool:
     """
     Print the pull requests read, warn of *problems*, and merge if *merge_them*.
 
-    Tell whether every one could be read, and was merged when it was to be.
+    Tell whether every one could be read, and was merged when it was to be. *stop* and
+    *pause* are those *github* waits with.
     """
     match output:
         case OutputFormat.JSON:
@@ -243,5 +286,7 @@ def finish_renovate(
         pulls,
         dry_run=dry_run,
         announce=warn if output is OutputFormat.JSON else say,
+        stop=stop,
+        pause=pause,
     )
     return merged and not unread
