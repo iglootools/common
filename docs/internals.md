@@ -335,10 +335,9 @@ not packages at the top:
   [the shared rules on commands](../guidelines/coding/cli.md#commands) have it.
   The scope is `common`, `workspace` or `repo`; the group is
   [named after a domain](../guidelines/coding/cli.md#name-a-command-group-after-the-domain-that-holds-its-code).
-  `workspace project` and
-  `workspace checks` are named after what they run in each checkout, though
-  their code is in `workspace`, so both scopes read the same. `doctor` alone has
-  no scope: it checks this computer.
+  `workspace project` is named after what it runs in each checkout, though its
+  code is in `workspace`, so both scopes read the same. `doctor` alone has no
+  scope: it checks this computer.
 - **`repo` and `workspace` commands never import each other**, and only the
   top-level `cli` imports a package's `cli`: a contract fails on either.
 - **The top-level `cliwiring` holds what every command shares**, one module per
@@ -346,11 +345,12 @@ not packages at the top:
   cites the guidelines in `--help`, and `grouping` adds a group to a scope.
 - **A package's own `cliwiring` holds the CLI code that other packages' commands
   use**: `services.github.cliwiring` opens GitHub, `workspace.cliwiring` finds
-  the repositories a command works on, `repo.cliwiring` the one at `--root`,
-  `preflight.cliwiring` checks a command's requirements, `project.cliwiring`
-  runs the project's own commands, `checkouts.cliwiring` sets the workspace up,
-  and `standards.docs.cliwiring` regenerates a document's part. What only a
-  package's own commands share stays in its `cli`.
+  the repositories a command works on and runs a command in each,
+  `repo.cliwiring` the one at `--root`, `preflight.cliwiring` checks a command's
+  requirements, `project.cliwiring` runs the project's own commands,
+  `checkouts.cliwiring` sets the workspace up, and `standards.docs.cliwiring`
+  regenerates a document's part. What only a package's own commands share stays
+  in its `cli`.
 - **`api.py` is for the projects' own commands**
   ([iglootools-cli.md](../guidelines/project-setup/iglootools-cli.md#import-only-iglootoolsapi)):
   it gathers what they may import, and nothing here imports it.
