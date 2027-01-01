@@ -13,7 +13,13 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from iglootools.foundation.versions import CommitSha
-from iglootools.services.github.client import GitHub, GitHubError, Json, Repository
+from iglootools.services.github.client import (
+    GitHub,
+    GitHubError,
+    Json,
+    RateLimitedError,
+    Repository,
+)
 
 FAILED_CONCLUSIONS = frozenset(
     {
@@ -182,11 +188,15 @@ def fetch_required(
     Return the checks the rulesets on *branch* require; none without rulesets.
 
     A private repository on a free plan answers 403 or 404: it has no rulesets to read.
+    Raises RateLimitedError for the 403 of a rate limit, which says nothing about them,
+    and GitHubError for any other refusal.
     """
     try:
         return parse_required(
             github.get(f"/repos/{repository.slug}/rules/branches/{branch}"),
         )
+    except RateLimitedError:
+        raise
     except GitHubError as error:
         if error.status in (403, 404):
             return frozenset()
