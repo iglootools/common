@@ -13,6 +13,7 @@ from iglootools.cliwiring.invocation import (
     tool_settings,
 )
 from iglootools.foundation import rules
+from iglootools.projectfacts.shipped import read_shipped
 from iglootools.services.github.client import GitHubError, origin_repository
 from iglootools.standards.docs.cli.app import app
 from iglootools.standards.docs.doclint import (
@@ -53,12 +54,13 @@ def lint_docs(
     """
     Check the project's Markdown against the documentation guidelines.
 
-    The documents every project has; the form of its guidelines files; the sections of
-    AGENTS.md, CONTRIBUTING.md, the guidelines entry file and the testing strategy, in
-    the templates' order; the shape of each exception, rule and decision; inflated
-    words; that domain, architecture and internals link each other; and that every
-    relative link and anchor leads somewhere. A finding is silenced by an HTML comment,
-    <!-- iglootools: ignore=<rule> <reason> -->, on its line or the one above.
+    The documents every project has, and those its code calls for; the form of its
+    guidelines files; the sections of AGENTS.md, CONTRIBUTING.md, the guidelines entry
+    file and the testing strategy, in the templates' order; the shape of each exception,
+    rule and decision; inflated words; that domain, architecture and internals link each
+    other; and that every relative link and anchor leads somewhere. A finding
+    is silenced by an HTML comment, <!-- iglootools: ignore=<rule> <reason> -->, on its
+    line or the one above.
     """
     root = invocation(ctx).root
     tracked = git(root, "ls-files").splitlines()
@@ -66,12 +68,16 @@ def lint_docs(
         repository: str | None = origin_repository(root).slug
     except GitHubError:
         repository = None
+    proj = project(ctx)
     docs = model.read_docs(
         root,
         tracked,
-        is_common=project(ctx).name == model.COMMON_PACKAGE,
+        is_common=proj.name == model.COMMON_PACKAGE,
         repository=repository,
         adr_on_default_branch=_default_branch_adr(root),
+        shipped=read_shipped(root, frozenset(tracked)),
+        cli_reference=proj.docs.cli_reference.relative_to(proj.root).as_posix(),
+        architecture=proj.docs.architecture.relative_to(proj.root).as_posix(),
         exclude=[*tool_settings(ctx).docs_lint_exclude, *(exclude or [])],
     )
     findings = doclint_check.check_docs(docs)

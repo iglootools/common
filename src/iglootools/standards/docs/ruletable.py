@@ -24,7 +24,9 @@ DOC_RULE_ROWS: tuple[CodeRow, ...] = (
             "`AGENTS.md`, `docs/setup-development-environment.md`, "
             "`docs/building-and-testing.md`, the guidelines entry file, "
             "`docs/releasing-and-publishing.md` where a `release.yml` or `publish.yml` "
-            "releases, and `docs/guidelines/testing.md` where git tracks a test file "
+            "releases, `docs/guidelines/testing.md` where git tracks a test file, "
+            "`docs/cli-reference.md` where a Python project installs a command, and "
+            "`docs/architecture.md` where it has more than one module "
             "([Write the documents the project's shape calls for]({0}))"
         ),
     ),
@@ -145,9 +147,9 @@ DOC_RULE_ROWS: tuple[CodeRow, ...] = (
         ),
         (
             "each rule of a guidelines file gives its `**Why:**`, a heading with "
-            "headings under it being a group; in the entry file and the testing "
-            "strategy, only the `###` headings under `## Exceptions` and `## Rules` are"
-            " rules ([documents/guidelines.md]({0}))"
+            "headings under it being a group unless it gives one itself; in the entry "
+            "file and the testing strategy, only the `###` headings under "
+            "`## Exceptions` and `## Rules` are rules ([documents/guidelines.md]({0}))"
         ),
     ),
     CodeRow(

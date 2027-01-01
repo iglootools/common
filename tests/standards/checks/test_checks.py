@@ -171,6 +171,29 @@ def test_the_module_graph_is_checked_in_the_document_the_settings_name(
     assert graph.files.globs == ("docs/design.md",)
 
 
+def test_a_workspace_members_documents_are_generated(tmp_path: Path) -> None:
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (docs / "cli-reference.md").write_text("# CLI\n", encoding="utf-8")
+    (docs / "architecture.md").write_text(
+        "<!-- BEGIN MODULE OVERVIEW -->\n",
+        encoding="utf-8",
+    )
+    context = Context(
+        tmp_path,
+        TRACKED,
+        {
+            "project": {"name": "infra"},
+            "tool": {"uv": {"workspace": {"members": ["tools/*"]}}},
+        },
+        frozenset(),
+        Settings(),
+    )
+    generated = _names(context, Family.GEN)
+    assert "clidocs" in generated
+    assert "depgraph" in generated
+
+
 def test_common_lints_its_own_files_and_not_its_pins() -> None:
     common = _context(pyproject={**PYTHON, "project": {"name": "iglootools"}})
     lints = _names(common, Family.LINT)

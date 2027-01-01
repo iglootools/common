@@ -188,6 +188,11 @@ generated one with a check cannot.
   declared under `[tool.iglootools.commands.gen]`
   ([iglootools-cli.md › Declare the project's own commands](../project-setup/iglootools-cli.md#declare-the-projects-own-commands)).
 
+- **In a project that is not a package itself**, whose command is a
+  [workspace member](../project-setup/iglootools-cli.md#set-the-package-up-as-a-uv-workspace-member),
+  name that member for `clidocs` and `depgraph`: `package` under
+  `[tool.iglootools]`, and `cli-name` under `[tool.iglootools.docs]`.
+
 - **Every generator is also a lint of the same name**, which runs it with
   `--check`: it exits non-zero when the output would change, and names what
   regenerates it. That holds for iglootools' generators and the project's own.
@@ -250,14 +255,14 @@ trips over it, and renaming a heading breaks links in files nobody opened.
 
   | Rule | Checks |
   |---|---|
-  | `required-doc` | the documents every project has: `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, `docs/setup-development-environment.md`, `docs/building-and-testing.md`, the guidelines entry file, `docs/releasing-and-publishing.md` where a `release.yml` or `publish.yml` releases, and `docs/guidelines/testing.md` where git tracks a test file ([Write the documents the project's shape calls for](#write-the-documents-the-projects-shape-calls-for-one-name-per-role)) |
+  | `required-doc` | the documents every project has: `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, `docs/setup-development-environment.md`, `docs/building-and-testing.md`, the guidelines entry file, `docs/releasing-and-publishing.md` where a `release.yml` or `publish.yml` releases, `docs/guidelines/testing.md` where git tracks a test file, `docs/cli-reference.md` where a Python project installs a command, and `docs/architecture.md` where it has more than one module ([Write the documents the project's shape calls for](#write-the-documents-the-projects-shape-calls-for-one-name-per-role)) |
   | `guidelines-form` | no `guidelines.md` beside a `guidelines/` directory, in `docs/` or a subsystem ([Keep the project's guidelines at conventional paths](#keep-the-projects-guidelines-at-conventional-paths)) |
   | `template-sections` | `AGENTS.md`'s three sections, `CONTRIBUTING.md`'s Guidelines, the guidelines entry file's sections and the testing strategy's, each in its template's order, and the entry file's link to the testing strategy ([documents/agents-md.md](documents/agents-md.md#keep-agentsmd-a-short-index), [documents/guidelines.md](documents/guidelines.md#hold-the-entry-file-to-rules-and-links-in-the-templates-order), [documents/testing.md](documents/testing.md#hold-it-to-the-templates-sections-in-order)) |
   | `exception-shape` | each exception's `Overrides [...]`, `**Why:**` and `**Retires when:**` or `**Never retires:**` ([Write each departure](../applying-the-guidelines.md#write-each-departure-and-its-reason-where-a-reader-will-hit-it), [Name the condition that retires it](../applying-the-guidelines.md#name-the-condition-that-retires-it)) |
   | `agents-md-size`, `agents-md-import` | `AGENTS.md` under 80 lines, and no `@path` import ([documents/agents-md.md](documents/agents-md.md#keep-agentsmd-a-short-index)) |
   | `doc-trio` | `domain.md`, `architecture.md` and `internals.md` link each other from their opening, and `domain.md` ends with its glossary ([Link the other two from the opening](documents/domain-architecture-internals.md#link-the-other-two-from-the-opening), [End with a glossary every other document draws on](documents/domain-architecture-internals.md#end-with-a-glossary-every-other-document-draws-on)) |
   | `adr-shape`, `adr-append-only` | each decision numbered in order, with its date, status, Context, Decision and Consequences, and none on the default branch edited but for its status and its links' targets ([documents/architecture-decision-record.md](documents/architecture-decision-record.md#record-architectural-decisions-in-an-append-only-log)) |
-  | `rule-why` | each rule of a guidelines file gives its `**Why:**`, a heading with headings under it being a group; in the entry file and the testing strategy, only the `###` headings under `## Exceptions` and `## Rules` are rules ([documents/guidelines.md](documents/guidelines.md#state-the-rule-then-why-then-the-details)) |
+  | `rule-why` | each rule of a guidelines file gives its `**Why:**`, a heading with headings under it being a group unless it gives one itself; in the entry file and the testing strategy, only the `###` headings under `## Exceptions` and `## Rules` are rules ([documents/guidelines.md](documents/guidelines.md#state-the-rule-then-why-then-the-details)) |
   | `rule-checked` | each rule of a guidelines file names the tasks of the checks that enforce it after `**Checked by:**`, the kind of reason none does after `**Not checked:**`, or both ([documents/guidelines.md](documents/guidelines.md#say-which-check-enforces-the-rule-or-why-none-does)) |
   | `broken-link`, `self-link` | every relative link leads to a tracked file and, with an anchor, to one of its headings; and no document but the README links to its own repository by URL ([Split `README.md`, `CONTRIBUTING.md` and `docs/` by reader](#split-readmemd-contributingmd-and-docs-by-reader)) |
   | `plain-words` | no inflated word or phrase from the list in [writing.md › Write plainly](writing.md#write-plainly-in-short-sentences-and-common-words), outside code, comments and link targets |

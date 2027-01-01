@@ -5,6 +5,8 @@ from dataclasses import dataclass
 from enum import StrEnum, auto
 from pathlib import Path, PurePosixPath
 
+from iglootools.projectfacts.shipped import NOTHING_SHIPPED, Shipped
+
 
 class DocRule(StrEnum):
     """A rule of the documentation guidelines a project's Markdown breaks."""
@@ -64,6 +66,12 @@ TESTING = "docs/guidelines/testing.md"
 """The project's testing strategy (documents/testing.md)."""
 
 
+CLI_REFERENCE = "docs/cli-reference.md"
+
+
+ARCHITECTURE = "docs/architecture.md"
+
+
 @dataclass(frozen=True)
 class Docs:
     """A project's Markdown, and what the rules read about the project around it."""
@@ -77,6 +85,12 @@ class Docs:
     """The project's `owner/name` on GitHub, when its origin says."""
     adr_on_default_branch: str | None = None
     """The decision log as the default branch has it, None when it has none."""
+    shipped: Shipped = NOTHING_SHIPPED
+    """The command and the modules the project ships, which call for a document each."""
+    cli_reference: str = CLI_REFERENCE
+    """The path of the command reference, which the settings may place elsewhere."""
+    architecture: str = ARCHITECTURE
+    """The path of the architecture document, which the settings may move too."""
 
 
 def read_docs(
@@ -86,6 +100,9 @@ def read_docs(
     is_common: bool,
     repository: str | None,
     adr_on_default_branch: str | None,
+    shipped: Shipped = NOTHING_SHIPPED,
+    cli_reference: str = CLI_REFERENCE,
+    architecture: str = ARCHITECTURE,
     exclude: Sequence[str] = (),
 ) -> Docs:
     """
@@ -107,6 +124,9 @@ def read_docs(
         is_common=is_common,
         repository=repository,
         adr_on_default_branch=adr_on_default_branch,
+        shipped=shipped,
+        cli_reference=cli_reference,
+        architecture=architecture,
     )
 
 

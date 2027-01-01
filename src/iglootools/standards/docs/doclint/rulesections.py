@@ -108,16 +108,17 @@ def rule_sections(docs: Docs) -> list[RuleSection]:
     """
     Return every rule of the guidelines files, in order.
 
-    A rule is a heading with no heading under it, outside a Rationale section. In the
-    entry file and the testing strategy, only the `###` headings of their Exceptions
-    and Rules sections are.
+    A rule is a heading outside a Rationale section that has no heading under it, or
+    that says why before the first one: a rule keeps its exceptions under it. Any other
+    heading with headings under it is a group. In the entry file and the testing
+    strategy, only the `###` headings of their Exceptions and Rules sections are rules.
     """
     entry = entry_file(docs)
     return [
         RuleSection(path, section.text, section.line, body, section.parent)
         for path in guideline_files(docs)
         for section, body in _outside_rationale(bodies(docs.files[path]))
-        if not section.has_children
+        if (not section.has_children or WHY in body)
         and (path not in {entry, TESTING} or _is_entry_rule(section))
     ]
 
