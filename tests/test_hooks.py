@@ -259,3 +259,23 @@ def test_a_subagent_is_pointed_at_the_project_s_guidelines(tmp_path: Path) -> No
     (tmp_path / "docs").mkdir()
     (tmp_path / "docs" / "guidelines.md").write_text("# Guidelines\n", encoding="utf-8")
     assert f"{tmp_path}/docs/guidelines.md" in _brief(tmp_path)
+
+
+def test_a_subagent_finds_a_shared_guideline_named_by_a_relative_path(
+    tmp_path: Path,
+) -> None:
+    brief = _brief(tmp_path)
+    assert f"The shared ones are in {GUIDELINES}/" in brief
+    assert "whichever repository you work on" in brief
+
+
+def test_an_auditor_is_not_told_to_skip_the_guidelines(tmp_path: Path) -> None:
+    brief = _brief(tmp_path)
+    assert "If you audit or review, read in full" in brief
+    assert "If you cannot read a guideline you need, say which one" in brief
+
+
+def test_a_subagent_sent_to_another_repository_follows_its_guidelines(
+    tmp_path: Path,
+) -> None:
+    assert "its own guidelines apply instead of this project's" in _brief(tmp_path)
