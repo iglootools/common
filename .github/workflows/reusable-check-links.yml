@@ -107,7 +107,7 @@ jobs:
 
       # Classifies the report from its body, not lychee's exit code, fails the run when lychee
       # never completed, and keeps one report issue open while links are broken. The reasons
-      # are in the command's module, iglootools.standards.workflows.linkreport. `uv run` rather than
+      # are in the command's module, iglootools.standards.githubworkflows.linkreport. `uv run` rather than
       # `--no-sync`: nothing synced the environment before this step.
       - name: Report broken links
         env:

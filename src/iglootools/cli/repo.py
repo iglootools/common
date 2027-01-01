@@ -29,10 +29,10 @@ from iglootools.pullrequests.cli.repo import (
 from iglootools.standards.checks.cli.repo import family_cmds, list_cmd
 from iglootools.standards.commits import cli as commits_cli
 from iglootools.standards.docs import cli as docs_cli
-from iglootools.standards.github.cli.repo import apply_cmd
+from iglootools.standards.githubsettings.cli.repo import apply_cmd
+from iglootools.standards.githubworkflows import cli as workflows_cli
 from iglootools.standards.setup.cli.repo import lint_cmd as setup_lint_cmd
 from iglootools.standards.shell import cli as shell_cli
-from iglootools.standards.workflows import cli as workflows_cli
 
 app = typer.Typer(
     help="Work on the repository at --root, as workspace does on every one.",

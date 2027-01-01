@@ -22,7 +22,7 @@ from iglootools.standards.checks.registry.declare import (
 )
 from iglootools.standards.checks.registry.generators import generators_of
 from iglootools.standards.checks.registry.locks import lint_lock, locks_of
-from iglootools.standards.workflows import lint as workflowlint
+from iglootools.standards.githubworkflows import lint as workflowlint
 
 SETUP_FILES = (
     "mise.toml",

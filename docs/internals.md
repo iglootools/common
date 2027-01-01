@@ -309,7 +309,7 @@ line.
   checkout in `repo`.
 - **Another service goes beside `services.github`**, and another program beside
   `tools.git`. Only the code that knows no rule of ours is there: which GitHub
-  settings we want is in `standards.github`.
+  settings we want is in `standards.githubsettings`.
 - **`foundation` is only for what knows no domain.** What one domain owns is in
   that domain, even when several others use it.
 

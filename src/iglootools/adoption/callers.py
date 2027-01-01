@@ -19,7 +19,7 @@ from iglootools.project.errors import ProjectError
 from iglootools.project.settings import load_settings
 from iglootools.standards.checks import model
 from iglootools.standards.checks.registry import generators
-from iglootools.standards.workflows import callers, generate, lint, rendering
+from iglootools.standards.githubworkflows import callers, generate, lint, rendering
 
 _WORKFLOWS_HEADING = re.compile(r"^## Workflows\s*$")
 

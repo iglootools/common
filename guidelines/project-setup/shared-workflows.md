@@ -171,7 +171,7 @@ so any other name, such as `mise-version`, silently freezes the pin.
 ### Call the shared link checker instead of copying it
 
 The generator writes the caller, `check-links.yml`, from its
-[template](../../src/iglootools/standards/workflows/templates/check-links.yml).
+[template](../../src/iglootools/standards/githubworkflows/templates/check-links.yml).
 
 **Why:** a fix to the lychee invocation or the report then reaches every project
 through one version bump.
@@ -198,7 +198,7 @@ through one version bump.
 ### Call the shared lock regenerator on Renovate branches
 
 The generator writes the caller, `renovate-mise-lock.yml`, from its
-[template](../../src/iglootools/standards/workflows/templates/renovate-mise-lock.yml).
+[template](../../src/iglootools/standards/githubworkflows/templates/renovate-mise-lock.yml).
 
 **Why:** Renovate's hosted runner has no `mise`, so it bumps `mise.toml` but
 cannot regenerate `mise.lock`, and every tool bump stays red until someone runs
@@ -321,7 +321,7 @@ outside the repository.
 Every project with a `uv.lock`, Python or not, calls the submission workflow
 from `.github/workflows/uv-dependency-submission.yml`, a workflow of its own,
 which the generator writes from its
-[template](../../src/iglootools/standards/workflows/templates/uv-dependency-submission.yml).
+[template](../../src/iglootools/standards/githubworkflows/templates/uv-dependency-submission.yml).
 
 **Why:** GitHub's dependency graph does not parse `uv.lock`, so a uv project's
 graph is empty, and Dependabot alerts and security updates, which run from it,
@@ -364,7 +364,7 @@ repository, so it is not a routine dependency update.
 Python projects that release from conventional commits
 ([pypi-publishing.md](pypi-publishing.md#let-the-release-workflow-pick-the-bump-from-conventional-commits))
 call it from `release.yml`, which the generator writes from its
-[template](../../src/iglootools/standards/workflows/templates/release.yml).
+[template](../../src/iglootools/standards/githubworkflows/templates/release.yml).
 
 **Why:** the stub's name is what the publish and demo workflows listen for.
 
@@ -386,7 +386,7 @@ call it from `release.yml`, which the generator writes from its
 
 CLI projects with an asciinema demo ([cli-demo.md](cli-demo.md)) call it from
 `demo.yml`, which the generator writes from its
-[template](../../src/iglootools/standards/workflows/templates/demo.yml).
+[template](../../src/iglootools/standards/githubworkflows/templates/demo.yml).
 
 **Why:** the recording steps and their release guards are the same in every CLI
 project.
@@ -427,7 +427,7 @@ when = "no-runner"
 ```
 
 The generator then writes the caller, `retry-scheduled-workflows.yml`, from its
-[template](../../src/iglootools/standards/workflows/templates/retry-scheduled-workflows.yml).
+[template](../../src/iglootools/standards/githubworkflows/templates/retry-scheduled-workflows.yml).
 Every 3 hours it looks at the last scheduled run of each workflow, and starts
 its failed jobs again when `when` covers the failure.
 

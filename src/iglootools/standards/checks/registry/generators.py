@@ -3,7 +3,7 @@
 from iglootools.standards.checks.model import Context, Files
 from iglootools.standards.checks.registry.declare import MARKDOWN
 from iglootools.standards.docs.taskdocs import TASK_DOCUMENT
-from iglootools.standards.workflows import callers, rendering
+from iglootools.standards.githubworkflows import callers, rendering
 
 
 def _holds(context: Context, path: str, marker: str) -> bool:
