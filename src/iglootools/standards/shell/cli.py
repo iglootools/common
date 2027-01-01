@@ -31,4 +31,4 @@ def lint_command(ctx: typer.Context) -> None:
         warn('shellcheck not found. Pin it in mise.toml: shellcheck = "0.11.0".')
         raise typer.Exit(1) from None
     if status != 0:
-        raise typer.Exit(status)
+        raise typer.Exit(1)
