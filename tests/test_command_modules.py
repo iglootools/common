@@ -1,7 +1,7 @@
 """
 Every command's code is where its name says.
 
-docs/internals.md › The `iglootools` command.
+docs/architecture.md › Where New Code Goes.
 """
 
 import inspect

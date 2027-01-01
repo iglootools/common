@@ -33,9 +33,11 @@ is the bar a documented exception has to meet.
   which change
 - [guidelines/philosophy.md](guidelines/philosophy.md): understand the
   reasoning behind the guidelines
+- [docs/architecture.md](docs/architecture.md): understand how the
+  `iglootools` command's code is organized, before adding to `src/iglootools/`
 - [docs/internals.md](docs/internals.md): understand how the plugin delivers
-  the guidelines and how the `iglootools` command is organized, before changing
-  `skills/`, `audit/`, `hooks/`, `agents/` or `.claude/`
+  the guidelines, how the commands behave and what programs they run, before
+  changing `skills/`, `audit/`, `hooks/`, `agents/` or `.claude/`
 - [docs/architecture-decision-record.md](docs/architecture-decision-record.md):
   find out which decisions were taken on this repository, and why
 

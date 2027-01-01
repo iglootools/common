@@ -199,7 +199,7 @@ respect-type-ignore-comments = false
 error-on-warning = true
 
 # Module boundaries, enforced by `iglootools repo checks lint boundaries`. The layers
-# are docs/internals.md#the-iglootools-command's. The packages are grouped by domain, not
+# are docs/architecture.md#layering's. The packages are grouped by domain, not
 # by layer, so these are the standard contracts (python-tooling.md) adapted to it: a
 # group's CLI is `<group>/cli.py`, or a `cli/` package when it has several commands; its
 # wording is `<group>/output.py`; the shared CLI helpers are the package `cliwiring`; and

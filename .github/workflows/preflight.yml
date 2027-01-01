@@ -35,6 +35,9 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      # graphviz is not available on mise, and lint-depgraph needs its `dot`.
+      - name: Install system dependencies
+        run: sudo apt-get update && sudo apt-get install -y graphviz
       # Locked install of the committed pins (the action's default `mise install --locked`).
       - uses: jdx/mise-action@7a4e45a543138629540c9a1616d08632b893e492 # v5
         with:
