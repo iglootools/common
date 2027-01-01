@@ -12,6 +12,13 @@ def _holds(context: Context, path: str, marker: str) -> bool:
     return file.is_file() and marker in file.read_text(encoding="utf-8")
 
 
+def _document(context: Context, key: str, default: str) -> str:
+    """Return the path `[tool.iglootools.docs]` gives the document *key*."""
+    return str(
+        context.tool.get("iglootools", {}).get("docs", {}).get(key, default),
+    )
+
+
 def workflow_facts(context: Context) -> callers.Facts:
     """Return what decides which workflows the project generates from common's."""
     return callers.Facts(
@@ -34,14 +41,8 @@ def generators_of(context: Context) -> list[tuple[str, str, tuple[str, ...], Fil
     project without the task reference is not asked for it.
     """
     workflows = callers.wanted(workflow_facts(context))
-    cli_reference = (
-        context.tool.get("iglootools", {})
-        .get("docs", {})
-        .get(
-            "cli-reference",
-            "docs/cli-reference.md",
-        )
-    )
+    cli_reference = _document(context, "cli-reference", "docs/cli-reference.md")
+    architecture = _document(context, "architecture", "docs/architecture.md")
     return [
         *(
             [
@@ -76,13 +77,13 @@ def generators_of(context: Context) -> list[tuple[str, str, tuple[str, ...], Fil
             [
                 (
                     "depgraph",
-                    "the module graph in docs/architecture.md",
+                    f"the module graph in {architecture}",
                     ("repo", "docs", "depgraph"),
-                    Files(("docs/architecture.md",)),
+                    Files((architecture,)),
                 ),
             ]
             if context.builds_package
-            and _holds(context, "docs/architecture.md", "<!-- BEGIN MODULE OVERVIEW")
+            and _holds(context, architecture, "<!-- BEGIN MODULE OVERVIEW")
             else []
         ),
         *(
