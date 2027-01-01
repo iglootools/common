@@ -216,8 +216,9 @@ WORKFLOW_RULE_ROWS: tuple[CodeRow, ...] = (
         (
             "[Call the shared link checker instead of copying it]({0}), [the lock "
             "regenerator]({1}) where there is a `mise.lock`, and [the dependency graph "
-            "submission]({2}) where there is a `uv.lock`; reported at "
-            "`.github/workflows`, with no comment to silence it"
+            "submission]({2}) where there is a `uv.lock`; a missing call "
+            "is reported at `.github/workflows` and a copied link checker at its step, "
+            "with no comment to silence either"
         ),
     ),
     CodeRow(

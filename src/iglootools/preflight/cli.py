@@ -28,9 +28,9 @@ def doctor(
 
     Each subsystem checks its own before its first change; this checks them all at once,
     with what each is for, which commands need it, and how to fix what is missing. With
-    --tasks, checks what the project's mise tasks need (git, mise, the tools mise.toml
-    pins and the dependencies mise deps installs), and says nothing when all is there:
-    the lint-toolchain task every lint, formatter and test depends on runs it.
+    --tasks, checks only what the project's checks and mise tasks need (git, mise, the
+    tools mise.toml pins and the dependencies mise deps installs), and says nothing when
+    all is there. `iglootools repo checks` checks the same before its first check.
     """
     results = requirements.check(
         requirements.TASKS if tasks else requirements.ALL,

@@ -25,7 +25,7 @@ def lint_cmd(
     uv, the Python version settings, ty and ruff, the build pins, the ignored
     files, the shared Renovate presets and the plugins. Silence a finding with a
     comment giving the reason: `# iglootools: ignore=<rule> <reason>`. Runs offline,
-    as the `lint-setup` task it is named after does in `lint`.
+    as the `lint-setup` check of `iglootools repo checks lint`.
 
     With --fix, first makes every change with one right result, keeping the files'
     comments, then fails on what is left, saying why each needs a person.

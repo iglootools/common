@@ -16,7 +16,7 @@ def lint_cmd(ctx: typer.Context) -> None:
     Finds every pin on common in the files git tracks, spelled any way, and fails when
     `repo pins adopt` would not move one, when two name different releases, when a SHA
     pin lacks its `# vX.Y.Z` comment, or when they disagree with what uv.lock resolved.
-    Runs offline, as the `lint-common-pins` task it is named after does in `lint`.
+    Runs offline, as the `lint-common-pins` check of `iglootools repo checks lint`.
     """
     ensure(ctx, (requirements.GIT,))
     linted = references.lint(invocation(ctx).root)
