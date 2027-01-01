@@ -26,7 +26,7 @@ def renovate_cmd(
     """
     List this repository's open Renovate and Dependabot pull requests, and merge them.
 
-    As workspace renovate does for every repository: each comes with the
+    As `workspace pull-requests renovate` does for every repository: each comes with the
     dependencies it updates and what merge-when-green would do next, and --merge
     merges every one it would not refuse, once its checks pass, one after the other.
     Fails if one could not be read, or was not merged.

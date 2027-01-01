@@ -174,6 +174,8 @@ $ uv run --no-sync iglootools doctor
 ✓ GitHub token  from gh — calls GitHub's API as you (iglootools repo, common, repo pins adopt, workspace, …)
 ✓ mise          ~/.local/share/mise/shims/mise — runs the project's tasks, and uv to regenerate uv.lock (iglootools common, repo pins adopt, workspace checkouts sync, …)
 ✓ claude        /opt/homebrew/bin/claude — validates and tags a release of the plugin, and updates it after an adopt (iglootools common, repo pins adopt, workspace pins adopt)
+✓ mise tools    all installed — the tools the project's mise.toml pins, which its tasks run (iglootools doctor --tasks)
+✓ dependencies  up to date — the project's environment, installed from its lock files by mise deps (iglootools doctor --tasks)
 ```
 
 Each line says what the requirement is for and which commands need it. A
@@ -207,14 +209,14 @@ and running the same chore in many projects. They do the same things:
   [setup-development-environment.md](setup-development-environment.md#the-iglootools-workspace)
   shows. It runs from any directory inside it.
 - **`iglootools repo`** acts on the one repository you are in (or `--root`),
-  and needs no workspace. Each of its commands is the one-repository form of the
-  `workspace` command of the same name, with the same options.
+  and needs no workspace. A command both scopes have does the same in each, with
+  the same options.
 
 Every command is `iglootools <scope> <group> <command>`, such as
-`iglootools repo checkouts sync`. The groups `docs`, `python`, `demo` and
-`github-workflows` are `repo`'s alone: across the projects, their work is a
-check (`workspace checks gen`), or is done in one project at a time.
-What the other commands do:
+`iglootools repo checkouts sync`. The groups `docs`, `python`, `demo`, `commits`
+and `github-workflows` are `repo`'s alone: across the projects, their work is a
+check (`workspace checks gen`), or is done in one project at a time. What the
+other commands do:
 
 | Command | `workspace` | `repo` | What it does |
 |---|---|---|---|
@@ -250,7 +252,8 @@ uv run --no-sync iglootools workspace pull-requests renovate --merge
 
 Swap `workspace` for `repo` to do the same in the current repository alone.
 
-- **Start with `status`**: it is the only one that changes nothing.
+- **Start with `status`**: it shows where every checkout stands, and changes
+  nothing but fetched refs.
 - **`sync` never discards work.** It switches a clean checkout to the default
   branch from any branch. A branch that has not merged stays, and sync warns
   that it left it. A checkout with uncommitted changes stays where it is.

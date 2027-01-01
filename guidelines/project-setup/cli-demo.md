@@ -6,7 +6,7 @@ run by CI on every release, and embedded at the top of the README. Read it
 before adding a demo to a CLI or changing `demo/`, the `demo-*` tasks or
 `demo.yml`. The workflow is the shared one in
 [shared-workflows.md](shared-workflows.md#call-the-shared-demo-recorder), and
-the `iglootools demo` commands are in
+the `iglootools repo demo` commands are in
 [iglootools-usage.md](../iglootools-usage.md).
 
 The pieces, as `nbkp` and `photree` lay them out:

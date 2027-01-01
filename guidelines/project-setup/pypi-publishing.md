@@ -80,8 +80,8 @@ disagree.
 It runs
 [`mathieudutour/github-tag-action`](https://github.com/mathieudutour/github-tag-action),
 which bumps from the commit messages since the previous `v*` tag (`feat:` a
-minor, `fix:` a patch, a `!` or a `BREAKING CHANGE:` footer a major), pushes the
-tag, and creates the GitHub release with the changelog.
+minor, `fix:` a patch, a `!` or a `BREAKING CHANGE:` footer a major) and pushes
+the tag. The next step creates the GitHub release from the action's changelog.
 
 **Why:** the version follows from what the commits say they changed, with no
 one deciding it per release.

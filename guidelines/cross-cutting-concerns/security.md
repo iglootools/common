@@ -85,8 +85,9 @@ Never acceptable.
 - **A leaked secret is rotated at once.** Deleting the line or rewriting the
   history does not undo the leak, since logs, caches and clones keep it.
 - GitHub's secret scanning and push protection, which
-  `iglootools repo github-settings apply` turns on in every repository, refuse a
-  push that holds a known kind of token, and report one already pushed.
+  `iglootools repo github-settings apply` turns on wherever GitHub offers them,
+  refuse a push that holds a known kind of token, and report one already pushed.
+  A private repository without GitHub's code security product has neither.
 
 ## Supply Chain
 

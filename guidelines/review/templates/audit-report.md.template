@@ -1,6 +1,6 @@
 # Audit: feat/sync-retries — 2026-11-14
 
-Scope: 7 commits, a1b2c3d..d4e5f6a · Categories: all · Auditors: 3 · Guidelines: iglootools <version>
+Scope: 7 commits, a1b2c3d..d4e5f6a · Categories: all · Auditors: 3 · Guidelines: iglootools <version> · Verification: 1 upheld, 0 rejected, 0 unverified
 
 To address findings, see [Fixing findings](<link to this section>).
 Posted on the pull request: <comment URL>
@@ -9,10 +9,9 @@ Posted on the pull request: <comment URL>
 
 | Category | critical | high | medium | low |
 |---|---|---|---|---|
-| [sec — Security](#sec) | 1 | 1 | | |
-| [err — Error handling](#err) | | 2 | 1 | |
+| [sec — Security](#sec) | 1 | | | |
 
-No findings in: bug, data, perf, test, arch, deps, maint, ops, doc-acc, doc-comp, doc-conf, guide, hist.
+No findings in: bug, err, data, perf, test, arch, deps, maint, ops, doc-acc, doc-comp, doc-conf, guide, hist.
 Not audited: none.
 
 ## Index
@@ -40,3 +39,7 @@ Not audited: none.
 **Fix.** Build the command as an argument list.
 
 [↑ Index](#index)
+
+## Outside the scope
+
+- [sync/paths.py:5](../../sync/paths.py#L5) [bug] `last_n` returns one item too many

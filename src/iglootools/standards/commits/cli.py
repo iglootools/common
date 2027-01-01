@@ -100,7 +100,7 @@ def lint_cmd(
     unfolded, before the project releases 1.0.0 no commit may mark itself breaking, and
     no `docs:` commit may change a file --published names.
     Passes with a note when the base is not in the checkout, as in a shallow clone.
-    Runs offline, as the `lint-commits` task it is named after does in `lint`.
+    Runs offline, as the `lint-commits` check of `iglootools repo checks lint`.
     """
     ensure(ctx, (requirements.GIT,))
     root = invocation(ctx).root

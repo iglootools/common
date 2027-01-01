@@ -123,4 +123,5 @@ project pins, where a document can lag behind it.
 - The `repo` commands work on the repository at `--root`; each `workspace`
   command does the same on every repository of the organization at once.
 - Each command works on the current directory, or on `--root <dir>`. The
-  `repo docs` commands take `--check`, which fails instead of writing.
+  `repo docs` commands that generate text take `--check`, which fails instead of
+  writing.

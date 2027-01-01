@@ -116,8 +116,9 @@ an ADR that supersedes a decision that no longer holds.
 
 ## Review the CLIs against open-source conventions
 
-For each project that ships a command (nbkp, photree, the `iglootools`
-command), read its generated `docs/cli-reference.md` against
+For each project that ships a command, read its options (the generated
+`docs/cli-reference.md` of nbkp and photree, and each command's `--help` for
+`iglootools`) against
 [clig.dev](https://clig.dev/) and the
 [GNU option conventions](https://www.gnu.org/prep/standards/html_node/Command_002dLine-Interfaces.html):
 

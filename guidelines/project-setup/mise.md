@@ -255,8 +255,9 @@ Renovate lock regenerator would make on CI.
 
 - `mise.lock` goes first: a uv or Python bump is then locked before `uv.lock`,
   which is resolved on that Python.
-- To pass arguments to the tool, run its command:
-  `uv run --no-sync iglootools repo checks lock uv --upgrade-package typer`.
+- To pass arguments to the tool, run its own command, since `repo checks lock`
+  takes none for it:
+  `uv run --no-sync iglootools repo project lock-uv --upgrade-package typer`.
 
 ## Generate the task reference from the task descriptions
 

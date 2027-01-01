@@ -37,11 +37,11 @@ def apply_cmd(
     """
     Apply the GitHub settings every iglootools repository shares, to every one.
 
-    As repo github-settings does for one repository, across the organization: reads
-    every repository first, and changes none unless all could be read, then applies the
-    fixes one repository after the other. Needs admin on every repository. With
-    --dry-run, changes nothing and fails if any setting differs anywhere; --audit also
-    prints the gh commands that would apply the fixes.
+    As `repo github-settings apply` does for one repository, across the organization:
+    reads every repository first, and changes none unless all could be read, then
+    applies the fixes one repository after the other. Needs admin on every repository.
+    With --dry-run, changes nothing and fails if any setting differs anywhere; --audit
+    also prints the gh commands that would apply the fixes.
     """
     session = start_session(
         ctx,

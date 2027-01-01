@@ -18,7 +18,7 @@ written ([../coding/](../coding/README.md)).
 | [ide.md](ide.md) | `.vscode/`, a `*.code-workspace`, ty's VSCode extension, or `[tool.ty.environment]` in `pyproject.toml` |
 | [claude-code.md](claude-code.md) | `.claude/settings.json`, which Claude Code plugins the project enables, or searching the code for a symbol's definition, references or callers |
 | [iglootools-cli.md](iglootools-cli.md) | `[tool.iglootools]` in `pyproject.toml`, the `iglootools` dependency or its pin, a project's own development commands (`tools/iglootools-<project>/`, or `[tool.iglootools.commands]`) and what they import from `iglootools`, or a bug found in one of its commands, which is fixed in iglootools/common rather than worked around in the project |
-| [cli-demo.md](cli-demo.md) | a CLI project's asciinema demo: `demo/`, `.github/workflows/demo.yml`, `iglootools demo`, or the README's embed |
+| [cli-demo.md](cli-demo.md) | a CLI project's asciinema demo: `demo/`, `.github/workflows/demo.yml`, `iglootools repo demo`, or the README's embed |
 | [../documentation/layout.md](../documentation/layout.md#generate-references-from-the-code-and-check-them) | a CLI project's generated reference, and the `clidocs`/`lint-clidocs` checks |
 
 A change often reaches more than one row: a workflow that runs a check, or a

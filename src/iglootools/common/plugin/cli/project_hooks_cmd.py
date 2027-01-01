@@ -30,8 +30,8 @@ def project_hooks_cmd(
     Common does not load its own plugin, so the plugin hooks it uses in its own
     sessions are wired again in .claude/settings.json: the same event, matcher and
     `if`, with each script read from ${CLAUDE_PROJECT_DIR}. Which scripts are wired is
-    declared in iglootools.common.hooks, which must name every script the plugin runs.
-    The file's other keys are kept.
+    declared in iglootools.common.plugin.hooks, which must name every script the plugin
+    runs. The file's other keys are kept.
     """
     root = invocation(ctx).root
     if not (root / hooks.PLUGIN_HOOKS).exists():
@@ -70,6 +70,6 @@ def _describe_hooks_error(error: hooks.HooksError) -> str:
         case hooks.HooksErrorKind.UNDECLARED_SCRIPT:
             return (
                 f"{error.path} runs {error.detail}, which "
-                "iglootools.common.hooks.WIRED_IN_PROJECT does not name: add it, "
-                "saying whether common wires it in its own sessions."
+                "iglootools.common.plugin.hooks.WIRED_IN_PROJECT does not name: add "
+                "it, saying whether common wires it in its own sessions."
             )

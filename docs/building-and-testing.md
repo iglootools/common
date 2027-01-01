@@ -38,17 +38,17 @@ a file it would change, so run it after editing anything. The tools and their
 configuration are described in
 [formatting.md](../guidelines/project-setup/formatting.md).
 
-Each guideline file (`guidelines/philosophy.md` among them), `README.md` and
-each file under `docs/` open with a table of contents between `<!-- toc -->` and
-`<!-- tocstop -->`. Do not edit it by hand: after adding, renaming or removing a
+Each document of 80 lines or more opens with a table of contents between
+`<!-- toc -->` and `<!-- tocstop -->`
+([layout.md](../guidelines/documentation/layout.md#give-every-document-longer-than-two-screens-a-generated-table-of-contents)).
+Do not edit it by hand: after adding, renaming or removing a
 `##` or `###` heading, run `iglootools repo checks gen toc` to regenerate every
-list. `iglootools repo checks lint toc` fails on a list that is out of date. To
-give a new file one, run
+list and add a missing one. `iglootools repo checks lint toc` fails on a list
+that is missing or out of date. To give a shorter file one, run
 `uv run --no-sync iglootools repo docs toc --add <file>`.
 
-The script's tests are in `tests/` and run with
-`iglootools repo checks test`. The expected
-anchors in them come from
+The tests are in `tests/` and run with `iglootools repo checks test`. The
+anchors those of the tables of contents expect come from
 [github-slugger](https://github.com/Flet/github-slugger), which reproduces
 GitHub's rules: when a heading's anchor seems wrong, compare against it again
 rather than editing the expected values.

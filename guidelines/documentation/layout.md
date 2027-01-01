@@ -184,7 +184,7 @@ generated one with a check cannot.
 | the "On this page" list in each long document | its `##` and `###` headings | `toc` / `lint-toc` | `iglootools repo docs toc` |
 
 - **`iglootools repo checks gen` runs every generator**, iglootools'
-  (`iglootools repo checks gen`) and the project's own, such as `configdocs`,
+  own and the project's, such as `configdocs`,
   declared under `[tool.iglootools.commands.gen]`
   ([iglootools-cli.md › Declare the project's own commands](../project-setup/iglootools-cli.md#declare-the-projects-own-commands)).
 

@@ -213,7 +213,7 @@ SETTINGS: tuple[Setting, ...] = (
         f"test.suites.{ANY_NAME}.quick",
         SettingType.BOOLEAN,
         "`false`",
-        "Whether `preflight-quick` runs the suite, not only `preflight`.",
+        "Whether `preflight --quick` runs the suite, not only the full `preflight`.",
         _CHECKS,
     ),
     Setting(

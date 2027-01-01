@@ -21,13 +21,15 @@ def prune_branches_cmd(
     """
     Delete every merged branch of this repository, on GitHub and locally.
 
-    As workspace prune-branches does for every one, and sync does without moving the
-    default branch: fetches, leaves a clean checkout on a merged branch for the default
-    branch, removes the worktrees Claude Code's agents left with nothing unmerged, and
-    deletes every branch whose latest pull request merged. Keeps the default branch,
-    protected branches, branches with an open pull request, branches whose latest pull
-    request was closed without merging, branches that never had one, such as gh-pages,
-    and a local branch with commits the default branch lacks. Marks the repository,
+    As `workspace checkouts prune-branches` does for every one, and as `repo checkouts
+    sync` does besides moving the default branch: fetches, leaves a clean checkout on a
+    merged branch for the default branch, removes the worktrees Claude Code's agents
+    left with nothing unmerged, with their branches, and deletes every branch whose
+    latest pull request merged. Keeps the default branch, protected branches, branches
+    with an open pull request, branches pushed to after their pull request merged,
+    branches whose latest pull request was closed without merging, any other branch that
+    never had one, such as gh-pages, and a local branch with commits the default branch
+    lacks. Marks the repository,
     with its warnings and problems; with --verbose, also what was deleted and the
     branches kept. Fails if there was any problem.
     """
