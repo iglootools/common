@@ -1,5 +1,11 @@
 # Setup Development Environment
 
+For anyone changing common: how to install its toolchain and load the plugin
+from the working tree. Whoever maintains several projects also sets up the
+[workspace](#the-iglootools-workspace), which a change to common alone does not
+need. The commands that check a change are in
+[building-and-testing.md](building-and-testing.md).
+
 <!-- toc -->
 **On this page**
 
