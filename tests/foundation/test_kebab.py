@@ -1,12 +1,12 @@
 from pathlib import Path
 
 from iglootools.foundation.kebab import kebab
-from iglootools.standards.cli.setupcheck import format_finding
 from iglootools.standards.docs.doclint.model import DocFinding, DocRule
 from iglootools.standards.docs.output import format_doc_finding
-from iglootools.standards.github.model import SettingKind
+from iglootools.standards.githubsettings.model import SettingKind
 from iglootools.standards.python.cli import format_code_finding
 from iglootools.standards.python.codelint import CodeFinding, CodeRule
+from iglootools.standards.setup.cli.setupcheck import format_finding
 from iglootools.standards.setup.findings import SetupFinding, SetupRule
 
 

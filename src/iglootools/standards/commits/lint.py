@@ -1,0 +1,111 @@
+"""
+The rules of git.md a branch's commit messages break.
+
+Each subject must be a Conventional Commit of a type git.md lists, no fixup may be left
+unfolded, while the project is at 0.x no commit may mark itself breaking, with a `!`
+or a `BREAKING CHANGE:` footer, no `docs:` commit may change what the project
+publishes to its users, such as a website's pages, and each subject fits in 72
+characters with no closing period. The rules read the messages and the files changed:
+whether a commit is one step, or its body the why, is left to the reviewer.
+"""
+
+import re
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+from enum import StrEnum, auto
+from pathlib import PurePosixPath
+
+from iglootools.foundation.versions import CommitSha
+from iglootools.tools.git.commitlog import Commit, find_conventional
+
+SUBJECT_MAX_LENGTH = 72
+"""How much of a subject GitHub shows before cutting it (git.md › Write the message)."""
+
+_FIXUP = re.compile(r"^(?:fixup|squash|amend)! ")
+_BREAKING_FOOTER = re.compile(r"^BREAKING[ -]CHANGE: ", re.MULTILINE)
+_RELEASE_TAG = re.compile(r"v(?P<major>\d+)\.\d+\.\d+$")
+
+
+class CommitRule(StrEnum):
+    """A rule of git.md a commit message breaks."""
+
+    CONVENTIONAL_COMMIT = auto()
+    UNFOLDED_FIXUP = auto()
+    BREAKING_BEFORE_1 = auto()
+    DOCS_PUBLISHED = auto()
+    SUBJECT_LENGTH = auto()
+    SUBJECT_PERIOD = auto()
+
+
+@dataclass(frozen=True)
+class CommitFinding:
+    """A broken rule, in the commit *sha*, whose subject is *subject*."""
+
+    sha: CommitSha
+    subject: str
+    rule: CommitRule
+
+
+def is_stable(tags: Iterable[str]) -> bool:
+    """
+    Whether any of the release *tags* reached is 1.0.0 or later.
+
+    A tag ending in `vX.Y.Z` is a release, whatever comes before it, so a project
+    releasing several packages (`plugin--v1.2.0`) counts too; no release is 0.x.
+    """
+    return any(
+        int(match["major"]) >= 1
+        for tag in tags
+        if (match := _RELEASE_TAG.search(tag)) is not None
+    )
+
+
+def check_commits(
+    commits: Iterable[Commit],
+    *,
+    stable: bool,
+    published: Sequence[str] = (),
+) -> list[CommitFinding]:
+    """
+    Return what *commits* break, given whether the project is past 1.0.0.
+
+    *published* holds the globs, relative to the root, of the files users read as the
+    project's product, such as a website's pages: a change to one is a `feat:` or a
+    `fix:`, which the release workflow ships, and never a `docs:`, which it skips.
+    """
+    return [
+        CommitFinding(commit.sha, commit.subject, rule)
+        for commit in commits
+        for rule in _broken_rules(commit, stable=stable, published=published)
+    ]
+
+
+def _broken_rules(
+    commit: Commit,
+    *,
+    stable: bool,
+    published: Sequence[str],
+) -> list[CommitRule]:
+    conventional = find_conventional(commit.subject)
+    fixup = _FIXUP.match(commit.subject) is not None
+    breaking = (
+        conventional is not None and conventional.breaking
+    ) or _BREAKING_FOOTER.search(commit.body) is not None
+    docs_published = (
+        conventional is not None
+        and conventional.type == "docs"
+        and any(
+            PurePosixPath(path).full_match(glob)
+            for path in commit.files
+            for glob in published
+        )
+    )
+    broken = {
+        CommitRule.UNFOLDED_FIXUP: fixup,
+        CommitRule.CONVENTIONAL_COMMIT: conventional is None and not fixup,
+        CommitRule.BREAKING_BEFORE_1: breaking and not stable,
+        CommitRule.SUBJECT_LENGTH: len(commit.subject) > SUBJECT_MAX_LENGTH,
+        CommitRule.SUBJECT_PERIOD: commit.subject.endswith("."),
+        CommitRule.DOCS_PUBLISHED: docs_published,
+    }
+    return [rule for rule, is_broken in broken.items() if is_broken]

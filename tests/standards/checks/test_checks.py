@@ -21,9 +21,9 @@ from iglootools.project.settings import (
     load_settings,
 )
 from iglootools.standards.checks import model, ruletable, runner
+from iglootools.standards.checks.cli import running
 from iglootools.standards.checks.model import Context, Family
 from iglootools.standards.checks.registry import assemble, generators, lint, suites
-from iglootools.standards.cli import running
 from iglootools.standards.docs import taskdocs
 
 PYTHON: dict[str, object] = {

@@ -6,11 +6,10 @@ from typing import Annotated
 
 import typer
 
-from iglootools.cli import repo, workspace
+from iglootools.cli import common, repo, workspace
 from iglootools.cliwiring.console import say
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import Invocation
-from iglootools.common import cli as common_cli
 from iglootools.foundation import rules
 from iglootools.preflight import cli as preflight_cli
 
@@ -19,7 +18,7 @@ app = typer.Typer(
     help="Shared build and documentation tools for iglootools projects.",
     no_args_is_help=True,
 )
-app.add_typer(common_cli.app, name="common")
+app.add_typer(common.app, name="common")
 app.add_typer(workspace.app, name="workspace")
 app.add_typer(repo.app, name="repo")
 app.command("doctor", epilog=rules_epilog(rules.MACHINE_REQUIREMENTS))(

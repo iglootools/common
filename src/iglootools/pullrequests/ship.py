@@ -21,8 +21,8 @@ from iglootools.pullrequests import landing, merge, pulls, watch
 from iglootools.pullrequests.events import Branched, Opened, Pushed
 from iglootools.pullrequests.merge import Outcome as MergeOutcome
 from iglootools.services.github.client import GitHub, Repository
-from iglootools.tools.git import commitlint, local
-from iglootools.tools.git.commitlint import Commit
+from iglootools.tools.git import commitlog, local
+from iglootools.tools.git.commitlog import Commit
 
 BRANCH_SLUG_MAX_LENGTH = 50
 """How much of a commit's description its branch name keeps, cut between words."""
@@ -103,7 +103,7 @@ def branch_name(subject: str) -> str | None:
 
     None when *subject* is no Conventional Commit, or leaves nothing to name it by.
     """
-    found = commitlint.find_conventional(subject)
+    found = commitlog.find_conventional(subject)
     if found is None:
         return None
     description = _shorten(_slug(found.description))
@@ -199,7 +199,7 @@ def read_checkout(root: Path, base: str, *, run: Run = capture) -> CheckoutState
         "log",
         "--no-merges",
         "--reverse",
-        f"--format={commitlint.LOG_FORMAT}",
+        f"--format={commitlog.LOG_FORMAT}",
         f"origin/{base}..HEAD",
         run=run,
     )
@@ -208,7 +208,7 @@ def read_checkout(root: Path, base: str, *, run: Run = capture) -> CheckoutState
     return CheckoutState(
         branch=local.git(root, "branch", "--show-current", run=run).strip(),
         base=base,
-        commits=tuple(commitlint.parse_log(log)),
+        commits=tuple(commitlog.parse_log(log)),
         clean=not changes,
         branches=frozenset(
             [

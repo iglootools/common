@@ -8,13 +8,13 @@ with no workspace form are listed, with why, in tests/test_command_scopes.py.
 
 import typer
 
-from iglootools.adoption.cli.repo import adopt_common_cmd
+from iglootools.adoption.cli.repo import adopt_cmd
 from iglootools.checkouts.cli.repo import prune_branches_cmd, status_cmd, sync_cmd
 from iglootools.cli import python
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.grouping import add_group
 from iglootools.foundation import rules
-from iglootools.pins.cli.repo import lint_common_pins_cmd
+from iglootools.pins.cli.repo import lint_cmd as pins_lint_cmd
 from iglootools.project import cliwiring as project_wiring
 from iglootools.project.clean import cli as clean_cli
 from iglootools.project.cli.repo import lock_cmd, lock_mise_check_cmd, run_cmd
@@ -26,16 +26,13 @@ from iglootools.pullrequests.cli.repo import (
     ship_cmd,
     watch_ci_cmd,
 )
-from iglootools.standards.cli.repo import (
-    checks_cmd,
-    family_cmds,
-    github_settings_cmd,
-    lint_commits_cmd,
-    lint_setup_cmd,
-)
+from iglootools.standards.checks.cli.repo import family_cmds, list_cmd
+from iglootools.standards.commits import cli as commits_cli
 from iglootools.standards.docs import cli as docs_cli
+from iglootools.standards.githubsettings.cli.repo import apply_cmd
+from iglootools.standards.githubworkflows import cli as workflows_cli
+from iglootools.standards.setup.cli.repo import lint_cmd as setup_lint_cmd
 from iglootools.standards.shell import cli as shell_cli
-from iglootools.standards.workflows import cli as workflows_cli
 
 app = typer.Typer(
     help="Work on the repository at --root, as workspace does on every one.",
@@ -100,7 +97,7 @@ checks.command(
 checks.command("test", epilog=rules_epilog(rules.RUN_THE_CHECKS, rules.TEST_RUNTIMES))(
     family_cmds.run_tests,
 )
-checks.command("list", epilog=rules_epilog(rules.RUN_THE_CHECKS))(checks_cmd.checks_cmd)
+checks.command("list", epilog=rules_epilog(rules.RUN_THE_CHECKS))(list_cmd.list_cmd)
 
 project = add_group(app, "project", "Run the project's tasks, and clean up after it.")
 project.command(
@@ -125,20 +122,17 @@ project.command("lock-mise-check", hidden=True)(lock_mise_check_cmd.lock_mise_ch
 
 setup = add_group(app, "setup", "Check the project's setup against the guidelines.")
 setup.command("lint", epilog=rules_epilog(rules.LINT_SETUP))(
-    lint_setup_cmd.lint_setup_cmd,
+    setup_lint_cmd.lint_cmd,
 )
 
-commits = add_group(app, "commits", "Check the branch's commits.")
-commits.command("lint", epilog=rules_epilog(rules.LINT_COMMITS))(
-    lint_commits_cmd.lint_commits_cmd,
-)
+app.add_typer(commits_cli.app, name="commits")
 
 pins = add_group(app, "pins", "Check and move the project's pins on iglootools/common.")
 pins.command("lint", epilog=rules_epilog(rules.COMMON_PINS))(
-    lint_common_pins_cmd.lint_common_pins_cmd,
+    pins_lint_cmd.lint_cmd,
 )
 pins.command("adopt", epilog=rules_epilog(rules.ADOPT_COMMON))(
-    adopt_common_cmd.adopt_common_cmd,
+    adopt_cmd.adopt_cmd,
 )
 
 github_settings = add_group(
@@ -147,7 +141,7 @@ github_settings = add_group(
     "Apply the GitHub settings iglootools repositories share.",
 )
 github_settings.command("apply", epilog=rules_epilog(rules.GITHUB_SETTINGS))(
-    github_settings_cmd.github_settings_cmd,
+    apply_cmd.apply_cmd,
 )
 
 app.add_typer(docs_cli.app, name="docs")
