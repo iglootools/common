@@ -15,6 +15,7 @@ from iglootools.foundation import rules
 from iglootools.pins.cli.workspace import adopt_cmd, lint_cmd as pins_lint_cmd
 from iglootools.project import cliwiring as project_wiring
 from iglootools.project.cli.workspace import clean_cmd, run_cmd
+from iglootools.project.demo.cli.workspace import publish_cmd
 from iglootools.pullrequests.cli.workspace import renovate_cmd, renovate_dry_run_cmd
 from iglootools.standards.checks.cli.workspace import family_cmds, list_cmd
 from iglootools.standards.githubsettings.cli.workspace import apply_cmd
@@ -108,3 +109,9 @@ github_settings = add_group(
 github_settings.command("apply", epilog=rules_epilog(rules.GITHUB_SETTINGS))(
     apply_cmd.apply_cmd,
 )
+
+demo = add_group(app, "demo", "Publish every project's terminal demo.")
+demo.command(
+    "publish",
+    epilog=rules_epilog(rules.PUBLISH_DEMO, rules.WORK_ACROSS_PROJECTS),
+)(publish_cmd.publish_cmd)

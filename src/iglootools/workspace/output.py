@@ -14,6 +14,8 @@ def format_run_reason(reason: RunReason) -> str:
             return f"has no task {reason.subject!r}"
         case RunReasonKind.NO_SUCH_CHECK:
             return f"has no check {reason.subject!r}"
+        case RunReasonKind.NO_DEMO:
+            return "records no demo"
         case RunReasonKind.CHECKS_UNLISTED:
             return f"iglootools: {reason.error}"
         case RunReasonKind.TASKS_UNLISTED:

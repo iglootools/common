@@ -1,7 +1,7 @@
 from collections.abc import Callable
 from pathlib import Path
 
-from iglootools.project.launch import clean_launch, task_launch
+from iglootools.project.launch import clean_launch, publish_demo_launch, task_launch
 from iglootools.projectfacts import tasks
 from iglootools.workspace.run import RunOutcome, RunReason, RunReasonKind
 
@@ -41,3 +41,28 @@ def test_clean_runs_through_the_iglootools_the_project_locks(tmp_path: Path) -> 
 
 def test_a_project_without_iglootools_is_not_cleaned(tmp_path: Path) -> None:
     assert clean_launch([])(tmp_path) == RunReason(RunReasonKind.NO_IGLOOTOOLS)
+
+
+class TestPublishDemo:
+    def _project(self, root: Path, *, script: bool) -> Path:
+        (root / "pyproject.toml").write_text('[project]\nname = "x"\n')
+        if script:
+            (root / "demo").mkdir()
+            (root / "demo/demo.sh").touch()
+        return _locking(root)
+
+    def test_a_project_with_a_demo_publishes_it_itself(self, tmp_path: Path) -> None:
+        root = self._project(tmp_path, script=True)
+        assert publish_demo_launch(["--dry-run"])(root) == (
+            *("mise", "exec", "--", "uv", "run", "--no-sync", "iglootools"),
+            *("repo", "demo", "publish", "--dry-run"),
+        )
+
+    def test_a_project_without_a_demo_is_skipped(self, tmp_path: Path) -> None:
+        reason = publish_demo_launch([])(self._project(tmp_path, script=False))
+        assert reason == RunReason(RunReasonKind.NO_DEMO)
+        assert reason.outcome == RunOutcome.SKIPPED
+
+    def test_a_project_without_iglootools_is_skipped(self, tmp_path: Path) -> None:
+        reason = publish_demo_launch([])(tmp_path)
+        assert reason == RunReason(RunReasonKind.NO_IGLOOTOOLS)

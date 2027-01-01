@@ -21,7 +21,7 @@ from iglootools.project.cli.repo import (
     lock_mise_check_cmd,
     run_cmd,
 )
-from iglootools.project.demo import cli as demo_cli
+from iglootools.project.demo.cli.repo import publish_cmd, record_cmd, upload_cmd
 from iglootools.pullrequests.cli.repo import (
     merge_when_green_cmd,
     renovate_cmd,
@@ -149,7 +149,20 @@ github_settings.command("apply", epilog=rules_epilog(rules.GITHUB_SETTINGS))(
 
 app.add_typer(docs_cli.app, name="docs")
 app.add_typer(python.app, name="python")
-app.add_typer(demo_cli.app, name="demo")
+
+demo = add_group(app, "demo", "Publish the project's terminal demo.")
+demo.command(
+    "publish",
+    epilog=rules_epilog(rules.PUBLISH_DEMO, rules.EMBED_DEMO),
+)(publish_cmd.publish_cmd)
+demo.command(
+    "upload",
+    epilog=rules_epilog(rules.PUBLISH_DEMO, rules.EMBED_DEMO),
+)(upload_cmd.upload_cmd)
+demo.command("record", epilog=rules_epilog(rules.RECORD_DEMO, rules.SCRIPT_DEMO))(
+    record_cmd.record_cmd,
+)
+
 app.add_typer(workflows_cli.app, name="github-workflows")
 # What `checks lint shell` runs.
 app.add_typer(shell_cli.app, name="shell", hidden=True)

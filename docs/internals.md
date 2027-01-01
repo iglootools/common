@@ -31,6 +31,7 @@ the plugin is in [installation.md](installation.md), and running the audits in
   - [Why sync installs plugins, not only updates them](#why-sync-installs-plugins-not-only-updates-them)
   - [Why the workspace is set up as a project](#why-the-workspace-is-set-up-as-a-project)
   - [Why run cleans the environment it starts tasks in](#why-run-cleans-the-environment-it-starts-tasks-in)
+- [Publishing a demo once](#publishing-a-demo-once)
 - [Waiting for GitHub's rate limit](#waiting-for-githubs-rate-limit)
 - [External Commands](#external-commands)
   - [In a checkout](#in-a-checkout)
@@ -601,6 +602,40 @@ another project found common's Python ahead of its own. `run` starts each task
 without them, so mise builds the project's environment from its own
 configuration.
 
+## Publishing a demo once
+
+`iglootools repo demo publish` uploads to asciinema.org, which keeps every
+upload: a second one of the same release leaves a copy nobody links to. So it
+looks for what is already done before uploading, in this order, and starts from
+the first it finds:
+
+1. **The default branch's README shows the release.** The address it links to
+   serves the cast, whose first line has the title `record` gave it, such as
+   `nbkp v2.9.1 demo`. That also recognizes a demo published with
+   `demo upload`.
+2. **A pull request for the release**, whose head is `docs/demo-v<version>`: an
+   open one is merged, a merged one leaves nothing to do, and one closed without
+   merging is refused, since someone closed it on purpose.
+3. **The branch alone**, which links to the recording an earlier run uploaded
+   before it could open the pull request.
+4. **A recording CI kept of the release**, then a run of `demo.yml` still going,
+   and last a new run on the release's tag.
+
+When asciinema.org does not answer the first question, the command stops, rather
+than take the demo for unpublished.
+
+**Why the title decides which release a recording is of**, not its run: a run
+that a release started belongs to the default branch's head, not to the tag, and
+a run of a branch leaves the same artifact. The title holds the version the
+recorded package was built with.
+
+**Why it starts from the artifacts, not from the successful runs**: a run that
+found nothing to record succeeds without an artifact, and one that failed keeps
+the cast of its failure. It uses a recording only when its run succeeded.
+
+**Why it waits for a run still going**: both runs would share a concurrency
+group, so starting another cancels the first.
+
 ## Waiting for GitHub's rate limit
 
 GitHub allows a token 5,000 requests an hour, shared by every command and tool
@@ -630,7 +665,7 @@ What each one is for and how to install it is declared in
 | `mise` | running a project's tools, tasks and locks | `checks`, `project`, `pins adopt`, `checkouts sync` |
 | `uv` | a project's environment, build and lock, through mise | the same, and `repo python` |
 | `claude` | installing plugins, and tagging a release of this one | `checkouts sync`, `pins adopt`, `common release cut` |
-| `gh` | its token, when no variable holds one, and the demo's workflow runs | every command that calls GitHub, `repo demo upload` |
+| `gh` | its token, when no variable holds one, and the demo's recordings | every command that calls GitHub, `repo demo publish`, `repo demo upload` |
 | `asciinema` | recording and uploading a demo | `repo demo` |
 | `renovate`, `arbitre`, `shellcheck`, `dot` | looking up updates, linting, drawing the module graph | the command that does each |
 
@@ -728,10 +763,10 @@ project: `iglootools repo checks preflight --dry-run` prints each command.
 | Command | Purpose |
 |---|---|
 | `asciinema rec --return --overwrite --title <title> --window-size <size> --command <script> <file>` | record it |
-| `gh run list --workflow <file> --status success --limit 1 --json <fields>`, `gh run view <id> --json <fields>` | find the run that recorded it |
+| `gh run list --workflow <file> --status success --limit 1 --json <fields>`, `gh run view <id> --json <fields>` | find the run that recorded it, in `repo demo upload` |
 | `gh run download <id> --name <artifact> --dir <directory>` | download its recording |
 | `asciinema upload <file>` | publish the recording on asciinema.org |
-| `git commit --message <message> -- <README>` | commit the README's new link |
+| `git commit --message <message> -- <README>` | commit the README's new link, in `repo demo upload`; `publish` commits in a worktree, as [adopting](#adopting-or-releasing) does |
 
 ### Reading only
 

@@ -324,8 +324,8 @@ SETTINGS: tuple[Setting, ...] = (
         "demo.workflow",
         SettingType.STRING,
         "`demo.yml`",
-        "The workflow whose newest successful run `repo demo upload` takes the cast"
-        " from.",
+        "The workflow whose run `repo demo publish` takes the cast from, and starts"
+        " when there is none.",
         Rule(_CLI_DEMO, "Publish from a machine that can reach asciinema.org"),
     ),
     Setting(
@@ -346,7 +346,7 @@ SETTINGS: tuple[Setting, ...] = (
         "demo.readme",
         SettingType.STRING,
         "`README.md`",
-        "The document whose embed `repo demo upload` points at the new recording.",
+        "The document whose embed `repo demo publish` points at the new recording.",
         Rule(_CLI_DEMO, "Embed the cast at the top of the README"),
     ),
     Setting(

@@ -19,7 +19,7 @@ The pieces, as `nbkp` and `photree` lay them out:
 | `mise.toml` | the tasks that upload the demo, and the `asciinema`/`agg` pins |
 | `.github/workflows/demo.yml` | a stub calling the shared `reusable-demo.yml`, which records the demo on every release and keeps the cast as an artifact |
 | [`iglootools repo demo record`](../iglootools-usage.md) | runs `demo.sh` under `asciinema rec` and writes `demo/demo.cast` |
-| [`iglootools repo demo upload`](../iglootools-usage.md) | publishes the newest CI recording and repoints the README at it |
+| [`iglootools repo demo publish`](../iglootools-usage.md) | publishes the latest release's recording, and points the README at it through a pull request |
 
 <!-- toc -->
 **On this page**
@@ -182,10 +182,10 @@ ready to publish.
 Publishing is manual, from a developer machine:
 
 ```bash
-uv run --no-sync iglootools repo demo upload              # newest successful run: upload, repoint README, commit
-uv run --no-sync iglootools repo demo upload --dry-run    # fetch and report only
-uv run --no-sync iglootools repo demo upload --no-commit  # update README, leave it uncommitted
-uv run --no-sync iglootools repo demo upload --no-readme  # upload only
+uv run --no-sync iglootools repo demo publish --dry-run   # what is left to do, changing nothing
+uv run --no-sync iglootools repo demo publish             # upload, open the README's pull request, merge it
+uv run --no-sync iglootools repo demo publish --no-merge  # stop at the pull request
+uv run --no-sync iglootools workspace demo publish        # the same, in every project with a demo
 ```
 
 **Why:** GitHub-hosted runners cannot reach asciinema.org, and each attempt
@@ -194,10 +194,17 @@ failed an otherwise successful release after minutes of retries;
 
 **Not checked:** process.
 
-- `iglootools repo demo upload` downloads the `demo-recording` artifact from the
-  newest successful run (preferring `main`, falling back to tag-triggered
-  runs), uploads it unchanged so the title CI recorded is kept, and commits the
-  README change on its own.
+- **It publishes the latest release's demo, once.** When the README already
+  shows that release, it does nothing. Otherwise it takes the recording CI kept
+  of the release, or runs `demo.yml` on the release's tag when none is left, and
+  uploads it unchanged, so the title CI recorded is kept.
+- **Run it again after a failure**: it picks up from the workflow run, the
+  branch or the pull request the earlier run left, without uploading twice
+  ([internals.md](../../docs/internals.md#publishing-a-demo-once)).
+- `iglootools repo demo upload` publishes the recording of a run that is not
+  the latest release's (`--run-id`), and commits the README's new link to the
+  branch checked out. `--no-commit` leaves it uncommitted, and `--no-readme`
+  only uploads.
 - Run `asciinema auth` once on the publishing machine and follow the link it
   prints, so uploads belong to the maintainer's asciinema.org account.
 - Publish from CI again only once a run shows the host is reachable from a
@@ -213,15 +220,15 @@ before the first section, on one line in exactly this shape:
 ```
 
 **Why:** the first screen shows what the tool does.
-`iglootools repo demo upload` finds the embed with a regular expression and
-rewrites it in place, failing loudly rather than appending a second when it
-cannot find one.
+`iglootools repo demo publish` finds the embed with a regular expression and
+rewrites it in place. It fails before uploading when it cannot find one, rather
+than adding a second.
 
 **Not checked:** not written yet.
 
 - Refresh it on every major release, after adding the release's scenarios to
-  `demo.sh`: run `iglootools repo demo upload` once the release's demo workflow
-  has succeeded.
+  `demo.sh`: run `iglootools repo demo publish` once the release is out. It
+  waits for the demo workflow when that is still recording.
 - List both steps in the release process in `docs/releasing-and-publishing.md`,
   because nothing else prompts them.
 - Between major releases, refresh when a release visibly changes what the demo

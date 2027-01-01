@@ -75,10 +75,9 @@ def test_download_finds_the_cast_anywhere_in_the_artifact(tmp_path: Path) -> Non
         cast.write_text('{"title": "nbkp 1.2.0"}\n', encoding="utf-8")
         return 0, ""
 
-    run = upload.WorkflowRun.from_json(RUN)
     cast = upload.download_cast(
         SETTINGS,
-        run,
+        "42",
         tmp_path,
         run=FakeGh({"gh run download": download}),
     )
@@ -86,11 +85,10 @@ def test_download_finds_the_cast_anywhere_in_the_artifact(tmp_path: Path) -> Non
 
 
 def test_an_artifact_without_the_cast_is_an_error(tmp_path: Path) -> None:
-    run = upload.WorkflowRun.from_json(RUN)
     with pytest.raises(upload.DemoError) as raised:
         upload.download_cast(
             SETTINGS,
-            run,
+            "42",
             tmp_path,
             run=FakeGh({"gh run download": lambda _: (0, "")}),
         )

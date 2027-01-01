@@ -213,8 +213,8 @@ and running the same chore in many projects. They do the same things:
   the same options.
 
 Every command is `iglootools <scope> <group> <command>`, such as
-`iglootools repo checkouts sync`. The groups `docs`, `python`, `demo`, `commits`
-and `github-workflows` are `repo`'s alone: across the projects, their work is a
+`iglootools repo checkouts sync`. The groups `docs`, `python`, `commits` and
+`github-workflows` are `repo`'s alone: across the projects, their work is a
 check (`workspace checks gen`), or is done in one project at a time. What the
 other commands do:
 
@@ -230,6 +230,7 @@ other commands do:
 | `checks list` | ✓ | ✓ | Lists each project's checks by family, with the guideline sections each one enforces and the tracked files it reads and how many, then the tracked files no check reads, by type; `--files` names the files, and `-o json` gives it all to a script. A check with no fixed set of files, such as a test suite, says so. |
 | `project run <task>` | ✓ | ✓ | Runs one of the project's own mise tasks, such as `demo`, in each project's own environment. |
 | `project clean` | ✓ | ✓ | Deletes what development leaves behind: build artifacts, caches and bytecode. `-n` lists it first. |
+| `demo publish` | ✓ | ✓ | Uploads the latest release's demo to asciinema.org and links the README to it, through a pull request merged once green. Records the demo first when CI kept no recording of the release, and does nothing when the README already shows it. |
 | `pull-requests watch-ci <pr>` | | ✓ | Waits for a pull request's checks without merging it, a draft included, and stops at the first failure with the command that shows each failed job's log. `-n` looks once, without waiting. |
 | `pull-requests merge-when-green <pr>` | | ✓ | Merges a pull request once every check has passed, deletes its branch, and leaves this checkout on an up-to-date default branch. |
 | `pull-requests ship` | | ✓ | Takes the commits checked out to the default branch: names a branch after the commit when they are on the default branch (a branch of any other name ships only when `--branch` confirms it), rebases, pushes, opens the pull request, then does what `merge-when-green` does. For a mechanical change, such as a version bump; `--no-merge` stops at the pull request. |
