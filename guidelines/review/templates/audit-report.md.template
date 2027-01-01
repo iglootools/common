@@ -12,7 +12,7 @@ Posted on the pull request: <comment URL>
 | [sec — Security](#sec) | 1 | 1 | | |
 | [err — Error handling](#err) | | 2 | 1 | |
 
-No findings in: bug, data, perf, test, arch, deps, maint, ops, doc, guide, hist.
+No findings in: bug, data, perf, test, arch, deps, maint, ops, doc-acc, doc-comp, doc-conf, guide, hist.
 Not audited: none.
 
 ## Index

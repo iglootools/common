@@ -15,6 +15,7 @@ use the categories as a checklist. The plugin's `audit-pr`, `audit-pr-stack` and
   - [File each finding under exactly one category](#file-each-finding-under-exactly-one-category)
   - [Run every category in `audit-pr`, and all but `hist` in `audit-full`](#run-every-category-in-audit-pr-and-all-but-hist-in-audit-full)
   - [Record a broken guideline on the finding, not as `guide`](#record-a-broken-guideline-on-the-finding-not-as-guide)
+  - [Review documentation for conformance, completeness and accuracy](#review-documentation-for-conformance-completeness-and-accuracy)
   - [Check whether each documented exception's retirement condition holds](#check-whether-each-documented-exceptions-retirement-condition-holds)
 - [Rating a finding](#rating-a-finding)
   - [Rate severity by the impact if the finding is left alone](#rate-severity-by-the-impact-if-the-finding-is-left-alone)
@@ -57,8 +58,9 @@ costs a new pull request.
 
 ### File each finding under exactly one category
 
-The ID prefix is the category's short name, and the categories appear in this
-order in a report, functional first.
+The ID prefix is the category's short name, in lower-case kebab-case
+(`doc-acc-1`), and the categories appear in this order in a report, functional
+first.
 
 **Why:** a finding counted under two categories inflates the report and is
 fixed twice.
@@ -77,14 +79,16 @@ fixed twice.
 | `deps` | Dependencies and build | Unpinned versions, lock files nothing checks, pins no updater reads, unused or vulnerable dependencies, CI that diverges from local development |
 | `maint` | Maintainability | Functions that are too long or do several things, procedural style where the guidelines ask for functional, imprecise names, duplication, dead code, comments that say *what* instead of *why*, missing type annotations |
 | `ops` | Operability and CLI experience | Missing logging or inspection tooling, no dry-run or preflight check where one is needed, commands that do not point to each other, error messages that do not say what to do next, absolute paths where relative ones are expected |
-| `doc` | Documentation | Docs that contradict the code, missing reference or contributor docs, documentation that is only in agent configuration, generated references not checked |
+| `doc-acc` | Documentation accuracy | Documents that contradict the code: a command, path, name, default, example or described behaviour that is wrong |
+| `doc-comp` | Documentation completeness | What the code does and no document covers, a missing reference or contributor document |
+| `doc-conf` | Documentation conformance | Documents that break the guidelines for their kind or their place, documentation that is only in agent configuration, generated references not checked |
 | `guide` | Guideline conformance | Only what fits no other category: a deviation from a shared or project rule that is not documented as an exception, and a documented exception whose retirement condition now holds |
 | `hist` | Commit history | `audit-pr` only. Any rule in [git.md](../coding/git.md) the branch breaks: a commit that belongs in its own pull request, refactoring mixed with behaviour, rework or a fix-up never folded in, a message that does not match its diff |
 
 ### Run every category in `audit-pr`, and all but `hist` in `audit-full`
 
-Either skill takes `only:` or `skip:` to narrow the set. `audit-full` refuses
-`only:hist`.
+Either skill takes `only:` or `skip:` to narrow the set, where `doc` stands for
+the three `doc-` categories. `audit-full` refuses `only:hist`.
 
 **Why:** on `main` the commit history is append-only, so a full audit would read
 every commit for findings nobody can act on.
@@ -100,6 +104,41 @@ An overlong function is `maint`, and its rule cites
 **Why:** filing it under `guide` as well would count it twice.
 
 **Not checked:** judgement.
+
+### Review documentation for conformance, completeness and accuracy
+
+Review each document in scope along three axes, one at a time. Each axis is a
+category of its own:
+
+| Axis | Category | Question | Compare the document with |
+|---|---|---|---|
+| Conformance | `doc-conf` | Is it written as its kind asks? | the rules for every kind and for its own in [writing.md](../documentation/writing.md), its file under [documents/](../documentation/README.md) when it has one, and [layout.md](../documentation/layout.md) |
+| Completeness | `doc-comp` | Does it cover what the code does? | the code, starting from the code: each command, setting, concept, behaviour and workflow has its place in the documents [layout.md](../documentation/layout.md#write-the-documents-the-projects-shape-calls-for-one-name-per-role) lists |
+| Accuracy | `doc-acc` | Is what it says true? | the code, starting from the document: each command, path, name, default, example and described behaviour |
+
+**Why:** each axis misses what the others find. A well-written document can be
+wrong, and reading only the document never shows what it leaves out.
+
+**Not checked:** judgement.
+
+- **Settle the document's kind first**, from
+  [the table of kinds](../documentation/writing.md#the-kinds). When it seems to
+  have two, apply
+  [Write one kind per document](../documentation/writing.md#write-one-kind-per-document).
+- **Judge completeness by the kind.** A reference covers everything. A tutorial
+  or a how-to guide covers its task, and leaving the rest out is correct.
+- **The documents that describe the code in scope are in scope too**, whether
+  or not the branch edited them or the paths given include them.
+  [layout.md › Update every document a change reaches](../documentation/layout.md#update-every-document-a-change-reaches)
+  says which ones.
+- **A record is accurate to its date.** An old decision the code has since left
+  behind is not a finding, unless its status still says it holds.
+- **When a document and the code disagree, decide which one is wrong**:
+  `doc-acc` when it is the document, `bug` when it is the code. When nothing
+  settles it, file it as `doc-acc`, `plausible`, and say so in the scenario.
+- **Rate a wrong or missing statement by what happens to a reader who relies on
+  it**: a how-to step that loses data is `critical`, a stale name that misleads
+  nobody is `low`.
 
 ### Check whether each documented exception's retirement condition holds
 

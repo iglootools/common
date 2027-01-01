@@ -23,12 +23,14 @@ say so and suggest `/iglootools:audit-pr` on the branch instead.
 
 ## 3. Split the work
 
-Four auditors, each over the whole scope:
+Five auditors, each over the whole scope:
 
 - functional `bug, err, data`
 - risk `sec, perf, deps`
 - design `test, arch, maint`
-- docs and operations `ops, doc, guide`
+- operations and guidelines `ops, guide`
+- documentation `doc-acc, doc-comp, doc-conf`, which compares every document
+  with the code
 
 When the scope is large (more than about 150 source files or 20,000 lines),
 split the functional and design groups further by top-level package or

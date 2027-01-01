@@ -29,7 +29,7 @@ as the why).
 - **Larger range**: three auditors —
   functional `bug, err, data`;
   risk `sec, perf, deps`;
-  structure `test, arch, maint, ops, doc, guide`.
+  structure `test, arch, maint, ops, doc-acc, doc-comp, doc-conf, guide`.
 
 Each auditor's scope is the whole range: the base and head SHAs, the commit
 list and the changed files, with the directory that has `<head>` checked out
