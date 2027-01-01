@@ -6,8 +6,8 @@ import typer
 
 from iglootools.cli import app
 from iglootools.cliwiring.epilog import rules_epilog
-from iglootools.common.cli.usage_table_cmd import command_rows
 from iglootools.common.guidelines import usage
+from iglootools.common.guidelines.cli.usage_table_cmd import command_rows
 from iglootools.foundation.rules import Rule
 
 _RULE = Rule(PurePosixPath("guidelines/project-setup/mise.md"), "Run the checks")

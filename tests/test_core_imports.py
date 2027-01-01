@@ -80,4 +80,5 @@ def test_core_modules_are_discovered() -> None:
     assert "iglootools.pullrequests.merge" in _core_modules("pullrequests")
     standards = _core_modules("standards")
     assert "iglootools.standards.githubsettings.output" not in standards
-    assert "iglootools.common.cli.rule_tables_cmd" not in _core_modules("common")
+    common = _core_modules("common")
+    assert "iglootools.common.guidelines.cli.rule_tables_cmd" not in common

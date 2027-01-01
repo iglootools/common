@@ -9,8 +9,11 @@ from collections.abc import Iterator
 import typer
 from typer.core import TyperGroup
 
-from iglootools.cli import repo as repo_scope, workspace as workspace_scope
-from iglootools.common import cli as common_scope
+from iglootools.cli import (
+    common as common_scope,
+    repo as repo_scope,
+    workspace as workspace_scope,
+)
 
 _ONE_BRANCH = "works on the branch checked out: a workspace has no one branch"
 _AS_A_CHECK = "a check, which `workspace checks` runs in every project"

@@ -5,14 +5,14 @@ import typer
 from iglootools.cliwiring.console import say, warn
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import invocation
-from iglootools.common.cli.app import guidelines
 from iglootools.common.guidelines import indexes
+from iglootools.common.guidelines.cli.app import app
 from iglootools.foundation import rules
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
 
 
-@guidelines.command("check-indexes", epilog=rules_epilog(rules.GUIDELINE_INDEX))
+@app.command("check-indexes", epilog=rules_epilog(rules.GUIDELINE_INDEX))
 def check_indexes(ctx: typer.Context) -> None:
     """
     Fail when a shared guideline is missing from its directory's index (in common only).

@@ -7,12 +7,12 @@ import typer
 from iglootools.cliwiring.console import say, warn
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import invocation
-from iglootools.common.cli.app import plugin
 from iglootools.common.plugin import projectskills
+from iglootools.common.plugin.cli.app import app
 from iglootools.foundation import rules
 
 
-@plugin.command("project-skills", epilog=rules_epilog(rules.COPIED_SKILLS))
+@app.command("project-skills", epilog=rules_epilog(rules.COPIED_SKILLS))
 def project_skills_cmd(
     ctx: typer.Context,
     *,

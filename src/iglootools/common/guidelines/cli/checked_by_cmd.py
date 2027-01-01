@@ -7,14 +7,14 @@ import typer
 from iglootools.cliwiring.console import say, warn
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import invocation
-from iglootools.common.cli.app import guidelines
 from iglootools.common.guidelines import checkedby, enforcers
+from iglootools.common.guidelines.cli.app import app
 from iglootools.foundation import rules
 from iglootools.standards.docs.doclint import model
 from iglootools.tools.git.local import git
 
 
-@guidelines.command("checked-by", epilog=rules_epilog(rules.SAY_WHICH_CHECK))
+@app.command("checked-by", epilog=rules_epilog(rules.SAY_WHICH_CHECK))
 def checked_by_cmd(
     ctx: typer.Context,
     *,

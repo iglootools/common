@@ -4,11 +4,11 @@ import typer
 
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import invocation
-from iglootools.common.cli.app import guidelines
-from iglootools.common.cli.sections import Section, regenerate_section
 from iglootools.common.guidelines import (
     settingstable,
 )
+from iglootools.common.guidelines.cli.app import app
+from iglootools.common.guidelines.cli.sections import Section, regenerate_section
 from iglootools.foundation import rules
 from iglootools.project import declared
 from iglootools.standards.docs.cliwiring import (
@@ -16,7 +16,7 @@ from iglootools.standards.docs.cliwiring import (
 )
 
 
-@guidelines.command("settings-table", epilog=rules_epilog(rules.SETTINGS))
+@app.command("settings-table", epilog=rules_epilog(rules.SETTINGS))
 def settings_table_cmd(
     ctx: typer.Context,
     *,

@@ -6,11 +6,11 @@ import typer
 
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import invocation
-from iglootools.common.cli.app import guidelines
-from iglootools.common.cli.sections import Section, regenerate_section
 from iglootools.common.guidelines import (
     ruletables,
 )
+from iglootools.common.guidelines.cli.app import app
+from iglootools.common.guidelines.cli.sections import Section, regenerate_section
 from iglootools.foundation import rules
 from iglootools.foundation.rules import CodeRow
 from iglootools.standards.docs.cliwiring import (
@@ -32,7 +32,7 @@ _RULE_TABLES: tuple[tuple[PurePosixPath, tuple[CodeRow, ...]], ...] = (
 """Each rule-level check's table: the guideline it is in, and its rows."""
 
 
-@guidelines.command("rule-tables", epilog=rules_epilog(rules.CHECK_HOLDS_THE_RULE))
+@app.command("rule-tables", epilog=rules_epilog(rules.CHECK_HOLDS_THE_RULE))
 def rule_tables_cmd(
     ctx: typer.Context,
     *,

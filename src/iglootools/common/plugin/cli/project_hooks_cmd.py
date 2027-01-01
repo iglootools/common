@@ -7,12 +7,12 @@ import typer
 from iglootools.cliwiring.console import say, warn
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import invocation
-from iglootools.common.cli.app import plugin
 from iglootools.common.plugin import hooks
+from iglootools.common.plugin.cli.app import app
 from iglootools.foundation import rules
 
 
-@plugin.command("project-hooks", epilog=rules_epilog(rules.COMMON_OWN_GUIDELINES))
+@app.command("project-hooks", epilog=rules_epilog(rules.COMMON_OWN_GUIDELINES))
 def project_hooks_cmd(
     ctx: typer.Context,
     *,

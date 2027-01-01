@@ -8,7 +8,6 @@ import typer
 from iglootools.cliwiring.console import say, warn
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION, invocation, version_or_exit
-from iglootools.common.cli.app import release
 from iglootools.common.release import bumping, output, plan, releasing, tagging
 from iglootools.foundation import rules
 from iglootools.foundation.versions import Version
@@ -19,10 +18,12 @@ from iglootools.services.github.client import GitHub, GitHubError, Repository
 from iglootools.services.github.cliwiring.session import github_session
 from iglootools.tools.git.local import GitStepError
 
+app = typer.Typer(help="Cut a release of common.", no_args_is_help=True)
+
 VERSION_ARGUMENT = typer.Argument(help="The release, as X.Y.Z.")
 
 
-@release.command("cut", epilog=rules_epilog(rules.RELEASING_COMMON, rules.ADOPT_COMMON))
+@app.command("cut", epilog=rules_epilog(rules.RELEASING_COMMON, rules.ADOPT_COMMON))
 def cut(
     ctx: typer.Context,
     version: Annotated[str, VERSION_ARGUMENT],
