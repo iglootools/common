@@ -12,3 +12,10 @@ REFRESH_OPTION = typer.Option(
     "--refresh",
     help="List the organization's repositories again, ignoring the cache.",
 )
+
+JOBS_OPTION = typer.Option(
+    "--jobs",
+    "-j",
+    min=0,
+    help="How many projects run at once; 0, the default, runs them all.",
+)

@@ -16,7 +16,7 @@ from iglootools.foundation import rules
 from iglootools.pins.cli.workspace import lint_cmd as pins_lint_cmd
 from iglootools.project import cliwiring as project_wiring
 from iglootools.pullrequests.cli.workspace import renovate_cmd, renovate_dry_run_cmd
-from iglootools.standards.checks.cli.workspace import list_cmd
+from iglootools.standards.checks.cli.workspace import family_cmds, list_cmd
 from iglootools.standards.githubsettings.cli.workspace import apply_cmd
 from iglootools.standards.setup.cli.workspace import lint_cmd as setup_lint_cmd
 from iglootools.workspace.cli import clean_cmd, run_cmd
@@ -70,14 +70,14 @@ checks.command(
         rules.PREFLIGHT_BEFORE_REVIEW,
         rules.CHECK_EACH_COMMIT,
     ),
-)(run_cmd.preflight_cmd)
-for each_family in run_cmd.FAMILIES:
+)(family_cmds.preflight_cmd)
+for each_family in family_cmds.FAMILIES:
     checks.command(
         each_family,
         context_settings=project_wiring.EXTRA_ARGS,
         epilog=rules_epilog(rules.RUN_THE_CHECKS),
-        help=run_cmd.format_family_help(each_family),
-    )(run_cmd.build_family_command(each_family))
+        help=family_cmds.format_family_help(each_family),
+    )(family_cmds.build_family_command(each_family))
 checks.command("list", epilog=rules_epilog(rules.RUN_THE_CHECKS))(list_cmd.list_cmd)
 
 project = add_group(app, "project", "Run a task in every project, or clean them.")

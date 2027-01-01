@@ -7,8 +7,12 @@ import typer
 
 from iglootools.services.github.repositories import DEFAULT_MAX_AGE
 from iglootools.workspace import run
-from iglootools.workspace.cli.run_cmd import JOBS_OPTION, run_everywhere
-from iglootools.workspace.cliwiring.options import CACHE_TTL_OPTION, REFRESH_OPTION
+from iglootools.workspace.cliwiring.options import (
+    CACHE_TTL_OPTION,
+    JOBS_OPTION,
+    REFRESH_OPTION,
+)
+from iglootools.workspace.cliwiring.running import run_everywhere
 
 
 def clean_cmd(
