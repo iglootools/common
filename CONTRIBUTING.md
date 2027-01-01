@@ -3,7 +3,7 @@
 This repository is the source of the shared iglootools guidelines, the Claude
 Code plugin that delivers them, the reusable GitHub workflows and the
 `iglootools` command. The guidelines themselves are the reference, so `docs/`
-holds only how this repository is built and released.
+holds only how this repository is built, released, used and maintained.
 
 ## Getting started
 

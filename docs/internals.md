@@ -132,9 +132,9 @@ says. It runs after the push, so that the description is compared with what the
 pull request now holds, and it stays quiet when `gh` is missing or cannot
 answer.
 
-Common wires both scripts in its own `.claude/settings.json`, as it does not
-load its own plugin. That wiring is generated from
-[hooks/hooks.json](../hooks/hooks.json) by
+Common wires every script but `remind-audit-pr.sh` in its own
+`.claude/settings.json`, as it does not load its own plugin. That wiring is
+generated from [hooks/hooks.json](../hooks/hooks.json) by
 `iglootools common plugin project-hooks`, and
 `iglootools repo checks lint project-hooks` fails when the two disagree. Which
 of the plugin's scripts common wires is declared in
@@ -534,13 +534,7 @@ rerunning adopt after an interruption or a failure resumes each project
 where it stopped. Progress is a live table in a terminal and lines prefixed with
 the project's name elsewhere, from the same events.
 
-Once every project has finished, the workspace's own `iglootools` moves to the
-release too, as `workspace checkouts sync` moves it to the newest: its
-`pyproject.toml` and `mise.toml` are written from common at that release, then
-installed. A release older than the newest moves it back, and the next sync
-forward again.
-
-Each project on the release then has its Claude Code
+Once every project has finished, each one on the release has its Claude Code
 plugins brought up to date, as `iglootools workspace checkouts sync` does: each
 marketplace the projects use is refreshed once, then every plugin a project's
 `.claude/settings.json` enables is updated where it is installed for that
@@ -555,6 +549,11 @@ install of its own, and the marketplace serves the newest release on common's
 default branch, which is not the adopted one when a later release exists. The
 first is why a missing install is installed rather than updated; the second is
 a warning.
+
+The workspace's own `iglootools` moves to the release last, as
+`workspace checkouts sync` moves it to the newest: its `pyproject.toml` and
+`mise.toml` are written from common at that release, then installed. A release
+older than the newest moves it back, and the next sync forward again.
 
 **No project depends on another**, so the projects run in any order and at once.
 If one ever did, for instance a project consuming another's package,

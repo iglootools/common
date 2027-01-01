@@ -3,7 +3,8 @@
 What [iglootools](https://github.com/iglootools) projects share: the
 guidelines, the reusable GitHub workflows every repository calls, the
 `iglootools` command for the guidelines that are easier to ship as code than to
-describe, and the Claude Code plugin that delivers all of it.
+describe, and the Claude Code plugin that brings the guidelines and the audits
+into each session.
 
 <!-- toc -->
 **On this page**
@@ -24,8 +25,8 @@ The rest of the repository supports the guidelines rather than stating any:
   and the `auditor` agent do.
 - [.claude/](.claude/): find the `audit-consistency-*` skills, which check the
   projects' guidelines and build against common's and each other.
-- [hooks/](hooks/): find the hook that loads the guideline indexes, and the
-  one that reminds you to audit before a pull request.
+- [hooks/](hooks/): find the hooks that give sessions and subagents the
+  guideline indexes, and those that remind of a step around a pull request.
 - [src/iglootools/](src/iglootools/): find the `iglootools` command; how
   projects install and pin it is in
   [iglootools-cli.md](guidelines/project-setup/iglootools-cli.md).
@@ -37,8 +38,10 @@ To change any of it, start from [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Usage with Claude Code
 
-A single Claude Code plugin delivers everything here, installed per project; no
-clone of this repository is needed.
+A Claude Code plugin, installed per project, delivers the guidelines, the audits
+and the reminders; no clone of this repository is needed. The `iglootools`
+command and the reusable workflows do not come with it: each project pins them
+itself.
 
 - [docs/installation.md](docs/installation.md): follow to install the plugin in
   a project, and to move one project or all of them to a new release.

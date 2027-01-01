@@ -73,11 +73,11 @@ breaks every caller that has not been updated. Document the consumer side in
 `guidelines/project-setup/shared-workflows.md` in the same change, and remember
 that consumers do not move until someone repoints their pin.
 
-`check-links.yml` and `renovate-mise-lock.yml` here call theirs through a local
-path ref, so this repository exercises them as changed rather than as last
-released. Use that: dispatch the link checker on the branch
-(`gh workflow run check-links.yml --ref <branch>`) before merging a change to
-it.
+Every caller here uses a local path ref, so this repository exercises the
+workflow as changed rather than as last released. Use that: dispatch the caller
+on the branch (`gh workflow run check-links.yml --ref <branch>` for the link
+checker) before merging a change to what it calls. `reusable-release.yml` and
+`reusable-demo.yml` have no caller here.
 
 ## The version is the pin
 
@@ -127,18 +127,18 @@ uv run --no-sync iglootools workspace pins adopt "$VERSION"
   request once green, deleting the branch. It then fast-forwards each checkout's
   default branch where that is safe, or says why it did not;
   `--skip-fast-forward` leaves them as they are, and `--keep-worktree` keeps the
-  worktree of a project whose steps failed, to inspect. It moves the workspace's
-  own `iglootools` to the release as well. Then it updates the Claude Code
-  plugin installed for each project on the release whose `.claude/settings.json`
-  enables it, since the repository and the plugin a session loads would
-  otherwise disagree until someone ran
+  worktree of a project whose steps failed, to inspect. Then it updates the
+  Claude Code plugin installed for each project on the release whose
+  `.claude/settings.json` enables it, since the repository and the plugin a
+  session loads would otherwise disagree until someone ran
   [the update](installation.md#updating-every-project); `--skip-plugin` leaves
-  the plugin as it is. It runs from common's own environment, so the release
-  being adopted needs no install in the projects. Rerunning it picks up each
-  project where it stopped; `--only` and `--exclude` narrow it.
-  `repo pins adopt` does the same for one project, from its checkout. To
-  finish the branch by hand, pass `--no-merge --skip-fast-forward`, then check
-  the pushed branch out in any worktree.
+  the plugin as it is. Last, it moves the workspace's own `iglootools` to the
+  release. It runs from common's own environment, so the release being adopted
+  needs no install in the projects. Rerunning it picks up each project where it
+  stopped; `--only` and `--exclude` narrow it. `repo pins adopt` does the same
+  for one project, from its checkout. To finish the branch by hand, pass
+  `--no-merge --skip-fast-forward`, then check the pushed branch out in any
+  worktree.
 
 Renovate opens a bump to the release only after the 14-day hold, as the
 fallback for a project `pins adopt` missed: without the hold it opens the same

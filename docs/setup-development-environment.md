@@ -11,8 +11,8 @@
 ## Toolchain
 
 Install [mise](https://mise.jdx.dev/), then run `mise install` in the
-repository. It installs the pinned tools — Python, uv, shellcheck, and the
-formatters dprint and rumdl — and creates `.venv` with the dev dependencies.
+repository. It installs the tools pinned in [mise.toml](../mise.toml), Python
+and uv among them, and creates `.venv` with the dev dependencies.
 VSCode prompts for the extensions in `.vscode/extensions.json` on opening the
 repository; `.vscode/settings.json` formats each file on save with the tool
 `iglootools repo checks fmt` uses. The commands that check a change are in
@@ -71,7 +71,7 @@ A variable that names no directory is an error, not a reason to fall back on the
 marker directory. With neither, a workspace command stops and prints the
 commands, with the directory above where it ran filled in.
 
-`iglootools workspace checkouts sync` keeps the workspace's five files current:
+`iglootools workspace checkouts sync` keeps the workspace's files current:
 each run brings them to the newest release, rewriting `mise.toml`,
 `pyproject.toml` and `.claude/settings.json` whenever they differ, so they are
 always on the recommended version. Do not edit them; a change belongs in common,
