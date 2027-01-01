@@ -56,24 +56,23 @@ def say(text: str | Text) -> None:
     No markup, because paths and names may contain square brackets, which Rich would
     read as tags and drop. No wrapping, because a path broken across two lines can no
     longer be copied and pasted.
+
+    While a spinner or progress bar is on screen, a line for the same terminal goes
+    through the console drawing it, so it lands above the display rather than across
+    it: a Rich console writes past the display's redirection of the streams. One for a
+    file or a pipe still goes there.
     """
-    console.print(text, markup=False, soft_wrap=True)
+    shared = _drawing.is_set() and console.is_terminal
+    (err_console if shared else console).print(text, markup=False, soft_wrap=True)
 
 
 def warn(text: str | Text) -> None:
     """
     Print plain text, or styled Text, to stderr, as say() does to stdout.
 
-    While a spinner or progress bar is on screen, prints through the console drawing
-    it instead, so the line lands above the display rather than across it: a Rich
-    console writes past the display's redirection of stderr. Both streams are then
-    the same terminal, as nothing is drawn otherwise.
+    Spinners and progress bars are drawn there too, so a line lands above them.
     """
-    (console if _drawing.is_set() else err_console).print(
-        text,
-        markup=False,
-        soft_wrap=True,
-    )
+    err_console.print(text, markup=False, soft_wrap=True)
 
 
 _drawing = threading.Event()
@@ -139,28 +138,18 @@ def tally(counts: Sequence[tuple[int, str, Mark]]) -> Text:
     return Text(", ").join(parts)
 
 
-def _is_interactive() -> bool:
-    """
-    Tell whether progress may be drawn: stdout and stderr both on a terminal.
-
-    A live display redirects both streams through itself while it runs, so with either
-    sent to a file or a pipe it would carry that stream's lines to the terminal
-    instead.
-    """
-    return console.is_terminal and err_console.is_terminal
-
-
 @contextmanager
 def spinning(description: str) -> Generator[None]:
     """
-    Show a spinner and *description*, plain text, while the block runs, then clear it.
+    Show a spinner and *description*, plain text, on stderr while the block runs.
 
-    For one slow step with no count to show; draws nothing off a terminal.
+    For one slow step with no count to show. Draws nothing when stderr is not a
+    terminal.
     """
-    if not _is_interactive():
+    if not err_console.is_terminal:
         yield
         return
-    with console.status(Text(description)), _drawn():
+    with err_console.status(Text(description)), _drawn():
         yield
 
 
@@ -170,14 +159,15 @@ def progress(
     names: Sequence[str],
 ) -> Generator[Callable[[str], None]]:
     """
-    Show a bar over *names* while the block runs, then clear it; yield `done(name)`.
+    Show a bar over *names* on stderr while the block runs; yield `done(name)`.
 
     Each call to `done` advances the bar by the item *name*. Beside the bar are the
     names not done yet, so a run waiting on one slow repository says which. Lines
     printed through say() or warn() meanwhile appear above the bar. Safe to call from
-    worker threads; draws nothing off a terminal, and yields a `done` that does nothing.
+    worker threads. When stderr is not a terminal, draws nothing, and yields a `done`
+    that does nothing.
     """
-    if not _is_interactive() or not names:
+    if not err_console.is_terminal or not names:
         yield lambda _name: None
         return
     left = dict.fromkeys(names)
@@ -188,7 +178,7 @@ def progress(
         BarColumn(),
         MofNCompleteColumn(),
         TextColumn("{task.fields[left]}", style="dim", markup=False),
-        console=console,
+        console=err_console,
         transient=True,
     )
 

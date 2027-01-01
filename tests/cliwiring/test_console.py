@@ -1,3 +1,9 @@
+import os
+import pty
+import subprocess
+import sys
+from textwrap import dedent
+
 import pytest
 
 from iglootools.cliwiring.console import Mark, marked, progress, spinning, styled, tally
@@ -69,3 +75,34 @@ class TestProgress:
             pass
 
         assert capsys.readouterr() == ("", "")
+
+    def test_progress_is_drawn_on_stderr_and_leaves_a_piped_stdout_alone(self) -> None:
+        script = dedent("""\
+            from iglootools.cliwiring.console import progress, say, spinning, warn
+
+            with spinning("Listing"):
+                say("result 1")
+            with progress("Fetching", ["nbkp"]) as done:
+                say("result 2")
+                warn("careful")
+                done("nbkp")
+            """)
+        terminal, stderr = pty.openpty()
+        # Linux fails the read once the other end is closed, so both stay open for it.
+        with (
+            os.fdopen(terminal, "rb", buffering=0) as screen,
+            os.fdopen(stderr, "wb", buffering=0) as tty,
+        ):
+            result = subprocess.run(
+                [sys.executable, "-c", script],
+                stdout=subprocess.PIPE,
+                stderr=tty,
+                env={**os.environ, "TERM": "xterm"},
+                check=True,
+            )
+            drawn = screen.read(65536).decode()
+
+        assert result.stdout == b"result 1\nresult 2\n"
+        assert "Listing" in drawn
+        assert "careful" in drawn
+        assert "result" not in drawn
