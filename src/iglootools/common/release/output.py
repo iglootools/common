@@ -131,7 +131,7 @@ def _stage_lines(stage: Stage, found: ReleasePlan) -> list[str]:
             return [
                 (
                     "Would run `claude plugin validate .` and "
-                    "`claude plugin tag --push` on the default branch, in a "
+                    "`claude plugin tag --push` on the merged bump, in a "
                     f"temporary worktree, creating {version.plugin_tag}."
                 ),
             ]
