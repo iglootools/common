@@ -19,7 +19,7 @@ from iglootools.tools.git.local import GitStepError
 from iglootools.tools.git.worktreelist import worktrees
 
 
-def clean(
+def clean_cmd(
     ctx: typer.Context,
     *,
     computer: Annotated[

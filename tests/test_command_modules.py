@@ -12,14 +12,6 @@ from typer.core import TyperCommand, TyperGroup
 
 from iglootools.cli import app
 
-_RUNS_IN_EACH = "runs a command in each checkout, and project is below workspace"
-
-OTHER_PACKAGE: dict[str, tuple[str, str]] = {
-    "workspace project run": ("workspace", _RUNS_IN_EACH),
-    "workspace project clean": ("workspace", _RUNS_IN_EACH),
-}
-"""The commands in a package their group does not name: which one, and why."""
-
 SHARED_MODULE = {
     f"{scope} checks {command}": "family_cmds"
     for scope in ("repo", "workspace")
@@ -66,7 +58,7 @@ def test_every_command_is_in_the_package_of_its_group() -> None:
     misplaced = {
         command: module
         for command, module in MODULES.items()
-        if command not in OTHER_PACKAGE and not _is_in_its_package(command, module)
+        if not _is_in_its_package(command, module)
     }
     assert misplaced == {}
 
@@ -78,15 +70,6 @@ def test_every_command_is_in_the_module_of_its_name() -> None:
         if not _is_in_its_module(command, module)
     }
     assert misnamed == {}
-
-
-def test_every_exception_is_still_in_the_package_it_names() -> None:
-    stale = {
-        command: MODULES.get(command)
-        for command, (package, _) in OTHER_PACKAGE.items()
-        if command not in MODULES or _split(MODULES[command])[0] != [package]
-    }
-    assert stale == {}
 
 
 def test_every_shared_module_still_holds_its_commands() -> None:

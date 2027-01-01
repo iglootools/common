@@ -14,11 +14,11 @@ from iglootools.cliwiring.grouping import add_group
 from iglootools.foundation import rules
 from iglootools.pins.cli.workspace import adopt_cmd, lint_cmd as pins_lint_cmd
 from iglootools.project import cliwiring as project_wiring
+from iglootools.project.cli.workspace import clean_cmd, run_cmd
 from iglootools.pullrequests.cli.workspace import renovate_cmd, renovate_dry_run_cmd
 from iglootools.standards.checks.cli.workspace import family_cmds, list_cmd
 from iglootools.standards.githubsettings.cli.workspace import apply_cmd
 from iglootools.standards.setup.cli.workspace import lint_cmd as setup_lint_cmd
-from iglootools.workspace.cli import clean_cmd, run_cmd
 
 app = typer.Typer(
     help="Work on every repository of the organization, checked out in the workspace.",

@@ -6,9 +6,9 @@ from typing import Annotated
 import typer
 
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION
+from iglootools.project import launch
 from iglootools.projectfacts import tasks
 from iglootools.services.github.repositories import DEFAULT_MAX_AGE
-from iglootools.workspace import run
 from iglootools.workspace.cliwiring.options import (
     CACHE_TTL_OPTION,
     JOBS_OPTION,
@@ -38,7 +38,7 @@ def run_cmd(
     run_everywhere(
         ctx,
         shlex.join(tasks.mise_command(task, ctx.args)),
-        run.task_launch(task, ctx.args),
+        launch.task_launch(task, ctx.args),
         cache_ttl=cache_ttl,
         refresh=refresh,
         jobs=jobs,

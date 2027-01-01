@@ -8,7 +8,7 @@ import typer
 
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION, tool_runner
 from iglootools.services.github.repositories import DEFAULT_MAX_AGE
-from iglootools.workspace import run
+from iglootools.standards.checks import launch
 from iglootools.workspace.cliwiring.options import (
     CACHE_TTL_OPTION,
     JOBS_OPTION,
@@ -65,7 +65,7 @@ def _run_own(
     run_everywhere(
         ctx,
         shlex.join(["iglootools", "repo", "checks", *args]),
-        run.own_launch(args, run=tool_runner(), check=check),
+        launch.checks_launch(args, run=tool_runner(), check=check),
         cache_ttl=cache_ttl,
         refresh=refresh,
         jobs=jobs,
