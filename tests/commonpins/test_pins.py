@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
+from iglootools.commonpins import commonreleases, references
 from iglootools.foundation.versions import CommitSha, parse_version
-from iglootools.pins import commonreleases, references
 from iglootools.services.github.client import GitHub, GitHubError, Transport
 from tests.conftest import track
 

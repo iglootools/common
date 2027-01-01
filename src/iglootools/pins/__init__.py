@@ -1,1 +1,1 @@
-"""Which release of iglootools/common a project is on."""
+"""Check a project's pins on iglootools/common, and move them to a release."""

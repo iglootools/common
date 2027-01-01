@@ -8,12 +8,12 @@ from rich.spinner import Spinner
 from rich.table import Table
 from rich.text import Text
 
-from iglootools.adoption import (
+from iglootools.cliwiring.console import Mark, marked, say, styled
+from iglootools.pins import (
     events as adoption_events,
     outcome as adoption_outcome,
     output as adoption_output,
 )
-from iglootools.cliwiring.console import Mark, marked, say, styled
 from iglootools.pullrequests import events, watch
 
 

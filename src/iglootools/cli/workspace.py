@@ -2,7 +2,6 @@
 
 import typer
 
-from iglootools.adoption.cli.workspace import adopt_cmd
 from iglootools.checkouts.cli.workspace import (
     clone_cmd,
     init_cmd,
@@ -13,7 +12,7 @@ from iglootools.checkouts.cli.workspace import (
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.grouping import add_group
 from iglootools.foundation import rules
-from iglootools.pins.cli.workspace import lint_cmd as pins_lint_cmd
+from iglootools.pins.cli.workspace import adopt_cmd, lint_cmd as pins_lint_cmd
 from iglootools.project import cliwiring as project_wiring
 from iglootools.pullrequests.cli.workspace import renovate_cmd, renovate_dry_run_cmd
 from iglootools.standards.checks.cli.workspace import family_cmds, list_cmd

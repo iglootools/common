@@ -4,7 +4,7 @@ import typer
 
 from iglootools.cliwiring.console import Mark, marked, say, warn
 from iglootools.cliwiring.invocation import invocation
-from iglootools.pins import references
+from iglootools.commonpins import references
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
 

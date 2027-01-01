@@ -8,15 +8,15 @@ from pathlib import Path
 
 import pytest
 
-from iglootools.adoption import adopt_all, events as adoption_events, outcome
-from iglootools.adoption.adopt_all import (
+from iglootools.foundation.parallel import CancelledError
+from iglootools.pins import adopt_all, events as adoption_events, outcome
+from iglootools.pins.adopt_all import (
     ProblemKind,
     Project,
     ProjectProblem,
     SkipKind,
     Skipped,
 )
-from iglootools.foundation.parallel import CancelledError
 from iglootools.pullrequests.events import Opened
 from iglootools.repo.clone import CloneFailure, CloneFailureKind
 from iglootools.services.github.client import (

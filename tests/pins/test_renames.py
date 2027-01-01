@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from iglootools.adoption import renames
+from iglootools.pins import renames
 from tests.conftest import track
 
 _RENAMED = renames.patterns(

@@ -4,17 +4,17 @@ from dataclasses import dataclass, replace
 from enum import StrEnum, auto
 from pathlib import Path
 
-from iglootools.adoption.adopt import IN_WORKTREE, Workplace, branch_name
-from iglootools.adoption.events import (
+from iglootools.foundation.process import Run, capture
+from iglootools.foundation.versions import Version
+from iglootools.pins.adopt import IN_WORKTREE, Workplace, branch_name
+from iglootools.pins.events import (
     ConfigMoved,
     FileAdded,
     FileChanged,
     FileFixed,
     fixed_files,
 )
-from iglootools.adoption.planning import Plan, newer_pin
-from iglootools.foundation.process import Run, capture
-from iglootools.foundation.versions import Version
+from iglootools.pins.planning import Plan, newer_pin
 from iglootools.project.locks import Lock
 from iglootools.pullrequests import pulls
 from iglootools.services.github.client import GitHub, Repository

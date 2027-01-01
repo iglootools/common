@@ -5,7 +5,11 @@ from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from pathlib import Path
 
-from iglootools.adoption.events import (
+from iglootools.foundation.kebab import kebab
+from iglootools.foundation.parallel import CancelledError
+from iglootools.foundation.process import Run
+from iglootools.foundation.versions import CommitSha, Version
+from iglootools.pins.events import (
     ConfigMoved,
     FileAdded,
     FileChanged,
@@ -15,12 +19,8 @@ from iglootools.adoption.events import (
     Report,
     fixed_files,
 )
-from iglootools.adoption.outcome import KeptWorktreeError, Outcome, OutcomeKind, Result
-from iglootools.adoption.planning import Plan, newer_pin, plan
-from iglootools.foundation.kebab import kebab
-from iglootools.foundation.parallel import CancelledError
-from iglootools.foundation.process import Run
-from iglootools.foundation.versions import CommitSha, Version
+from iglootools.pins.outcome import KeptWorktreeError, Outcome, OutcomeKind, Result
+from iglootools.pins.planning import Plan, newer_pin, plan
 from iglootools.project.locks import FILES, Lock
 from iglootools.project.owncommands import project_iglootools
 from iglootools.pullrequests.events import Branched, Pushed

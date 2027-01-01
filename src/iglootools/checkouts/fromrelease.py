@@ -9,8 +9,8 @@ it. uvx runs the release's without installing it anywhere.
 from enum import StrEnum
 from pathlib import Path
 
+from iglootools.commonpins import commonreleases
 from iglootools.foundation.versions import Version
-from iglootools.pins import commonreleases
 
 
 class Scope(StrEnum):

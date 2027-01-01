@@ -5,17 +5,17 @@ from typing import Annotated
 
 import typer
 
-from iglootools.adoption import (
+from iglootools.cliwiring.console import Mark, marked, say, warn
+from iglootools.cliwiring.invocation import DRY_RUN_OPTION, invocation, tool_runner
+from iglootools.commonpins import commonreleases
+from iglootools.pins import (
     adopt as adoption,
     outcome as adoption_outcome,
     output as adoption_output,
     planning,
     preview,
 )
-from iglootools.adoption.cli import adopting
-from iglootools.cliwiring.console import Mark, marked, say, warn
-from iglootools.cliwiring.invocation import DRY_RUN_OPTION, invocation, tool_runner
-from iglootools.pins import commonreleases
+from iglootools.pins.cli import adopting
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
 from iglootools.services.github.client import GitHubError

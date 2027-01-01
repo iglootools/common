@@ -1,18 +1,18 @@
 from dataclasses import replace
 from pathlib import Path
 
-from iglootools.adoption import (
+from iglootools.foundation.parallel import CancelledError
+from iglootools.foundation.versions import CommitSha, parse_version
+from iglootools.pins import (
     adopt,
     events,
     outcome as adoption_outcome,
     output as adoption_output,
     preview,
 )
-from iglootools.adoption.adopt_all import ProblemKind, ProjectProblem, SkipKind, Skipped
-from iglootools.adoption.callers import AdditionKind
-from iglootools.adoption.outcome import Outcome, OutcomeKind, Result
-from iglootools.foundation.parallel import CancelledError
-from iglootools.foundation.versions import CommitSha, parse_version
+from iglootools.pins.adopt_all import ProblemKind, ProjectProblem, SkipKind, Skipped
+from iglootools.pins.callers import AdditionKind
+from iglootools.pins.outcome import Outcome, OutcomeKind, Result
 from iglootools.project.locks import Lock
 from iglootools.pullrequests import merge, pulls
 from iglootools.services.github.client import GitHubError, GitHubErrorKind

@@ -9,9 +9,9 @@ from iglootools.cliwiring.console import say, warn
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION, invocation, version_or_exit
 from iglootools.common.release import bumping, output, plan, releasing, tagging
+from iglootools.commonpins import commonreleases
 from iglootools.foundation import rules
 from iglootools.foundation.versions import Version
-from iglootools.pins import commonreleases
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
 from iglootools.services.github.client import GitHub, GitHubError, Repository

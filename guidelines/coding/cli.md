@@ -174,7 +174,7 @@ working. A hidden one is in nobody's `--help`, so nothing says it is still used.
   [git.md](git.md#mark-no-commit-as-breaking-before-100) allows, and the release
   notes give the new name.
 - **iglootools' own renames** are carried to every project by
-  `iglootools repo pins adopt`, from the table in `iglootools.adoption.renames`.
+  `iglootools repo pins adopt`, from the table in `iglootools.pins.renames`.
 - **A command only a tool runs may be hidden**, such as the lints
   `iglootools repo checks lint` starts. It is hidden from people, and still has
   one name.

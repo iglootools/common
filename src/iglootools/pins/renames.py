@@ -14,8 +14,8 @@ import re
 from collections.abc import Mapping
 from pathlib import Path
 
+from iglootools.commonpins.references import SKIPPED
 from iglootools.foundation.process import Run, capture
-from iglootools.pins.references import SKIPPED
 
 type Renames = tuple[tuple[re.Pattern[str], str], ...]
 """What finds each old name in a text, and the name it has now."""

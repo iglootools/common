@@ -4,7 +4,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from iglootools.adoption import callers
+from iglootools.pins import callers
 from iglootools.project.locks import Lock
 from iglootools.pullrequests import watch
 from iglootools.pullrequests.events import Branched, Opened, Pushed

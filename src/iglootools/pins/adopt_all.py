@@ -21,10 +21,10 @@ from dataclasses import dataclass
 from enum import StrEnum, auto
 from pathlib import Path
 
-from iglootools.adoption import events, outcome as adoption_outcome
+from iglootools.commonpins import commonreleases, references
 from iglootools.foundation import parallel
 from iglootools.foundation.process import Run, capture
-from iglootools.pins import commonreleases, references
+from iglootools.pins import events, outcome as adoption_outcome
 from iglootools.repo import clone
 from iglootools.services.github import contents
 from iglootools.services.github.client import GitHub, GitHubError, Repository

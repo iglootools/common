@@ -20,7 +20,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from iglootools.pins import references
+from iglootools.commonpins import references
 from iglootools.standards.githubworkflows.callers import (
     TEMPLATE_NAMES,
     TEMPLATES,

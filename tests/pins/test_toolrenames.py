@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from iglootools.adoption import toolrenames
+from iglootools.pins import toolrenames
 
 MARKER = "      # renovate: datasource=github-releases depName=jdx/mise\n"
 LOCKED = "\n[settings]\nlockfile = true\n"
