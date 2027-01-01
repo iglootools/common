@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from iglootools.foundation.process import Run, capture
-from iglootools.project.owncommands import project_iglootools
+from iglootools.projectfacts.owncommands import project_iglootools
 
 FAMILIES = (
     ("preflight", "Preflight"),

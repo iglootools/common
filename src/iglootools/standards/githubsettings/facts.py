@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from iglootools.project.metadata import parse_github_settings
+from iglootools.projectfacts.metadata import parse_github_settings
 from iglootools.services.github.client import GitHub, Repository
 from iglootools.services.github.contents import read_text
 from iglootools.standards.githubsettings.model import RepositoryFacts

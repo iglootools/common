@@ -2,7 +2,7 @@ from pathlib import PurePosixPath
 
 from iglootools.common.guidelines import settingstable
 from iglootools.foundation.rules import Rule
-from iglootools.project.declared import Setting, SettingType
+from iglootools.projectfacts.declared import Setting, SettingType
 
 
 class TestFormatTable:

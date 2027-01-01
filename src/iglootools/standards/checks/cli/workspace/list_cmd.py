@@ -14,8 +14,8 @@ from iglootools.cliwiring.console import (
     marked,
     warn,
 )
-from iglootools.project.errors import ProjectError
-from iglootools.project.settings import load_settings
+from iglootools.projectfacts.errors import ProjectError
+from iglootools.projectfacts.settings import load_settings
 from iglootools.repo import clone
 from iglootools.services.github.repositories import DEFAULT_MAX_AGE
 from iglootools.standards.checks.cli import coverage as coverage_cli

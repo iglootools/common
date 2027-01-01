@@ -5,8 +5,8 @@ from typing import Annotated
 
 import typer
 
+from iglootools.project import launch
 from iglootools.services.github.repositories import DEFAULT_MAX_AGE
-from iglootools.workspace import run
 from iglootools.workspace.cliwiring.options import (
     CACHE_TTL_OPTION,
     JOBS_OPTION,
@@ -53,7 +53,7 @@ def clean_cmd(
     run_everywhere(
         ctx,
         shlex.join(["iglootools", "repo", "project", "clean", *options]),
-        run.clean_launch(options),
+        launch.clean_launch(options),
         cache_ttl=cache_ttl,
         refresh=refresh,
         jobs=jobs,

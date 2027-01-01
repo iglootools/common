@@ -18,7 +18,7 @@ from iglootools.pins import (
 from iglootools.pins.callers import AdditionKind
 from iglootools.pins.outcome import OutcomeKind, Result
 from iglootools.pins.toolrenames import MINIMUM_MISE
-from iglootools.project.locks import Lock
+from iglootools.projectfacts.locks import Lock
 from iglootools.pullrequests.events import Branched, Opened, Pushed
 from iglootools.services.github.client import GitHub, Repository
 from iglootools.standards.setup.findings import SetupRule

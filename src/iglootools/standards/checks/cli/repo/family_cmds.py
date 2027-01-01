@@ -9,7 +9,7 @@ from iglootools.cliwiring.console import (
     warn,
 )
 from iglootools.cliwiring.invocation import invocation
-from iglootools.project import tasks
+from iglootools.projectfacts import tasks
 from iglootools.standards.checks import runner
 from iglootools.standards.checks.cli.running import (
     available,

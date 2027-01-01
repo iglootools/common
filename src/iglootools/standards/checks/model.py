@@ -11,8 +11,8 @@ from typing import Any
 from iglootools.foundation.rules import Rule
 from iglootools.preflight import requirements
 from iglootools.preflight.requirements import Requirement
-from iglootools.project.metadata import builds_package, has_python_package
-from iglootools.project.settings import Settings
+from iglootools.projectfacts.metadata import builds_package, has_python_package
+from iglootools.projectfacts.settings import Settings
 
 COMMON_PROJECT = "iglootools"
 """The [project] name of iglootools/common, which runs the checks of its own files."""

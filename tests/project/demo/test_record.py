@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from iglootools.project.demo import record
-from iglootools.project.metadata import DemoSettings
+from iglootools.projectfacts.metadata import DemoSettings
 
 SETTINGS = DemoSettings(
     script=Path("/p/demo/demo.sh"),

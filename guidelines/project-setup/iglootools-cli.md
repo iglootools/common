@@ -236,7 +236,7 @@ These are every setting, each with the rule that says when to write it.
 
 <!-- END SETTINGS -->
 
-- **The table is generated** from `iglootools.project.declared`, by
+- **The table is generated** from `iglootools.projectfacts.declared`, by
   `iglootools common guidelines settings-table` in common, and
   `lint-settings-table` fails until it is regenerated. A key that list lacks
   fails every command and names the key, so a setting cannot be read without

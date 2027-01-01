@@ -15,8 +15,8 @@ from pathlib import Path
 
 from iglootools.foundation.process import Run, capture
 from iglootools.foundation.versions import CommitSha, Version
-from iglootools.project.errors import ProjectError
-from iglootools.project.settings import load_settings
+from iglootools.projectfacts.errors import ProjectError
+from iglootools.projectfacts.settings import load_settings
 from iglootools.standards.checks import model
 from iglootools.standards.checks.registry import generators
 from iglootools.standards.githubworkflows import callers, generate, lint, rendering

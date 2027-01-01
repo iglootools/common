@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from iglootools.preflight.requirements import Requirement
-from iglootools.project.owncommands import located
+from iglootools.projectfacts.owncommands import located
 from iglootools.standards.checks.model import Check, Family, groups
 
 GUARD = "IGLOOTOOLS_CHECKS"

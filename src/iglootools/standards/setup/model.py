@@ -6,7 +6,7 @@ from datetime import date
 from pathlib import Path
 from typing import cast
 
-from iglootools.project.metadata import builds_package, has_python_package
+from iglootools.projectfacts.metadata import builds_package, has_python_package
 
 MISE_TOML = Path("mise.toml")
 

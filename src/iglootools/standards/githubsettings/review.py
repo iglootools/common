@@ -3,7 +3,7 @@
 import tomllib
 from dataclasses import dataclass
 
-from iglootools.project.errors import ProjectError
+from iglootools.projectfacts.errors import ProjectError
 from iglootools.services.github.client import GitHub, GitHubError, Repository
 from iglootools.standards.githubsettings.facts import read_facts
 from iglootools.standards.githubsettings.features import (

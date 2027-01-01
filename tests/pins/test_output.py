@@ -13,7 +13,7 @@ from iglootools.pins import (
 from iglootools.pins.adopt_all import ProblemKind, ProjectProblem, SkipKind, Skipped
 from iglootools.pins.callers import AdditionKind
 from iglootools.pins.outcome import Outcome, OutcomeKind, Result
-from iglootools.project.locks import Lock
+from iglootools.projectfacts.locks import Lock
 from iglootools.pullrequests import merge, pulls
 from iglootools.services.github.client import GitHubError, GitHubErrorKind
 from iglootools.standards.setup.findings import SetupRule

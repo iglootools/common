@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 
 from iglootools.preflight import requirements
-from iglootools.project.owncommands import in_environment
+from iglootools.projectfacts.owncommands import in_environment
 from iglootools.standards.checks.model import (
     Check,
     Context,

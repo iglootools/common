@@ -5,7 +5,12 @@ from dataclasses import dataclass
 from enum import StrEnum, auto
 from typing import Any, cast
 
-from iglootools.project.declared import ANY_NAME, COMMAND_FAMILIES, FAMILY, SETTINGS
+from iglootools.projectfacts.declared import (
+    ANY_NAME,
+    COMMAND_FAMILIES,
+    FAMILY,
+    SETTINGS,
+)
 
 
 class KeyProblemKind(StrEnum):

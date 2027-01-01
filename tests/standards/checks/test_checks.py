@@ -9,8 +9,8 @@ from typer.testing import CliRunner, Result
 from iglootools import cli
 from iglootools.cliwiring.invocation import Invocation
 from iglootools.preflight import requirements
-from iglootools.project.errors import ProjectError
-from iglootools.project.settings import (
+from iglootools.projectfacts.errors import ProjectError
+from iglootools.projectfacts.settings import (
     OwnCommand,
     RetryPolicy,
     RetryWhen,

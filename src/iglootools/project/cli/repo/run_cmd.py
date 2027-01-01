@@ -12,8 +12,8 @@ from iglootools.cliwiring.console import say, warn
 from iglootools.cliwiring.invocation import invocation
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
-from iglootools.project import tasks
 from iglootools.project.cliwiring import FIX_OPTION
+from iglootools.projectfacts import tasks
 
 DRY_RUN_OPTION = typer.Option(
     "--dry-run",

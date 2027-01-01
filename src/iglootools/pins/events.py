@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from iglootools.pins import callers
-from iglootools.project.locks import Lock
+from iglootools.projectfacts.locks import Lock
 from iglootools.pullrequests import watch
 from iglootools.pullrequests.events import Branched, Opened, Pushed
 from iglootools.standards.setup import fixing

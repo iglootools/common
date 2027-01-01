@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from iglootools.project.errors import ProjectError, ProjectErrorKind
+from iglootools.projectfacts.errors import ProjectError, ProjectErrorKind
 from iglootools.services.github.client import GitHubError, GitHubErrorKind
 from iglootools.standards.githubsettings.output import format_read_error
 

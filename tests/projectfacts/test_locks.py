@@ -1,6 +1,6 @@
 import pytest
 
-from iglootools.project.locks import (
+from iglootools.projectfacts.locks import (
     Lock,
     NoBuildConstraintsError,
     build_requirements,

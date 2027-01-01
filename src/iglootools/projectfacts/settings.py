@@ -8,9 +8,9 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any, cast
 
-from iglootools.project.declared import COMMAND_FAMILIES
-from iglootools.project.errors import ProjectError, ProjectErrorKind
-from iglootools.project.reading import (
+from iglootools.projectfacts.declared import COMMAND_FAMILIES
+from iglootools.projectfacts.errors import ProjectError, ProjectErrorKind
+from iglootools.projectfacts.reading import (
     read_boolean,
     read_count,
     read_globs,

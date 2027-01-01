@@ -279,11 +279,11 @@ its own:
 |---|---|
 | `cli` | the root app, and the scopes made of several domains' commands |
 | `common`, `pins` | maintaining common itself; checking the projects' pins on it, and moving them to its releases |
-| `standards`, `checkouts` | what a project is held to; keeping one checkout, or all of them, in line with GitHub, merged branches included |
+| `standards`, `checkouts`, `project` | what a project is held to; keeping one checkout, or all of them, in line with GitHub, merged branches included; running, cleaning, building and recording a project |
 | `pullrequests`, `commonpins` | landing changes, dependency updates included; which release of common a project pins, and which there are |
 | `workspace` | where the workspace is, where each repository is checked out in it, and running a command in each |
 | `repo` | one repository checked out on this computer: cloning and fetching it, and its origin |
-| `project` | the project a command works on: its settings, tasks, lock files and own commands, and cleaning, building and recording it |
+| `projectfacts` | the project a command works on, as the other domains read it: its settings, tasks, lock files and own commands |
 | `preflight` | what a command needs before it starts |
 | `tools`, `services` | the programs on this computer (`git`, `claude`); the services on the network (`github`) |
 | `foundation` | helpers and types that know no domain |
@@ -294,17 +294,18 @@ projects' own commands. A new package fails the contract until it is given its
 line.
 
 - **New code goes to the domain it changes with.** In `standards` is what
-  changes when a guideline does; in `project`, what only reads or runs a
-  project. `standards` has one package per kind of standard, named after its
-  command group: `checks`, which runs them all, `setup`, `commits`, `docs`,
-  `python`, `shell`, `githubworkflows` and `githubsettings`.
+  changes when a guideline does; in `project`, what runs or builds a project,
+  and in `projectfacts`, what several domains read of one. `standards` has one
+  package per kind of standard, named after its command group: `checks`, which
+  runs them all, `setup`, `commits`, `docs`, `python`, `shell`,
+  `githubworkflows` and `githubsettings`.
 - **A workspace holds repositories, and a repository holds projects**, so
-  `workspace` may use `repo`, and `repo` may use `project`, never the reverse.
-  Today each repository holds one project, at its root. `workspace` and `repo`
-  know nothing of what is done in a checkout beyond finding, cloning or fetching
-  it, and running a command in it, as `workspace project run` does. The rest is
-  in the domain above that it is about: `sync`, `status` and `prune-branches`
-  are in `checkouts`. A
+  `workspace` may use `repo`, and `repo` may use `projectfacts`, never the
+  reverse. Today each repository holds one project, at its root. `workspace` and
+  `repo` know nothing of what is done in a checkout beyond finding, cloning or
+  fetching it, and running in it the command a domain above gives. The rest is
+  in the domain above that it is about: what `workspace project run` runs is in
+  `project`, and `sync`, `status` and `prune-branches` are in `checkouts`. A
   repository's name and settings on GitHub are in `services.github`, its
   checkout in `repo`.
 - **Another service goes beside `services.github`**, and another program beside
@@ -335,14 +336,13 @@ not packages at the top:
   [the shared rules on commands](../guidelines/coding/cli.md#commands) have it.
   The scope is `common`, `workspace` or `repo`; the group is
   [named after a domain](../guidelines/coding/cli.md#name-a-command-group-after-the-domain-that-holds-its-code).
-  `workspace project` is named after what it runs in each checkout, though its
-  code is in `workspace`, so both scopes read the same. `doctor` alone has no
-  scope: it checks this computer.
+  `doctor` alone has no scope: it checks this computer.
 - **A command's name gives its module.** `<scope> <group> <command>` is in the
   package named after the group, in `cli/<scope>/<command>_cmd.py`, in
   `cli/<command>_cmd.py` when one scope has the group, or in `cli.py` when that
   holds the whole group. `tests/test_command_modules.py` fails on a command
-  elsewhere, and lists the few that are, with the reason.
+  elsewhere, and lists the modules made for several commands, such as
+  `family_cmds.py`.
 - **`repo` and `workspace` commands never import each other**, and only the
   top-level `cli` imports a package's `cli`: a contract fails on either.
 - **The top-level `cliwiring` holds what every command shares**, one module per

@@ -4,7 +4,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum, auto
 
-from iglootools.project.metadata import GitHubSettings
+from iglootools.projectfacts.metadata import GitHubSettings
 from iglootools.services.github.client import Json
 
 

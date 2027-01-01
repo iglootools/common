@@ -21,8 +21,8 @@ from iglootools.pins.events import (
 )
 from iglootools.pins.outcome import KeptWorktreeError, Outcome, OutcomeKind, Result
 from iglootools.pins.planning import Plan, newer_pin, plan
-from iglootools.project.locks import FILES, Lock
-from iglootools.project.owncommands import project_iglootools
+from iglootools.projectfacts.locks import FILES, Lock
+from iglootools.projectfacts.owncommands import project_iglootools
 from iglootools.pullrequests.events import Branched, Pushed
 from iglootools.services.github.client import GitHubError
 from iglootools.standards.setup import fixing

@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from enum import StrEnum, auto
 from pathlib import Path
 
-from iglootools.project.metadata import DemoSettings
+from iglootools.projectfacts.metadata import DemoSettings
 
 type Capture = Callable[[Sequence[str]], subprocess.CompletedProcess[str]]
 """Runs a command and returns its result with stdout and stderr captured."""

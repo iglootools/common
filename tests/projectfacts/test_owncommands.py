@@ -1,8 +1,8 @@
 from collections.abc import Sequence
 from pathlib import Path
 
-from iglootools.project.owncommands import located, run_each
-from iglootools.project.settings import OwnCommand
+from iglootools.projectfacts.owncommands import located, run_each
+from iglootools.projectfacts.settings import OwnCommand
 
 
 def test_every_command_runs_and_those_that_failed_are_returned() -> None:

@@ -7,13 +7,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
 
-from iglootools.project.errors import ProjectError, ProjectErrorKind
-from iglootools.project.reading import (
+from iglootools.projectfacts.errors import ProjectError, ProjectErrorKind
+from iglootools.projectfacts.reading import (
     read_iglootools_table,
     read_string,
     read_strings,
 )
-from iglootools.project.settings import DEFAULT_DEMO_SCRIPT
+from iglootools.projectfacts.settings import DEFAULT_DEMO_SCRIPT
 
 
 def builds_package(pyproject: Mapping[str, object]) -> bool:

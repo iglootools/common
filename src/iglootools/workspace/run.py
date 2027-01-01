@@ -1,11 +1,11 @@
 """
 Run one command in every checkout of the workspace, and say where it passed.
 
-It is a family of the project's checks, run by the iglootools the project locks, or a
-mise task a person names. Each command's output goes to a log file of its own rather
-than the terminal, where several running at once would interleave; a failure shows the
-end of its log. A repository that is not cloned, or whose project has no such check or
-task, is skipped.
+What to run is a Launch, which the domain of the command gives: iglootools.project for
+a mise task, iglootools.standards.checks for a family of checks. Each command's output
+goes to a log file of its own rather than the terminal, where several running at once
+would interleave; a failure shows the end of its log. A repository that is not cloned,
+or whose project has nothing to run, is skipped.
 
 The command runs in its project's environment, not in the one `iglootools` itself runs
 in: that one is common's, and its virtual environment's `bin`, first on PATH, would
@@ -13,14 +13,12 @@ otherwise put common's Python and tools ahead of the project's own.
 """
 
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import StrEnum, auto
 from pathlib import Path
 
-from iglootools.foundation.process import Run, RunLogged
-from iglootools.project import locks, tasks
-from iglootools.project.owncommands import project_iglootools
+from iglootools.foundation.process import RunLogged
 from iglootools.repo import clone
 from iglootools.services.github.repositories import OrganizationRepository
 from iglootools.workspace import repositories
@@ -97,74 +95,6 @@ class ProjectRun:
 
 type Launch = Callable[[Path], tuple[str, ...] | RunReason]
 """Returns what to run in the checkout at a path, or why there is nothing to run."""
-
-
-def task_launch(
-    task: str,
-    args: Sequence[str],
-    *,
-    list_tasks: Callable[[Path], list[tasks.Task]] = tasks.list_tasks,
-) -> Launch:
-    """Return what runs the mise *task* with *args* in a project that has it."""
-
-    def launch(path: Path) -> tuple[str, ...] | RunReason:
-        try:
-            names = {found.name for found in list_tasks(path)}
-        except tasks.TaskListError as error:
-            return RunReason(RunReasonKind.TASKS_UNLISTED, error=str(error))
-        if task not in names:
-            return RunReason(RunReasonKind.NO_SUCH_TASK, subject=task)
-        return tuple(tasks.mise_command(task, args))
-
-    return launch
-
-
-def own_launch(args: Sequence[str], *, run: Run, check: str | None = None) -> Launch:
-    """
-    Return what runs `iglootools repo checks` with *args*, the one each project locks.
-
-    With *check*, a check or group that must be the second of *args*, after its family:
-    a project without it has nothing to run. It is asked of the project's iglootools,
-    since a check may be new in a later release, or be the project's own.
-    """
-
-    def launch(path: Path) -> tuple[str, ...] | RunReason:
-        if not locks.locks_iglootools(path):
-            return RunReason(RunReasonKind.NO_IGLOOTOOLS)
-        if check is not None:
-            family = args[0]
-            listed = run(project_iglootools("repo", "checks", family, "--list"), path)
-            if listed.returncode != 0:
-                said = listed.stderr.strip() or listed.stdout.strip()
-                return RunReason(RunReasonKind.CHECKS_UNLISTED, error=said)
-            if check not in _first_words(listed.stdout):
-                return RunReason(
-                    RunReasonKind.NO_SUCH_CHECK,
-                    subject=f"{family} {check}",
-                )
-        return project_iglootools("repo", "checks", *args)
-
-    return launch
-
-
-def clean_launch(options: Sequence[str]) -> Launch:
-    """Return what cleans a project with *options*, by the iglootools it locks."""
-
-    def launch(path: Path) -> tuple[str, ...] | RunReason:
-        if not locks.locks_iglootools(path):
-            return RunReason(RunReasonKind.NO_IGLOOTOOLS)
-        return project_iglootools("repo", "project", "clean", *options)
-
-    return launch
-
-
-def _first_words(listing: str) -> set[str]:
-    """Return the first word of each indented line of a `--list`: a check or group."""
-    return {
-        line.split()[0]
-        for line in listing.splitlines()
-        if line.startswith("  ") and line.strip()
-    }
 
 
 def run_in(

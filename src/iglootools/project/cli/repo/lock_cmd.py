@@ -11,7 +11,7 @@ from iglootools.cliwiring.invocation import invocation
 from iglootools.foundation.process import capture
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
-from iglootools.project import locks
+from iglootools.projectfacts import locks
 from iglootools.tools.git import local
 
 

@@ -7,7 +7,7 @@ from collections.abc import Mapping, Sequence
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
-from iglootools.project.metadata import DemoSettings
+from iglootools.projectfacts.metadata import DemoSettings
 
 
 def title(name: str, installed_version: str | None) -> str:

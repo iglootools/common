@@ -15,8 +15,12 @@ from iglootools.cliwiring.grouping import add_group
 from iglootools.foundation import rules
 from iglootools.pins.cli.repo import adopt_cmd, lint_cmd as pins_lint_cmd
 from iglootools.project import cliwiring as project_wiring
-from iglootools.project.clean import cli as clean_cli
-from iglootools.project.cli.repo import lock_cmd, lock_mise_check_cmd, run_cmd
+from iglootools.project.cli.repo import (
+    clean_cmd,
+    lock_cmd,
+    lock_mise_check_cmd,
+    run_cmd,
+)
 from iglootools.project.demo import cli as demo_cli
 from iglootools.pullrequests.cli.repo import (
     merge_when_green_cmd,
@@ -104,7 +108,7 @@ project.command(
     context_settings=project_wiring.EXTRA_ARGS,
     epilog=rules_epilog(rules.WORK_ACROSS_PROJECTS),
 )(run_cmd.build)
-project.command("clean", epilog=rules_epilog(rules.CLEAN))(clean_cli.clean)
+project.command("clean", epilog=rules_epilog(rules.CLEAN))(clean_cmd.clean_cmd)
 # What the lock checks run, so hidden: `checks lock` and `checks lint lock` are for
 # people.
 for name, command in {
