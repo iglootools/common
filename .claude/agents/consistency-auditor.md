@@ -34,8 +34,8 @@ From common's checkout, in full:
 
 1. `guidelines/applying-the-guidelines.md`: which rule wins, and what a
    documented exception must say.
-2. `guidelines/documentation/documents/guidelines.md`, section Ownership: one
-   home per rule, cited everywhere else.
+2. `guidelines/documentation/documents/guidelines.md`, section Placement:
+   one home per rule, cited everywhere else.
 3. The guidelines the area's notes name.
 
 Then read every file in scope for your pass in full, not the part that looks
@@ -122,11 +122,11 @@ confidence: confirmed
 locations:
   - nbkp:docs/guidelines/testing.md:12-18
   - photree:docs/guidelines/testing.md:8-14
-  - common:guidelines/coding/general.md:201-215
+  - common:guidelines/coding/testing.md:201-215
 title: Both testing guides restate the shared rule on when a test may patch
-detail: Each lists the three patching cases from general.md in its own words; photree's omits case (c), so the two already disagree with the source.
-rule: documentation/documents/guidelines.md › Own each rule in one file, and cite it everywhere else
-fix: Replace each list with a one-line citation of general.md › Patch only in the three documented cases, and list each one.
+detail: Each lists the three patching cases from testing.md in its own words; photree's omits case (c), so the two already disagree with the source.
+rule: documentation/documents/guidelines.md › State each rule once, and cite it everywhere else
+fix: Replace each list with a one-line citation of coding/testing.md › Patch only in the three documented cases, and list each one.
 fix-in: nbkp, photree
 ```
 ````
