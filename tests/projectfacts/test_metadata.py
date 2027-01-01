@@ -3,8 +3,8 @@ from textwrap import dedent
 
 import pytest
 
-from iglootools.project.errors import ProjectError, ProjectErrorKind
-from iglootools.project.metadata import load_project
+from iglootools.projectfacts.errors import ProjectError, ProjectErrorKind
+from iglootools.projectfacts.metadata import load_project
 
 
 def write_pyproject(root: Path, content: str) -> Path:

@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from iglootools.project.settings import RetryPolicy, RetryWhen
+from iglootools.projectfacts.settings import RetryPolicy, RetryWhen
 from iglootools.services.github.client import GitHub, Repository
 from iglootools.standards.githubworkflows import retries
 from iglootools.standards.githubworkflows.cli.retry_scheduled_cmd import format_retry

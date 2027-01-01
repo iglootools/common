@@ -293,11 +293,11 @@ containers = ["iglootools"]
 layers = [
   "cli",
   "common | pins",
-  "standards | checkouts",
+  "standards | checkouts | project",
   "pullrequests | commonpins",
   "workspace",
   "repo",
-  "project",
+  "projectfacts",
   "preflight",
   "tools | services",
   "foundation",

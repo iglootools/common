@@ -4,9 +4,9 @@ import shlex
 from collections import Counter
 from dataclasses import replace
 
-from iglootools.project.declared import CHECK_FAMILIES
-from iglootools.project.owncommands import argv_of
-from iglootools.project.settings import OwnCommand
+from iglootools.projectfacts.declared import CHECK_FAMILIES
+from iglootools.projectfacts.owncommands import argv_of
+from iglootools.projectfacts.settings import OwnCommand
 from iglootools.standards.checks.model import (
     Check,
     Context,

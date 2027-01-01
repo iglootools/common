@@ -6,7 +6,7 @@ from typing import Annotated
 import typer
 
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION
-from iglootools.project import tasks
+from iglootools.projectfacts import tasks
 from iglootools.services.github.repositories import DEFAULT_MAX_AGE
 from iglootools.workspace import run
 from iglootools.workspace.cliwiring.options import (

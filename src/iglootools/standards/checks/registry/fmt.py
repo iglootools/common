@@ -1,6 +1,6 @@
 """The checks of the fmt family, in the order they run."""
 
-from iglootools.project.owncommands import in_environment
+from iglootools.projectfacts.owncommands import in_environment
 from iglootools.standards.checks.model import (
     Check,
     Context,

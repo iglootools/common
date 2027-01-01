@@ -279,11 +279,11 @@ its own:
 |---|---|
 | `cli` | the root app, and the scopes made of several domains' commands |
 | `common`, `pins` | maintaining common itself; checking the projects' pins on it, and moving them to its releases |
-| `standards`, `checkouts` | what a project is held to; keeping one checkout, or all of them, in line with GitHub, merged branches included |
+| `standards`, `checkouts`, `project` | what a project is held to; keeping one checkout, or all of them, in line with GitHub, merged branches included; running, cleaning, building and recording a project |
 | `pullrequests`, `commonpins` | landing changes, dependency updates included; which release of common a project pins, and which there are |
 | `workspace` | where the workspace is, where each repository is checked out in it, and running a command in each |
 | `repo` | one repository checked out on this computer: cloning and fetching it, and its origin |
-| `project` | the project a command works on: its settings, tasks, lock files and own commands, and cleaning, building and recording it |
+| `projectfacts` | the project a command works on, as the other domains read it: its settings, tasks, lock files and own commands |
 | `preflight` | what a command needs before it starts |
 | `tools`, `services` | the programs on this computer (`git`, `claude`); the services on the network (`github`) |
 | `foundation` | helpers and types that know no domain |
@@ -299,14 +299,13 @@ line.
   command group: `checks`, which runs them all, `setup`, `commits`, `docs`,
   `python`, `shell`, `githubworkflows` and `githubsettings`.
 - **A workspace holds repositories, and a repository holds projects**, so
-  `workspace` may use `repo`, and `repo` may use `project`, never the reverse.
-  Today each repository holds one project, at its root. `workspace` and `repo`
-  know nothing of what is done in a checkout beyond finding, cloning or fetching
-  it, and running a command in it, as `workspace project run` does. The rest is
-  in the domain above that it is about: `sync`, `status` and `prune-branches`
-  are in `checkouts`. A
-  repository's name and settings on GitHub are in `services.github`, its
-  checkout in `repo`.
+  `workspace` may use `repo`, and `repo` may use `projectfacts`, never the
+  reverse. Today each repository holds one project, at its root. `workspace` and
+  `repo` know nothing of what is done in a checkout beyond finding, cloning or
+  fetching it, and running a command in it, as `workspace project run` does. The
+  rest is in the domain above that it is about: `sync`, `status` and
+  `prune-branches` are in `checkouts`. A repository's name and settings on
+  GitHub are in `services.github`, its checkout in `repo`.
 - **Another service goes beside `services.github`**, and another program beside
   `tools.git`. Only the code that knows no rule of ours is there: which GitHub
   settings we want is in `standards.githubsettings`.

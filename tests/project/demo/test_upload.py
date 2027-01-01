@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from iglootools.project.demo import upload
-from iglootools.project.metadata import DemoSettings
+from iglootools.projectfacts.metadata import DemoSettings
 
 SETTINGS = DemoSettings(
     script=Path("demo/demo.sh"),

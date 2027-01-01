@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from iglootools.project import tasks
-from iglootools.project.tasks import Task
+from iglootools.projectfacts import tasks
+from iglootools.projectfacts.tasks import Task
 
 LISTING = json.dumps(
     [

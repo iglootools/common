@@ -9,8 +9,8 @@ import typer
 
 from iglootools.cliwiring.console import say, warn
 from iglootools.cliwiring.invocation import invocation, project, relative_path
-from iglootools.project.metadata import Project
 from iglootools.project.python import devversion, environment, verifyversion
+from iglootools.projectfacts.metadata import Project
 
 
 def _describe_error(error: verifyversion.VerifyVersionError, root: Path) -> str:

@@ -12,9 +12,9 @@ from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import project, relative_path, tool_settings
 from iglootools.foundation import rules
 from iglootools.project.cliwiring import run_own_commands
-from iglootools.project.declared import DEMO
 from iglootools.project.demo import record as recording, upload as uploads
-from iglootools.project.metadata import DemoSettings
+from iglootools.projectfacts.declared import DEMO
+from iglootools.projectfacts.metadata import DemoSettings
 
 app = typer.Typer(help="Publish the project's terminal demo.", no_args_is_help=True)
 

@@ -9,8 +9,8 @@ from iglootools.commonpins import references
 from iglootools.foundation.process import Run, capture
 from iglootools.foundation.versions import CommitSha, Version
 from iglootools.pins import callers, renames, toolrenames
-from iglootools.project import locks as project_locks
-from iglootools.project.locks import Lock
+from iglootools.projectfacts import locks as project_locks
+from iglootools.projectfacts.locks import Lock
 from iglootools.standards.setup import fixing
 from iglootools.standards.setup.model import MISE_TOML
 from iglootools.standards.setup.source import read_source

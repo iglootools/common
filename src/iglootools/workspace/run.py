@@ -19,8 +19,8 @@ from enum import StrEnum, auto
 from pathlib import Path
 
 from iglootools.foundation.process import Run, RunLogged
-from iglootools.project import locks, tasks
-from iglootools.project.owncommands import project_iglootools
+from iglootools.projectfacts import locks, tasks
+from iglootools.projectfacts.owncommands import project_iglootools
 from iglootools.repo import clone
 from iglootools.services.github.repositories import OrganizationRepository
 from iglootools.workspace import repositories

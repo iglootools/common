@@ -5,7 +5,7 @@ from pathlib import Path
 
 import typer
 
-from iglootools.project.settings import Settings
+from iglootools.projectfacts.settings import Settings
 from iglootools.standards.checks import coverage, model
 from iglootools.standards.checks.registry import assemble, suites
 

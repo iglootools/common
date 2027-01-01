@@ -10,7 +10,7 @@ import subprocess
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
-from iglootools.project.settings import OwnCommand
+from iglootools.projectfacts.settings import OwnCommand
 
 PROJECT_COMMAND_PREFIX = "iglootools-"
 """How the name of a project's own command line starts: `iglootools-<project>`."""

@@ -7,7 +7,7 @@ from typer.testing import CliRunner
 
 from iglootools.cli import app
 from iglootools.foundation import rules
-from iglootools.project.settings import Settings
+from iglootools.projectfacts.settings import Settings
 from iglootools.standards.checks import coverage
 from iglootools.standards.checks.coverage import compute_coverage
 from iglootools.standards.checks.model import (

@@ -11,7 +11,7 @@ from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.invocation import project, relative_path
 from iglootools.foundation import rules
 from iglootools.foundation.distributions import third_party_imports
-from iglootools.project.metadata import Project
+from iglootools.projectfacts.metadata import Project
 from iglootools.standards.docs import depgraph as depgraphs
 from iglootools.standards.docs.cli.app import app
 from iglootools.standards.docs.cliwiring import CHECK_OPTION

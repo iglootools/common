@@ -4,8 +4,8 @@ from collections.abc import Sequence
 
 from iglootools.preflight import requirements
 from iglootools.preflight.requirements import Requirement
-from iglootools.project.owncommands import in_environment
-from iglootools.project.settings import Runtime, Runtimes, Suite
+from iglootools.projectfacts.owncommands import in_environment
+from iglootools.projectfacts.settings import Runtime, Runtimes, Suite
 from iglootools.standards.checks.model import TOOLCHAIN, Check, Context, Family, Kind
 
 NEEDS = {"docker": requirements.DOCKER}

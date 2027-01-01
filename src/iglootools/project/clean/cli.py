@@ -14,7 +14,7 @@ from iglootools.preflight.cliwiring import ensure
 from iglootools.project.clean import leftovers as core
 from iglootools.project.clean.output import format_leftovers
 from iglootools.project.cliwiring import run_own_commands
-from iglootools.project.declared import CLEAN
+from iglootools.projectfacts.declared import CLEAN
 from iglootools.tools.git.local import GitStepError
 from iglootools.tools.git.worktreelist import worktrees
 

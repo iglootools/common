@@ -8,8 +8,8 @@ from textwrap import dedent
 import pytest
 
 from iglootools.cliwiring.console import OutputFormat
-from iglootools.project.errors import ProjectError
-from iglootools.project.metadata import GitHubSettings, parse_github_settings
+from iglootools.projectfacts.errors import ProjectError
+from iglootools.projectfacts.metadata import GitHubSettings, parse_github_settings
 from iglootools.services.github.client import (
     GitHub,
     GitHubError,

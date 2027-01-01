@@ -15,7 +15,7 @@ from iglootools.pins.events import (
     fixed_files,
 )
 from iglootools.pins.planning import Plan, newer_pin
-from iglootools.project.locks import Lock
+from iglootools.projectfacts.locks import Lock
 from iglootools.pullrequests import pulls
 from iglootools.services.github.client import GitHub, Repository
 from iglootools.tools.git import worktree

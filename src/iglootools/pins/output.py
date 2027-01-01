@@ -32,7 +32,7 @@ from iglootools.pins.outcome import (
     Result,
 )
 from iglootools.pins.preview import Preview as AdoptPreview, PreviewKind
-from iglootools.project.locks import FILES
+from iglootools.projectfacts.locks import FILES
 from iglootools.pullrequests.events import Branched, Opened, Pushed
 from iglootools.pullrequests.output import format_event, format_merge_outcome
 from iglootools.pullrequests.watch import Waiting

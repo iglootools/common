@@ -9,9 +9,9 @@ import typer
 from iglootools.cliwiring.console import warn
 from iglootools.foundation import process
 from iglootools.foundation.versions import InvalidVersionError, Version, parse_version
-from iglootools.project.errors import ProjectError, ProjectErrorKind
-from iglootools.project.metadata import Project, load_project
-from iglootools.project.settings import Settings, load_settings
+from iglootools.projectfacts.errors import ProjectError, ProjectErrorKind
+from iglootools.projectfacts.metadata import Project, load_project
+from iglootools.projectfacts.settings import Settings, load_settings
 
 DRY_RUN_OPTION = typer.Option(
     "--dry-run",
