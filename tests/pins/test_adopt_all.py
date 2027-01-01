@@ -127,6 +127,24 @@ def test_only_and_exclude_narrow_the_selection() -> None:
     ]
 
 
+def test_a_repository_with_no_checkout_can_be_excluded_but_not_selected() -> None:
+    selected, left_out = adopt_all.select(
+        PROJECTS,
+        only=[],
+        exclude=["newproject"],
+        not_checked_out=["newproject"],
+    )
+    assert selected == PROJECTS
+    assert left_out == [Skipped("newproject", SkipKind.EXCLUDED)]
+    with pytest.raises(adopt_all.SelectionError):
+        adopt_all.select(
+            PROJECTS,
+            only=["newproject"],
+            exclude=[],
+            not_checked_out=["newproject"],
+        )
+
+
 def test_naming_a_project_the_workspace_lacks_is_an_error() -> None:
     with pytest.raises(adopt_all.SelectionError) as raised:
         adopt_all.select(PROJECTS, only=["nbpk"], exclude=[])
