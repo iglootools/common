@@ -5,7 +5,7 @@
 Shared by `audit-pr`, `audit-pr-stack` and `audit-full`. Each skill decides the
 scope, how to split the categories across auditors, and the pull request each
 report is posted on, if any, then follows these steps.
-The categories, severities, report layout and fixing rules are in
+The categories, severities, reporting and fixing rules are in
 `guidelines/review/audit.md` — read it in full before step
 1 if it is not already in context.
 
@@ -102,8 +102,10 @@ severity, then `confirmed` before `plausible`, then location, and number from 1:
 
 Write it to `.iglootools/audits/<timestamp>-<scope>.md` at the repository root,
 with the timestamp from `date -u +%Y%m%dT%H%M%SZ`, as `audit.md` names it, and
-the scope the skill names. Add `-2`, `-3`, … when the file exists. Follow the
-layout in `audit.md` exactly:
+the scope the skill names. Add `-2`, `-3`, … when the file exists. Lay it
+out exactly as
+`guidelines/review/templates/audit-report.md.template`
+shows, as `audit.md` › Lay the report out for navigating explains:
 
 - Header: what was audited (range and commit count, or the paths at a SHA), the
   categories, the number of auditors, the plugin version, and the verification

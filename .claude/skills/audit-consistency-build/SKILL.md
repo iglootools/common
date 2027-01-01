@@ -14,8 +14,9 @@ follow the same guidelines as every other project's.
 
 - **Common's side**: the guidelines that govern the build,
   `guidelines/project-setup/python-tooling.md`, `mise.md`, `formatting.md`,
-  `iglootools-cli.md`, the `[tool.ty.environment]` part of `ide.md`, and the
-  `renovate-*` tasks in `dependency-automation.md`; the `iglootools` command
+  `iglootools-cli.md`, the `[tool.ty.environment]` part of `ide.md`, and
+  `dependency-automation.md` › Validate and preview the config with Renovate
+  itself; the `iglootools` command
   (`src/iglootools/`, and `uv run --no-sync iglootools --help` with each
   command group's `--help`); and the files the guidelines tell a project to
   copy from common.
