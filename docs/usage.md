@@ -4,7 +4,7 @@ How to run the audits and act on their reports, and how to work across every
 project at once, for two readers:
 
 - **Anyone working in an iglootools project** with the plugin installed: the
-  `/iglootools:audit-*` skills, in the first three sections. In common's own
+  `/iglootools:audit-*` skills, in the first five sections. In common's own
   checkout they are `/audit-pr`, `/audit-pr-stack` and `/audit-full`.
 - **Whoever maintains common, or several projects**: the
   `/audit-consistency-*` skills, which exist only in common's own checkout, and
@@ -30,6 +30,7 @@ audit report covers the current commit.
 - [Audit a branch before review](#audit-a-branch-before-review)
 - [Audit a stack of pull requests](#audit-a-stack-of-pull-requests)
 - [Audit the whole codebase](#audit-the-whole-codebase)
+- [Audit the documentation](#audit-the-documentation)
 - [Fix the findings of an audit](#fix-the-findings-of-an-audit)
 - [Check the projects against common](#check-the-projects-against-common)
 - [Check that your machine has what the commands need](#check-that-your-machine-has-what-the-commands-need)
@@ -87,6 +88,28 @@ audit until the stack is restacked.
 
 It audits the committed `HEAD`, or the paths given, for every category but
 `hist`, and writes `.iglootools/audits/<timestamp>-full.md`.
+
+## Audit the documentation
+
+Every audit covers the documentation, unless you leave it out. To audit nothing
+else, pass `only:doc`:
+
+```text
+/iglootools:audit-full only:doc
+/iglootools:audit-full docs/usage.md only:doc
+/iglootools:audit-pr only:doc
+/iglootools:audit-full only:doc-acc
+```
+
+`doc` stands for three categories, which you can also name one by one:
+
+- `doc-acc`: what the documents say is true of the code.
+- `doc-comp`: the documents cover what the code does.
+- `doc-conf`: each document follows the guidelines for its kind.
+
+`audit-pr` also checks the documents the change should have updated and did not.
+How each category is reviewed is in
+[audit.md](../guidelines/review/audit.md#review-documentation-for-conformance-completeness-and-accuracy).
 
 ## Fix the findings of an audit
 
