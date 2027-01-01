@@ -5,6 +5,7 @@ import json
 import threading
 import time
 from collections.abc import Callable, Sequence
+from datetime import UTC, datetime
 from pathlib import Path
 
 import typer
@@ -38,16 +39,16 @@ MERGE_OPTION = typer.Option(
 def renovate_pulls(
     github: GitHub,
     repository: OrganizationRepository,
-) -> tuple[list[renovate.RenovatePull], str]:
+) -> tuple[list[renovate.RenovatePull], renovate.Unread | None]:
     """
     Return *repository*'s open Renovate and Dependabot pull requests.
 
     Or why they are unreadable, in place of them.
     """
     try:
-        return renovate.find_pulls(github, repository), ""
+        return renovate.find_pulls(github, repository), None
     except GitHubError as error:
-        return [], f"{repository.name}: {error.detail}"
+        return [], renovate.Unread(repository.name, error)
 
 
 def _pull_name(pull: renovate.RenovatePull) -> str:
@@ -214,7 +215,7 @@ def _merge_pulls(
 def finish_renovate(
     github: GitHub,
     pulls: Sequence[renovate.RenovatePull],
-    problems: Sequence[str],
+    problems: Sequence[renovate.Unread],
     *,
     merge_them: bool,
     dry_run: bool,
@@ -233,10 +234,10 @@ def finish_renovate(
             _print_pulls(pulls, file)
     unread = [
         *problems,
-        *(f"{_pull_name(p)}: {p.error.detail}" for p in pulls if p.error),
+        *(renovate.Unread(_pull_name(p), p.error) for p in pulls if p.error),
     ]
-    for problem in unread:
-        warn(marked(Mark.FAILED, problem))
+    for line in dependencies_output.format_unread(unread, now=datetime.now(UTC)):
+        warn(marked(Mark.FAILED, line))
     merged = not merge_them or _merge_pulls(
         github,
         pulls,
