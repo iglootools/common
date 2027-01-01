@@ -198,15 +198,22 @@ failed an otherwise successful release after minutes of retries;
   shows that release, it does nothing. Otherwise it takes the recording CI kept
   of the release, or runs `demo.yml` on the release's tag when none is left, and
   uploads it unchanged, so the title CI recorded is kept.
+
 - **Run it again after a failure**: it picks up from the workflow run, the
   branch or the pull request the earlier run left, without uploading twice
   ([internals.md](../../docs/internals.md#publishing-a-demo-once)).
-- `iglootools repo demo upload` publishes the recording of a run that is not
-  the latest release's (`--run-id`), and commits the README's new link to the
-  branch checked out. `--no-commit` leaves it uncommitted, and `--no-readme`
-  only uploads.
+
+- **To upload another recording**, such as one a branch made, take it from its
+  run by hand. Nothing links to it, so this leaves the README alone:
+
+  ```bash
+  gh run download <run-id> --name demo-recording --dir <directory>
+  asciinema upload <directory>/demo.cast
+  ```
+
 - Run `asciinema auth` once on the publishing machine and follow the link it
   prints, so uploads belong to the maintainer's asciinema.org account.
+
 - Publish from CI again only once a run shows the host is reachable from a
   runner.
 

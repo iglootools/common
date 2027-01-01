@@ -25,7 +25,7 @@ def record_cmd(
     Runs in the project's environment, whose installed version names the cast. The
     project's own commands under tool.iglootools.commands.demo run first, and nothing is
     recorded when one fails: a check that what the demo calls is there. Publish a
-    CI recording afterwards with `iglootools repo demo upload`.
+    CI recording afterwards with `iglootools repo demo publish`.
     """
     proj = project(ctx)
     settings = proj.demo

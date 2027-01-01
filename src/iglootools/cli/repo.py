@@ -21,7 +21,7 @@ from iglootools.project.cli.repo import (
     lock_mise_check_cmd,
     run_cmd,
 )
-from iglootools.project.demo.cli.repo import publish_cmd, record_cmd, upload_cmd
+from iglootools.project.demo.cli.repo import publish_cmd, record_cmd
 from iglootools.pullrequests.cli.repo import (
     merge_when_green_cmd,
     renovate_cmd,
@@ -155,10 +155,6 @@ demo.command(
     "publish",
     epilog=rules_epilog(rules.PUBLISH_DEMO, rules.EMBED_DEMO),
 )(publish_cmd.publish_cmd)
-demo.command(
-    "upload",
-    epilog=rules_epilog(rules.PUBLISH_DEMO, rules.EMBED_DEMO),
-)(upload_cmd.upload_cmd)
 demo.command("record", epilog=rules_epilog(rules.RECORD_DEMO, rules.SCRIPT_DEMO))(
     record_cmd.record_cmd,
 )

@@ -6,9 +6,17 @@ from datetime import datetime
 from http import HTTPStatus
 from urllib.parse import urlencode
 
-from iglootools.project.demo.upload import DemoError, DemoErrorKind, WorkflowRun
+from iglootools.project.demo.upload import DemoError, DemoErrorKind
 from iglootools.projectfacts.metadata import DemoSettings
 from iglootools.services.github.client import GitHub, GitHubError, Json, Repository
+
+
+@dataclass(frozen=True)
+class WorkflowRun:
+    """A run of the demo workflow: its id, and when it started."""
+
+    run_id: str
+    created_at: str
 
 
 @dataclass(frozen=True)
@@ -45,12 +53,7 @@ def latest_release(github: GitHub, repository: Repository) -> Release:
 
 
 def _parse_run(run: Json) -> WorkflowRun:
-    return WorkflowRun(
-        run_id=str(run["id"]),
-        created_at=str(run["created_at"]),
-        branch=str(run["head_branch"] or ""),
-        title=str(run["display_title"]),
-    )
+    return WorkflowRun(run_id=str(run["id"]), created_at=str(run["created_at"]))
 
 
 def runs_with_recording(
