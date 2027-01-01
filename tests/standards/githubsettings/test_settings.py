@@ -426,6 +426,24 @@ class TestApply:
             ),
         ]
 
+    def test_the_json_is_alone_on_stdout_when_fixes_are_applied(
+        self,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        github = GitHub("t", FakeGitHub(_answers(token="write")))
+        found = review.review(github, REPO)
+        settingsreview.finish_settings(
+            [found],
+            [],
+            dry_run=False,
+            output=OutputFormat.JSON,
+            file=None,
+            github=github,
+        )
+        printed = capsys.readouterr()
+        assert json.loads(printed.out)["dry_run"] is False
+        assert "nbkp: set" in printed.err
+
 
 class TestGhCommand:
     def test_a_request_without_a_body_is_one_line(self) -> None:

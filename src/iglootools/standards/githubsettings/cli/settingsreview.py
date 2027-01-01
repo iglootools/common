@@ -6,7 +6,7 @@ repository a command works on and an authenticated client are session's.
 """
 
 import json
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import typer
@@ -228,9 +228,12 @@ def print_audit(reviewed: Sequence[review.RepositorySettings]) -> None:
 def apply_settings(
     github: GitHub,
     reviewed: Sequence[review.RepositorySettings],
+    announce: Callable[[str | Text], None],
 ) -> dict[str, str]:
     """
     Apply each repository's fixes, one repository after the other.
+
+    *announce* prints what was set: say, or warn beside a JSON result.
 
     Return the repositories whose fixes GitHub refused, by name, with why. Applying
     again finishes one that failed partway: every fix sets a setting outright.
@@ -238,13 +241,15 @@ def apply_settings(
     return {
         found.repository.name: failure
         for found in reviewed
-        if found.fixes and (failure := _apply_fixes(github, found)) is not None
+        if found.fixes
+        and (failure := _apply_fixes(github, found, announce)) is not None
     }
 
 
 def _apply_fixes(
     github: GitHub,
     found: review.RepositorySettings,
+    announce: Callable[[str | Text], None],
 ) -> str | None:
     """Apply one repository's fixes and say so; return why GitHub refused, if it did."""
     name = found.repository.name
@@ -254,7 +259,7 @@ def _apply_fixes(
         warn(marked(Mark.FAILED, f"{name}: {error.detail}"))
         return error.detail
     changed = ", ".join(_SETTING_LABELS[check.kind] for check in found.fixes)
-    say(marked(Mark.OK, f"{name}: set {changed}"))
+    announce(marked(Mark.OK, f"{name}: set {changed}"))
     return None
 
 
@@ -287,7 +292,11 @@ def finish_settings(
     unread = [found for found in reviewed if found.error is not None]
     if unread and not dry_run:
         warn("Changing nothing: every repository must be read first.")
-    failures = apply_settings(github, reviewed) if not dry_run and not unread else {}
+    failures = (
+        apply_settings(github, reviewed, warn if as_json else say)
+        if not dry_run and not unread
+        else {}
+    )
     if as_json:
         emit(
             settings_json(reviewed, organization, dry_run=dry_run, failures=failures),

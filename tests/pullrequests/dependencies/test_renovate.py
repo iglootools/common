@@ -1,7 +1,11 @@
 import json
 from collections.abc import Mapping
 
+import pytest
+
+from iglootools.cliwiring.console import OutputFormat
 from iglootools.pullrequests import verdict
+from iglootools.pullrequests.cli import renovating
 from iglootools.pullrequests.dependencies import renovate
 from iglootools.pullrequests.dependencies.updates import Update
 from iglootools.services.github.client import GitHub
@@ -140,3 +144,21 @@ def test_each_pull_request_carries_what_its_body_says_it_updates() -> None:
         (3, ()),
         (4, (Update("tar", "7.5.23", "7.5.24"),)),
     ]
+
+
+def test_the_json_is_alone_on_stdout_when_pulls_are_merged(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    github = GitHub("t", transport=FakeGitHub())
+    renovating.finish_renovate(
+        github,
+        renovate.find_pulls(github, NBKP),
+        [],
+        merge_them=True,
+        dry_run=True,
+        output=OutputFormat.JSON,
+        file=None,
+    )
+    printed = capsys.readouterr()
+    assert [pull["number"] for pull in json.loads(printed.out)] == [1, 3, 4]
+    assert "[dry-run] Would merge nbkp#1" in printed.err
