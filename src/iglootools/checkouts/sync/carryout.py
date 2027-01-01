@@ -1,11 +1,13 @@
 """Carry out what sync planned, one step after another."""
 
+from dataclasses import replace
 from pathlib import Path
 
 from iglootools.checkouts import prune
 from iglootools.checkouts.otherworktrees import other_worktrees, reasons_kept
 from iglootools.checkouts.sync.model import (
     MISE_STEPS,
+    SyncFailure,
     SyncPlan,
     SyncProblem,
     SyncProblemKind,
@@ -34,7 +36,8 @@ def tidy(
     Switches, fast-forwards and checks the default branch matches origin's, removes
     the agents' worktrees, then deletes the branches and prunes their remote-tracking
     refs. Returns the plan with what came of each step. A git or GitHub step that
-    fails ends the run as a problem of the result.
+    fails ends the run as a problem of the result, which keeps the steps done: a stash
+    made is reported.
     """
     moved, failed = _carry_out_steps(
         path,
@@ -42,14 +45,37 @@ def tidy(
         [step for step in planned.steps if step.kind != SyncStepKind.INSTALLED],
         run=run,
     )
-    if failed is not None:
-        # The steps done stay in the result: a stash made is reported.
-        return SyncResult(
-            planned.name,
-            planned,
-            steps=[step for step, _ in moved],
-            problems=[failed],
-        )
+    done = SyncResult(
+        planned.name,
+        planned,
+        steps=[step for step, _ in moved],
+        problems=[
+            *planned.problems,
+            *(problem for _, problems in moved for problem in problems),
+        ],
+    )
+    return (
+        _prune(path, repository, github, done, planned, run=run)
+        if failed is None
+        else _stopped(done, failed)
+    )
+
+
+def _stopped(done: SyncResult, failure: SyncFailure) -> SyncResult:
+    """Return *done* with the *failure* that ended the run."""
+    return replace(done, problems=[*done.problems, failure])
+
+
+def _prune(
+    path: Path,
+    repository: OrganizationRepository,
+    github: GitHub,
+    done: SyncResult,
+    planned: SyncPlan,
+    *,
+    run: Run,
+) -> SyncResult:
+    """Remove the worktrees and branches *planned* lets go; add them to *done*."""
     try:
         # Before the branches: git deletes none a worktree has checked out.
         removed = agentworktrees.remove_worktrees(
@@ -57,30 +83,58 @@ def tidy(
             agentworktrees.plan_worktree_prune(planned.worktrees),
             run=run,
         )
-        pruned = [
-            prune.delete_merged(github, repository.repository, deletion, path, run=run)
-            for deletion in planned.deletions
-        ]
+    except GitStepError as error:
+        return _stopped(done, error)
+    pruned, failed = _delete_branches(
+        path,
+        repository,
+        github,
+        planned.deletions,
+        run=run,
+    )
+    done = replace(done, worktrees_pruned=removed, branches_pruned=pruned)
+    if failed is not None:
+        return _stopped(done, failed)
+    try:
         if planned.deletions:
             local.git(path, "fetch", "-q", "--prune", "origin", run=run)
-        return SyncResult(
-            planned.name,
-            planned,
-            steps=[step for step, _ in moved],
-            worktrees_pruned=removed,
-            branches_pruned=pruned,
+        return replace(
+            done,
             worktrees=other_worktrees(
                 path,
                 kept_because=reasons_kept(planned.worktrees),
                 run=run,
             ),
-            problems=[
-                *planned.problems,
-                *(problem for _, problems in moved for problem in problems),
-            ],
         )
-    except (GitStepError, GitHubError) as error:
-        return SyncResult(planned.name, planned, problems=[error])
+    except GitStepError as error:
+        return _stopped(done, error)
+
+
+def _delete_branches(
+    path: Path,
+    repository: OrganizationRepository,
+    github: GitHub,
+    deletions: list[prune.Deletion],
+    *,
+    run: Run,
+) -> tuple[list[prune.Pruned], GitHubError | None]:
+    """Delete in turn until GitHub refuses one; return those done, and the error."""
+    match deletions:
+        case [deletion, *rest]:
+            try:
+                done = prune.delete_merged(
+                    github,
+                    repository.repository,
+                    deletion,
+                    path,
+                    run=run,
+                )
+            except GitHubError as error:
+                return [], error
+            later, failed = _delete_branches(path, repository, github, rest, run=run)
+            return [done, *later], failed
+        case _:
+            return [], None
 
 
 def _carry_out_steps(
