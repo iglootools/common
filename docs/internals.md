@@ -338,6 +338,11 @@ not packages at the top:
   `workspace project` is named after what it runs in each checkout, though its
   code is in `workspace`, so both scopes read the same. `doctor` alone has no
   scope: it checks this computer.
+- **A command's name gives its module.** `<scope> <group> <command>` is in the
+  package named after the group, in `cli/<scope>/<command>_cmd.py`, in
+  `cli/<command>_cmd.py` when one scope has the group, or in `cli.py` when that
+  holds the whole group. `tests/test_command_modules.py` fails on a command
+  elsewhere, and lists the few that are, with the reason.
 - **`repo` and `workspace` commands never import each other**, and only the
   top-level `cli` imports a package's `cli`: a contract fails on either.
 - **The top-level `cliwiring` holds what every command shares**, one module per
