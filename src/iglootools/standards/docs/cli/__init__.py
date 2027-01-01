@@ -7,7 +7,7 @@
 from iglootools.standards.docs.cli import (
     toc_cmd as toc_cmd,
     depgraph_cmd as depgraph_cmd,
-    cli_reference_cmd as cli_reference_cmd,
+    cli_cmd as cli_cmd,
     tasks_cmd as tasks_cmd,
     lint_cmd as lint_cmd,
 )

@@ -8,13 +8,13 @@ with no workspace form are listed, with why, in tests/test_command_scopes.py.
 
 import typer
 
-from iglootools.adoption.cli.repo import adopt_common_cmd
+from iglootools.adoption.cli.repo import adopt_cmd
 from iglootools.checkouts.cli.repo import prune_branches_cmd, status_cmd, sync_cmd
 from iglootools.cli import python
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.grouping import add_group
 from iglootools.foundation import rules
-from iglootools.pins.cli.repo import lint_common_pins_cmd
+from iglootools.pins.cli.repo import lint_cmd as pins_lint_cmd
 from iglootools.project import cliwiring as project_wiring
 from iglootools.project.clean import cli as clean_cli
 from iglootools.project.cli.repo import lock_cmd, lock_mise_check_cmd, run_cmd
@@ -135,10 +135,10 @@ commits.command("lint", epilog=rules_epilog(rules.LINT_COMMITS))(
 
 pins = add_group(app, "pins", "Check and move the project's pins on iglootools/common.")
 pins.command("lint", epilog=rules_epilog(rules.COMMON_PINS))(
-    lint_common_pins_cmd.lint_common_pins_cmd,
+    pins_lint_cmd.lint_cmd,
 )
 pins.command("adopt", epilog=rules_epilog(rules.ADOPT_COMMON))(
-    adopt_common_cmd.adopt_common_cmd,
+    adopt_cmd.adopt_cmd,
 )
 
 github_settings = add_group(

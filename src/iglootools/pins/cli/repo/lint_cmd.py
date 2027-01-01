@@ -9,7 +9,7 @@ from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
 
 
-def lint_common_pins_cmd(ctx: typer.Context) -> None:
+def lint_cmd(ctx: typer.Context) -> None:
     """
     Fail when the project's pins on iglootools/common disagree or adopt would miss one.
 

@@ -13,7 +13,7 @@ from iglootools.workspace.cliwiring.options import CACHE_TTL_OPTION, REFRESH_OPT
 from iglootools.workspace.cliwiring.session import start_session
 
 
-def lint_common_pins_cmd(
+def lint_cmd(
     ctx: typer.Context,
     *,
     cache_ttl: Annotated[str, CACHE_TTL_OPTION] = DEFAULT_MAX_AGE,

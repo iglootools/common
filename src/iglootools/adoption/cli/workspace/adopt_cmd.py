@@ -36,7 +36,7 @@ from iglootools.workspace.cliwiring.options import CACHE_TTL_OPTION, REFRESH_OPT
 from iglootools.workspace.cliwiring.session import start_session
 
 
-def adopt_common_cmd(
+def adopt_cmd(
     ctx: typer.Context,
     version: Annotated[str | None, adopting.ADOPTED_VERSION_ARGUMENT] = None,
     only: Annotated[

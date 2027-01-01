@@ -24,7 +24,7 @@ from iglootools.tools.claude import plugin
 from iglootools.tools.git.local import GitStepError
 
 
-def adopt_common_cmd(
+def adopt_cmd(
     ctx: typer.Context,
     version: Annotated[str | None, adopting.ADOPTED_VERSION_ARGUMENT] = None,
     repo: Annotated[str | None, REPO_OPTION] = None,
