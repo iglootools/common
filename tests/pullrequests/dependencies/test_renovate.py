@@ -188,3 +188,26 @@ def test_an_interrupted_listing_aborts_even_while_waiting_for_the_rate_limit(
             stop=stop,
             on_done=lambda _name: None,
         )
+
+
+@pytest.mark.parametrize("unread", [True, False])
+def test_no_pull_request_is_said_only_when_every_repository_was_read(
+    capsys: pytest.CaptureFixture[str],
+    *,
+    unread: bool,
+) -> None:
+    stop = threading.Event()
+    limited = RateLimitedError(datetime.now(UTC), 403, "")
+    read = renovating.finish_renovate(
+        GitHub("t", transport=_limited),
+        [],
+        [renovate.Unread("nbkp", limited)] if unread else [],
+        merge_them=False,
+        dry_run=False,
+        output=OutputFormat.HUMAN,
+        file=None,
+        stop=stop,
+        pause=rate_limit_pause(stop),
+    )
+    assert read is not unread
+    assert bool(capsys.readouterr().out) is not unread

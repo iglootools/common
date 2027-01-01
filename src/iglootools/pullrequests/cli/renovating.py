@@ -273,8 +273,10 @@ def finish_renovate(
     match output:
         case OutputFormat.JSON:
             emit(json.dumps([_pull_json(pull) for pull in pulls], indent=2), file)
-        case OutputFormat.HUMAN:
+        case OutputFormat.HUMAN if pulls or not problems:
             _print_pulls(pulls, file)
+        case OutputFormat.HUMAN:
+            pass  # "none open" would be a guess: the warnings say what was not read
     unread = [
         *problems,
         *(renovate.Unread(_pull_name(p), p.error) for p in pulls if p.error),
