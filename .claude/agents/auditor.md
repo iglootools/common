@@ -35,10 +35,16 @@ yourself, in full:
    command-line interface;
    `guidelines/coding/python.md` when the project has a
    `pyproject.toml`; and `guidelines/coding/testing.md`
-   when `TEST` is one of your categories.
-3. `guidelines/coding/git.md` when `HIST` is one of your
+   when `test` is one of your categories.
+3. `guidelines/coding/git.md` when `hist` is one of your
    categories.
-4. The project's `CONTRIBUTING.md` and guidelines entry file
+4. When a `doc-` category is one of yours,
+   `guidelines/documentation/writing.md`,
+   `guidelines/documentation/layout.md`, and each file
+   under `guidelines/documentation/documents/` that
+   governs a document you review, as listed in
+   `guidelines/documentation/README.md`.
+5. The project's `CONTRIBUTING.md` and guidelines entry file
    (`docs/guidelines.md`, or `docs/guidelines/README.md`), when they exist, and
    every other `guidelines.md` or `guidelines/**/*.md` that governs a path in
    your scope: `<dir>/guidelines.md` and `<dir>/guidelines/**` cover everything
@@ -46,7 +52,7 @@ yourself, in full:
    file lists beside it. Which rule wins is
    `guidelines/applying-the-guidelines.md` › Precedence,
    and how to treat a documented exception is `audit.md`'s.
-5. The shared `project-setup/` file under
+6. The shared `project-setup/` file under
    `guidelines/project-setup/` that governs a file in your
    scope, when you audit that file — `workflows.md` for `.github/workflows/`,
    `python-tooling.md` for `pyproject.toml`, `mise.toml` or a lock file, and so
@@ -70,6 +76,13 @@ The plugin version, which rule links cite, is the `version` in
 - Report each problem once, at the place a fix would go. Twenty call sites of
   one bad helper are one finding at the helper, with the call sites mentioned in
   the scenario.
+- For the `doc-` categories, review along the axes of `audit.md` › Review
+  documentation for conformance, completeness and accuracy. Check accuracy
+  against the code, not against another document, and quote in the scenario the
+  statement and the `path:line` that contradicts it. Run a documented command
+  only when it is read-only. The location is the document to change, the source
+  when the text is generated from it, or the undocumented code when no document
+  exists yet.
 - Do not report style a formatter or linter already enforces, unless the project
   does not run that tool.
 
@@ -91,7 +104,7 @@ One block per finding:
 
 ````text
 ```finding
-category: SEC
+category: sec
 severity: critical
 confidence: confirmed
 location: sync/rsync.py:88
@@ -123,19 +136,20 @@ End with exactly one coverage block, even when you found nothing:
 
 ````text
 ```coverage
-categories: BUG, ERR, DATA
+categories: bug, err, data
 paths: src/nbkp/sync/, src/nbkp/backup.py
-checks-run: iglootools repo checks lint (passed), uv run pytest tests/sync (2 failed: see BUG findings)
+checks-run: iglootools repo checks lint (passed), uv run pytest tests/sync (2 failed: see bug findings)
 not-audited: none
 outside-scope:
-  - src/nbkp/paths.py:5 [BUG] last_n slices one item too many (len(items) - n - 1)
-  - pyproject.toml:12 [DEPS] httpx is declared but never imported
+  - src/nbkp/paths.py:5 [bug] last_n slices one item too many (len(items) - n - 1)
+  - pyproject.toml:12 [deps] httpx is declared but never imported
 ```
 ````
 
 `not-audited` names anything in your scope or categories you could not cover,
-and why — a file too large to read in full, a check that would not run, as
-`audit.md`'s "Not audited" requires.
+and why — a file too large to read in full, a check that would not run, a
+document not reviewed along every axis you were given — as `audit.md`'s "Not
+audited" requires.
 
 `outside-scope` lists problems you noticed but do not own, because they are
 outside your scope, outside your categories, or both. Write one per line as

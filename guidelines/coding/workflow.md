@@ -281,7 +281,7 @@ and nothing fails to say so.
 
 **Not checked:** process.
 
-- This is how a `PROMOTE` finding of the
+- This is how a `promote` finding of the
   [consistency audit](../../docs/usage.md#check-the-projects-against-common)
   lands.
 - **A bug in an `iglootools` command is fixed in common the same way**, rather

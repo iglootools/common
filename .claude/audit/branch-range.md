@@ -6,7 +6,7 @@ Shared by `audit-pr` and `audit-pr-stack`, for each range they audit: the
 commits from a base to a head. The skill decides the base, the head, the open
 pull request whose head branch it is, if any, and what happens to a range with
 no commits, then follows these steps. Every category
-in `guidelines/review/audit.md` runs, `HIST` included.
+in `guidelines/review/audit.md` runs, `hist` included.
 
 ## 1. List the range
 
@@ -15,7 +15,7 @@ in `guidelines/review/audit.md` runs, `HIST` included.
 
 ## 2. Audit the commit history yourself
 
-`HIST` needs only the commit list, so check it here rather than in an auditor.
+`hist` needs only the commit list, so check it here rather than in an auditor.
 Read `guidelines/coding/git.md` in full and check the
 range against every rule in it, using its own commands with `<base>` as the
 base: `git log --reverse --stat` for the range, then each commit's diff. Record
@@ -29,9 +29,9 @@ as the why).
 - **Small range** (up to about 15 changed files and 500 changed lines): one
   auditor with every remaining category.
 - **Larger range**: three auditors —
-  functional `BUG, ERR, DATA`;
-  risk `SEC, PERF, DEPS`;
-  structure `TEST, ARCH, MAINT, OPS, DOC, GUIDE`.
+  functional `bug, err, data`;
+  risk `sec, perf, deps`;
+  structure `test, arch, maint, ops, doc-acc, doc-comp, doc-conf, guide`.
 
 Each auditor's scope is the whole range: the base and head SHAs, the commit
 list and the changed files, with the directory that has `<head>` checked out
@@ -39,7 +39,7 @@ as the repository root.
 
 ## 4. Run the auditors and write the report
 
-Follow `.claude/audit/assemble-report.md`, adding your `HIST`
+Follow `.claude/audit/assemble-report.md`, adding your `hist`
 findings to the auditors' before its "Merge duplicates" step. The report's scope
 name is `pr-<branch>`, the head's branch with `/` replaced by `-`, and its
 `Scope:` line gives the range. Its step 8 posts the findings on the range's pull

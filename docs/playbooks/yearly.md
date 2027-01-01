@@ -35,7 +35,7 @@ In common's checkout:
 
 Fix the findings as
 [usage.md](../usage.md#check-the-projects-against-common) describes. A
-`PROMOTE` lands in common, gets released and adopted everywhere, and only then
+`promote` lands in common, gets released and adopted everywhere, and only then
 leaves each project.
 
 ## Review the guidelines as a whole
@@ -129,7 +129,7 @@ command), read its generated `docs/cli-reference.md` against
 - a destructive command asks, or needs `--force`, when run at a terminal.
 
 nbkp and photree each keep CLI conventions in `docs/guidelines/cli.md`: what
-both agree on is a `PROMOTE` candidate for common.
+both agree on is a `promote` candidate for common.
 
 ## Move the Python version
 

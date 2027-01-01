@@ -37,7 +37,7 @@ short index) and guidelines/documentation/writing.md (Give each fact one home,
 and link to it). A project cites a shared rule with a
 one-line link into github.com/iglootools/common/blob/main/guidelines/.
 The plugin's skills, agents and hooks route to guideline files and must
-restate no rule. A project's AGENTS.md is an index: any rule in it is a DUP of the
+restate no rule. A project's AGENTS.md is an index: any rule in it is a `dup` of the
 guideline that states it, or a rule at the wrong level.
 ```
 
@@ -48,6 +48,6 @@ owns:
 
 | Pass | Categories | Repositories |
 |---|---|---|
-| `common` | `CONFLICT`, `DUP` | common |
-| `project <name>`, one per project with files in scope | `CONFLICT`, `STALE`, `DUP` | common and that project |
-| `cross-project` | `PROMOTE`, `DIVERGE` | common and every project |
+| `common` | `conflict`, `dup` | common |
+| `project <name>`, one per project with files in scope | `conflict`, `stale`, `dup` | common and that project |
+| `cross-project` | `promote`, `diverge` | common and every project |

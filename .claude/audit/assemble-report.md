@@ -89,14 +89,14 @@ header as unverified.
 
 Two findings are one when their locations overlap and they describe the same
 root cause, which happens where categories meet (an unescaped shell argument is
-both `SEC` and `ERR`). Keep one: the higher severity, and that finding's
+both `sec` and `err`). Keep one: the higher severity, and that finding's
 category. Fold the other's scenario into it.
 
 ## 6. Assign IDs
 
 Order the categories as the table in `audit.md` does. Within a category, sort by
 severity, then `confirmed` before `plausible`, then location, and number from 1:
-`SEC-1`, `SEC-2`, …
+`sec-1`, `sec-2`, …
 
 ## 7. Write the report
 
@@ -178,7 +178,7 @@ Do not paste the report. Reply with the report's summary:
 - anything under "Not audited".
 
 Then say how to continue: ask for findings by ID, category or severity ("fix
-SEC-1 ERR-2", "fix all high"), and they will be fixed following the report's
+sec-1 err-2", "fix all high"), and they will be fixed following the report's
 "Fixing findings" section. Each fix then checks its box in the comment
 too.
 

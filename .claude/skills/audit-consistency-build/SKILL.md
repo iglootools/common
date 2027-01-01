@@ -35,19 +35,19 @@ Pass these to every auditor as the `Area` line:
 ```text
 build. A config-level exception is a comment at the point of departure, as
 applying-the-guidelines.md › Write each departure, and its reason, where a
-reader will hit it says; an uncommented departure is a CONFLICT. Versions of
-tools and dependencies that differ between projects are not a DIVERGE: Renovate
+reader will hit it says; an uncommented departure is a `conflict`. Versions of
+tools and dependencies that differ between projects are not a `diverge`: Renovate
 moves them, so a difference is usually an update not yet merged. Report a
 version only when it is held back by a constraint whose stated reason no longer
-holds (STALE), or pinned where no updater reads it (CONFLICT with
+holds (`stale`), or pinned where no updater reads it (`conflict` with
 cross-cutting-concerns/security.md › Pin every dependency to its content, and
 have CI assert the pin).
 Some projects have no Python code and a pyproject.toml only for the iglootools
 command (ADR-004 in common's docs/architecture-decision-record.md): compare
 like with like, and do not report a Python-only setting missing there. Tasks
-only some projects need (demo-*, publishing) are not a DIVERGE when a guideline
+only some projects need (demo-*, publishing) are not a `diverge` when a guideline
 ties them to a kind of project. A task that reimplements an iglootools command,
-or calls one with an option the command no longer has, is a DUP or a STALE.
+or calls one with an option the command no longer has, is a `dup` or a `stale`.
 Ruff rules, ty settings, task names and descriptions, and formatter
 options are where divergence hides: compare them setting by setting.
 ```
@@ -59,5 +59,5 @@ owns:
 
 | Pass | Categories | Repositories |
 |---|---|---|
-| `project <name>`, one per project with files in scope, common included | `CONFLICT`, `STALE`, `DUP` | common's side and that project |
-| `cross-project` | `PROMOTE`, `DIVERGE` | common's side and every project, common included |
+| `project <name>`, one per project with files in scope, common included | `conflict`, `stale`, `dup` | common's side and that project |
+| `cross-project` | `promote`, `diverge` | common's side and every project, common included |

@@ -32,6 +32,6 @@ file of its own in this directory, listed in its [index](README.md).
 Not covered at all yet: accessibility, internationalization, privacy and
 personal data, concurrency.
 
-The audit checks some concerns that have no rule yet, under the `SEC`, `PERF`
-and `OPS` categories of [review/audit.md](../review/audit.md#categories).
+The audit checks some concerns that have no rule yet, under the `sec`, `perf`
+and `ops` categories of [review/audit.md](../review/audit.md#categories).
 Writing those rules down is the next step.

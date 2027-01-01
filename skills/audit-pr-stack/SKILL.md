@@ -93,7 +93,7 @@ pull request at once, with these changes to it:
 - **Step 9** gives the report's summary for each pull request, bottom first,
   under its number, title and head branch. Then it names any pull request left
   out, with why, and says how to continue, asking for findings by pull request
-  ("fix SEC-1 in #42"): a fix in a lower pull request is rebased into every
+  ("fix sec-1 in #42"): a fix in a lower pull request is rebased into every
   branch above it with `git rebase --update-refs`, and each branch is pushed.
 
 Then remove the worktrees: `git worktree remove --force` for each, then
