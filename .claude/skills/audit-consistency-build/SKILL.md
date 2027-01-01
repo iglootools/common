@@ -1,6 +1,6 @@
 ---
 description: Audit every iglootools project's build configuration (pyproject.toml, mise.toml and its tasks, the formatter and Markdown lint configs) against the shared project-setup guidelines and against each other, for undocumented departures, stale exceptions and calls, tasks that redo what the iglootools command or a shared file provides, settings several projects carry that common lacks, and choices the projects make differently, with parallel auditors, and write a report with an ID for every finding. Start it only when the user asks for it: it runs several agents and takes a while.
-argument-hint: "[project ...] [only:CAT,CAT | skip:CAT,CAT]"
+argument-hint: "[project ...] [only:cat,cat | skip:cat,cat]"
 ---
 
 Audit the consistency of the build configuration across the iglootools
