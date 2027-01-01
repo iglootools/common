@@ -25,7 +25,7 @@ from iglootools.checkouts.sync.model import (
 )
 from iglootools.foundation.versions import parse_version
 from iglootools.pullrequests.pulls import PullState
-from iglootools.services.github.client import GitHub
+from iglootools.services.github.client import GitHub, GitHubError
 from iglootools.services.github.repositories import OrganizationRepository
 from iglootools.tools.git.agentworktrees import WorktreeReason
 from iglootools.tools.git.worktree import BaseState, FastForwardAction
@@ -51,6 +51,7 @@ class FakeGitHub:
         self.remote = remote
         self.pulls = pulls
         self.deleted: list[str] = []
+        self.undeletable: frozenset[str] = frozenset()
 
     def __call__(
         self,
@@ -72,6 +73,8 @@ class FakeGitHub:
         if method == "GET" and path.startswith("/compare/"):
             return 200, b'{"ahead_by": 0}'
         if method == "DELETE" and path.startswith("/git/refs/heads/"):
+            if path.removeprefix("/git/refs/heads/") in self.undeletable:
+                return 403, b'{"message": "Forbidden"}'
             self.deleted.append(path.removeprefix("/git/refs/heads/"))
             return 204, b""
         raise UnexpectedCallError((method, path))
@@ -338,6 +341,27 @@ def test_an_agent_s_merged_worktree_and_branch_are_removed(clone: Path) -> None:
     assert _prune_problems(result) == []
     assert result.worktrees == []
     assert "worktree-agent-a1" not in git(clone, "branch")
+
+
+def test_what_was_done_before_github_refuses_a_deletion_is_reported(
+    clone: Path,
+) -> None:
+    for name in ("feat/a", "feat/b"):
+        _merged_branch(clone, name)
+        git(clone, "switch", "-q", "main")
+        git(clone, "pull", "-q", "--ff-only")
+    git(clone, "switch", "-q", "feat/b")
+    (clone / "wip.txt").write_text("wip\n", encoding="utf-8")
+    github = FakeGitHub(["feat/a", "feat/b"], {"feat/a": MERGED, "feat/b": MERGED})
+    github.undeletable = frozenset({"feat/b"})
+    result = _sync(clone, github, force=True)
+    assert SyncStepKind.STASHED in _kinds(result.steps)
+    assert SyncWarningKind.STASHED in [w.kind for w in result.warnings]
+    assert _pruned(result) == [
+        ("feat/a on GitHub", DecisionReason.MERGED),
+        ("local feat/a", DecisionReason.MERGED),
+    ]
+    assert [type(problem) for problem in result.problems] == [GitHubError]
 
 
 def test_an_agent_s_unmerged_worktree_and_branch_are_kept(clone: Path) -> None:
