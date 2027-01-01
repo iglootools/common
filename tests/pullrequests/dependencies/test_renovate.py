@@ -1,14 +1,18 @@
 import json
+import threading
 from collections.abc import Mapping
+from datetime import UTC, datetime, timedelta
 
 import pytest
+import typer
 
 from iglootools.cliwiring.console import OutputFormat
 from iglootools.pullrequests import verdict
 from iglootools.pullrequests.cli import renovating
 from iglootools.pullrequests.dependencies import renovate
 from iglootools.pullrequests.dependencies.updates import Update
-from iglootools.services.github.client import GitHub
+from iglootools.services.github.client import GitHub, RateLimitedError, Transport
+from iglootools.services.github.cliwiring.session import rate_limit_pause
 from iglootools.services.github.repositories import OrganizationRepository
 from tests.conftest import UnexpectedCallError
 
@@ -150,6 +154,7 @@ def test_the_json_is_alone_on_stdout_when_pulls_are_merged(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     github = GitHub("t", transport=FakeGitHub())
+    stop = threading.Event()
     renovating.finish_renovate(
         github,
         renovate.find_pulls(github, NBKP),
@@ -158,7 +163,51 @@ def test_the_json_is_alone_on_stdout_when_pulls_are_merged(
         dry_run=True,
         output=OutputFormat.JSON,
         file=None,
+        stop=stop,
+        pause=rate_limit_pause(stop),
     )
     printed = capsys.readouterr()
     assert [pull["number"] for pull in json.loads(printed.out)] == [1, 3, 4]
     assert "[dry-run] Would merge nbkp#1" in printed.err
+
+
+def _limited(*_request: object) -> tuple[int, bytes]:
+    raise RateLimitedError(datetime.now(UTC) + timedelta(hours=1), 403, "")
+
+
+@pytest.mark.parametrize("transport", [FakeGitHub(), _limited])
+def test_an_interrupted_listing_aborts_even_while_waiting_for_the_rate_limit(
+    transport: Transport,
+) -> None:
+    stop = threading.Event()
+    stop.set()
+    with pytest.raises(typer.Abort):
+        renovating.every_renovate_pull(
+            rate_limit_pause(stop).client(GitHub("t", transport=transport)),
+            [NBKP],
+            stop=stop,
+            on_done=lambda _name: None,
+        )
+
+
+@pytest.mark.parametrize("unread", [True, False])
+def test_no_pull_request_is_said_only_when_every_repository_was_read(
+    capsys: pytest.CaptureFixture[str],
+    *,
+    unread: bool,
+) -> None:
+    stop = threading.Event()
+    limited = RateLimitedError(datetime.now(UTC), 403, "")
+    read = renovating.finish_renovate(
+        GitHub("t", transport=_limited),
+        [],
+        [renovate.Unread("nbkp", limited)] if unread else [],
+        merge_them=False,
+        dry_run=False,
+        output=OutputFormat.HUMAN,
+        file=None,
+        stop=stop,
+        pause=rate_limit_pause(stop),
+    )
+    assert read is not unread
+    assert bool(capsys.readouterr().out) is not unread

@@ -14,8 +14,11 @@ import urllib.error
 import urllib.request
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
+from email.message import Message
 from enum import StrEnum, auto
 from http import HTTPStatus
+from http.client import HTTPException
 from pathlib import Path
 from typing import Any
 
@@ -32,9 +35,13 @@ type Transport = Callable[
     [str, str, Mapping[str, str], bytes | None],
     tuple[int, bytes],
 ]
-"""Sends (method, url, headers, body) and returns (status, body), for any status."""
+"""
+Sends (method, url, headers, body) and returns (status, body), for any status.
 
-"""Runs a command in a directory, capturing its output."""
+Raises RateLimitedError when GitHub turned the request away for its rate limit, and
+GitHubError(UNREACHABLE) when no reply came: the client sees neither the headers that
+tell the first, nor the library's own errors for the second.
+"""
 
 
 class GitHubErrorKind(StrEnum):
@@ -43,6 +50,8 @@ class GitHubErrorKind(StrEnum):
     NO_TOKEN = auto()
     NO_REPOSITORY = auto()
     REQUEST_FAILED = auto()
+    RATE_LIMITED = auto()
+    UNREACHABLE = auto()
 
 
 class GitHubError(RuntimeError):
@@ -54,6 +63,59 @@ class GitHubError(RuntimeError):
         self.kind = kind
         self.detail = detail
         self.status = status
+
+
+class RateLimitedError(GitHubError):
+    """
+    A request GitHub turned away, without acting on it, until *reset_at*.
+
+    *reply* is GitHub's own message, which names the limit and the request.
+    """
+
+    def __init__(self, reset_at: datetime, status: int, reply: str) -> None:
+        """Build the error from when requests are taken again, and GitHub's reply."""
+        super().__init__(
+            GitHubErrorKind.RATE_LIMITED,
+            f"GitHub's API rate limit is used up until {reset_at:%Y-%m-%d %H:%M} UTC",
+            status,
+        )
+        self.reset_at = reset_at
+        self.reply = reply
+
+
+_UNSTATED_LIMIT = timedelta(minutes=1)
+"""How long GitHub asks to wait when its reply does not say."""
+
+
+def find_rate_limit(
+    status: int,
+    headers: Mapping[str, str],
+    body: bytes,
+    *,
+    now: datetime,
+) -> RateLimitedError | None:
+    """
+    Return the rate limit a reply reports, None when it is any other reply.
+
+    GitHub answers 403 for a rate limit as it does for a missing permission, so the
+    status alone does not tell. *headers* are by lower-case name. What they mean:
+    https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api
+    """
+    if status not in (HTTPStatus.FORBIDDEN, HTTPStatus.TOO_MANY_REQUESTS):
+        return None
+    reply = _message(body)
+    retry_after = headers.get("retry-after", "")
+    reset = headers.get("x-ratelimit-reset", "")
+    if retry_after.isdecimal():
+        reset_at = now + timedelta(seconds=int(retry_after))
+    elif headers.get("x-ratelimit-remaining") == "0" and reset.isdecimal():
+        reset_at = datetime.fromtimestamp(int(reset), UTC)
+    elif status == HTTPStatus.TOO_MANY_REQUESTS or "rate limit" in reply.lower():
+        # A secondary limit can come without either header: only the message tells.
+        reset_at = now + _UNSTATED_LIMIT
+    else:
+        return None
+    return RateLimitedError(reset_at, status, reply)
 
 
 @dataclass(frozen=True)
@@ -75,7 +137,7 @@ def urllib_transport(
     headers: Mapping[str, str],
     body: bytes | None,
 ) -> tuple[int, bytes]:
-    """Send the request with urllib, with a 30-second timeout; return any status."""
+    """Send the request with urllib, with a 30-second timeout, as Transport says."""
     request = urllib.request.Request(  # noqa: S310 - GitHub.request sends only https://api.github.com URLs
         url,
         data=body,
@@ -83,10 +145,31 @@ def urllib_transport(
         method=method,
     )
     try:
+        status, reply_headers, reply = _send(request)
+    except (OSError, HTTPException) as error:
+        raise GitHubError(
+            GitHubErrorKind.UNREACHABLE,
+            f"GitHub could not be reached: {error}",
+        ) from error
+    limited = find_rate_limit(status, reply_headers, reply, now=datetime.now(UTC))
+    if limited is not None:
+        raise limited
+    return status, reply
+
+
+def _send(request: urllib.request.Request) -> tuple[int, Mapping[str, str], bytes]:
+    """Return the status, the headers by lower-case name and the body of the reply."""
+    try:
         with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310 - an https://api.github.com URL, as above
-            return int(response.status), bytes(response.read())
+            body = bytes(response.read())
+            return int(response.status), _by_name(response.headers), body
     except urllib.error.HTTPError as error:
-        return error.code, error.read()
+        with error:
+            return error.code, _by_name(error.headers), error.read()
+
+
+def _by_name(headers: Message) -> Mapping[str, str]:
+    return {name.lower(): value for name, value in headers.items()}
 
 
 @dataclass(frozen=True)
@@ -100,7 +183,9 @@ class GitHub:
         """
         Send *body* as JSON to *path* under the API, and return the decoded reply.
 
-        Raises GitHubError(REQUEST_FAILED), with the status, for any status from 400.
+        Raises GitHubError(REQUEST_FAILED), with the status, for any status from 400,
+        RateLimitedError when that is a rate limit, and GitHubError(UNREACHABLE) when
+        no reply came.
         """
         headers = {
             "Accept": "application/vnd.github+json",

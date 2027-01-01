@@ -1,5 +1,6 @@
 """The `iglootools repo pull-requests renovate` command."""
 
+import threading
 from typing import Annotated
 
 import typer
@@ -13,6 +14,7 @@ from iglootools.cliwiring.console import (
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION
 from iglootools.pullrequests.cli import renovating as dependencies_wiring
 from iglootools.repo.cliwiring import this_repository
+from iglootools.services.github.cliwiring.session import rate_limit_pause
 
 
 def renovate_cmd(
@@ -29,9 +31,15 @@ def renovate_cmd(
     As `workspace pull-requests renovate` does for every repository: each comes with the
     dependencies it updates and what merge-when-green would do next, and --merge
     merges every one it would not refuse, once its checks pass, one after the other.
+    When GitHub's rate limit is used up, --merge says so and waits for it to reset.
     Fails if one could not be read, or was not merged.
     """
-    github, repository, _ = this_repository(ctx)
+    stop = threading.Event()
+    pause = rate_limit_pause(stop)
+    github, repository, _ = this_repository(
+        ctx,
+        pause=pause if merge_them and not dry_run else None,
+    )
     with spinning(
         f"Reading the Renovate and Dependabot pull requests of {repository.name}",
     ):
@@ -44,5 +52,7 @@ def renovate_cmd(
         dry_run=dry_run,
         output=output,
         file=file,
+        stop=stop,
+        pause=pause,
     ):
         raise typer.Exit(1)

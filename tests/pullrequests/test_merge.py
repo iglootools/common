@@ -1,6 +1,7 @@
 import json
 from collections.abc import Mapping
 from dataclasses import replace
+from datetime import UTC, datetime
 from typing import TypedDict, Unpack
 
 import pytest
@@ -16,7 +17,7 @@ from iglootools.pullrequests.checks import Check
 from iglootools.pullrequests.merge import OutcomeKind
 from iglootools.pullrequests.pulls import PullRequest
 from iglootools.pullrequests.verdict import Action, Verdict, VerdictKind
-from iglootools.services.github.client import GitHub, Repository
+from iglootools.services.github.client import GitHub, RateLimitedError, Repository
 from tests.conftest import UnexpectedCallError
 
 REPO = Repository("iglootools", "common")
@@ -298,6 +299,18 @@ def test_required_checks_come_from_the_rulesets() -> None:
         },
     ]
     assert pullrequests_checks.parse_required(rules) == frozenset({"preflight"})
+
+
+def test_a_rate_limit_is_not_read_as_a_repository_without_rulesets() -> None:
+    def limited(*_request: object) -> tuple[int, bytes]:
+        raise RateLimitedError(datetime(2027, 1, 1, tzinfo=UTC), 403, "")
+
+    with pytest.raises(RateLimitedError):
+        pullrequests_checks.fetch_required(
+            GitHub("token", transport=limited),
+            REPO,
+            "main",
+        )
 
 
 def _pull_json(pull: PullRequest) -> dict[str, object]:

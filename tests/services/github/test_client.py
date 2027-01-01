@@ -1,5 +1,10 @@
+import json
+import socket
 import subprocess
-from collections.abc import Mapping, Sequence
+import threading
+from collections.abc import Generator, Mapping, Sequence
+from contextlib import contextmanager
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -10,6 +15,7 @@ from iglootools.services.github.client import (
     GitHub,
     GitHubError,
     GitHubErrorKind,
+    RateLimitedError,
     Repository,
 )
 
@@ -86,3 +92,98 @@ def test_requests_carry_the_token_and_report_errors_with_their_status() -> None:
     assert seen["headers"]["Authorization"] == "Bearer secret"
     assert raised.value.status == 404
     assert "Not Found" in raised.value.detail
+
+
+NOW = datetime(2027, 1, 1, 14, 38, tzinfo=UTC)
+RESET = datetime(2027, 1, 1, 15, 2, tzinfo=UTC)
+USED_UP = json.dumps({"message": "API rate limit exceeded for user ID 1."}).encode()
+NO_PERMISSION = b'{"message": "Upgrade to GitHub Pro"}'
+
+
+@pytest.mark.parametrize(
+    ("status", "headers", "body", "reset_at"),
+    [
+        (
+            403,
+            {
+                "x-ratelimit-remaining": "0",
+                "x-ratelimit-reset": str(int(RESET.timestamp())),
+            },
+            USED_UP,
+            RESET,
+        ),
+        (429, {"retry-after": "30"}, b"", NOW + timedelta(seconds=30)),
+        (403, {}, USED_UP, NOW + timedelta(minutes=1)),
+        (429, {}, b"", NOW + timedelta(minutes=1)),
+    ],
+)
+def test_a_rate_limit_says_when_it_ends(
+    status: int,
+    headers: Mapping[str, str],
+    body: bytes,
+    reset_at: datetime,
+) -> None:
+    limited = client.find_rate_limit(status, headers, body, now=NOW)
+    assert limited is not None
+    assert (limited.kind, limited.status) == (GitHubErrorKind.RATE_LIMITED, status)
+    assert limited.reset_at == reset_at
+
+
+@pytest.mark.parametrize(
+    ("status", "headers", "body"),
+    [
+        (403, {"x-ratelimit-remaining": "4999"}, NO_PERMISSION),
+        (404, {}, USED_UP),
+        (200, {"x-ratelimit-remaining": "0"}, b"{}"),
+    ],
+)
+def test_any_other_reply_is_no_rate_limit(
+    status: int,
+    headers: Mapping[str, str],
+    body: bytes,
+) -> None:
+    assert client.find_rate_limit(status, headers, body, now=NOW) is None
+
+
+@contextmanager
+def _serving(reply: bytes) -> Generator[str]:
+    """Answer one request on this computer with *reply*, and yield its URL."""
+    with socket.create_server(("127.0.0.1", 0)) as server:
+
+        def answer() -> None:
+            connection, _ = server.accept()
+            with connection:
+                connection.recv(65536)
+                connection.sendall(reply)
+
+        thread = threading.Thread(target=answer)
+        thread.start()
+        yield f"http://127.0.0.1:{server.getsockname()[1]}/"
+        thread.join()
+
+
+def test_the_transport_returns_an_ordinary_refusal() -> None:
+    with _serving(b"HTTP/1.0 403 Forbidden\r\n\r\n" + NO_PERMISSION) as url:
+        assert client.urllib_transport("GET", url, {}, None) == (403, NO_PERMISSION)
+
+
+def test_the_transport_reads_the_rate_limit_from_the_headers() -> None:
+    head = (
+        "HTTP/1.0 403 Forbidden\r\n"
+        "X-RateLimit-Remaining: 0\r\n"
+        f"X-RateLimit-Reset: {RESET.timestamp():.0f}\r\n\r\n"
+    )
+    with (
+        _serving(head.encode() + USED_UP) as url,
+        pytest.raises(RateLimitedError) as raised,
+    ):
+        client.urllib_transport("GET", url, {}, None)
+    assert raised.value.reset_at == RESET
+
+
+def test_a_refused_connection_is_a_github_error() -> None:
+    with socket.create_server(("127.0.0.1", 0)) as server:
+        closed = f"http://127.0.0.1:{server.getsockname()[1]}/"
+    with pytest.raises(GitHubError) as raised:
+        client.urllib_transport("GET", closed, {}, None)
+    assert raised.value.kind == GitHubErrorKind.UNREACHABLE

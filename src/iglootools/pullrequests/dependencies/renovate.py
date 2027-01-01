@@ -55,6 +55,14 @@ class RenovatePull:
         )
 
 
+@dataclass(frozen=True)
+class Unread:
+    """A repository or pull request, by *name*, that GitHub did not let us read."""
+
+    name: str
+    error: GitHubError
+
+
 def find_pulls(
     github: GitHub,
     repository: OrganizationRepository,

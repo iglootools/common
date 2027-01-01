@@ -18,6 +18,7 @@ from iglootools.services.github.client import (
     GitHubError,
 )
 from iglootools.services.github.cliwiring.session import github_client
+from iglootools.services.github.ratelimit import RateLimitPause
 from iglootools.services.github.repositories import (
     ListingCacheError,
     OrganizationRepository,
@@ -50,6 +51,7 @@ def start_session(
     cache_ttl: str,
     refresh: bool,
     announce: Callable[[str], None] = say,
+    pause: RateLimitPause | None = None,
 ) -> Session:
     """
     Find the workspace and list the organization's repositories, or exit.
@@ -58,7 +60,8 @@ def start_session(
     *refresh*, and is kept there whenever the workspace's marker directory exists.
     Archived repositories are left out, and said so: they take no change.
     *announce* prints that, the workspace found and the listing's age; a command
-    printing JSON sends them to stderr, keeping stdout to the JSON.
+    printing JSON sends them to stderr, keeping stdout to the JSON. With *pause*, the
+    client waits for GitHub's rate limit to reset instead of failing.
     """
     ensure(ctx, requirements.GITHUB)
     try:
@@ -68,7 +71,7 @@ def start_session(
         raise typer.Exit(2) from None
     workspace = _resolve_workspace_or_exit(invocation(ctx).root, announce=announce)
     cache = cache_dir(workspace)
-    github = github_client(ctx)
+    github = github_client(ctx, pause=pause)
     now = datetime.now(UTC)
     try:
         with spinning("Listing the organization's repositories"):

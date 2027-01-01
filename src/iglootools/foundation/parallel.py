@@ -43,6 +43,16 @@ class CancelledError(Exception):
     """The run was interrupted; raised from a sleep, so the item stops there."""
 
 
+def interruptible_sleep(stop: threading.Event) -> Sleep:
+    """Return a sleep that raises CancelledError once *stop* is set, even midway."""
+
+    def sleep(seconds: float) -> None:
+        if stop.wait(seconds):
+            raise CancelledError
+
+    return sleep
+
+
 def each_interruptible[T, R](
     items: Sequence[T],
     work: Callable[[T, Sleep], R],
@@ -56,11 +66,7 @@ def each_interruptible[T, R](
     makes each item's next sleep raise CancelledError, which *work* turns into its
     result; the call returns once every item has.
     """
-
-    def sleep(seconds: float) -> None:
-        if stop.wait(seconds):
-            raise CancelledError
-
+    sleep = interruptible_sleep(stop)
     with ThreadPoolExecutor(max_workers=max(len(items), 1)) as pool:
         futures = [pool.submit(work, item, sleep) for item in items]
         try:

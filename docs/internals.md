@@ -31,6 +31,7 @@ the plugin is in [installation.md](installation.md), and running the audits in
   - [Why sync installs plugins, not only updates them](#why-sync-installs-plugins-not-only-updates-them)
   - [Why the workspace is set up as a project](#why-the-workspace-is-set-up-as-a-project)
   - [Why run cleans the environment it starts tasks in](#why-run-cleans-the-environment-it-starts-tasks-in)
+- [Waiting for GitHub's rate limit](#waiting-for-githubs-rate-limit)
 - [External Commands](#external-commands)
   - [In a checkout](#in-a-checkout)
   - [Shipping a branch](#shipping-a-branch)
@@ -599,6 +600,22 @@ activation describes common's configuration. Started from there, a task in
 another project found common's Python ahead of its own. `run` starts each task
 without them, so mise builds the project's environment from its own
 configuration.
+
+## Waiting for GitHub's rate limit
+
+GitHub allows a token 5,000 requests an hour, shared by every command and tool
+that uses it. A command that reaches the limit fails, and says when it resets.
+`pull-requests renovate --merge` waits instead, because it is often left to run:
+it prints until when, then goes on.
+
+- **The limit stops every thread at once**, so they share one pause
+  (`RateLimitPause`), reported once. None of them sends a request during it,
+  because GitHub may block a client that keeps asking.
+- **A request turned away was not acted on**, so sending it again is safe, a
+  merge included. After being turned away three times, its error stands.
+- **The pause does not count towards the time a merge waits for checks**: a
+  reset can be an hour away, longer than that timeout.
+- **A dry run and a listing do not wait**: someone is waiting for the answer.
 
 ## External Commands
 
