@@ -49,20 +49,35 @@ GLOSSARY = "Glossary"
 
 
 def check_required(docs: Docs) -> list[DocFinding]:
-    """Check that the documents every project has, and those it calls for, exist."""
+    """
+    Check that the documents every project has, and those it calls for, exist.
+
+    Common needs no CLI reference: guidelines/iglootools-usage.md lists its commands.
+    """
     entry = [] if docs.is_common else [" or ".join(ENTRY_FILES)]
     releasing = (
         [RELEASING] if any(path in docs.tracked for path in RELEASE_WORKFLOWS) else []
     )
     testing = [] if docs.is_common or not has_tests(docs) else [TESTING]
     wanted = [*ALWAYS, *releasing, *testing]
-    missing = [path for path in wanted if path not in docs.files]
+    missing = [
+        *(path for path in wanted if path not in docs.files),
+        *(path for path in _called_for_by_code(docs) if path not in docs.tracked),
+    ]
     no_entry = [
         names for names in entry if not any(p in docs.files for p in ENTRY_FILES)
     ]
     return [
         DocFinding(Path(name.split(" or ")[0]), 1, DocRule.REQUIRED_DOC, name)
         for name in [*missing, *no_entry]
+    ]
+
+
+def _called_for_by_code(docs: Docs) -> list[str]:
+    """Return the documents the project's own command and modules call for."""
+    return [
+        *([docs.cli_reference] if docs.shipped.commands and not docs.is_common else []),
+        *([docs.architecture] if len(docs.shipped.modules) > 1 else []),
     ]
 
 

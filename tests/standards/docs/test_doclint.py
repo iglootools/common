@@ -1,6 +1,8 @@
+from dataclasses import replace
 from pathlib import Path
 from textwrap import dedent
 
+from iglootools.projectfacts.shipped import Shipped
 from iglootools.standards.docs.doclint.check import check_docs
 from iglootools.standards.docs.doclint.model import DocRule, Docs, read_docs
 
@@ -121,6 +123,32 @@ class TestRequired:
     def test_a_project_that_releases_needs_its_releasing_document(self) -> None:
         docs = _docs(**{".github/workflows/release.yml": "name: release\n"})
         assert _rules(docs) == [DocRule.REQUIRED_DOC]
+
+    def test_a_project_that_ships_a_command_needs_its_reference(self) -> None:
+        docs = replace(_docs(), shipped=Shipped(commands=("demo",)))
+        assert [(f.rule, f.subject) for f in check_docs(docs)] == [
+            (DocRule.REQUIRED_DOC, "docs/cli-reference.md"),
+        ]
+
+    def test_common_lists_its_commands_in_the_guidelines(self) -> None:
+        docs = replace(_docs(), is_common=True, shipped=Shipped(commands=("demo",)))
+        assert DocRule.REQUIRED_DOC not in _rules(docs)
+
+    def test_a_project_with_several_modules_needs_its_architecture(self) -> None:
+        one = replace(_docs(), shipped=Shipped(modules=("demo/cli.py",)))
+        assert _rules(one) == []
+        two = replace(_docs(), shipped=Shipped(modules=("demo/cli.py", "demo/run.py")))
+        assert [(f.rule, f.subject) for f in check_docs(two)] == [
+            (DocRule.REQUIRED_DOC, "docs/architecture.md"),
+        ]
+
+    def test_a_document_the_settings_place_elsewhere_is_found(self) -> None:
+        docs = replace(
+            _docs(**{"docs/commands.md": "# Commands\n"}),
+            shipped=Shipped(commands=("demo",)),
+            cli_reference="docs/commands.md",
+        )
+        assert _rules(docs) == []
 
     def test_common_keeps_its_guidelines_elsewhere(self) -> None:
         docs = _docs(**{"docs/guidelines.md": None})
