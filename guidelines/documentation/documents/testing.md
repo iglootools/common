@@ -54,7 +54,7 @@ Its sections, in this order and each only when it has content:
 |---|---|
 | `## Suites` | each suite: its check, its paths, what belongs in it and what it needs (Docker, a real filesystem, the network), what a test must respect to run in parallel with the others, and [how long a pull request may wait for CI](../../project-setup/workflows.md#cap-how-long-a-pull-request-waits-for-ci) |
 | `## Building blocks` | the deciders, fakes, factories and real resources the tests are built from, and where each lives, in the order [coding/testing.md › Control what a test needs](../../coding/testing.md#control-what-a-test-needs-with-a-decider-a-fake-or-a-cheap-real-resource) sets |
-| `## Rules` | the project's own testing rules, each a `###` heading with its `**Why:**` |
+| `## Rules` | the project's own testing rules, each a `###` heading with its `**Why:**` and its `**Checked by:**` or `**Not checked:**` |
 | `## Patches` | the patch table ([below](#list-every-patch-in-the-patches-table)) |
 | `## Known gaps` | the behaviour no automated test covers, why, and what covers it instead ([below](#record-what-no-automated-test-covers-and-how-it-is-checked-instead)) |
 | `## Manual testing` | what is checked by hand, when, and how |
@@ -63,7 +63,8 @@ Its sections, in this order and each only when it has content:
 
 **Checked by:** `lint-docs`.
 
-- Only the `###` headings under `## Rules` are rules, held to `rule-why`. The
+- Only the `###` headings under `## Rules` are rules, held to `rule-why` and
+  `rule-checked`. The
   other sections describe, and may use `###` headings to group what they hold.
 
 ## List every patch in the Patches table

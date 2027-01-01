@@ -27,7 +27,7 @@ file of its own in this directory, listed in its [index](README.md).
 | External interfaces | [Task-driven interfaces, not CRUD](../philosophy.md#task-driven-interfaces-not-crud) | [general.md › The Core and Its External Interfaces](../coding/general.md#the-core-and-its-external-interfaces); for a command line, [cli.md](../coding/cli.md) |
 | Architecture and boundaries | [High cohesion, low coupling](../philosophy.md#high-cohesion-low-coupling--at-every-boundary) | [general.md › Keep cohesion high and coupling low](../coding/general.md#keep-cohesion-high-and-coupling-low-at-every-level), [python.md › Module Boundaries](../coding/python.md#module-boundaries) |
 | Performance | none yet | none yet |
-| Configuration: format, validation, precedence | none yet | none yet |
+| Configuration: format, validation, precedence | none yet | [general.md › Pass the clock, the environment and configuration in](../coding/general.md#pass-the-clock-the-environment-and-configuration-in); nothing yet on validation and precedence |
 
 Not covered at all yet: accessibility, internationalization, privacy and
 personal data, concurrency.

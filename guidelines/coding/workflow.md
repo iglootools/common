@@ -214,7 +214,7 @@ explains.
 
 Run the full `iglootools repo checks preflight` before opening a pull request or
 marking one ready, once the commits are squashed and in their final order. Run
-it earlier only after a change whose breakage `preflight-quick` would miss and
+it earlier only after a change whose breakage `preflight --quick` would miss and
 that would be costly to find at the end: a change to what the slow suites
 exercise (Docker, the filesystem, the network), to a shared interface many
 callers depend on, or to the build or the dependencies. Fold what it catches
@@ -222,7 +222,7 @@ into the commits that caused it, as
 [git.md › Fold rework into the commit it corrects](git.md#fold-rework-into-the-commit-it-corrects)
 describes, then check every commit again with the `rebase --exec` above.
 
-**Why:** `preflight` is what CI runs, including the suites `preflight-quick`
+**Why:** `preflight` is what CI runs, including the suites `preflight --quick`
 leaves out, so a failure caught locally saves a CI round trip. Running it more
 often buys little, since squashing and reordering change what it checked. An
 earlier run pays only when every commit made on top of a break would have to be
