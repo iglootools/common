@@ -41,6 +41,7 @@ class RunReasonKind(StrEnum):
     NO_IGLOOTOOLS = auto()
     NO_SUCH_TASK = auto()
     NO_SUCH_CHECK = auto()
+    NO_DEMO = auto()
     TASKS_UNLISTED = auto()
     CHECKS_UNLISTED = auto()
     EXITED = auto()

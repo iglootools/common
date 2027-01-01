@@ -25,7 +25,7 @@ type Capture = Callable[[Sequence[str]], subprocess.CompletedProcess[str]]
 PREFERRED_BRANCH = "main"
 _RUN_FIELDS = "databaseId,createdAt,headBranch,displayTitle"
 # [![asciicast](<url>.svg)](<url>), the embed near the top of the README.
-_EMBED = re.compile(r"\[!\[asciicast\]\([^)]*\)\]\([^)]*\)")
+_EMBED = re.compile(r"\[!\[asciicast\]\([^)]*\)\]\((?P<url>[^)]*)\)")
 # asciinema prints the recording URL on success. The server need not be asciinema.org.
 _RECORDING_URL = re.compile(r"https?://\S+?/a/[A-Za-z0-9]+")
 
@@ -38,14 +38,26 @@ class DemoErrorKind(StrEnum):
     NO_SUCCESSFUL_RUN = auto()
     NO_CAST_IN_ARTIFACT = auto()
     UPLOAD_FAILED = auto()
+    NO_RECORDING_URL = auto()
+    NO_RELEASE = auto()
+    NO_EMBED = auto()
+    SERVER_UNREACHABLE = auto()
+    RUN_NOT_NAMED = auto()
+    RUN_FAILED = auto()
+    RUN_TIMED_OUT = auto()
+    OTHER_RECORDING = auto()
 
 
 class DemoError(RuntimeError):
     """
     A step of publishing the demo failed: its kind, the command, and what it printed.
 
-    *stderr* is the failed command's standard error (COMMAND_FAILED, UPLOAD_FAILED);
-    *run_id* the workflow run whose artifact held no cast (NO_CAST_IN_ARTIFACT).
+    *stderr* is the failed command's standard error (COMMAND_FAILED, UPLOAD_FAILED),
+    what asciinema printed instead of an address (NO_RECORDING_URL), or why the player's
+    server gave no answer (SERVER_UNREACHABLE). *run_id* is the workflow run whose
+    artifact held no cast (NO_CAST_IN_ARTIFACT) or another release's (OTHER_RECORDING),
+    or that did not succeed (RUN_FAILED, RUN_TIMED_OUT). *title* is the other
+    recording's title (OTHER_RECORDING).
     """
 
     def __init__(
@@ -55,6 +67,7 @@ class DemoError(RuntimeError):
         stderr: str = "",
         *,
         run_id: str = "",
+        title: str = "",
     ) -> None:
         """Build the error from its kind and the fields that kind uses."""
         super().__init__(f"{kind}: {' '.join(command)} {stderr} {run_id}".rstrip())
@@ -62,6 +75,7 @@ class DemoError(RuntimeError):
         self.command = tuple(command)
         self.stderr = stderr
         self.run_id = run_id
+        self.title = title
 
 
 @dataclass(frozen=True)
@@ -157,32 +171,36 @@ def latest_run(settings: DemoSettings, run: Capture = capture) -> WorkflowRun:
 
 def download_cast(
     settings: DemoSettings,
-    workflow_run: WorkflowRun,
+    run_id: str,
     destination: Path,
     run: Capture = capture,
 ) -> Path:
     """
-    Download *workflow_run*'s demo artifact into *destination*; return the cast's path.
+    Download run *run_id*'s demo artifact into *destination*; return the cast's path.
 
     Raises DemoError(NO_CAST_IN_ARTIFACT) when the artifact holds no cast.
     """
     _stdout(
         [
-            "gh", "run", "download", workflow_run.run_id,
+            "gh", "run", "download", run_id,
             "--name", settings.artifact, "--dir", str(destination),
         ],
         run,
     )  # fmt: skip
     casts = sorted(destination.rglob(settings.cast))
     if not casts:
-        raise DemoError(DemoErrorKind.NO_CAST_IN_ARTIFACT, run_id=workflow_run.run_id)
+        raise DemoError(DemoErrorKind.NO_CAST_IN_ARTIFACT, run_id=run_id)
     return casts[0]
 
 
 def cast_title(cast: Path) -> str | None:
     """Return the title in the cast's JSON header, or None when it has none."""
     with cast.open(encoding="utf-8") as handle:
-        header = handle.readline()
+        return parse_title(handle.readline())
+
+
+def parse_title(header: str) -> str | None:
+    """Return the title in a cast's first line, or None when it has none."""
     try:
         parsed = json.loads(header)
     except json.JSONDecodeError:
@@ -212,6 +230,12 @@ def recording_url(upload_output: str) -> str | None:
 def render_embed(url: str) -> str:
     """Return the README's asciicast embed, a linked image, for the recording *url*."""
     return f"[![asciicast]({url}.svg)]({url})"
+
+
+def embedded_url(readme: str) -> str | None:
+    """Return the address the README's asciicast embed links to, None without one."""
+    found = _EMBED.search(readme)
+    return str(found["url"]) if found else None
 
 
 def apply_embed(readme: str, url: str) -> ReadmeUpdate:

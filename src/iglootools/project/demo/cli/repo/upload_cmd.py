@@ -63,7 +63,11 @@ def upload_cmd(
             f"{workflow_run.branch}  {workflow_run.title}",
         )
         with tempfile.TemporaryDirectory() as workdir:
-            cast = uploads.download_cast(settings, workflow_run, Path(workdir))
+            cast = uploads.download_cast(
+                settings,
+                workflow_run.run_id,
+                Path(workdir),
+            )
             say(f"Title: {uploads.cast_title(cast) or '(none)'}")
             if dry_run:
                 say(f"[dry-run] Would upload {cast.name} to asciinema.org.")

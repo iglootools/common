@@ -21,7 +21,7 @@ from iglootools.project.cli.repo import (
     lock_mise_check_cmd,
     run_cmd,
 )
-from iglootools.project.demo.cli.repo import record_cmd, upload_cmd
+from iglootools.project.demo.cli.repo import publish_cmd, record_cmd, upload_cmd
 from iglootools.pullrequests.cli.repo import (
     merge_when_green_cmd,
     renovate_cmd,
@@ -151,6 +151,10 @@ app.add_typer(docs_cli.app, name="docs")
 app.add_typer(python.app, name="python")
 
 demo = add_group(app, "demo", "Publish the project's terminal demo.")
+demo.command(
+    "publish",
+    epilog=rules_epilog(rules.PUBLISH_DEMO, rules.EMBED_DEMO),
+)(publish_cmd.publish_cmd)
 demo.command(
     "upload",
     epilog=rules_epilog(rules.PUBLISH_DEMO, rules.EMBED_DEMO),

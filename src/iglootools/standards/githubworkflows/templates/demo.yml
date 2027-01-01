@@ -2,7 +2,7 @@ name: demo
 
 # Records the demo for each release, once release.yml has tagged it (or when a v* tag is
 # pushed), and keeps the cast as the demo-recording artifact. Uploading it to asciinema.org is
-# a manual step, `iglootools repo demo upload`, as runners cannot reach that site.
+# a manual step, `iglootools repo demo publish`, as runners cannot reach that site.
 
 on:
   push:

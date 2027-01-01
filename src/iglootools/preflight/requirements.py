@@ -88,10 +88,23 @@ RENOVATE = Requirement(
     "pin `npm:renovate` in mise.toml",
 )
 
+GH = Requirement(
+    "gh",
+    "downloads the recording the demo workflow kept",
+    "install gh: https://cli.github.com",
+)
+ASCIINEMA = Requirement(
+    "asciinema",
+    "uploads the demo's recording",
+    "pin `aqua:asciinema/asciinema` in mise.toml",
+)
+
 GITHUB = (GIT, GITHUB_TOKEN)
 """What every command that calls GitHub needs."""
 COMMON = (GIT, GITHUB_TOKEN, MISE, CLAUDE)
 """What adopting or releasing iglootools/common needs."""
+DEMO = (*GITHUB, GH, ASCIINEMA)
+"""What `iglootools repo demo publish` needs."""
 BUILD = (MISE,)
 """What `iglootools repo project run` needs."""
 TASKS = (GIT, MISE, MISE_TOOLS, DEPENDENCIES)

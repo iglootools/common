@@ -109,6 +109,7 @@ graph TD
     project --> foundation
     project --> preflight
     project --> projectfacts
+    project --> pullrequests
     project --> services
     project --> tools
     project --> workspace
