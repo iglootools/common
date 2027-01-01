@@ -20,12 +20,11 @@ from pathlib import Path
 from iglootools.foundation.process import Run, capture
 from iglootools.project.demo import player, recordings, upload
 from iglootools.project.demo.record import title as recording_title
-from iglootools.project.demo.recordings import Release
+from iglootools.project.demo.recordings import Release, WorkflowRun
 from iglootools.project.demo.upload import (
     Capture,
     DemoError,
     DemoErrorKind,
-    WorkflowRun,
 )
 from iglootools.projectfacts.metadata import Project
 from iglootools.pullrequests import landing, pulls, watch
@@ -461,6 +460,6 @@ def _push_link(
 
 def _write_link(readme: Path, url: str) -> None:
     updated = upload.apply_embed(readme.read_text(encoding="utf-8"), url)
-    if not updated.found:
+    if updated is None:
         raise DemoError(DemoErrorKind.NO_EMBED)
-    readme.write_text(updated.content, encoding="utf-8")
+    readme.write_text(updated, encoding="utf-8")

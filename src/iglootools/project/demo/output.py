@@ -27,12 +27,6 @@ def format_demo_error(error: DemoError, settings: DemoSettings) -> str:
             )
         case DemoErrorKind.COMMAND_FAILED:
             return f"{command} failed:\n{error.stderr}"
-        case DemoErrorKind.NO_SUCCESSFUL_RUN:
-            return (
-                f"No successful run of {settings.workflow} found. Trigger one with "
-                f"`gh workflow run {settings.workflow}`, or record locally and upload "
-                "with `asciinema upload`."
-            )
         case DemoErrorKind.NO_CAST_IN_ARTIFACT:
             return (
                 f"No {settings.cast} in the {settings.artifact} artifact of run "

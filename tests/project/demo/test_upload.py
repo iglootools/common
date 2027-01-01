@@ -1,4 +1,3 @@
-import json
 import subprocess
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -17,12 +16,6 @@ SETTINGS = DemoSettings(
     cast="demo.cast",
     readme=Path("README.md"),
 )
-RUN: dict[str, object] = {
-    "databaseId": 42,
-    "createdAt": "2026-11-17T10:00:00Z",
-    "headBranch": "main",
-    "displayTitle": "release v1.2.0",
-}
 
 
 class FakeGh:
@@ -42,26 +35,10 @@ class FakeGh:
         return subprocess.CompletedProcess(command, code, out, "" if code == 0 else out)
 
 
-def test_latest_run_prefers_main_and_falls_back_to_any_branch() -> None:
-    gh = FakeGh(
-        {
-            "gh run list": lambda c: (0, json.dumps([] if "--branch" in c else [RUN])),
-        },
-    )
-    found = upload.latest_run(SETTINGS, run=gh)
-    assert (found.run_id, found.branch) == ("42", "main")
-    assert [("--branch" in c) for c in gh.commands] == [True, False]
-
-
-def test_no_successful_run_is_an_error() -> None:
+def test_a_failing_gh_command_carries_its_stderr(tmp_path: Path) -> None:
+    gh = FakeGh({"gh run download": lambda _: (1, "not found")})
     with pytest.raises(upload.DemoError) as raised:
-        upload.latest_run(SETTINGS, run=FakeGh({"gh run list": lambda _: (0, "[]")}))
-    assert raised.value.kind == upload.DemoErrorKind.NO_SUCCESSFUL_RUN
-
-
-def test_a_failing_gh_command_carries_its_stderr() -> None:
-    with pytest.raises(upload.DemoError) as raised:
-        upload.view_run("42", run=FakeGh({"gh run view": lambda _: (1, "not found")}))
+        upload.download_cast(SETTINGS, "42", tmp_path, run=gh)
     assert (raised.value.kind, raised.value.stderr) == (
         upload.DemoErrorKind.COMMAND_FAILED,
         "not found",
@@ -116,18 +93,14 @@ def test_apply_embed_repoints_the_first_embed_only() -> None:
         "# nbkp\n\n[![asciicast](https://asciinema.org/a/old.svg)](https://asciinema.org/a/old)\n"
         "Later: [![asciicast](x.svg)](x)\n"
     )
-    update = upload.apply_embed(readme, "https://asciinema.org/a/new")
-    assert (update.found, update.changed) == (True, True)
-    assert update.content.startswith(
-        "# nbkp\n\n[![asciicast](https://asciinema.org/a/new.svg)](https://asciinema.org/a/new)\n",
+    assert upload.apply_embed(readme, "https://asciinema.org/a/new") == (
+        "# nbkp\n\n[![asciicast](https://asciinema.org/a/new.svg)](https://asciinema.org/a/new)\n"
+        "Later: [![asciicast](x.svg)](x)\n"
     )
-    assert update.content.endswith("Later: [![asciicast](x.svg)](x)\n")
 
 
-def test_apply_embed_reports_a_missing_or_unchanged_embed() -> None:
-    assert upload.apply_embed("# no embed\n", "u").found is False
-    current = upload.render_embed("https://asciinema.org/a/same")
-    assert upload.apply_embed(current, "https://asciinema.org/a/same").changed is False
+def test_apply_embed_without_an_embed_returns_nothing() -> None:
+    assert upload.apply_embed("# no embed\n", "u") is None
 
 
 def test_upload_failure_keeps_asciinemas_message(tmp_path: Path) -> None:
@@ -138,17 +111,3 @@ def test_upload_failure_keeps_asciinemas_message(tmp_path: Path) -> None:
         upload.DemoErrorKind.UPLOAD_FAILED,
         "connection timed out",
     )
-
-
-def test_has_uncommitted_changes(git_repo: Path) -> None:
-    readme = git_repo / "README.md"
-    readme.write_text("v1\n", encoding="utf-8")
-    subprocess.run(["git", "-C", str(git_repo), "add", "README.md"], check=True)
-    subprocess.run(
-        ["git", "-C", str(git_repo), "-c", "user.name=t", "-c", "user.email=t@t",
-         "commit", "-qm", "init"],
-        check=True,
-    )  # fmt: skip
-    assert upload.has_uncommitted_changes(readme, git_repo) is False
-    readme.write_text("v2\n", encoding="utf-8")
-    assert upload.has_uncommitted_changes(readme, git_repo) is True

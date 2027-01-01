@@ -1,4 +1,3 @@
-import json
 import os
 from pathlib import Path
 
@@ -52,27 +51,3 @@ def test_a_failed_recording_exits_1_whatever_the_demo_s_status(tmp_path: Path) -
     )
     assert result.exit_code == 1
     assert "status 7" in result.output
-
-
-def test_a_dry_run_downloads_the_cast_and_uploads_nothing(tmp_path: Path) -> None:
-    (tmp_path / "pyproject.toml").write_text('[project]\nname = "x"\n')
-    run = {
-        "databaseId": 1,
-        "createdAt": "2026-12-01",
-        "headBranch": "main",
-        "displayTitle": "demo",
-    }
-    gh = f"""\
-case "$2" in
-  list) echo '{json.dumps([run])}' ;;
-  download) for last; do :; done; echo '{{}}' > "$last/demo.cast" ;;
-esac"""
-    env = _program(tmp_path / "bin", "gh", gh)
-    _program(tmp_path / "bin", "asciinema", "exit 7")
-    result = CliRunner().invoke(
-        app,
-        ["--root", str(tmp_path), "repo", "demo", "upload", "-n", "--no-commit"],
-        env=env,
-    )
-    assert result.exit_code == 0, result.output
-    assert "[dry-run] Would upload demo.cast" in result.output

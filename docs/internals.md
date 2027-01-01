@@ -611,8 +611,8 @@ the first it finds:
 
 1. **The default branch's README shows the release.** The address it links to
    serves the cast, whose first line has the title `record` gave it, such as
-   `nbkp v2.9.1 demo`. That also recognizes a demo published with
-   `demo upload`.
+   `nbkp v2.9.1 demo`. That also recognizes a demo published
+   by hand.
 2. **A pull request for the release**, whose head is `docs/demo-v<version>`: an
    open one is merged, a merged one leaves nothing to do, and one closed without
    merging is refused, since someone closed it on purpose.
@@ -665,7 +665,7 @@ What each one is for and how to install it is declared in
 | `mise` | running a project's tools, tasks and locks | `checks`, `project`, `pins adopt`, `checkouts sync` |
 | `uv` | a project's environment, build and lock, through mise | the same, and `repo python` |
 | `claude` | installing plugins, and tagging a release of this one | `checkouts sync`, `pins adopt`, `common release cut` |
-| `gh` | its token, when no variable holds one, and the demo's recordings | every command that calls GitHub, `repo demo publish`, `repo demo upload` |
+| `gh` | its token, when no variable holds one, and the demo's recordings | every command that calls GitHub, `repo demo publish` |
 | `asciinema` | recording and uploading a demo | `repo demo` |
 | `renovate`, `arbitre`, `shellcheck`, `dot` | looking up updates, linting, drawing the module graph | the command that does each |
 
@@ -763,10 +763,8 @@ project: `iglootools repo checks preflight --dry-run` prints each command.
 | Command | Purpose |
 |---|---|
 | `asciinema rec --return --overwrite --title <title> --window-size <size> --command <script> <file>` | record it |
-| `gh run list --workflow <file> --status success --limit 1 --json <fields>`, `gh run view <id> --json <fields>` | find the run that recorded it, in `repo demo upload` |
 | `gh run download <id> --name <artifact> --dir <directory>` | download its recording |
 | `asciinema upload <file>` | publish the recording on asciinema.org |
-| `git commit --message <message> -- <README>` | commit the README's new link, in `repo demo upload`; `publish` commits in a worktree, as [adopting](#adopting-or-releasing) does |
 
 ### Reading only
 
