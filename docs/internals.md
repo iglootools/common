@@ -295,9 +295,9 @@ line.
 
 - **New code goes to the domain it changes with.** In `standards` is what
   changes when a guideline does; in `project`, what only reads or runs a
-  project. `standards` has one package per kind of standard: `checks`, which
-  runs them all, `setup`, `docs`, `python`, `shell`, `workflows` and `github`,
-  the repository's settings.
+  project. `standards` has one package per kind of standard, named after its
+  command group: `checks`, which runs them all, `setup`, `commits`, `docs`,
+  `python`, `shell`, `githubworkflows` and `githubsettings`.
 - **A workspace holds repositories, and a repository holds projects**, so
   `workspace` may use `repo`, and `repo` may use `project`, never the reverse.
   Today each repository holds one project, at its root. `workspace` and `repo`
@@ -329,7 +329,8 @@ not packages at the top:
   both take and print beside them, in `checkouts/cli/`. Each is a plain
   function: `cli/repo.py`, `cli/workspace.py` and `cli/python.py` give the
   commands their names, their order in `--help` and the rules they cite. A group
-  whose commands are all one package's, such as `docs`, has its Typer app there.
+  whose commands are all one package's, such as `docs`, has its Typer app there,
+  as all of `common`'s do: `cli/common.py` only puts them together.
 - **A command is `iglootools <scope> <group> <command>`**, always in full, as
   [the shared rules on commands](../guidelines/coding/cli.md#commands) have it.
   The scope is `common`, `workspace` or `repo`; the group is
