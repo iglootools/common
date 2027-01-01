@@ -112,11 +112,12 @@ uv run --no-sync iglootools workspace pins adopt "$VERSION"
   GitHub already has, so rerunning it after an interruption or a failed check
   finishes the release, waiting for the bump's pull request when it is still
   open, and rerunning it on a finished release changes nothing. It makes the
-  bump and the tags in temporary worktrees started from GitHub's default
-  branch, as `pins adopt` does, so it runs from any checkout of common, even
-  while another worktree holds `main` or someone works in the checkout. That
-  checkout is never switched; its `main` is fast-forwarded afterwards where
-  that is safe.
+  bump and the tags in temporary worktrees, as `pins adopt` does, the bump's
+  started from GitHub's default branch and the tags' from the merged bump, so
+  what merges meanwhile waits for the next release. That way it runs from any
+  checkout of common, even while another worktree holds `main` or someone works
+  in the checkout. That checkout is never switched; its `main` is fast-forwarded
+  afterwards where that is safe.
 - **`--latest`** adopts the newest release, in place of a version, with either
   command: `iglootools workspace pins adopt --latest`.
 - **`workspace pins adopt`** takes every iglootools project checked out in the

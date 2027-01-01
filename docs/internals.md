@@ -659,7 +659,7 @@ until the merge, when the default branch is fast-forwarded as
 
 | Command | Purpose |
 |---|---|
-| `git worktree add -q --detach <path> origin/<base>` | make the worktree |
+| `git worktree add -q --detach <path> <commit>` | make the worktree, at the default branch, or at the merged bump to tag it |
 | `git switch -q -c <branch>`, or `-C <branch> origin/<branch>` | start the branch, or take up the one an earlier run pushed |
 | `git add -- <paths>`, `git commit -q -m <message>` | commit what changed |
 | `git push -q -u origin <branch>` | push it |

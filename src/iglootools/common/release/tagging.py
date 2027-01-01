@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from iglootools.common.release.events import Report, Tagged
-from iglootools.common.release.plan import Stage
+from iglootools.common.release.plan import PLUGIN_JSON, Stage
 from iglootools.foundation.process import Run, capture
 from iglootools.foundation.versions import Version
 from iglootools.tools.git import local, worktree
@@ -30,17 +30,20 @@ def tag_release(
     make_dir_fn: worktree.MakeDirFn = worktree.make_temporary_dir,
 ) -> None:
     """
-    Make the tags *stages* still lack, in a temporary worktree at origin's *base*.
+    Make the tags *stages* still lack, in a temporary worktree at the merged bump.
 
     `claude plugin tag` tags the commit it runs on, with the version its plugin.json
-    holds, so it runs on the merged bump; the worktree is removed afterwards.
+    holds, so it runs where origin's *base* took the bump, not at its head, which may
+    hold what merged since; the worktree is removed afterwards.
     """
     if not {Stage.PLUGIN_TAG, Stage.PLAIN_TAG} & set(stages):
         return
-    with worktree.worktree_at_base(
+    local.git(root, "fetch", "-q", "origin", base, run=run)
+    with worktree.temporary_worktree(
         root,
-        base,
+        _find_bump(root, base, run=run),
         name="release-tags",
+        keep_on_failure=False,
         run=run,
         make_dir_fn=make_dir_fn,
     ) as work:
@@ -48,6 +51,27 @@ def tag_release(
             plugin_tag(work, run=run)
         if Stage.PLAIN_TAG in stages:
             plain_tag(work, version, report=report, run=run)
+
+
+def _find_bump(root: Path, base: str, *, run: Run) -> str:
+    """
+    Return the commit that last changed plugin.json's version on origin's *base*.
+
+    Along first parents, so it is the merge that brought the bump in, not the commit
+    on the bump's branch.
+    """
+    return local.git(
+        root,
+        "log",
+        "-1",
+        "--first-parent",
+        "--format=%H",
+        '-G^ *"version":',
+        f"origin/{base}",
+        "--",
+        str(PLUGIN_JSON),
+        run=run,
+    ).strip()
 
 
 def plugin_tag(root: Path, *, run: Run) -> None:

@@ -14,6 +14,7 @@ from iglootools.common.release import (
 )
 from iglootools.common.release.plan import FULL, Plan, PlanKind, Stage as ReleaseStage
 from iglootools.commonpins.commonreleases import COMMON
+from iglootools.foundation.process import capture
 from iglootools.foundation.versions import parse_version
 from iglootools.pullrequests.events import Opened
 from iglootools.pullrequests.pulls import PullState
@@ -213,6 +214,8 @@ class FakeTagging:
         if list(command[:2]) == ["git", "rev-parse"]:
             commit = self.plain_commit if command[2].startswith("v") else "c1"
             return subprocess.CompletedProcess(command, 0, f"{commit}\n", "")
+        if list(command[:2]) == ["git", "log"]:
+            return subprocess.CompletedProcess(command, 0, "b1\n", "")
         return subprocess.CompletedProcess(command, 0, "", "")
 
 
@@ -348,7 +351,51 @@ class TestPushBump:
 
 
 class TestTagRelease:
-    def test_the_tags_are_made_in_a_worktree_at_the_default_branch(
+    def test_what_merges_after_the_bump_is_not_tagged(
+        self,
+        clone: Path,
+        tmp_path: Path,
+    ) -> None:
+        git(clone, "config", "user.name", "t")
+        git(clone, "config", "user.email", "t@t")
+        manifest = clone / plan.PLUGIN_JSON
+        manifest.parent.mkdir()
+        manifest.write_text(_plugin_json("1.32.2"))
+        git(clone, "add", str(plan.PLUGIN_JSON))
+        git(clone, "commit", "-qm", "v")
+        git(clone, "switch", "-q", "-c", "chore/release-1.33.0")
+        manifest.write_text(_plugin_json("1.33.0"))
+        git(clone, "commit", "-qam", "chore: release 1.33.0")
+        git(clone, "switch", "-q", "main")
+        git(clone, "merge", "-q", "--no-ff", "-m", "merge", "chore/release-1.33.0")
+        bump = git(clone, "rev-parse", "HEAD").strip()
+        # plugin.json itself changes again, but not its version.
+        manifest.write_text(_plugin_json("1.33.0").replace("iglootools", "renamed"))
+        git(clone, "commit", "-qam", "later")
+        git(clone, "push", "-q", "origin", "main")
+        tagged: list[str] = []
+
+        def run(
+            command: Sequence[str],
+            directory: Path,
+        ) -> subprocess.CompletedProcess[str]:
+            if command[0] == "claude":
+                tagged.append(git(directory, "rev-parse", "HEAD").strip())
+                return subprocess.CompletedProcess(command, 0, "", "")
+            return capture(command, directory)
+
+        tagging.tag_release(
+            clone,
+            "main",
+            parse_version("1.33.0"),
+            (ReleaseStage.PLUGIN_TAG,),
+            report=lambda _event: None,
+            run=run,
+            make_dir_fn=_dirs(tmp_path),
+        )
+        assert set(tagged) == {bump}
+
+    def test_the_tags_are_made_in_a_worktree_at_the_merged_bump(
         self,
         tmp_path: Path,
     ) -> None:
@@ -364,9 +411,9 @@ class TestTagRelease:
             run=tools,
             make_dir_fn=_dirs(tmp_path),
         )
-        assert tools.ran_in(root) == [
+        assert [c for c in tools.ran_in(root) if c[1] != "log"] == [
             ["git", "fetch", "-q", "origin", "main"],
-            ["git", "worktree", "add", "-q", "--detach", str(work), "origin/main"],
+            ["git", "worktree", "add", "-q", "--detach", str(work), "b1"],
             ["git", "worktree", "remove", "--force", str(work)],
         ]
         assert ["claude", "plugin", "tag", "--push", "-m", "Release %s"] in (
