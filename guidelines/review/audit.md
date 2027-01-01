@@ -125,17 +125,36 @@ wrong, and reading only the document never shows what it leaves out.
   [the table of kinds](../documentation/writing.md#the-kinds). When it seems to
   have two, apply
   [Write one kind per document](../documentation/writing.md#write-one-kind-per-document).
+
 - **Judge completeness by the kind.** A reference covers everything. A tutorial
   or a how-to guide covers its task, and leaving the rest out is correct.
+
 - **The documents that describe the code in scope are in scope too**, whether
   or not the branch edited them or the paths given include them.
   [layout.md › Update every document a change reaches](../documentation/layout.md#update-every-document-a-change-reaches)
   says which ones.
+
+- **Review the source of a generated reference, not its match with the code.**
+  Every build checks that text marked as
+  [generated](../documentation/layout.md#generate-references-from-the-code-and-check-them)
+  matches its source, but not that the source is true:
+  - `doc-acc`: a help text, docstring or field description that is wrong about
+    what the code does.
+  - `doc-comp`: what the generator leaves out, such as a field with no
+    description, or behaviour only prose can explain.
+  - `doc-conf`: a layout problem, reported once against the generator; a
+    reference kept by hand that could be generated.
+
+  The fix is to the source or the generator, never to the generated text. What
+  is written by hand around it is reviewed like any other document.
+
 - **A record is accurate to its date.** An old decision the code has since left
   behind is not a finding, unless its status still says it holds.
+
 - **When a document and the code disagree, decide which one is wrong**:
   `doc-acc` when it is the document, `bug` when it is the code. When nothing
   settles it, file it as `doc-acc`, `plausible`, and say so in the scenario.
+
 - **Rate a wrong or missing statement by what happens to a reader who relies on
   it**: a how-to step that loses data is `critical`, a stale name that misleads
   nobody is `low`.
