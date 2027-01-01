@@ -138,14 +138,19 @@ def select(
     projects: Sequence[Project],
     only: Sequence[str],
     exclude: Sequence[str],
+    *,
+    not_checked_out: Sequence[str] = (),
 ) -> tuple[list[Project], list[Skipped]]:
     """
     Narrow *projects* by --only and --exclude; also return the ones left out.
 
-    Raises SelectionError when either names a project not in *projects*.
+    *not_checked_out* names the repositories with no checkout, which *exclude* may
+    leave out too: one that pins common otherwise stops the adopt. Raises
+    SelectionError when either names anything else.
     """
     names = {project.name for project in projects}
-    unknown = sorted((set(only) | set(exclude)) - names)
+    absent = set(exclude) & set(not_checked_out)
+    unknown = sorted((set(only) | set(exclude)) - names - absent)
     if unknown:
         raise SelectionError(unknown)
     selected = [
@@ -158,7 +163,7 @@ def select(
         )
         for p in projects
         if p not in selected
-    ]
+    ] + [Skipped(name, SkipKind.EXCLUDED) for name in sorted(absent)]
     return selected, left_out
 
 

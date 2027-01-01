@@ -89,6 +89,7 @@ def adopt_cmd(
                 found.projects,
                 only or [],
                 exclude or [],
+                not_checked_out=[r.name for r in found.not_checked_out],
             )
             unchecked = everywhere.find_unchecked(
                 github,

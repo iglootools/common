@@ -4,7 +4,7 @@ import dataclasses
 import json
 import threading
 import time
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import typer
@@ -125,12 +125,17 @@ def _merge_pulls(
     pulls: Sequence[renovate.RenovatePull],
     *,
     dry_run: bool,
+    announce: Callable[[str | Text], None],
 ) -> bool:
-    """Merge each pull request not refused, by repository; tell whether all merged."""
+    """
+    Merge each pull request not refused, by repository; tell whether all merged.
+
+    *announce* prints what becomes of each: say, or warn beside a JSON result.
+    """
     chosen = [pull for pull in pulls if pull.mergeable]
     for pull in pulls:
         if not pull.mergeable and pull.verdict is not None:
-            say(
+            announce(
                 marked(
                     Mark.SKIPPED,
                     f"Leaving {_pull_name(pull)}: "
@@ -139,7 +144,7 @@ def _merge_pulls(
             )
     if dry_run:
         for pull in chosen:
-            say(f"[dry-run] Would merge {_pull_name(pull)} once its checks pass.")
+            announce(f"[dry-run] Would merge {_pull_name(pull)} once its checks pass.")
         return True
     groups = [
         [pull for pull in chosen if pull.repository.name == name]
@@ -162,7 +167,7 @@ def _merge_pulls(
                 sleep=sleep,
                 now=time.monotonic,
                 report=lambda pull: (
-                    lambda event: say(
+                    lambda event: announce(
                         f"[{_pull_name(pull)}] {pulls_output.format_event(event)}",
                     )
                 ),
@@ -182,7 +187,7 @@ def _merge_pulls(
     for pull, outcome in results:
         match outcome:
             case merge.Outcome(merged=True):
-                say(marked(Mark.OK, f"{_pull_name(pull)}: merged."))
+                announce(marked(Mark.OK, f"{_pull_name(pull)}: merged."))
             case merge.Outcome():
                 reason = pulls_output.format_merge_outcome(outcome)
                 warn(marked(Mark.FAILED, f"{_pull_name(pull)}: not merged, {reason}."))
@@ -232,5 +237,10 @@ def finish_renovate(
     ]
     for problem in unread:
         warn(marked(Mark.FAILED, problem))
-    merged = not merge_them or _merge_pulls(github, pulls, dry_run=dry_run)
+    merged = not merge_them or _merge_pulls(
+        github,
+        pulls,
+        dry_run=dry_run,
+        announce=warn if output is OutputFormat.JSON else say,
+    )
     return merged and not unread

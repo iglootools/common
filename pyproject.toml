@@ -90,8 +90,6 @@ build-constraint-dependencies = [
   "trove-classifiers==2026.9.21.13",
 ]
 
-# The release tag ruleset `iglootools repo github-settings apply` applies: besides v<version>,
-# `claude plugin tag` tags each release iglootools--v<version>, which the plugin installs by.
 # What the checks run (guidelines/project-setup/mise.md › Run the checks through iglootools).
 # The agent, skill and audit runbook files, the plugin's and this repository's own under
 # .claude/, are prompts an agent reads whole, so they go without a table of contents.
@@ -106,6 +104,8 @@ presets = ["renovate/base.json", "renovate/python.json"]
 [tool.iglootools.workflows.retry.check-links]
 when = "no-runner"
 
+# The release tag ruleset `iglootools repo github-settings apply` applies: besides v<version>,
+# `claude plugin tag` tags each release iglootools--v<version>, which the plugin installs by.
 [tool.iglootools.github]
 release-tag-prefixes = ["v", "iglootools--v"]
 

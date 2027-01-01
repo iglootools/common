@@ -60,7 +60,7 @@ def upload_command(
     *,
     dry_run: Annotated[
         bool,
-        typer.Option("--dry-run", help="Download and report; do not upload."),
+        typer.Option("--dry-run", "-n", help="Download and report; do not upload."),
     ] = False,
     update_readme: Annotated[
         bool,
@@ -102,7 +102,7 @@ def upload_command(
             cast = uploads.download_cast(settings, workflow_run, Path(workdir))
             say(f"Title: {uploads.cast_title(cast) or '(none)'}")
             if dry_run:
-                say(f"Dry run: not uploading {cast.name}.")
+                say(f"[dry-run] Would upload {cast.name} to asciinema.org.")
                 return
             output = uploads.upload(cast)
         say(output.rstrip("\n"))
@@ -222,5 +222,5 @@ def record_command(
         raise typer.Exit(1) from None
     if status != 0:
         warn(f"The recording failed: the demo exited with status {status}.")
-        raise typer.Exit(status)
+        raise typer.Exit(1)
     say(f"Done: {shown}")

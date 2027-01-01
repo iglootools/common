@@ -60,13 +60,8 @@ def lint_cmd(ctx: typer.Context) -> None:
     findings = _check_workflows_or_exit(root, workflows) if workflows else []
     for finding in findings:
         say(format_finding(finding, relative_path(root / finding.path, root)))
-    match (status, findings):
-        case (0, []):
-            pass
-        case (0, _):
-            raise typer.Exit(1)
-        case _:
-            raise typer.Exit(status)
+    if status != 0 or findings:
+        raise typer.Exit(1)
 
 
 def _run_arbitre(root: Path, files: Sequence[Path], shellcheck: str) -> int:

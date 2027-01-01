@@ -150,6 +150,27 @@ def test_no_workflows_generator_when_every_workflow_is_hand_written() -> None:
     assert "workflows" not in _names(_context(settings=settings), Family.GEN)
 
 
+def test_the_module_graph_is_checked_in_the_document_the_settings_name(
+    tmp_path: Path,
+) -> None:
+    document = tmp_path / "docs/design.md"
+    document.parent.mkdir()
+    document.write_text("<!-- BEGIN MODULE OVERVIEW -->\n", encoding="utf-8")
+    context = Context(
+        tmp_path,
+        TRACKED,
+        {
+            **PYTHON,
+            "tool": {"iglootools": {"docs": {"architecture": "docs/design.md"}}},
+        },
+        frozenset(),
+        Settings(),
+    )
+    graph = next(c for c in assemble.available(context) if c.task == "lint-depgraph")
+    assert graph.files is not None
+    assert graph.files.globs == ("docs/design.md",)
+
+
 def test_common_lints_its_own_files_and_not_its_pins() -> None:
     common = _context(pyproject={**PYTHON, "project": {"name": "iglootools"}})
     lints = _names(common, Family.LINT)

@@ -1,7 +1,10 @@
+import os
 from pathlib import Path
 
 import pytest
+from typer.testing import CliRunner
 
+from iglootools.cli import app
 from iglootools.standards.shell import lint
 from tests.conftest import track
 
@@ -61,3 +64,18 @@ def test_shellcheck_follows_sources() -> None:
         "--external-sources",
         "a.sh",
     ]
+
+
+def test_findings_exit_1_whatever_shellcheck_s_status(git_repo: Path) -> None:
+    track(git_repo, "setup.sh", "echo\n")
+    programs = git_repo / "bin"
+    programs.mkdir()
+    shellcheck = programs / "shellcheck"
+    shellcheck.write_text("#!/bin/sh\nexit 4\n", encoding="utf-8")
+    shellcheck.chmod(0o755)
+    result = CliRunner().invoke(
+        app,
+        ["--root", str(git_repo), "repo", "shell", "lint"],
+        env={"PATH": os.pathsep.join([str(programs), os.environ["PATH"]])},
+    )
+    assert result.exit_code == 1
