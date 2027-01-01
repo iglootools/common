@@ -93,14 +93,19 @@ an upper pull request inherits from a lower one is moved to the lower one's
 report, so it is fixed once, in the commit that introduced it.
 
 The auditors do not see what the `SessionStart` hook emits, because a subagent
-does not receive it, so the `auditor` agent reads the guidelines itself. Every
-other subagent gets
+does not receive it, so the `auditor` agent's instructions list the guidelines
+it reads. Every subagent, the auditors included, gets
 [hooks/brief-subagent.sh](../hooks/brief-subagent.sh) instead, a
 `SubagentStart` hook. It gives the paths of the indexes and of the project's
 guidelines entry file, not their text, which would come close to the 10,000
 characters Claude Code keeps of a hook's context, and asks the subagent to read
-them before changing a file. A subagent that only searches or reads skips
-them.
+them before changing a file. A subagent that only searches skips them.
+
+The brief also covers an auditor sent to another repository than the session's.
+It says where the shared guidelines are, since common's copy of the auditor
+names them by relative path, and that the audited repository's own guidelines
+apply. It asks for any guideline that cannot be read to be reported, because an
+audit done without the rules still returns findings that look right.
 
 When Claude is about to open a pull request, mark it ready or merge it,
 [hooks/remind-audit-pr.sh](../hooks/remind-audit-pr.sh) reminds the user if no
