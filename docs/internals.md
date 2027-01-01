@@ -29,6 +29,14 @@ it is in [installation.md](installation.md), and running the audits in
   - [Why sync installs plugins, not only updates them](#why-sync-installs-plugins-not-only-updates-them)
   - [Why the workspace is set up as a project](#why-the-workspace-is-set-up-as-a-project)
   - [Why run cleans the environment it starts tasks in](#why-run-cleans-the-environment-it-starts-tasks-in)
+- [External Commands](#external-commands)
+  - [In a checkout](#in-a-checkout)
+  - [Shipping a branch](#shipping-a-branch)
+  - [Adopting or releasing](#adopting-or-releasing)
+  - [Claude Code's plugins](#claude-codes-plugins)
+  - [In a project](#in-a-project)
+  - [The demo](#the-demo)
+  - [Reading only](#reading-only)
 <!-- tocstop -->
 
 ## Indexes always, guidelines on demand
@@ -686,3 +694,128 @@ activation describes common's configuration. Started from there, a task in
 another project found common's Python ahead of its own. `run` starts each task
 without them, so mise builds the project's environment from its own
 configuration.
+
+## External Commands
+
+Every program `iglootools` runs, with its arguments, `<…>` standing for a value.
+What each one is for and how to install it is declared in
+[requirements.py](../src/iglootools/preflight/requirements.py), and
+`iglootools doctor` says which are missing:
+
+| Program | Used for | Needed by |
+|---|---|---|
+| `git` | reading and changing checkouts, and pushing | nearly every command |
+| `mise` | running a project's tools, tasks and locks | `checks`, `project`, `pins adopt`, `checkouts sync` |
+| `uv` | a project's environment, build and lock, through mise | the same, and `repo python` |
+| `claude` | installing plugins, and tagging a release of this one | `checkouts sync`, `pins adopt`, `common release cut` |
+| `gh` | its token, when no variable holds one, and the demo's workflow runs | every command that calls GitHub, `repo demo upload` |
+| `asciinema` | recording and uploading a demo | `repo demo` |
+| `renovate`, `arbitre`, `shellcheck`, `dot` | looking up updates, linting, drawing the module graph | the command that does each |
+
+GitHub itself is called over its API, not through `gh`.
+
+### In a checkout
+
+These change a checkout, its branches or what is on GitHub:
+
+| Command | Purpose |
+|---|---|
+| `git clone -q <url> <name>` | clone a repository the workspace lacks |
+| `git fetch -q [--prune] origin [<branch>]` | read what GitHub has, and forget the branches it deleted |
+| `git stash push --include-untracked -m <message>` | set uncommitted changes aside, in `checkouts sync --force` |
+| `git switch -q <branch>` | go to the default branch |
+| `git switch -q --detach origin/<base>` | leave a merged branch when another worktree has the base |
+| `git merge -q --ff-only <commit>` | fast-forward the default branch where it is checked out |
+| `git update-ref refs/heads/<base> <new> <old>` | fast-forward it where no checkout has it |
+| `git branch -q -d <branch>` | delete a merged branch, which git refuses if it holds other commits |
+| `git branch -q -D <branch>` | delete a `worktree-<name>` branch of Claude Code's, [already found in the default branch](#why-sync-leaves-some-checkouts-where-they-are) |
+| `git worktree prune`, `git worktree remove <path>` | remove a finished agent's worktree |
+| `mise install`, `mise deps install` | install a checkout's tools and dependencies after a sync |
+| `mise trust --quiet <workspace>/mise.toml` | trust the workspace's own configuration |
+| `mise exec -- uv sync --python <version>` | install the workspace's `iglootools` |
+
+### Shipping a branch
+
+`repo pull-requests ship` runs these, and the merge itself goes through GitHub's
+API:
+
+| Command | Purpose |
+|---|---|
+| `git switch -q -c <branch>` | move commits made on the default branch to one of their own |
+| `git branch -f <base> origin/<base>` | put the default branch back to GitHub's |
+| `git rebase -q origin/<base>` | bring the branch up to date; `git rebase --abort` undoes one that conflicts |
+| `git push -q -u --force-with-lease=refs/heads/<branch>:<seen> origin <branch>` | push it, unless GitHub has a commit this clone has not seen |
+
+### Adopting or releasing
+
+Both work in a temporary worktree, so the checkout's files stay as they are
+until the merge, when the default branch is fast-forwarded as
+[above](#in-a-checkout):
+
+| Command | Purpose |
+|---|---|
+| `git worktree add -q --detach <path> origin/<base>` | make the worktree |
+| `git switch -q -c <branch>`, or `-C <branch> origin/<branch>` | start the branch, or take up the one an earlier run pushed |
+| `git add -- <paths>`, `git commit -q -m <message>` | commit what changed |
+| `git push -q -u origin <branch>` | push it |
+| `git worktree remove --force <path>` | remove the worktree, changes included |
+| `mise exec -- uvx --from "iglootools @ git+https://github.com/iglootools/common@v<version>" iglootools --root <root> <scope> pins adopt <version> --skip-plugin` | adopt with the release's own `iglootools` |
+| `mise lock` | regenerate `mise.lock` |
+| `mise exec -- uv lock --upgrade-package iglootools` | move `iglootools` in `uv.lock` |
+| `mise exec -- uv run --no-sync iglootools repo checks <family>` | write again what the release generates differently |
+| `claude plugin validate .` | check the plugin before tagging it |
+| `claude plugin tag --push -m "Release %s"` | make and push the plugin's tag |
+| `git tag -a v<version> -m "Release <version>" <plugin tag>^{}` | tag the same commit for the workflows and the command |
+| `git push -q origin v<version>` | push that tag |
+
+The mise commands run under `env MISE_TRUSTED_CONFIG_PATHS=<worktree>`, which
+trusts the worktree for that command alone, and `mise lock` without
+`MISE_PYTHON_VERSION`, which it would lock in place of the pinned Python.
+
+### Claude Code's plugins
+
+| Command | Purpose |
+|---|---|
+| `claude plugin list --json`, `claude plugin marketplace list --json` | read what is installed |
+| `claude plugin marketplace add <source>`, or `update <name>` | add a marketplace, or refresh it |
+| `claude plugin install <plugin> --scope project`, or `update` | install a plugin, or update it |
+
+### In a project
+
+| Command | Purpose |
+|---|---|
+| `mise run <task> <arguments>` | run a project's task |
+| `mise deps install uv --force` | recreate `.venv`, which `repo python reinstall` deletes first |
+| `uv build --sdist --wheel` | build into `dist/`, emptied first, with `--require-hashes --build-constraints build-constraints.txt` where that file exists |
+| `mise lock`, `uv lock`, `pnpm install --lockfile-only` | regenerate a lock, in `repo checks lock` |
+| `uv pip compile - --universal --generate-hashes --no-header --no-annotate --quiet --output-file build-constraints.txt` | regenerate the build's lock |
+| `git checkout -q --detach refs/tags/<tag>` | check out the release a workflow publishes |
+| `mise exec -- uv run --no-sync iglootools repo <command>` | run a check or a cleanup with the iglootools each project locks, in the `workspace` commands |
+| `renovate --platform=local --dry-run=lookup --report-type=file --report-path=<file>` | look up updates, changing nothing; in the `workspace` form, after `mise exec --no-deps --` |
+| `arbitre --shellcheck=<path> --pyflakes= --config-file=<file> <workflows>` | lint the workflows |
+| `arbitre --export-facts --no-online <workflows>` | read what the [workflow rules](#why-the-workflow-rules-read-arbitres-facts) judge |
+| `shellcheck --external-sources <scripts>` | lint the shell scripts |
+| `python -m pydeps <package> --show-dot --no-output …` | read the imports the module graph shows |
+| `python -m typer <module> utils docs --name <command>` | write the CLI reference |
+
+The other tools the checks run, such as ruff, ty and pytest, depend on the
+project: `iglootools repo checks preflight --dry-run` prints each command.
+
+### The demo
+
+| Command | Purpose |
+|---|---|
+| `asciinema rec --return --overwrite --title <title> --window-size <size> --command <script> <file>` | record it |
+| `gh run list --workflow <file> --status success --limit 1 --json <fields>`, `gh run view <id> --json <fields>` | find the run that recorded it |
+| `gh run download <id> --name <artifact> --dir <directory>` | download its recording |
+| `asciinema upload <file>` | publish the recording on asciinema.org |
+| `git commit --message <message> -- <README>` | commit the README's new link |
+
+### Reading only
+
+The commands read a checkout with git commands that change nothing:
+`status`, `log`, `diff`, `ls-files`, `ls-remote`, `show`, `show-ref`,
+`for-each-ref`, `rev-parse`, `rev-list`, `merge-base`, `describe`,
+`tag --merged`, `branch --show-current`, `remote get-url origin` and
+`worktree list`. Others read `mise ls`, `mise which`, `mise tasks` and
+`gh auth token`.
