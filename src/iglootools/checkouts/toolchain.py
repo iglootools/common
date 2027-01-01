@@ -15,8 +15,8 @@ from dataclasses import dataclass
 from enum import StrEnum, auto
 from typing import cast
 
+from iglootools.commonpins import commonreleases
 from iglootools.foundation.versions import Version
-from iglootools.pins import commonreleases
 from iglootools.services.github import contents
 from iglootools.services.github.client import GitHub
 

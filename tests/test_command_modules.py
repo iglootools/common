@@ -13,13 +13,10 @@ from typer.core import TyperCommand, TyperGroup
 from iglootools.cli import app
 
 _RUNS_IN_EACH = "runs a command in each checkout, and project is below workspace"
-_NEEDS_STANDARDS = "fixes the setup as it adopts, and pins is below standards"
 
 OTHER_PACKAGE: dict[str, tuple[str, str]] = {
     "workspace project run": ("workspace", _RUNS_IN_EACH),
     "workspace project clean": ("workspace", _RUNS_IN_EACH),
-    "workspace pins adopt": ("adoption", _NEEDS_STANDARDS),
-    "repo pins adopt": ("adoption", _NEEDS_STANDARDS),
 }
 """The commands in a package their group does not name: which one, and why."""
 

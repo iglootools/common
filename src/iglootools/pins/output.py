@@ -2,7 +2,10 @@
 
 from collections.abc import Sequence
 
-from iglootools.adoption.adopt_all import (
+from iglootools.commonpins.commonreleases import COMMON
+from iglootools.foundation.kebab import kebab
+from iglootools.foundation.parallel import CancelledError
+from iglootools.pins.adopt_all import (
     RENOVATE_CONFIG,
     ProblemKind,
     ProjectProblem,
@@ -10,8 +13,8 @@ from iglootools.adoption.adopt_all import (
     SkipKind,
     Skipped,
 )
-from iglootools.adoption.callers import AdditionKind
-from iglootools.adoption.events import (
+from iglootools.pins.callers import AdditionKind
+from iglootools.pins.events import (
     AdoptEvent,
     ConfigMoved,
     FastForwarded,
@@ -22,16 +25,13 @@ from iglootools.adoption.events import (
     FinishingFailed,
     Locking,
 )
-from iglootools.adoption.outcome import (
+from iglootools.pins.outcome import (
     KeptWorktreeError,
     Outcome as AdoptOutcome,
     OutcomeKind,
     Result,
 )
-from iglootools.adoption.preview import Preview as AdoptPreview, PreviewKind
-from iglootools.foundation.kebab import kebab
-from iglootools.foundation.parallel import CancelledError
-from iglootools.pins.commonreleases import COMMON
+from iglootools.pins.preview import Preview as AdoptPreview, PreviewKind
 from iglootools.project.locks import FILES
 from iglootools.pullrequests.events import Branched, Opened, Pushed
 from iglootools.pullrequests.output import format_event, format_merge_outcome

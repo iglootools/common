@@ -11,7 +11,12 @@ import typer
 from rich.console import Console
 from rich.live import Live
 
-from iglootools.adoption import (
+from iglootools.checkouts.cliwiring.setup import print_setup, set_up_workspace
+from iglootools.cliwiring.console import Mark, marked, say, spinning, warn
+from iglootools.cliwiring.invocation import DRY_RUN_OPTION, tool_runner
+from iglootools.commonpins import commonreleases
+from iglootools.foundation.versions import CommitSha, Version
+from iglootools.pins import (
     adopt as adoption,
     adopt_all as everywhere,
     events as adoption_events,
@@ -20,13 +25,8 @@ from iglootools.adoption import (
     planning,
     preview,
 )
-from iglootools.adoption.cli import adopting
-from iglootools.adoption.cli.adoptboard import Board, adopt_mark
-from iglootools.checkouts.cliwiring.setup import print_setup, set_up_workspace
-from iglootools.cliwiring.console import Mark, marked, say, spinning, warn
-from iglootools.cliwiring.invocation import DRY_RUN_OPTION, tool_runner
-from iglootools.foundation.versions import CommitSha, Version
-from iglootools.pins import commonreleases
+from iglootools.pins.cli import adopting
+from iglootools.pins.cli.adoptboard import Board, adopt_mark
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
 from iglootools.services.github.client import GitHub, GitHubError

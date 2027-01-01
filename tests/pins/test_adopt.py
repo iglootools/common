@@ -5,7 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from iglootools.adoption import (
+from iglootools.foundation.kebab import kebab
+from iglootools.foundation.versions import CommitSha, parse_version
+from iglootools.pins import (
     adopt,
     events as adoption_events,
     outcome as adoption_outcome,
@@ -13,11 +15,9 @@ from iglootools.adoption import (
     preview,
     renames,
 )
-from iglootools.adoption.callers import AdditionKind
-from iglootools.adoption.outcome import OutcomeKind, Result
-from iglootools.adoption.toolrenames import MINIMUM_MISE
-from iglootools.foundation.kebab import kebab
-from iglootools.foundation.versions import CommitSha, parse_version
+from iglootools.pins.callers import AdditionKind
+from iglootools.pins.outcome import OutcomeKind, Result
+from iglootools.pins.toolrenames import MINIMUM_MISE
 from iglootools.project.locks import Lock
 from iglootools.pullrequests.events import Branched, Opened, Pushed
 from iglootools.services.github.client import GitHub, Repository

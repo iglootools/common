@@ -8,9 +8,9 @@ from iglootools.common.release.bumping import push_bump
 from iglootools.common.release.events import Report
 from iglootools.common.release.plan import Plan, Stage, bump_branch
 from iglootools.common.release.tagging import tag_release
+from iglootools.commonpins.commonreleases import COMMON
 from iglootools.foundation.process import Run, capture
 from iglootools.foundation.versions import Version
-from iglootools.pins.commonreleases import COMMON
 from iglootools.pullrequests import landing, merge, pulls
 from iglootools.pullrequests.events import Opened, Pushed
 from iglootools.pullrequests.merge import Outcome as MergeOutcome

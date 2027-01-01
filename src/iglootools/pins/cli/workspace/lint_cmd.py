@@ -5,7 +5,7 @@ from typing import Annotated
 import typer
 
 from iglootools.cliwiring.console import Mark, marked, say, warn
-from iglootools.pins import commonreleases, references
+from iglootools.commonpins import commonreleases, references
 from iglootools.repo import clone
 from iglootools.services.github.repositories import DEFAULT_MAX_AGE
 from iglootools.workspace import repositories

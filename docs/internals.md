@@ -278,9 +278,9 @@ its own:
 | Package | What it is about |
 |---|---|
 | `cli` | the root app, and the scopes made of several domains' commands |
-| `common`, `adoption` | maintaining common itself; moving projects to its releases |
+| `common`, `pins` | maintaining common itself; checking the projects' pins on it, and moving them to its releases |
 | `standards`, `checkouts` | what a project is held to; keeping one checkout, or all of them, in line with GitHub, merged branches included |
-| `pullrequests`, `pins` | landing changes, dependency updates included; which release of common a project is on |
+| `pullrequests`, `commonpins` | landing changes, dependency updates included; which release of common a project pins, and which there are |
 | `workspace` | where the workspace is, where each repository is checked out in it, and running a command in each |
 | `repo` | one repository checked out on this computer: cloning and fetching it, and its origin |
 | `project` | the project a command works on: its settings, tasks, lock files and own commands, and cleaning, building and recording it |
@@ -445,7 +445,7 @@ A project calls `iglootools` commands by name, in its documents and its
 pins. When a release renames a command, a project adopting it would fail its own
 checks on the old name, and the adopt pull request would never merge. So adopt
 rewrites each renamed command in the project's tracked files, from the table in
-`iglootools.adoption.renames`, in the commit that moves the pins. Old names are
+`iglootools.pins.renames`, in the commit that moves the pins. Old names are
 dropped outright rather than kept as aliases, which would need removing later.
 A rename stays in the table while a project
 may still pin a release from before it. The table is empty now: every
@@ -457,7 +457,7 @@ across the rename. Adopt that release from common's checkout instead, as
 [releasing-and-publishing.md](releasing-and-publishing.md#releasing) does.
 
 Tools are renamed the same way, from the table in
-`iglootools.adoption.toolrenames`: jactionlint became arbitre in 6.0.0, and each
+`iglootools.pins.toolrenames`: jactionlint became arbitre in 6.0.0, and each
 project's pin and configuration file were changed by hand. The table holds a
 version only where the old name's does not exist under the new one, since
 Renovate moves the version afterwards. It moves the mise version the workflows

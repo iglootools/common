@@ -11,10 +11,10 @@ import pytest
 import typer
 from typer.core import TyperGroup
 
-from iglootools.adoption import renames
 from iglootools.checkouts import fromrelease
 from iglootools.cli import app
 from iglootools.foundation.versions import parse_version
+from iglootools.pins import renames
 from iglootools.project.settings import Settings
 from iglootools.standards.checks.model import Context, Kind
 from iglootools.standards.checks.registry import assemble

@@ -3,8 +3,8 @@ import subprocess
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
-from iglootools.adoption import callers, planning
 from iglootools.foundation.versions import CommitSha, parse_version
+from iglootools.pins import callers, planning
 from iglootools.standards.githubworkflows import callers as githubworkflows_callers
 from iglootools.tools.claude import plugin
 

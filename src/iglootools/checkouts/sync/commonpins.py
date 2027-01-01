@@ -3,9 +3,9 @@
 from pathlib import Path
 
 from iglootools.checkouts.sync.model import SyncWarning, SyncWarningKind
+from iglootools.commonpins import commonreleases, references
 from iglootools.foundation.process import Run, capture
 from iglootools.foundation.versions import Version, parse_version
-from iglootools.pins import commonreleases, references
 from iglootools.services.github.repositories import OrganizationRepository
 from iglootools.tools.git import local
 

@@ -5,10 +5,10 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from iglootools.adoption import callers, renames, toolrenames
+from iglootools.commonpins import references
 from iglootools.foundation.process import Run, capture
 from iglootools.foundation.versions import CommitSha, Version
-from iglootools.pins import references
+from iglootools.pins import callers, renames, toolrenames
 from iglootools.project import locks as project_locks
 from iglootools.project.locks import Lock
 from iglootools.standards.setup import fixing

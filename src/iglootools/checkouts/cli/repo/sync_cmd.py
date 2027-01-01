@@ -10,8 +10,8 @@ from iglootools.checkouts.cli import adoptrelease, options, syncreport
 from iglootools.checkouts.sync import syncing
 from iglootools.cliwiring.console import spinning
 from iglootools.cliwiring.invocation import DRY_RUN_OPTION, tool_runner
+from iglootools.commonpins import commonreleases
 from iglootools.foundation.versions import Version
-from iglootools.pins import commonreleases
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
 from iglootools.repo import clone

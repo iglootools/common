@@ -8,13 +8,12 @@ with no workspace form are listed, with why, in tests/test_command_scopes.py.
 
 import typer
 
-from iglootools.adoption.cli.repo import adopt_cmd
 from iglootools.checkouts.cli.repo import prune_branches_cmd, status_cmd, sync_cmd
 from iglootools.cli import python
 from iglootools.cliwiring.epilog import rules_epilog
 from iglootools.cliwiring.grouping import add_group
 from iglootools.foundation import rules
-from iglootools.pins.cli.repo import lint_cmd as pins_lint_cmd
+from iglootools.pins.cli.repo import adopt_cmd, lint_cmd as pins_lint_cmd
 from iglootools.project import cliwiring as project_wiring
 from iglootools.project.clean import cli as clean_cli
 from iglootools.project.cli.repo import lock_cmd, lock_mise_check_cmd, run_cmd

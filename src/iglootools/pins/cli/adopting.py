@@ -7,8 +7,8 @@ import typer
 
 from iglootools.cliwiring.console import say, warn
 from iglootools.cliwiring.invocation import version_or_exit
+from iglootools.commonpins import commonreleases
 from iglootools.foundation.versions import Version
-from iglootools.pins import commonreleases
 from iglootools.services.github.client import GitHub, GitHubError
 from iglootools.tools.claude import output as claude_output, plugin
 from iglootools.tools.claude.pluginsync import model, syncing

@@ -5,16 +5,16 @@ from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from iglootools.adoption.change import Change, push_change_keeping
-from iglootools.adoption.events import (
-    FastForwarded,
-    Report,
-)
-from iglootools.adoption.outcome import Outcome, OutcomeKind, Result
-from iglootools.adoption.planning import plan_setup_fixes
 from iglootools.foundation.kebab import kebab
 from iglootools.foundation.process import Run, capture
 from iglootools.foundation.versions import CommitSha, Version
+from iglootools.pins.change import Change, push_change_keeping
+from iglootools.pins.events import (
+    FastForwarded,
+    Report,
+)
+from iglootools.pins.outcome import Outcome, OutcomeKind, Result
+from iglootools.pins.planning import plan_setup_fixes
 from iglootools.pullrequests import landing, pulls
 from iglootools.pullrequests.events import Opened
 from iglootools.services.github.client import GitHub, Repository
