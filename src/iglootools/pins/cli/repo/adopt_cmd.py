@@ -43,18 +43,19 @@ def adopt_cmd(
     Move every pin on iglootools/common to a release, through a pull request.
 
     Moves the reusable workflows (to the release's commit), the iglootools command and
-    the Renovate presets, makes the corrections `repo setup lint --fix` makes, writes
-    the workflows the release generates, regenerates the lock files, and runs the
-    project's `iglootools repo checks gen` and `repo checks fmt`, in a temporary
-    worktree started from GitHub's default branch: the checkout is left as it is,
-    whatever branch it is on and whatever changes it has. Then opens a pull request and
-    merges it once every check has passed, as merge-when-green does, and fast-forwards
-    the checkout's default branch where that is safe. Once the project is on the
-    release, it updates the Claude Code plugin installed for it, when its
-    .claude/settings.json enables the plugin. Safe to run again: it picks up from the
-    pull request or branch an earlier run left, and does nothing once the release is in
-    place. To finish the branch by hand, pass --no-merge and check the branch out in any
-    worktree.
+    the Renovate presets, renames the commands and tools the release renamed, makes the
+    corrections `repo setup lint --fix` makes, writes the workflows the release
+    generates, regenerates the lock files, and runs the project's `iglootools repo
+    checks gen` and `repo checks fmt`, in a temporary worktree started from GitHub's
+    default branch: the checkout is left as it is, whatever branch it is on and whatever
+    changes it has. Then opens a pull request and merges it once every check has passed,
+    as merge-when-green does, and fast-forwards the checkout's default branch where that
+    is safe. Once the project is on the release, it updates the Claude Code plugin
+    installed for it, when its .claude/settings.json enables the plugin. Safe to run
+    again: it picks up from the pull request or branch an earlier run left, and does
+    nothing once the release is in place. It stops when that pull request was closed
+    without merging. To finish the branch by hand, pass --no-merge and check the branch
+    out in any worktree.
     """
     ensure(ctx, requirements.COMMON)
     workplace = adoption.Workplace(

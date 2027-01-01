@@ -54,6 +54,11 @@ def sync_cmd(
     """
     Bring every checkout in line with GitHub, and report what needs a person.
 
+    First writes the workspace's own mise.toml, pyproject.toml and .claude/settings.json
+    for common's newest release, replacing any edit made to them, and installs its
+    iglootools when they changed: a personal setting goes in
+    .claude/settings.local.json.
+
     Clones and fetches as `clone` does. Then, in each checkout: switches to the default
     branch from any branch, warning when the branch it leaves has not merged, which is
     kept; leaves one with uncommitted changes where it is, unless --force, which stashes

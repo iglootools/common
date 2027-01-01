@@ -36,15 +36,17 @@ def sync_cmd(
     Fetches, then switches to the default branch from any branch, warning when the
     branch it leaves has not merged, which is kept; leaves a checkout with uncommitted
     changes where it is, unless --force, which stashes them first and says how to get
-    them back; fast-forwards it where safe and checks it matches origin's; deletes
-    every branch whose latest pull request merged, on GitHub and locally; runs mise
-    install and mise deps install, so its tools and dependencies match what it now pins
-    (--skip-install leaves them); and installs or updates the Claude Code plugins the
-    project enables. Warns when the pins on common are behind the newest release, or
-    wrong, which it leaves unless --adopt-common, which first adopts that release, with
-    the release's own iglootools.
-    Marks the repository, with its warnings and problems; with --verbose, also what was
-    done, the branches kept and the other worktrees. Fails if there was any problem.
+    them back; fast-forwards it where safe and checks it matches origin's; deletes every
+    branch whose latest pull request merged, on GitHub and locally, and the worktrees
+    Claude Code's agents left, as `repo checkouts prune-branches` does; a local branch
+    with commits the default branch lacks is kept; runs mise install and mise deps
+    install, so its tools and dependencies match what it now pins (--skip-install leaves
+    them); and installs or updates the Claude Code plugins the project enables. Warns
+    when the pins on common are behind the newest release, or wrong, which it leaves
+    unless --adopt-common, which first adopts that release, with the release's own
+    iglootools. Marks the repository, with its warnings and problems; with --verbose,
+    also what was done, the branches kept and the other worktrees. Fails if there was
+    any problem.
     """
     ensure(ctx, requirements.COMMON if adopt_common else requirements.WORKSPACE_MISE)
     github, repository, root = this_repository(ctx)
