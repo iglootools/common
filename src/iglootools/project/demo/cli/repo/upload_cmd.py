@@ -1,6 +1,5 @@
-"""The `iglootools repo demo` commands: record the demo, and publish CI's."""
+"""The `iglootools repo demo upload` command."""
 
-import os
 import tempfile
 from pathlib import Path
 from typing import Annotated
@@ -8,47 +7,12 @@ from typing import Annotated
 import typer
 
 from iglootools.cliwiring.console import say, warn
-from iglootools.cliwiring.epilog import rules_epilog
-from iglootools.cliwiring.invocation import project, relative_path, tool_settings
-from iglootools.foundation import rules
-from iglootools.project.cliwiring import run_own_commands
-from iglootools.project.demo import record as recording, upload as uploads
-from iglootools.projectfacts.declared import DEMO
+from iglootools.cliwiring.invocation import project, relative_path
+from iglootools.project.demo import output, upload as uploads
 from iglootools.projectfacts.metadata import DemoSettings
 
-app = typer.Typer(help="Publish the project's terminal demo.", no_args_is_help=True)
 
-
-def _describe(error: uploads.DemoError, settings: DemoSettings) -> str:
-    command = " ".join(error.command)
-    match error.kind:
-        case uploads.DemoErrorKind.TOOL_MISSING:
-            return (
-                f"{error.command[0]} not found. Install it, usually through mise.toml."
-            )
-        case uploads.DemoErrorKind.COMMAND_FAILED:
-            return f"{command} failed:\n{error.stderr}"
-        case uploads.DemoErrorKind.NO_SUCCESSFUL_RUN:
-            return (
-                f"No successful run of {settings.workflow} found. Trigger one with "
-                f"`gh workflow run {settings.workflow}`, or record locally and upload "
-                "with `asciinema upload`."
-            )
-        case uploads.DemoErrorKind.NO_CAST_IN_ARTIFACT:
-            return (
-                f"No {settings.cast} in the {settings.artifact} artifact of run "
-                f"{error.run_id}."
-            )
-        case uploads.DemoErrorKind.UPLOAD_FAILED:
-            return (
-                f"asciinema upload failed:\n{error.stderr}\n"
-                "If it timed out, check that this machine can reach asciinema.org: "
-                "GitHub-hosted runners cannot, which is why this command exists."
-            )
-
-
-@app.command("upload", epilog=rules_epilog(rules.PUBLISH_DEMO, rules.EMBED_DEMO))
-def upload_command(
+def upload_cmd(
     ctx: typer.Context,
     run_id: Annotated[
         str | None,
@@ -104,17 +68,17 @@ def upload_command(
             if dry_run:
                 say(f"[dry-run] Would upload {cast.name} to asciinema.org.")
                 return
-            output = uploads.upload(cast)
-        say(output.rstrip("\n"))
+            printed = uploads.upload(cast)
+        say(printed.rstrip("\n"))
     except uploads.DemoError as error:
-        warn(_describe(error, settings))
+        warn(output.format_demo_error(error, settings))
         raise typer.Exit(1) from None
 
     if update_readme:
         _record_in_readme(
             proj.root,
             settings,
-            output,
+            printed,
             workflow_run,
             commit=commit,
             readme_was_dirty=readme_was_dirty,
@@ -124,7 +88,7 @@ def upload_command(
 def _record_in_readme(
     root: Path,
     settings: DemoSettings,
-    output: str,
+    printed: str,
     workflow_run: uploads.WorkflowRun,
     *,
     commit: bool,
@@ -133,7 +97,7 @@ def _record_in_readme(
     """Point the README's embed at the uploaded recording, and commit it if asked."""
     readme = settings.readme
     shown = relative_path(readme, root)
-    url = uploads.recording_url(output)
+    url = uploads.recording_url(printed)
     if url is None:
         warn(
             "The upload succeeded, but asciinema's output holds no recording URL, so "
@@ -154,7 +118,7 @@ def _record_in_readme(
     try:
         say(f"Committed {uploads.commit_readme(readme, url, workflow_run, root)}")
     except uploads.DemoError as error:
-        warn(_describe(error, settings))
+        warn(output.format_demo_error(error, settings))
         raise typer.Exit(1) from None
 
 
@@ -177,50 +141,3 @@ def _repoint_readme(readme: Path, shown: Path, url: str) -> None:
         raise typer.Exit(0)
     readme.write_text(result.content, encoding="utf-8")
     say(f"Updated {shown}")
-
-
-@app.command("record", epilog=rules_epilog(rules.RECORD_DEMO, rules.SCRIPT_DEMO))
-def record_command(
-    ctx: typer.Context,
-    title: Annotated[
-        str | None,
-        typer.Option("--title", help="Cast title (default: <name> v<version> demo)."),
-    ] = None,
-) -> None:
-    """
-    Record the scripted demo (demo/demo.sh by default) as an asciinema cast.
-
-    Runs in the project's environment, whose installed version names the cast. The
-    project's own commands under tool.iglootools.commands.demo run first, and nothing is
-    recorded when one fails: a check that what the demo calls is there. Publish a
-    CI recording afterwards with `iglootools repo demo upload`.
-    """
-    proj = project(ctx)
-    settings = proj.demo
-    shown = relative_path(settings.recording, proj.root)
-    cast_title = title or recording.title(
-        proj.name,
-        recording.installed_version(proj.name),
-    )
-    if not settings.script.exists():
-        warn(
-            f"{relative_path(settings.script, proj.root)} not found: "
-            "nothing to record.",
-        )
-        raise typer.Exit(1)
-    if not run_own_commands(proj.root, tool_settings(ctx).commands_of(DEMO)):
-        raise typer.Exit(1)
-    say(f"Recording {shown} ({cast_title})")
-    try:
-        status = recording.record(
-            recording.recording_command(settings, cast_title),
-            recording.recording_environment(os.environ),
-            proj.root,
-        )
-    except FileNotFoundError:
-        warn('asciinema not found. Pin it in mise.toml: "aqua:asciinema/asciinema".')
-        raise typer.Exit(1) from None
-    if status != 0:
-        warn(f"The recording failed: the demo exited with status {status}.")
-        raise typer.Exit(1)
-    say(f"Done: {shown}")
