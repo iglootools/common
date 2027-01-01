@@ -11,13 +11,13 @@ Audit the repository as it is committed at `HEAD`. Arguments: $ARGUMENTS
 2. The scope is the paths given in the arguments, or every tracked file
    (`git ls-files`).
 3. Size it: the number of tracked source files and their total lines. Generated
-   files, vendored code and lock files count toward neither, though the `DEPS`
+   files, vendored code and lock files count toward neither, though the `deps`
    auditor still reads lock files.
 
 ## 2. Choose the categories
 
 Every category in `${CLAUDE_PLUGIN_ROOT}/guidelines/review/audit.md` except
-`HIST`, which is never run here, even when asked for: merged history cannot be
+`hist`, which is never run here, even when asked for: merged history cannot be
 rewritten, so its findings could not be acted on. If the arguments ask for it,
 say so and suggest `/iglootools:audit-pr` on the branch instead.
 
@@ -25,15 +25,15 @@ say so and suggest `/iglootools:audit-pr` on the branch instead.
 
 Four auditors, each over the whole scope:
 
-- functional `BUG, ERR, DATA`
-- risk `SEC, PERF, DEPS`
-- design `TEST, ARCH, MAINT`
-- docs and operations `OPS, DOC, GUIDE`
+- functional `bug, err, data`
+- risk `sec, perf, deps`
+- design `test, arch, maint`
+- docs and operations `ops, doc, guide`
 
 When the scope is large (more than about 150 source files or 20,000 lines),
 split the functional and design groups further by top-level package or
 directory, the domain slices the code is organised in. Keep the total at ten
-auditors or fewer. `ARCH` always sees the whole scope, because boundaries are
+auditors or fewer. `arch` always sees the whole scope, because boundaries are
 about edges between the slices, so with a split it moves to an auditor of its
 own over every path.
 

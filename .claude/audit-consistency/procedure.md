@@ -35,8 +35,8 @@ finding ID.
 
 ## 2. Choose the categories
 
-All five in `consistency-auditor.md` (`CONFLICT`, `STALE`, `DUP`, `PROMOTE`,
-`DIVERGE`), unless the arguments narrow them with `only:` or `skip:`. A
+All five in `consistency-auditor.md` (`conflict`, `stale`, `dup`, `promote`,
+`diverge`), unless the arguments narrow them with `only:` or `skip:`. A
 category left out on request goes under "Not audited" as "not requested".
 
 ## 3. Start the auditors
@@ -89,17 +89,17 @@ rejected finding it came from.
 ## 6. Merge duplicates
 
 Two findings are one when they name the same passages and the same problem,
-which happens where passes meet: a project pass's `DUP` and the cross-project
-pass's `PROMOTE` on one rule. Decide by what common holds: present in common is
-a `DUP`, absent is a `PROMOTE`. Keep the higher severity, and fold the other's
+which happens where passes meet: a project pass's `dup` and the cross-project
+pass's `promote` on one rule. Decide by what common holds: present in common is
+a `dup`, absent is a `promote`. Keep the higher severity, and fold the other's
 locations and detail in.
 
 ## 7. Assign IDs
 
 Order the categories as the table in `consistency-auditor.md` does. Within a
 category, sort by severity, then `confirmed` before `plausible`, then the first
-repository in `fix-in`, then location, and number from 1: `CONFLICT-1`,
-`DUP-3`.
+repository in `fix-in`, then location, and number from 1: `conflict-1`,
+`dup-3`.
 
 ## 8. Write the report
 
@@ -113,7 +113,7 @@ such a line in any report under `.iglootools/audits/` as a branch audit of that
 commit.
 
 Lay it out as `guidelines/review/audit.md` › Lay the report out for navigating
-says, for IDs, explicit anchors (`<a id="DUP-3">`) and statuses, with these
+says, for IDs, explicit anchors (`<a id="dup-3">`) and statuses, with these
 parts:
 
 - **Header**: the area; the date; common's short SHA and plugin version (from
@@ -152,8 +152,8 @@ Do not paste the report. Reply with:
 - one line per `high` finding: ID, title, repositories;
 - anything under "Not audited";
 - how to continue: ask for findings by ID, category or repository ("fix
-  CONFLICT-1", "fix all DUP in nbkp"). Each repository's fixes are made in its
-  own checkout, on its own branch and pull request. A `PROMOTE` lands in common
+  conflict-1", "fix all dup in nbkp"). Each repository's fixes are made in its
+  own checkout, on its own branch and pull request. A `promote` lands in common
   first, is released and adopted, and only then is each project's copy
   removed, so no project is left without the rule.
 

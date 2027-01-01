@@ -43,7 +43,7 @@ On the branch, with its commits made (uncommitted changes are not audited):
 ```text
 /iglootools:audit-pr
 /iglootools:audit-pr origin/release-2.x
-/iglootools:audit-pr skip:PERF,DEPS
+/iglootools:audit-pr skip:perf,deps
 ```
 
 The base is the pull request's, or the default branch, unless you name one.
@@ -67,14 +67,14 @@ audit them all at once, from any branch of the stack:
 ```text
 /iglootools:audit-pr-stack
 /iglootools:audit-pr-stack 42
-/iglootools:audit-pr-stack feat/sync-retries skip:PERF
+/iglootools:audit-pr-stack feat/sync-retries skip:perf
 ```
 
 The stack is every open pull request below and above the one named, or the
 current branch's. Each is audited against the pull request below it, as
 `/iglootools:audit-pr` would audit it alone, and gets its own report, named as
 `audit-pr` names it, and its own comment on the pull request. Ask for fixes by
-pull request and ID: `fix SEC-1 in #42`.
+pull request and ID: `fix sec-1 in #42`.
 A branch that was not rebased after the one below it was rewritten stops the
 audit until the stack is restacked.
 
@@ -82,11 +82,11 @@ audit until the stack is restacked.
 
 ```text
 /iglootools:audit-full
-/iglootools:audit-full src/nbkp/sync only:BUG,ERR
+/iglootools:audit-full src/nbkp/sync only:bug,err
 ```
 
 It audits the committed `HEAD`, or the paths given, for every category but
-`HIST`, and writes `.iglootools/audits/<timestamp>-full.md`.
+`hist`, and writes `.iglootools/audits/<timestamp>-full.md`.
 
 ## Fix the findings of an audit
 
@@ -94,8 +94,8 @@ Ask for them by ID, category or severity, in the conversation that ran the audit
 or one that reads the report:
 
 ```text
-fix SEC-1 and ERR-2
-fix all ARCH
+fix sec-1 and err-2
+fix all arch
 fix every high
 ```
 
@@ -118,7 +118,7 @@ common. One skill per area:
 ```text
 /audit-consistency-guidelines
 /audit-consistency-build
-/audit-consistency-build nbkp photree only:DUP,PROMOTE
+/audit-consistency-build nbkp photree only:dup,promote
 ```
 
 1. Check out each project beside common (`~/Workspace/iglootools/<project>`), on
@@ -126,16 +126,16 @@ common. One skill per area:
    both when common is in the workspace. A project on another branch or with
    uncommitted changes is still audited, and flagged in the report.
 2. Run the skill. Name projects to narrow it; `only:` and `skip:` take
-   `CONFLICT`, `STALE`, `DUP`, `PROMOTE` and `DIVERGE`, defined in the
+   `conflict`, `stale`, `dup`, `promote` and `diverge`, defined in the
    [`consistency-auditor` agent](../.claude/agents/consistency-auditor.md#categories).
 3. Read the report, `.iglootools/audits/<timestamp>-consistency-<area>.md` in
    common's checkout. Its "By repository" table lists the findings each checkout
    has to fix.
-4. Ask for fixes by ID, category or repository: `fix CONFLICT-1`,
-   `fix all DUP in nbkp`. Each repository's fixes are a branch and a pull
+4. Ask for fixes by ID, category or repository: `fix conflict-1`,
+   `fix all dup in nbkp`. Each repository's fixes are a branch and a pull
    request in its own checkout.
 
-A `PROMOTE` lands in three steps: add the rule or setting to common, release it
+A `promote` lands in three steps: add the rule or setting to common, release it
 and adopt the release everywhere, as
 [releasing-and-publishing.md](releasing-and-publishing.md#releasing) shows,
 and only then remove each project's copy, so no project is ever without it.

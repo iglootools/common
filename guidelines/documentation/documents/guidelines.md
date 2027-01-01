@@ -145,7 +145,7 @@ project, and the copies drift.
 - **Move a rule up when the levels below repeat it**: two modules with the same
   rule share it at the repository level, and two projects at common, as
   [workflow.md › Add to common before removing the projects' copies](../../coding/workflow.md#add-to-common-before-removing-the-projects-copies)
-  describes. The consistency audit reports such a rule as `PROMOTE`.
+  describes. The consistency audit reports such a rule as `promote`.
 - **Move a rule down when only one part follows it**, rather than listing
   exceptions for every other part.
 - **A narrower level departs from a wider one only in writing**, as

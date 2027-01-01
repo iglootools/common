@@ -9,23 +9,23 @@ Posted on the pull request: <comment URL>
 
 | Category | critical | high | medium | low |
 |---|---|---|---|---|
-| [SEC — Security](#sec) | 1 | 1 | | |
-| [ERR — Error handling](#err) | | 2 | 1 | |
+| [sec — Security](#sec) | 1 | 1 | | |
+| [err — Error handling](#err) | | 2 | 1 | |
 
-No findings in: BUG, DATA, PERF, TEST, ARCH, DEPS, MAINT, OPS, DOC, GUIDE, HIST.
+No findings in: bug, data, perf, test, arch, deps, maint, ops, doc, guide, hist.
 Not audited: none.
 
 ## Index
 
 | ID | Severity | Finding | Location | Status |
 |---|---|---|---|---|
-| [SEC-1](#SEC-1) | critical | `rsync` command built from a user path | [sync/rsync.py:88](../../sync/rsync.py#L88) | open |
+| [sec-1](#sec-1) | critical | `rsync` command built from a user path | [sync/rsync.py:88](../../sync/rsync.py#L88) | open |
 
 <a id="sec"></a>
-## SEC — Security
+## sec — Security
 
-<a id="SEC-1"></a>
-### SEC-1 — `rsync` command built as a string from a user-supplied path
+<a id="sec-1"></a>
+### sec-1 — `rsync` command built as a string from a user-supplied path
 
 | | |
 |---|---|

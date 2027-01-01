@@ -45,11 +45,11 @@ relevant.
 
 | ID | Category | Looks for |
 |---|---|---|
-| `CONFLICT` | Contradiction | A project contradicts common without a documented exception, or with one that misses part of what [Documented Exceptions](../../guidelines/applying-the-guidelines.md#documented-exceptions) requires (the rule it overrides, a reason, a retirement condition); or two parts of common contradict each other |
-| `STALE` | Stale override or reference | A documented exception whose shared rule changed, was removed, or now agrees with the project; one whose retirement condition holds; a reference to something in common that no longer exists: a file, a heading anchor, a workflow input, a task, a preset |
-| `DUP` | Copy instead of a citation | The same rule or configuration stated in two places where one should cite or reuse the other: a project restating a shared rule, `AGENTS.md` restating the guidelines, two shared files stating one rule, a project copying what a reusable workflow, preset or `iglootools` command already provides |
-| `PROMOTE` | Candidate for common | The same rule or configuration, or the same intent in different words, in two or more projects and absent from common |
-| `DIVERGE` | Divergent answers | Two or more projects answer the same question differently, and none documents a project-specific reason, so the difference may be accidental |
+| `conflict` | Contradiction | A project contradicts common without a documented exception, or with one that misses part of what [Documented Exceptions](../../guidelines/applying-the-guidelines.md#documented-exceptions) requires (the rule it overrides, a reason, a retirement condition); or two parts of common contradict each other |
+| `stale` | Stale override or reference | A documented exception whose shared rule changed, was removed, or now agrees with the project; one whose retirement condition holds; a reference to something in common that no longer exists: a file, a heading anchor, a workflow input, a task, a preset |
+| `dup` | Copy instead of a citation | The same rule or configuration stated in two places where one should cite or reuse the other: a project restating a shared rule, `AGENTS.md` restating the guidelines, two shared files stating one rule, a project copying what a reusable workflow, preset or `iglootools` command already provides |
+| `promote` | Candidate for common | The same rule or configuration, or the same intent in different words, in two or more projects and absent from common |
+| `diverge` | Divergent answers | Two or more projects answer the same question differently, and none documents a project-specific reason, so the difference may be accidental |
 
 | Severity | Meaning |
 |---|---|
@@ -60,9 +60,9 @@ relevant.
 ## Auditing
 
 - **Compare meaning, not wording.** A project rule narrower than the shared one,
-  or covering what common leaves open, refines it: not a `CONFLICT`. Two
-  passages in different words that require the same thing are a `DUP` or a
-  `PROMOTE`.
+  or covering what common leaves open, refines it: not a `conflict`. Two
+  passages in different words that require the same thing are a `dup` or a
+  `promote`.
 - **Find the counterpart before judging.** For each project rule or setting,
   look for common's on the same subject: the indexes common keeps for the area
   (`guidelines/README.md` and each directory's `README.md` for the guidelines),
@@ -76,7 +76,7 @@ relevant.
 - **A copy common prescribes is not a candidate.** When a guideline says to copy
   a file from common (a file task, a config snippet), compare each project's
   copy with common's current source: one that differs without a comment saying
-  why is `STALE`, or `DIVERGE` when the copies also differ from each other.
+  why is `stale`, or `diverge` when the copies also differ from each other.
 - **Check every reference into common** that a file in scope makes. A link to
   `github.com/iglootools/common/blob/main/…` or `tree/main/…` resolves against
   common's `HEAD`; one to a tag, against that tag
@@ -88,11 +88,11 @@ relevant.
   (`git -C <common> log --oneline v<pin>..HEAD -- <path>`), say so in the
   finding: adopting the release may be the whole fix.
 - **Domain rules are not candidates.** A rule about one project's domain
-  (nbkp's rsync, photree's albums) is not a `PROMOTE`, unless it has a general
+  (nbkp's rsync, photree's albums) is not a `promote`, unless it has a general
   form common lacks; then name that form.
 - **Report each problem once**, as one finding listing every location: a rule
-  in three projects is one `PROMOTE`, and a shared rule restated by two projects
-  is one `DUP`.
+  in three projects is one `promote`, and a shared rule restated by two projects
+  is one `dup`.
 - **Rate confidence.** `confirmed` when you read every passage involved in full
   and the finding holds on their exact text; `plausible` when it rests on
   reading intent into one of them.
@@ -116,7 +116,7 @@ One block per finding:
 
 ````text
 ```finding
-category: DUP
+category: dup
 severity: medium
 confidence: confirmed
 locations:
@@ -137,7 +137,7 @@ fix-in: nbkp, photree
   `<path under common's guidelines/> › <heading>`, the heading copied exactly,
   or `none`.
 - `fix-in` names the repositories the fix changes, in the order it lands. A
-  `PROMOTE` is `common` first, then each project, whose copy is removed once it
+  `promote` is `common` first, then each project, whose copy is removed once it
   adopts the release.
 - `title` fits on one line. `detail` says what each passage says and why that is
   a problem.
@@ -150,11 +150,11 @@ End with exactly one coverage block, even when you found nothing:
 ````text
 ```coverage
 pass: project nbkp
-categories: CONFLICT, STALE, DUP
+categories: conflict, stale, dup
 read: nbkp:AGENTS.md, nbkp:docs/guidelines.md, nbkp:docs/guidelines/cli.md
 not-covered: none
 outside-pass:
-  - nbkp:docs/guidelines/cli.md:40 [PROMOTE] "--json on every listing command" may also be in photree's cli.md
+  - nbkp:docs/guidelines/cli.md:40 [promote] "--json on every listing command" may also be in photree's cli.md
 ```
 ````
 

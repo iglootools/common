@@ -35,8 +35,8 @@ yourself, in full:
    command-line interface;
    `guidelines/coding/python.md` when the project has a
    `pyproject.toml`; and `guidelines/coding/testing.md`
-   when `TEST` is one of your categories.
-3. `guidelines/coding/git.md` when `HIST` is one of your
+   when `test` is one of your categories.
+3. `guidelines/coding/git.md` when `hist` is one of your
    categories.
 4. The project's `CONTRIBUTING.md` and guidelines entry file
    (`docs/guidelines.md`, or `docs/guidelines/README.md`), when they exist, and
@@ -91,7 +91,7 @@ One block per finding:
 
 ````text
 ```finding
-category: SEC
+category: sec
 severity: critical
 confidence: confirmed
 location: sync/rsync.py:88
@@ -123,13 +123,13 @@ End with exactly one coverage block, even when you found nothing:
 
 ````text
 ```coverage
-categories: BUG, ERR, DATA
+categories: bug, err, data
 paths: src/nbkp/sync/, src/nbkp/backup.py
-checks-run: iglootools repo checks lint (passed), uv run pytest tests/sync (2 failed: see BUG findings)
+checks-run: iglootools repo checks lint (passed), uv run pytest tests/sync (2 failed: see bug findings)
 not-audited: none
 outside-scope:
-  - src/nbkp/paths.py:5 [BUG] last_n slices one item too many (len(items) - n - 1)
-  - pyproject.toml:12 [DEPS] httpx is declared but never imported
+  - src/nbkp/paths.py:5 [bug] last_n slices one item too many (len(items) - n - 1)
+  - pyproject.toml:12 [deps] httpx is declared but never imported
 ```
 ````
 
