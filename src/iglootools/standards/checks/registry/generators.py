@@ -70,7 +70,7 @@ def generators_of(context: Context) -> list[tuple[str, str, tuple[str, ...], Fil
                     Files((cli_reference,)),
                 ),
             ]
-            if context.builds_package and (context.root / cli_reference).is_file()
+            if context.is_python and (context.root / cli_reference).is_file()
             else []
         ),
         *(
@@ -82,7 +82,7 @@ def generators_of(context: Context) -> list[tuple[str, str, tuple[str, ...], Fil
                     Files((architecture,)),
                 ),
             ]
-            if context.builds_package
+            if context.is_python
             and _holds(context, architecture, "<!-- BEGIN MODULE OVERVIEW")
             else []
         ),

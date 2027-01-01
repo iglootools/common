@@ -188,6 +188,11 @@ generated one with a check cannot.
   declared under `[tool.iglootools.commands.gen]`
   ([iglootools-cli.md › Declare the project's own commands](../project-setup/iglootools-cli.md#declare-the-projects-own-commands)).
 
+- **In a project that is not a package itself**, whose command is a
+  [workspace member](../project-setup/iglootools-cli.md#set-the-package-up-as-a-uv-workspace-member),
+  name that member for `clidocs` and `depgraph`: `package` under
+  `[tool.iglootools]`, and `cli-name` under `[tool.iglootools.docs]`.
+
 - **Every generator is also a lint of the same name**, which runs it with
   `--check`: it exits non-zero when the output would change, and names what
   regenerates it. That holds for iglootools' generators and the project's own.
