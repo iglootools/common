@@ -150,6 +150,15 @@ drift from it.
 In `.vscode/settings.json`, name for each language the formatter
 `iglootools repo checks fmt` runs, and turn on `formatOnSave`:
 
+```json
+{
+    "editor.formatOnSave": true,
+    "[toml]": { "editor.defaultFormatter": "dprint.dprint" },
+    "[markdown]": { "editor.defaultFormatter": "rvben.rumdl" },
+    "[python]": { "editor.defaultFormatter": "charliermarsh.ruff" }
+}
+```
+
 **Why:** several extensions format the same file (tombi and dprint both format
 TOML, and VSCode has built-in JSON and Markdown formatters), so a file saved in
 the editor passes `lint-fmt` only if the editor uses the same formatter.

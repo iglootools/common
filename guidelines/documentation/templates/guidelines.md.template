@@ -45,6 +45,8 @@ code says why `sh` drops it.
 **Why:** `sh` is the same backup as a standalone script, and a difference nobody wrote down reads as
 a bug in one of them.
 
+**Not checked:** judgement.
+
 ## Documentation
 
 What a change updates beyond the shared table in

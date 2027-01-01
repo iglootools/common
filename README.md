@@ -33,6 +33,12 @@ The rest of the repository supports the guidelines rather than stating any:
 - [.github/workflows/](.github/workflows/): find the reusable workflows; how
   projects call them is in
   [shared-workflows.md](guidelines/project-setup/shared-workflows.md).
+- [renovate/](renovate/): find the Renovate presets every project extends; how
+  is in
+  [dependency-automation.md](guidelines/project-setup/dependency-automation.md#extend-the-shared-renovate-presets).
+- [plugins/ty-lsp/](plugins/ty-lsp/): find the Python language server plugin;
+  which projects enable it is in
+  [claude-code.md](guidelines/project-setup/claude-code.md).
 
 To change any of it, start from [CONTRIBUTING.md](CONTRIBUTING.md).
 

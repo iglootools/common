@@ -1,5 +1,11 @@
 # Building and Testing
 
+For anyone changing common: how to run its checks and tests, regenerate what is
+generated, and try the command from another folder. Installing the toolchain
+they need is in
+[setup-development-environment.md](setup-development-environment.md), and what
+CI runs in [continuous-integration.md](continuous-integration.md).
+
 <!-- toc -->
 **On this page**
 

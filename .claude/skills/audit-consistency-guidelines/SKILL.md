@@ -13,9 +13,9 @@ guidelines are the shared side.
 ## Files in scope
 
 - **Common's side**: `guidelines/**/*.md`; the plugin's prompts that route to
-  them, `skills/**/*.md`, `agents/*.md` and `hooks/*.sh`, which must cite the
-  guidelines rather than restate them; and common's own `AGENTS.md` and
-  `CONTRIBUTING.md`.
+  them, `skills/**/*.md`, `audit/*.md`, `agents/*.md` and `hooks/*.sh`, which
+  must cite the guidelines rather than restate them; and common's own
+  `AGENTS.md` and `CONTRIBUTING.md`.
 - **A project's side**: `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`,
   `docs/guidelines.md`, `docs/guidelines/**/*.md`, every other `guidelines.md`
   and `guidelines/**/*.md`, `.claude/skills/**/SKILL.md` and
@@ -36,7 +36,7 @@ file holds), guidelines/documentation/documents/agents-md.md (Keep AGENTS.md a
 short index) and guidelines/documentation/writing.md (Give each fact one home,
 and link to it). A project cites a shared rule with a
 one-line link into github.com/iglootools/common/blob/main/guidelines/.
-The plugin's skills, agents and hooks route to guideline files and must
+The plugin's skills, runbooks, agents and hooks route to guideline files and must
 restate no rule. A project's AGENTS.md is an index: any rule in it is a `dup` of the
 guideline that states it, or a rule at the wrong level.
 ```

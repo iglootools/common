@@ -220,8 +220,8 @@ SETTINGS: tuple[Setting, ...] = (
         f"test.suites.{ANY_NAME}.needs",
         SettingType.STRINGS,
         "none",
-        "What the suite needs beyond the toolchain, such as `docker`, checked before"
-        " any test runs.",
+        "What the suite needs beyond the toolchain, checked before any test runs:"
+        " `docker` is the only value.",
         _CHECKS,
     ),
     Setting(

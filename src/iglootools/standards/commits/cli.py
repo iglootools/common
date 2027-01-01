@@ -96,11 +96,12 @@ def lint_cmd(
     Fail when a commit of the branch breaks a rule of git.md for its message.
 
     Reads the commits since the branch left the default branch, merges left out: each
-    subject must be a Conventional Commit of a type git.md lists, no fixup may be left
-    unfolded, before the project releases 1.0.0 no commit may mark itself breaking, and
-    no `docs:` commit may change a file --published names.
-    Passes with a note when the base is not in the checkout, as in a shallow clone.
-    Runs offline, as the `lint-commits` check of `iglootools repo checks lint`.
+    subject must be a Conventional Commit of a type git.md lists, of 72 characters at
+    most and with no closing period, no fixup may be left unfolded, before the project
+    releases 1.0.0 no commit may mark itself breaking, and no `docs:` commit may change
+    a file --published names. Passes with a note when the base is not in the checkout,
+    as in a shallow clone. Runs offline, as the `lint-commits` check of `iglootools repo
+    checks lint`.
     """
     ensure(ctx, (requirements.GIT,))
     root = invocation(ctx).root

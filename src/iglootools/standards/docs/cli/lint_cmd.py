@@ -53,11 +53,12 @@ def lint_docs(
     """
     Check the project's Markdown against the documentation guidelines.
 
-    The documents every project has; AGENTS.md's, CONTRIBUTING.md's and the guidelines
-    entry file's sections, in the templates' order; the shape of each exception, rule
-    and decision; that domain, architecture and internals link each other; and that
-    every relative link and anchor leads somewhere. A finding is silenced by an HTML
-    comment, <!-- iglootools: ignore=<rule> <reason> -->, on its line or the one above.
+    The documents every project has; the form of its guidelines files; the sections of
+    AGENTS.md, CONTRIBUTING.md, the guidelines entry file and the testing strategy, in
+    the templates' order; the shape of each exception, rule and decision; inflated
+    words; that domain, architecture and internals link each other; and that every
+    relative link and anchor leads somewhere. A finding is silenced by an HTML comment,
+    <!-- iglootools: ignore=<rule> <reason> -->, on its line or the one above.
     """
     root = invocation(ctx).root
     tracked = git(root, "ls-files").splitlines()

@@ -20,12 +20,13 @@ def lint_cmd(
     """
     Fail when the project's own files break a rule of the project-setup guidelines.
 
-    Reads mise.toml and its file tasks, pyproject.toml, .gitignore, renovate.json and
-    .claude/settings.json: the task families, one-command tasks, tools run through
-    uv, the Python version settings, ty and ruff, the build pins, the ignored
-    files, the shared Renovate presets and the plugins. Silence a finding with a
-    comment giving the reason: `# iglootools: ignore=<rule> <reason>`. Runs offline,
-    as the `lint-setup` check of `iglootools repo checks lint`.
+    Reads mise.toml and its file tasks, pyproject.toml, tests/conftest.py, .gitignore,
+    renovate.json, .github/dependabot.yml, .claude/settings.json and the editor's
+    .vscode and .devcontainer files: among others, the task families, one-command tasks,
+    tools run through uv, the Python version settings, ty and ruff, the build pins, the
+    ignored files, the shared Renovate presets and the plugins. Silence a finding with a
+    comment giving the reason: `# iglootools: ignore=<rule> <reason>`. Runs offline, as
+    the `lint-setup` check of `iglootools repo checks lint`.
 
     With --fix, first makes every change with one right result, keeping the files'
     comments, then fails on what is left, saying why each needs a person.

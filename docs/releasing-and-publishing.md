@@ -19,9 +19,12 @@ the release.
 
 ## Changing what other repositories pin
 
-The plugin, the `iglootools` command and the shared workflows are consumed by
-every other iglootools project, each pinned to a release. A change to one is a
-change to an interface.
+The plugin, the `iglootools` command, the shared workflows and the Renovate
+presets under [renovate/](../renovate/) are consumed by every other iglootools
+project, each pinned to a release. A change to one is a change to an interface:
+a setting changed in a preset changes what Renovate does in every project that
+adopts the release.
+`iglootools repo checks lint renovate` validates the presets.
 
 ## The plugin
 
