@@ -457,6 +457,31 @@ class TestRuleChecked:
             """
         assert _rules(_docs(**_directory(**{"docs/guidelines/cli.md": area}))) == []
 
+    def test_a_rule_with_an_exception_under_it_is_still_a_rule(self) -> None:
+        area = """\
+            # CLI
+
+            ## Commands
+
+            ### Give every command JSON output
+
+            Offer `-o json`.
+
+            **Why:** scripts read it.
+
+            #### Exception: `sh` writes a script
+
+            Its `-o` names a file.
+
+            **Why:** its output is a script.
+
+            **Retires when:** the next major release.
+            """
+        docs = _docs(**_directory(**{"docs/guidelines/cli.md": area}))
+        assert [(f.rule, f.subject) for f in check_docs(docs)] == [
+            (DocRule.RULE_CHECKED, "Give every command JSON output"),
+        ]
+
     def test_a_section_without_its_why_is_left_to_rule_why(self) -> None:
         guidelines = GUIDELINES.replace("**Not checked:** judgement.", "")
         guidelines = guidelines.replace("**Why:** both are the same backup.", "")

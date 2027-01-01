@@ -92,6 +92,8 @@ version nobody develops on. An application's users can get a current interpreter
 in one step, while a library runs on its consumers' interpreter.
 [Rationale](#target-the-latest-stable-python-unless-others-install-the-package-1)
 
+**Not checked:** judgement.
+
 - CI takes its interpreter from `mise.toml`, as a developer machine does, with
   no version matrix.
 - There is no compatibility check (`vermin`). An application has nothing that

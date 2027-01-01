@@ -145,9 +145,9 @@ DOC_RULE_ROWS: tuple[CodeRow, ...] = (
         ),
         (
             "each rule of a guidelines file gives its `**Why:**`, a heading with "
-            "headings under it being a group; in the entry file and the testing "
-            "strategy, only the `###` headings under `## Exceptions` and `## Rules` are"
-            " rules ([documents/guidelines.md]({0}))"
+            "headings under it being a group unless it gives one itself; in the entry "
+            "file and the testing strategy, only the `###` headings under "
+            "`## Exceptions` and `## Rules` are rules ([documents/guidelines.md]({0}))"
         ),
     ),
     CodeRow(
