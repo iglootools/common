@@ -7,13 +7,13 @@ import typer
 from iglootools.cliwiring.console import Mark, marked, say
 from iglootools.repo import clone
 from iglootools.services.github.repositories import DEFAULT_MAX_AGE
-from iglootools.standards.cli import setupcheck
+from iglootools.standards.setup.cli import setupcheck
 from iglootools.workspace import repositories
 from iglootools.workspace.cliwiring.options import CACHE_TTL_OPTION, REFRESH_OPTION
 from iglootools.workspace.cliwiring.session import start_session
 
 
-def lint_setup_cmd(
+def lint_cmd(
     ctx: typer.Context,
     *,
     cache_ttl: Annotated[str, CACHE_TTL_OPTION] = DEFAULT_MAX_AGE,

@@ -17,7 +17,6 @@ from iglootools.services.github.client import (
     Json,
     Repository,
 )
-from iglootools.standards.cli import settingsreview
 from iglootools.standards.github import (
     applying,
     facts,
@@ -27,6 +26,7 @@ from iglootools.standards.github import (
     review,
     rulesets as settings_rulesets,
 )
+from iglootools.standards.github.cli import settingsreview
 from iglootools.standards.github.model import Request, SettingKind, SettingState
 from iglootools.standards.github.organization import OrganizationCheckKind
 from tests.conftest import UnexpectedCallError

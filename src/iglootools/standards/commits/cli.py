@@ -62,7 +62,7 @@ def _base(root: Path, base: str | None) -> str | None:
         return None
 
 
-def lint_commits_cmd(
+def lint_cmd(
     ctx: typer.Context,
     *,
     base: Annotated[

@@ -11,14 +11,14 @@ from iglootools.cliwiring.console import (
 from iglootools.cliwiring.invocation import invocation
 from iglootools.project import tasks
 from iglootools.standards.checks import runner
-from iglootools.standards.checks.model import Family
-from iglootools.standards.checks.registry import suites
-from iglootools.standards.cli.running import (
+from iglootools.standards.checks.cli.running import (
     available,
     ensure_runtime_used,
     run_checks,
     run_family,
 )
+from iglootools.standards.checks.model import Family
+from iglootools.standards.checks.registry import suites
 
 NAMES_ARGUMENT = typer.Argument(
     help="Checks to run, by name or group (`fmt` runs fmt-ruff and fmt-dprint);"

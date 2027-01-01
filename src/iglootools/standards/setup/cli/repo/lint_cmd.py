@@ -8,10 +8,10 @@ from iglootools.cliwiring.console import Mark, marked, say
 from iglootools.cliwiring.invocation import invocation
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
-from iglootools.standards.cli import setupcheck
+from iglootools.standards.setup.cli import setupcheck
 
 
-def lint_setup_cmd(
+def lint_cmd(
     ctx: typer.Context,
     *,
     fix: Annotated[bool, setupcheck.FIX_OPTION] = False,

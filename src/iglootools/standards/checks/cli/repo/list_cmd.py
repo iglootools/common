@@ -14,16 +14,16 @@ from iglootools.cliwiring.console import (
 )
 from iglootools.cliwiring.invocation import invocation, tool_settings
 from iglootools.standards.checks import coverage
-from iglootools.standards.checks.output import coverage_json, format_coverage
-from iglootools.standards.checks.registry import assemble, suites
-from iglootools.standards.cli.coverage import (
+from iglootools.standards.checks.cli.coverage import (
     FILES_OPTION,
     coverage_of,
     format_coverage_error,
 )
+from iglootools.standards.checks.output import coverage_json, format_coverage
+from iglootools.standards.checks.registry import assemble, suites
 
 
-def checks_cmd(
+def list_cmd(
     ctx: typer.Context,
     *,
     files: Annotated[bool, FILES_OPTION] = False,

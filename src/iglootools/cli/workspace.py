@@ -16,11 +16,9 @@ from iglootools.foundation import rules
 from iglootools.pins.cli.workspace import lint_cmd as pins_lint_cmd
 from iglootools.project import cliwiring as project_wiring
 from iglootools.pullrequests.cli.workspace import renovate_cmd, renovate_dry_run_cmd
-from iglootools.standards.cli.workspace import (
-    checks_cmd,
-    github_settings_cmd,
-    lint_setup_cmd,
-)
+from iglootools.standards.checks.cli.workspace import list_cmd
+from iglootools.standards.github.cli.workspace import apply_cmd
+from iglootools.standards.setup.cli.workspace import lint_cmd as setup_lint_cmd
 from iglootools.workspace.cli import clean_cmd, run_cmd
 
 app = typer.Typer(
@@ -80,7 +78,7 @@ for each_family in run_cmd.FAMILIES:
         epilog=rules_epilog(rules.RUN_THE_CHECKS),
         help=run_cmd.format_family_help(each_family),
     )(run_cmd.build_family_command(each_family))
-checks.command("list", epilog=rules_epilog(rules.RUN_THE_CHECKS))(checks_cmd.checks_cmd)
+checks.command("list", epilog=rules_epilog(rules.RUN_THE_CHECKS))(list_cmd.list_cmd)
 
 project = add_group(app, "project", "Run a task in every project, or clean them.")
 project.command(
@@ -92,7 +90,7 @@ project.command("clean", epilog=rules_epilog(rules.CLEAN))(clean_cmd.clean_cmd)
 
 setup = add_group(app, "setup", "Check every project's setup against the guidelines.")
 setup.command("lint", epilog=rules_epilog(rules.LINT_SETUP))(
-    lint_setup_cmd.lint_setup_cmd,
+    setup_lint_cmd.lint_cmd,
 )
 
 pins = add_group(app, "pins", "Check and move every project's pins on common.")
@@ -109,5 +107,5 @@ github_settings = add_group(
     "Apply the GitHub settings iglootools repositories share.",
 )
 github_settings.command("apply", epilog=rules_epilog(rules.GITHUB_SETTINGS))(
-    github_settings_cmd.github_settings_cmd,
+    apply_cmd.apply_cmd,
 )

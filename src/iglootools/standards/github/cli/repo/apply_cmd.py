@@ -14,11 +14,11 @@ from iglootools.cliwiring.invocation import DRY_RUN_OPTION
 from iglootools.preflight import requirements
 from iglootools.preflight.cliwiring import ensure
 from iglootools.services.github.cliwiring.session import REPO_OPTION, github_session
-from iglootools.standards.cli import settingsreview
 from iglootools.standards.github import organization as settings_organization, review
+from iglootools.standards.github.cli import settingsreview
 
 
-def github_settings_cmd(
+def apply_cmd(
     ctx: typer.Context,
     repo: Annotated[str | None, REPO_OPTION] = None,
     *,

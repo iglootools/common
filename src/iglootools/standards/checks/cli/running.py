@@ -14,9 +14,9 @@ from iglootools.preflight import requirements
 from iglootools.preflight.output import format_status
 from iglootools.project.owncommands import run_program
 from iglootools.standards.checks import model, runner
+from iglootools.standards.checks.cli.coverage import format_taken_name, project_context
 from iglootools.standards.checks.model import Check, Family, Kind, check_command
 from iglootools.standards.checks.registry import assemble, suites
-from iglootools.standards.cli.coverage import format_taken_name, project_context
 
 
 def context(ctx: typer.Context) -> model.Context:
