@@ -166,6 +166,18 @@ SETTINGS: tuple[Setting, ...] = (
         ),
     ),
     Setting(
+        "github.public-images",
+        SettingType.STRINGS,
+        "none",
+        "The images the project publishes to `ghcr.io/<owner>/` for anyone to pull,"
+        " by name, such as `nbkp-demo`. `repo github-settings apply` checks that they"
+        " are public.",
+        Rule(
+            PurePosixPath("guidelines/project-setup/repository.md"),
+            "Make each published image public, and list it",
+        ),
+    ),
+    Setting(
         "python.dead-code-paths",
         SettingType.STRINGS,
         "the package, `tests` and `tools`, those that exist",

@@ -49,6 +49,7 @@ _SETTING_LABELS = {
     model.SettingKind.SECRET_SCANNING: "secret scanning and push protection",
     model.SettingKind.WORKFLOW_TOKEN: "read-only workflow token",
     model.SettingKind.RENOVATE_LOCK_SECRETS: "Renovate lock secrets",
+    model.SettingKind.PUBLIC_IMAGES: "public images",
 }
 
 _UNAVAILABLE_REASONS = {
@@ -81,9 +82,10 @@ def format_setting(check: model.SettingCheck, *, dry_run: bool) -> Text:
             return marked(Mark.SKIPPED, f"{label}: unavailable on {reason}", indent=1)
         case model.SettingState.DRIFT if not check.fix:
             missing = ", ".join(check.differences)
+            where = f" on {' and '.join(check.pages)}" if check.pages else ""
             return marked(
                 Mark.FAILED,
-                f"{label}: missing {missing}; set by hand",
+                f"{label}: missing {missing}; set by hand{where}",
                 indent=1,
             )
         case model.SettingState.DRIFT:
@@ -174,6 +176,7 @@ def settings_json(
                             "state": kebab(check.state),
                             "differences": list(check.differences),
                             "unprotected": list(check.unprotected),
+                            "pages": list(check.pages),
                             "fix": [
                                 {
                                     "method": request.method,

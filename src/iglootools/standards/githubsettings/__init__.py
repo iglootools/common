@@ -12,6 +12,7 @@ pyproject.toml declares.
 
 Reading decides, for each setting, the requests that would bring it in line; applying
 sends them. A setting GitHub cannot have here, such as a ruleset on a private repository
-on the free plan, is unavailable rather than wrong. Settings that hold a secret, and the
-organization's apps, are only checked: they are set up by hand, once.
+on the free plan, is unavailable rather than wrong. Settings that hold a secret, the
+visibility of the images a repository publishes, and the organization's apps, are only
+checked: they are set up by hand, once.
 """

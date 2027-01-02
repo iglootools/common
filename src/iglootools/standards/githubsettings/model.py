@@ -19,6 +19,7 @@ class SettingKind(StrEnum):
     SECRET_SCANNING = auto()
     WORKFLOW_TOKEN = auto()
     RENOVATE_LOCK_SECRETS = auto()
+    PUBLIC_IMAGES = auto()
 
 
 class SettingState(StrEnum):
@@ -50,6 +51,7 @@ class SettingCheck:
     *differences* names what differs, such as `missing` or a ruleset's `rules`;
     *fix* is what applying sends, in order. A drift with no fix is set by hand.
     *unprotected* names the refs a ruleset covers that its fix would stop covering.
+    *pages* are where on GitHub to set one that is set by hand, when it has a page.
     """
 
     kind: SettingKind
@@ -57,6 +59,7 @@ class SettingCheck:
     differences: tuple[str, ...] = ()
     fix: tuple[Request, ...] = ()
     unprotected: tuple[str, ...] = ()
+    pages: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
