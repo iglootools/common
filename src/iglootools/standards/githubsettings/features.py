@@ -5,6 +5,7 @@ from http import HTTPStatus
 from typing import cast
 
 from iglootools.services.github.client import GitHub, GitHubError, Json, Repository
+from iglootools.services.github.registry import is_public_image
 from iglootools.standards.githubsettings.model import (
     RepositoryFacts,
     Request,
@@ -160,4 +161,40 @@ def check_lock_secrets(
         SettingCheck(SettingKind.RENOVATE_LOCK_SECRETS, SettingState.DRIFT, missing)
         if missing
         else SettingCheck(SettingKind.RENOVATE_LOCK_SECRETS, SettingState.OK)
+    )
+
+
+def check_public_images(
+    github: GitHub,
+    repository: Repository,
+    facts: RepositoryFacts,
+) -> SettingCheck:
+    """
+    Check that anyone can pull each image the repository publishes.
+
+    Only checked: neither GitHub's REST nor its GraphQL API can change the visibility
+    of a package, or tell whether the organization allows public ones.
+    """
+    images = facts.settings.public_images
+    if not images:
+        return SettingCheck(SettingKind.PUBLIC_IMAGES, SettingState.NOT_USED)
+    owner = repository.owner
+    private = tuple(
+        image
+        for image in images
+        if not is_public_image(owner, image, transport=github.transport)
+    )
+    if not private:
+        return SettingCheck(SettingKind.PUBLIC_IMAGES, SettingState.OK)
+    return SettingCheck(
+        SettingKind.PUBLIC_IMAGES,
+        SettingState.DRIFT,
+        private,
+        pages=(
+            f"https://github.com/organizations/{owner}/settings/packages",
+            *(
+                f"https://github.com/orgs/{owner}/packages/container/{image}/settings"
+                for image in private
+            ),
+        ),
     )

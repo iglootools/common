@@ -239,7 +239,7 @@ other commands do:
 | `pins adopt` | ✓ | ✓ | Moves each project's pins on iglootools/common to a release, with the fixes and generated files it brings, through a pull request merged once green. |
 | `pins lint` | ✓ | ✓ | Fails when a project's pins on iglootools/common disagree; `workspace` also says which release each project pins. |
 | `setup lint` | ✓ | ✓ | Fails when a project's own files break a rule of the project-setup guidelines: its tasks, how uv and mise install its environment, its Python, versioning and packaging settings, how ruff, import-linter, dprint, rumdl and the editor are configured, its file tasks, `.gitignore`, the files it must not keep, Renovate presets, plugins. `--fix` corrects what has one right result, and says why it leaves the rest; `-n` only shows it. |
-| `github-settings apply` | ✓ | ✓ | Sets the GitHub settings every repository shares (rulesets, Dependabot, private vulnerability reporting, a read-only workflow token) where they differ, and checks the Renovate apps and secrets; `-n` only reports, failing if anything differs, and `--audit` also prints the `gh api` commands that would set them, to read or run yourself. Needs admin. |
+| `github-settings apply` | ✓ | ✓ | Sets the GitHub settings every repository shares (rulesets, Dependabot, private vulnerability reporting, a read-only workflow token) where they differ, and checks the Renovate apps and secrets, and that published images are public; `-n` only reports, failing if anything differs, and `--audit` also prints the `gh api` commands that would set them, to read or run yourself. Needs admin. |
 
 A typical round across every project:
 

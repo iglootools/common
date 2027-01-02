@@ -138,7 +138,7 @@ def urllib_transport(
     body: bytes | None,
 ) -> tuple[int, bytes]:
     """Send the request with urllib, with a 30-second timeout, as Transport says."""
-    request = urllib.request.Request(  # noqa: S310 - GitHub.request sends only https://api.github.com URLs
+    request = urllib.request.Request(  # noqa: S310 - only https://api.github.com and https://ghcr.io URLs are sent
         url,
         data=body,
         headers=dict(headers),
@@ -160,7 +160,7 @@ def urllib_transport(
 def _send(request: urllib.request.Request) -> tuple[int, Mapping[str, str], bytes]:
     """Return the status, the headers by lower-case name and the body of the reply."""
     try:
-        with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310 - an https://api.github.com URL, as above
+        with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310 - one of the https URLs above
             body = bytes(response.read())
             return int(response.status), _by_name(response.headers), body
     except urllib.error.HTTPError as error:

@@ -9,6 +9,7 @@ from iglootools.standards.githubsettings.facts import read_facts
 from iglootools.standards.githubsettings.features import (
     check_lock_secrets,
     check_private_vulnerability_reporting,
+    check_public_images,
     check_secret_scanning,
     check_security_updates,
     check_vulnerability_alerts,
@@ -61,6 +62,7 @@ def check_settings(
         check_secret_scanning(repository, facts),
         check_workflow_token(github, repository),
         check_lock_secrets(github, repository, facts),
+        check_public_images(github, repository, facts),
     ]
 
 

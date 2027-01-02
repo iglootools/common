@@ -53,7 +53,10 @@ PYPROJECT = dedent("""\
 
     [tool.iglootools.github]
     release-tag-prefixes = ["v", "nbkp--v"]
+    public-images = ["nbkp-demo"]
     """)
+
+DEMO_IMAGE = "https://ghcr.io/token?scope=repository:iglootools/nbkp-demo:pull"
 
 
 def _file(text: str) -> dict[str, str]:
@@ -114,6 +117,7 @@ def _answers(
     token: str = "read",
     secrets: tuple[str, ...] = features.LOCK_SECRETS,
     scanning: str | None = "enabled",
+    demo_image: int = 200,
 ) -> dict[str, Json]:
     """Answer every read of a repository whose settings are all in place, by default."""
     slug = f"/repos/{REPO.slug}"
@@ -160,6 +164,7 @@ def _answers(
             "secrets": [{"name": name} for name in secrets],
         },
         f"{slug}/actions/secrets": {"secrets": []},
+        DEMO_IMAGE: demo_image,
     }
 
 
@@ -504,6 +509,7 @@ class TestParseGitHubSettings:
     def test_the_prefixes_are_read(self) -> None:
         assert parse_github_settings(PYPROJECT, self.PATH) == GitHubSettings(
             ("v", "nbkp--v"),
+            ("nbkp-demo",),
         )
 
     def test_no_table_defaults_to_v(self) -> None:
@@ -514,6 +520,43 @@ class TestParseGitHubSettings:
         text = f"[tool.iglootools.github]\nrelease-tag-prefixes = {value}\n"
         with pytest.raises(ProjectError):
             parse_github_settings(text, self.PATH)
+
+    @pytest.mark.parametrize(
+        "image",
+        ["", "ghcr.io/iglootools/nbkp-demo", "nbkp-demo:latest", "Nbkp"],
+    )
+    def test_an_image_is_named_without_registry_owner_or_tag(self, image: str) -> None:
+        text = f'[tool.iglootools.github]\npublic-images = ["{image}"]\n'
+        with pytest.raises(ProjectError):
+            parse_github_settings(text, self.PATH)
+
+
+class TestPublicImages:
+    def test_a_private_image_is_left_to_be_made_public_by_hand(self) -> None:
+        found = _review(_answers(demo_image=403))
+        check = _check(found, SettingKind.PUBLIC_IMAGES)
+        assert check.state is SettingState.DRIFT
+        assert check.differences == ("nbkp-demo",)
+        assert check.fix == ()
+        assert check.pages == (
+            "https://github.com/organizations/iglootools/settings/packages",
+            "https://github.com/orgs/iglootools/packages/container/nbkp-demo/settings",
+        )
+        assert not found.in_place
+
+    def test_the_pages_to_set_it_on_are_printed(self) -> None:
+        check = _check(_review(_answers(demo_image=403)), SettingKind.PUBLIC_IMAGES)
+        line = settingsreview.format_setting(check, dry_run=True).plain
+        assert all(page in line for page in check.pages)
+
+    def test_a_repository_that_lists_no_image_does_not_use_it(self) -> None:
+        found = _review(_answers(pyproject=None, demo_image=403))
+        assert _check(found, SettingKind.PUBLIC_IMAGES).state is SettingState.NOT_USED
+
+    def test_a_registry_that_fails_leaves_the_repository_unread(self) -> None:
+        found = _review(_answers(demo_image=500))
+        assert isinstance(found.error, GitHubError)
+        assert found.error.status == 500
 
 
 class TestSecretScanning:

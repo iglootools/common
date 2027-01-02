@@ -62,6 +62,8 @@ class GitHubSettings:
 
     release_tag_prefixes: tuple[str, ...]
     """Its release tags' prefixes, `v` for `v1.2.0`; the tag ruleset covers each."""
+    public_images: tuple[str, ...] = ()
+    """The images it publishes to ghcr.io, under its owner, for anyone to pull."""
 
 
 @dataclass(frozen=True)
@@ -134,6 +136,10 @@ def parse_github_settings(text: str, path: Path) -> GitHubSettings:
     return _github_settings(read_iglootools_table(tool, path).get("github", {}), path)
 
 
+_IMAGE_NAME = re.compile(r"[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*")
+"""An image's name without its registry, owner or tag, as ghcr.io accepts it."""
+
+
 def _github_settings(table: dict[str, Any], path: Path) -> GitHubSettings:
     prefixes = read_strings(table, "release-tag-prefixes", path) or ("v",)
     if not all(prefixes):
@@ -142,7 +148,10 @@ def _github_settings(table: dict[str, Any], path: Path) -> GitHubSettings:
             path,
             "release-tag-prefixes",
         )
-    return GitHubSettings(release_tag_prefixes=prefixes)
+    images = read_strings(table, "public-images", path)
+    if not all(_IMAGE_NAME.fullmatch(image) for image in images):
+        raise ProjectError(ProjectErrorKind.INVALID_SETTING, path, "public-images")
+    return GitHubSettings(release_tag_prefixes=prefixes, public_images=images)
 
 
 def _project_name(project_table: dict[str, Any], path: Path) -> str:

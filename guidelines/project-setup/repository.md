@@ -14,6 +14,7 @@ code of conduct and security policy. Read it when creating a repository, editing
 - [Merge pull requests with a merge commit](#merge-pull-requests-with-a-merge-commit)
 - [Protect the default branch and release tags](#protect-the-default-branch-and-release-tags)
 - [Keep the default workflow token read-only, and unable to approve](#keep-the-default-workflow-token-read-only-and-unable-to-approve)
+- [Make each published image public, and list it](#make-each-published-image-public-and-list-it)
 - [Inherit the code of conduct and security policy from the organization](#inherit-the-code-of-conduct-and-security-policy-from-the-organization)
 <!-- tocstop -->
 
@@ -84,13 +85,15 @@ when one has drifted.
   [read-only workflow token](#keep-the-default-workflow-token-read-only-and-unable-to-approve).
 - **What it only checks**, being set up by hand once: that the
   [Renovate lock secrets](shared-workflows.md#push-the-regenerated-lock-as-the-iglootools-github-app)
-  reach the repository where it regenerates `mise.lock`, and that the
-  organization's Renovate apps are installed on every repository.
+  reach the repository where it regenerates `mise.lock`, that the
+  [images it publishes are public](#make-each-published-image-public-and-list-it),
+  and that the organization's Renovate apps are installed on every repository.
 - **What differs between repositories is read from the repository**, on its
   default branch, so a change takes effect once it merges: the jobs
   `preflight.yml` has decide the required checks, a private repository on the
   free plan has no rulesets and no private vulnerability reporting, and the
-  release tag prefixes come from `[tool.iglootools.github]`
+  release tag prefixes and the published images come from
+  `[tool.iglootools.github]`
   ([iglootools-cli.md](iglootools-cli.md#configure-it-in-tooliglootools-only-where-the-defaults-do-not-fit)).
   Applying a change before it merges undoes it, so the command warns when a fix
   would stop protecting a branch or tag.
@@ -235,6 +238,44 @@ which no review then stands between.
 - An organization policy overrides both. When `-n` still reports the token
   after a run, check `gh api orgs/<owner>/actions/permissions/workflow`, which
   needs an organization owner.
+
+## Make each published image public, and list it
+
+A project that publishes a container image for its users to `ghcr.io` names it
+in `pyproject.toml`, without the registry, the owner or the tag:
+
+```toml
+[tool.iglootools.github]
+public-images = ["nbkp-demo"]
+```
+
+Right after the image is first published, make it public on GitHub's website:
+
+1. Once per organization, allow public packages: **Settings** → **Packages** →
+   **Package creation** → **Public**. Until then, GitHub does not let anyone
+   choose the next step.
+2. Once per image, in the package's settings: **Danger Zone** → **Change
+   visibility** → **Public**. It applies to every version, later ones included,
+   and cannot be undone.
+
+`iglootools repo github-settings apply` then
+[checks it](#apply-the-shared-github-settings-with-iglootools), and prints the
+links to both pages when an image is not public.
+
+**Why:** GitHub creates an image private, even when a public repository's
+workflow publishes it. That workflow passes, and so does every `docker pull` of
+someone logged in with access, while users are refused.
+
+**Not checked:** outside the repository.
+
+- **These steps are by hand because GitHub's API has no call for them**: neither
+  REST nor GraphQL changes a package's visibility, or reads what the
+  organization allows. Have `repo github-settings apply` do it once one does.
+- **The check asks the registry without logging in**, as a user's `docker pull`
+  does, so it needs no extra permission. It cannot tell a private image from one
+  that was never published, and it fails on both.
+- **Nothing reports an image missing from the list**, so add it in the change
+  that adds the workflow publishing it.
 
 ## Inherit the code of conduct and security policy from the organization
 
